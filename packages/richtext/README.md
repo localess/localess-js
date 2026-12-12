@@ -1,6 +1,6 @@
 <br/>
 <br/>
-<img src="https://github.com/Lessify/localess/wiki/img/logo-adaptive.svg" alt="logo">
+<img src="https://raw.githubusercontent.com/localess/localess/main/docs/img/logo-adaptive.svg" alt="logo">
 <br/>
 <br/>
 
