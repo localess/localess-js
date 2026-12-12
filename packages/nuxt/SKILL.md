@@ -133,7 +133,7 @@ export default defineEventHandler(async event => {
 
 `useLocalessServerClient(): LocalessClient` — authenticated with `serverToken`. Memoised for the
 server process lifetime, so its in-memory cache is shared across requests; safe because every caller
-uses the same token and so has identical permissions.
+uses the same token and so has the same access.
 
 Throws if `serverToken` is unset, or if called in the browser — both with messages naming the cause.
 The `#localess/server` alias is registered in both the app and Nitro graphs; the same export is also

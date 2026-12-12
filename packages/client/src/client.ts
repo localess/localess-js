@@ -79,10 +79,10 @@ export type LocalessClientOptions = {
    * Methods may return promises, so a Redis- or KV-backed cache works without wrapping.
    *
    * Cache keys exclude the token, so **one cache instance shared between two clients is shared
-   * across their tokens**. That is safe for tokens with equal permissions — the API returns the
-   * same bytes for a given key, and draft-ness is part of the key via `version`. Do **not** share
-   * one instance between tokens with *different* permissions: a token lacking `CONTENT_DRAFT` would
-   * get a hit on a draft entry another client stored, instead of the `403` the API would return.
+   * across their tokens**. That is safe for tokens of the same type — the API returns the same
+   * bytes for a given key, and draft-ness is part of the key via `version`. Do **not** share one
+   * instance between a Public and a Preview token: the Public token's client would get a hit on a
+   * draft entry the Preview token's client stored, instead of the `403` the API would return.
    */
   cache?: ICache<unknown>;
   /**
@@ -501,7 +501,8 @@ function extractBodyCode(body: unknown): string | undefined {
 interface BodyDetails {
   reason?: string;
   hint?: string;
-  requiredPermissions?: string[];
+  /** The token types that would have been allowed (`public`, `preview`), sent on a CDN 403. */
+  requiredTypes?: string[];
 }
 
 function extractBodyDetails(body: unknown): BodyDetails | undefined {
@@ -516,8 +517,8 @@ function extractBodyDetails(body: unknown): BodyDetails | undefined {
   const result: BodyDetails = {};
   if (typeof record.reason === 'string') result.reason = record.reason;
   if (typeof record.hint === 'string') result.hint = record.hint;
-  if (Array.isArray(record.requiredPermissions) && record.requiredPermissions.every(p => typeof p === 'string')) {
-    result.requiredPermissions = record.requiredPermissions as string[];
+  if (Array.isArray(record.requiredTypes) && record.requiredTypes.every(t => typeof t === 'string')) {
+    result.requiredTypes = record.requiredTypes as string[];
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
@@ -529,9 +530,9 @@ function tokensSettingsUrl(origin: string, spaceId: string): string {
 function staticHintForStatus(status: number, tokensUrl: string): string {
   switch (status) {
     case 401:
-      return `Missing or invalid API token. Check that \`token\` in \`localessInit\`/\`localessClient\` matches an active token in your Localess Space settings: ${tokensUrl}`;
+      return `Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check \`token\` in \`localessInit\`/\`localessClient\`: ${tokensUrl}`;
     case 403:
-      return `The token is valid but doesn't have access to this resource. Check that \`spaceId\` matches the token's space and that the token has the permissions needed for this request (e.g. draft access) here: ${tokensUrl}`;
+      return `The token is valid but its type doesn't allow this request. Draft content (\`version=draft\`) needs a Preview token; published content works with a Public or Preview token. Also check that \`spaceId\` matches the token's space: ${tokensUrl}`;
     case 404:
       return 'Resource not found. Check that `origin`, `spaceId`, and the slug/id are correct and that the content exists in this space.';
     case 429:
@@ -557,8 +558,8 @@ function hintForStatus(status: number, body: unknown, tokensUrl: string): string
   if (details?.reason) {
     segments.push(`Reason: ${details.reason}`);
   }
-  if (details?.requiredPermissions?.length) {
-    segments.push(`Required permission(s): ${details.requiredPermissions.join(', ')}.`);
+  if (details?.requiredTypes?.length) {
+    segments.push(`Required token type(s): ${details.requiredTypes.join(', ')}.`);
   }
   if (details?.hint) {
     segments.push(details.hint);
@@ -807,8 +808,8 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
               ['Status', `${response.status} ${response.statusText}`],
               ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
               ...(bodyDetails?.reason ? ([['Reason', bodyDetails.reason]] as [string, string][]) : []),
-              ...(bodyDetails?.requiredPermissions?.length
-                ? ([['Required', bodyDetails.requiredPermissions.join(', ')]] as [string, string][])
+              ...(bodyDetails?.requiredTypes?.length
+                ? ([['Required', `token type(s): ${bodyDetails.requiredTypes.join(', ')}`]] as [string, string][])
                 : []),
               ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
               ['URL', redactToken(url)],

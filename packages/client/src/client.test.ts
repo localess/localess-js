@@ -127,7 +127,7 @@ describe('localessClient', () => {
 
       expect(error).toBeInstanceOf(LocalessApiError);
       expect(error.body).toEqual({ message: 'Space access denied' });
-      expect(error.hint).toContain("doesn't have access");
+      expect(error.hint).toContain("type doesn't allow this request");
       expect(error.hint).toContain('https://cms.example.com/features/spaces/space-1/settings/tokens');
       expect(error.hint).toContain('Space access denied');
     });
@@ -135,7 +135,7 @@ describe('localessClient', () => {
     it('includes the API response body message and status code in the hint', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       (fetch as any).mockResolvedValue(
-        new Response(JSON.stringify({ message: 'Draft content requires DRAFT permission', status: 'PERMISSION_DENIED' }), {
+        new Response(JSON.stringify({ message: 'Token type not allowed for this request', status: 'PERMISSION_DENIED' }), {
           status: 403,
           statusText: 'Forbidden',
         })
@@ -145,22 +145,22 @@ describe('localessClient', () => {
       const error = await client.getLinks().catch(e => e);
 
       expect(error).toBeInstanceOf(LocalessApiError);
-      expect(error.body).toEqual({ message: 'Draft content requires DRAFT permission', status: 'PERMISSION_DENIED' });
-      expect(error.hint).toContain('Draft content requires DRAFT permission');
+      expect(error.body).toEqual({ message: 'Token type not allowed for this request', status: 'PERMISSION_DENIED' });
+      expect(error.hint).toContain('Token type not allowed for this request');
       expect(error.hint).toContain('PERMISSION_DENIED');
     });
 
-    it('includes the reason, required permissions, and API hint from body.details on a 403', async () => {
+    it('includes the reason, required token types, and API hint from body.details on a 403', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       (fetch as any).mockResolvedValue(
         new Response(
           JSON.stringify({
             details: {
-              requiredPermissions: ['content:draft:read'],
-              reason: 'This request includes a `version` query parameter, which requires access to draft content.',
-              hint: 'Add one of the required permissions to this token, or use a token that already has it.',
+              requiredTypes: ['preview'],
+              reason: 'This request asks for `version=draft`, which requires a preview token.',
+              hint: 'Use a token of one of the required types.',
             },
-            message: 'Token is missing a required permission',
+            message: 'Token type not allowed for this request',
             status: 'PERMISSION_DENIED',
           }),
           { status: 403, statusText: 'Forbidden' }
@@ -171,15 +171,40 @@ describe('localessClient', () => {
       const error = await client.getLinks().catch(e => e);
 
       expect(error).toBeInstanceOf(LocalessApiError);
-      expect(error.hint).toContain('Token is missing a required permission');
-      expect(error.hint).toContain('Reason: This request includes a `version` query parameter');
-      expect(error.hint).toContain('Required permission(s): content:draft:read.');
-      expect(error.hint).toContain('Add one of the required permissions to this token');
+      expect(error.hint).toContain('needs a Preview token');
+      expect(error.hint).toContain('Token type not allowed for this request');
+      expect(error.hint).toContain('Reason: This request asks for `version=draft`');
+      expect(error.hint).toContain('Required token type(s): preview.');
+      expect(error.hint).toContain('Use a token of one of the required types.');
 
       const logged = errorSpy.mock.calls[0][1] as string;
       expect(logged).toContain('Reason');
-      expect(logged).toContain('Required');
-      expect(logged).toContain('content:draft:read');
+      expect(logged).toContain('token type(s): preview');
+    });
+
+    it('names the token types on a 401 and shows the API hint for a Management token', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            message: 'Missing or invalid API token',
+            status: 'UNAUTHENTICATED',
+            details: { hint: 'Management tokens go in the Authorization header on /api/management/v1.' },
+          }),
+          { status: 401, statusText: 'Unauthorized' }
+        )
+      );
+      const client = localessClient(baseOptions);
+
+      const error = await client.getLinks().catch(e => e);
+
+      expect(error).toBeInstanceOf(LocalessApiError);
+      expect(error.hint).toContain('Public token');
+      expect(error.hint).toContain('Preview token');
+      expect(error.hint).toContain("Management tokens don't work here");
+      expect(error.hint).toContain('Missing or invalid API token');
+      expect(error.hint).toContain('Management tokens go in the Authorization header on /api/management/v1.');
+      expect(error.hint).toContain('https://cms.example.com/features/spaces/space-1/settings/tokens');
     });
 
     it('computes a rate-limit hint on a 429', async () => {
@@ -247,13 +272,13 @@ describe('localessClient', () => {
       expect(logged).toContain('Status');
       expect(logged).toContain('403');
       expect(logged).toContain('Hint');
-      expect(logged).toContain("doesn't have access");
+      expect(logged).toContain("type doesn't allow this request");
     });
 
     it('logs a boxed error message with a Code row when the body carries a status code', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       (fetch as any).mockResolvedValue(
-        new Response(JSON.stringify({ message: 'Draft content requires DRAFT permission', status: 'PERMISSION_DENIED' }), {
+        new Response(JSON.stringify({ message: 'Token type not allowed for this request', status: 'PERMISSION_DENIED' }), {
           status: 403,
           statusText: 'Forbidden',
         })

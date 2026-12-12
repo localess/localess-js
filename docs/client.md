@@ -120,9 +120,9 @@ const client = localessClient({
 `ICache` methods may return promises. A supplied cache owns expiry, so `cacheTTL` is ignored.
 
 **Cache keys exclude the token**, so a shared cache instance is shared across tokens. That is safe
-for tokens with equal permissions — the API returns the same bytes for a given key, and draft-ness
-is part of the key via `version`. **Do not share one cache instance between tokens with different
-permissions**: a token lacking `CONTENT_DRAFT` would get a hit on a draft entry another client
+for tokens of the same type — the API returns the same bytes for a given key, and draft-ness is
+part of the key via `version`. **Do not share one cache instance between a Public and a Preview
+token**: the Public token's client would get a hit on a draft entry the Preview token's client
 stored, rather than the `403` the API would return. Per-client caches are unaffected.
 
 ### Framework caching, and the bypass rule

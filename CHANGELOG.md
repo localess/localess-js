@@ -30,6 +30,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli` error hints:** a `401` explains that a Management token is needed; a bare `404` points at the
   origin, the space ID or a platform older than 5.0.0; a `503` with `Retry-After` (a space being imported) is
   reported at once instead of retried. The token is never part of a URL, the debug output or an error box.
+- **`@localess/client` error hints name the token types of Localess 5.0.0.** A `401` says the SDK needs a Public
+  token (published content) or a Preview token (drafts, Visual Editor) and that Management tokens don't work here; a
+  `403` says draft content (`version=draft`) needs a Preview token. The `Required` row of the error box and the
+  `hint` read the API's `details.requiredTypes` (e.g. `Required token type(s): preview.`) instead of the
+  `requiredPermissions` of older platforms.
 
 ### Security
 

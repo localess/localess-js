@@ -147,8 +147,8 @@ const { data: content } = await useAsyncData('home', () => $fetch('/api/content'
 ```
 
 The client is memoised for the server process lifetime, so its in-memory cache is shared across
-requests. That is safe because every caller uses the same `serverToken` and therefore has identical
-permissions — unlike a cache shared between *different* tokens, which
+requests. That is safe because every caller uses the same `serverToken` and therefore has the same
+access — unlike a cache shared between a Public and a Preview token, which
 [ADR 003](decisions/003-ttl-cache-design.md) warns against.
 
 Calling `useLocalessServerClient()` in client code throws with a message naming the cause rather
