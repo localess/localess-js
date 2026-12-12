@@ -487,7 +487,7 @@ interface Space {
   id: string;
   name: string;
   locales: Locale[];
-  localeFallback: Locale;
+  defaultLocale: Locale;
   createdAt: string;
   updatedAt: string;
 }

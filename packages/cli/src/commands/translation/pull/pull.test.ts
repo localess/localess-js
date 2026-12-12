@@ -84,7 +84,7 @@ describe('translationPullCommand', () => {
     await translationPullCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' });
 
     expect(localessCliClient).toHaveBeenCalledWith({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' });
-    expect(getTranslations).toHaveBeenCalledWith('en', { version: undefined });
+    expect(getTranslations).toHaveBeenCalledWith('en', { version: 'published' });
     expect(writeFile).toHaveBeenCalledWith('translations.json', JSON.stringify({ 'nav.about': 'About', 'nav.home': 'Home' }, null, 2));
   });
 
@@ -162,7 +162,7 @@ describe('translationPullCommand', () => {
       expect(getSession).not.toHaveBeenCalled();
     });
 
-    it('explains a 404 as a platform too old for --raw', async () => {
+    it('exits 1 on an API error, leaving the explanation to the client error box', async () => {
       loggedIn();
       const notFound = new LocalessApiError(404, 'Not Found', 'url', undefined, 'hint');
       vi.mocked(localessCliClient).mockReturnValue({
@@ -175,7 +175,7 @@ describe('translationPullCommand', () => {
 
       await expect(translationPullCommand.parseAsync(['de', '-p', 'de.json', '--raw'], { from: 'user' })).rejects.toThrow('exit');
 
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('newer than 4.0.0'));
+      expect(errorSpy).not.toHaveBeenCalled();
     });
   });
 

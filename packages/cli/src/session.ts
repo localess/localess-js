@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import * as process from 'node:process';
 
 import { DEFAULT_CONFIG_DIR, ensureGitignore, writeFile } from './file';
+import { MANAGEMENT_TOKEN_PREFIX } from './utils';
 
 export type SessionData = {
   token: string;
@@ -30,6 +31,21 @@ export type Session =
 
 const CREDENTIALS_PATH = join(process.cwd(), DEFAULT_CONFIG_DIR, 'credentials.json');
 
+/**
+ * Why `token` will not work with the CLI, or `undefined` when it looks like a management token. Since Localess 5.0.0 the
+ * CLI talks to the Management API, which accepts management tokens only: public and preview tokens are for websites, and
+ * tokens created before 5.0.0 no longer exist.
+ */
+export function managementTokenWarning(token: string): string | undefined {
+  if (token.startsWith(MANAGEMENT_TOKEN_PREFIX)) return undefined;
+  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: public and preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Space Settings → Tokens.`;
+}
+
+function warnIfNotManagementToken(token: string, source: string): void {
+  const warning = managementTokenWarning(token);
+  if (warning) console.warn(`${warning} (token from ${source})`);
+}
+
 export async function getSession(): Promise<Session> {
   // Session creation logic here
 
@@ -44,6 +60,7 @@ export async function getSession(): Promise<Session> {
   // If all required data is present, mark the session as logged in
   if (token && space && origin) {
     console.debug(`Login in using environment variables.`);
+    warnIfNotManagementToken(token, 'LOCALESS_TOKEN');
     return {
       isLoggedIn: true,
       space: space,
@@ -63,6 +80,7 @@ export async function getSession(): Promise<Session> {
     }
     if (parsedContent.origin && parsedContent.token && parsedContent.space) {
       console.debug(`Login in using credentials file.`);
+      warnIfNotManagementToken(parsedContent.token, `${DEFAULT_CONFIG_DIR}/credentials.json; run "localess logout" and log in again`);
       return {
         isLoggedIn: true,
         space: parsedContent.space,

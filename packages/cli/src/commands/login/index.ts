@@ -2,7 +2,7 @@ import { input, password } from '@inquirer/prompts';
 import { Command } from 'commander';
 
 import { localessCliClient } from '../../client';
-import { getSession, persistSession } from '../../session';
+import { getSession, managementTokenWarning, persistSession } from '../../session';
 
 type LoginOptions = {
   origin?: string;
@@ -15,7 +15,7 @@ export const loginCommand = new Command('login')
   .description('Login to Localess CLI')
   .option('-o, --origin <origin>', 'Origin of the Localess instance')
   .option('-s, --space <space>', 'Space ID to login to')
-  .option('-t, --token <token>', 'Token to login to Localess CLI')
+  .option('-t, --token <token>', 'Management token (mgt_…) from Space Settings → Tokens')
   .option('-v, --verbose', 'Print verbose debug output')
   .action(async (options: LoginOptions) => {
     const session = await getSession();
@@ -43,9 +43,14 @@ export const loginCommand = new Command('login')
     const token =
       options.token ??
       (await password({
-        message: 'Token:',
+        message: 'Management token (mgt_…):',
         mask: true,
       }));
+
+    const tokenWarning = managementTokenWarning(token);
+    if (tokenWarning) {
+      console.warn(tokenWarning);
+    }
 
     const client = localessCliClient({
       origin,

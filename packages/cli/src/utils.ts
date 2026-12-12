@@ -1,3 +1,6 @@
+/** Prefix of a management token: the only token type the Management API, and so the CLI, accepts. */
+export const MANAGEMENT_TOKEN_PREFIX = 'mgt_';
+
 export const RESET = '\x1b[0m';
 export const BRIGHT = '\x1b[1m';
 export const DIM = '\x1b[2m';

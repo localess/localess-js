@@ -6,12 +6,11 @@ import { buildBox, parseVersion } from './version-check';
 /**
  * Where the platform publishes its version.
  *
- * A static asset rather than an API endpoint: the Angular build already emits this file
- * (`scripts/generate-version.js`) and Firebase Hosting already serves it publicly on every
- * deployed instance, so the check works against platforms in the field today instead of only
- * ones upgraded to expose a new route. The trade-off is that it is a build artifact, not an
- * API contract — an API-only or emulator-only deployment won't serve it, which surfaces as
- * "unknown" and lets the command proceed.
+ * A static asset rather than an API endpoint: the web app's build emits this file and every
+ * deployed instance serves it publicly (Firebase Hosting up to 4.x, the Localess server since
+ * 5.0.0), so the check also recognises platforms too old for this CLI. The trade-off is that it
+ * is a build artifact, not an API contract — an API-only deployment won't serve it, which
+ * surfaces as "unknown" and lets the command proceed.
  */
 const VERSION_ASSET_PATH = '/assets/version.json';
 const FETCH_TIMEOUT_MS = 3000;
@@ -38,13 +37,13 @@ export const COMMAND_REQUIREMENTS: Record<string, string | null> = {
   login: null,
   logout: null,
   'schema validate': null,
-  'schema pull': '4.1.0',
-  'schema diff': '4.1.0',
-  'schema push': '4.1.0',
-  'translation pull': '4.1.0',
-  'translation push': '4.1.0',
-  'translation diff': '4.1.0',
-  'type generate': '4.1.0',
+  'schema pull': '5.0.0',
+  'schema diff': '5.0.0',
+  'schema push': '5.0.0',
+  'translation pull': '5.0.0',
+  'translation push': '5.0.0',
+  'translation diff': '5.0.0',
+  'type generate': '5.0.0',
 };
 
 /** Why a command cannot run against the platform it found. */

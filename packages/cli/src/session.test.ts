@@ -21,7 +21,7 @@ vi.mock('./file', async () => {
 import { access, readFile } from 'node:fs/promises';
 
 import { ensureGitignore, writeFile } from './file';
-import { clearSession, getSession, persistSession } from './session';
+import { clearSession, getSession, managementTokenWarning, persistSession } from './session';
 
 describe('getSession', () => {
   beforeEach(() => {
@@ -46,6 +46,22 @@ describe('getSession', () => {
       method: 'env',
     });
     expect(access).not.toHaveBeenCalled();
+  });
+
+  it('warns when the configured token is not a Management token, and not when it is', async () => {
+    process.env.LOCALESS_ORIGIN = 'https://cms.example.com';
+    process.env.LOCALESS_SPACE = 'space-1';
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    process.env.LOCALESS_TOKEN = 'flXVeAzOYCarsy3pYZt8';
+    await getSession();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('LOCALESS_TOKEN'));
+
+    warnSpy.mockClear();
+    process.env.LOCALESS_TOKEN = 'mgt_cli-token';
+    await getSession();
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 
   it('returns isLoggedIn false when no env vars and no credentials file exists', async () => {
@@ -128,5 +144,14 @@ describe('clearSession', () => {
 
     await expect(clearSession()).rejects.toThrow('Failed to clear session credentials.');
     expect(writeFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('managementTokenWarning', () => {
+  it('accepts a management token and explains any other value', () => {
+    expect(managementTokenWarning('mgt_abc')).toBeUndefined();
+    for (const token of ['pub_abc', 'prv_abc', 'flXVeAzOYCarsy3pYZt8']) {
+      expect(managementTokenWarning(token)).toContain('Space Settings → Tokens');
+    }
   });
 });

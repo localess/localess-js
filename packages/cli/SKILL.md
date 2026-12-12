@@ -9,15 +9,17 @@
 - Generating TypeScript type definitions from your space's schemas
 - Validating, pulling, diffing, and pushing code-defined schemas (`@localess/schema`) against your space
 
-**Status:** v4.0.0. Requires Node.js >= 24.0.0. Binary name: `localess`.
+**Status:** v5.0.0. Requires Node.js >= 24.0.0 and Localess 5.0.0 or later (use `@localess/cli@4` against Localess 4.x). Binary name: `localess`.
+
+**Token.** Every command that talks to Localess uses the **Management API** (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once) sent as `Authorization: Bearer`. The token never appears in a URL, the debug output or an error box. Public (`pub_…`) and preview (`prv_…`) tokens are for websites and get `401`; tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`.
 
 Command groups use **singular** nouns: `localess login`, `localess logout`, `localess translation <pull|push|diff>`, `localess type generate`, `localess schema <validate|pull|diff|push>`. Every command that talks to the API accepts `-v, --verbose` (prints client debug output, including request URLs and statuses); commands that need credentials exit `1` with `Not logged in` when no session is found. After any command, the CLI checks the npm registry (3-second timeout, failures ignored) and prints an "Update available" box if a newer `@localess/cli` exists.
 
-**Platform compatibility check.** CLI and platform ship in lockstep. Before each command the CLI reads the platform's version from `<origin>/assets/version.json` and enforces two rules: the majors must match (a `4.x.x` CLI refuses a `3.x.x` or `5.x.x` platform), and the platform must meet that command's minimum from the compatibility matrix in `platform-version.ts`. A confirmed incompatibility **blocks the command** — all commands, not just writes — printing an error and exiting `1` **without calling the API**.
+**Platform compatibility check.** CLI and platform ship in lockstep. Before each command the CLI reads the platform's version from `<origin>/assets/version.json` and enforces two rules: the majors must match (a `5.x.x` CLI refuses a `4.x.x` or `6.x.x` platform), and the platform must meet that command's minimum from the compatibility matrix in `platform-version.ts`. A confirmed incompatibility **blocks the command** — all commands, not just writes — printing an error and exiting `1` **without calling the API**.
 
-Currently every platform-facing command requires `4.1.0`; `login`, `logout` and `schema validate` make no platform call and are exempt. Entries are minimums only — a future platform that breaks a command can't be predicted CLI-side, so that direction is covered by the major-match rule. `platform-version.matrix.test.ts` walks the command tree and fails on a missing or stale entry, so a new command must declare its requirement.
+Currently every platform-facing command requires `5.0.0`; `login`, `logout` and `schema validate` make no platform call and are exempt. Entries are minimums only — a future platform that breaks a command can't be predicted CLI-side, so that direction is covered by the major-match rule. `platform-version.matrix.test.ts` walks the command tree and fails on a missing or stale entry, so a new command must declare its requirement.
 
-The check is silently skipped — never blocking — when the command makes no platform call, no credentials are configured, the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value. API-only and emulator-only deployments don't serve that asset, so the check reports "unknown" and proceeds there.
+The check is silently skipped — never blocking — when the command makes no platform call, no credentials are configured, the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value. API-only deployments don't serve that asset, so the check reports "unknown" and proceeds there.
 
 ---
 
@@ -41,7 +43,7 @@ Authenticate and persist credentials locally. Interactive prompts fill in any mi
 localess login \
   --origin https://my-localess.web.app \
   --space YOUR_SPACE_ID \
-  --token YOUR_API_TOKEN
+  --token YOUR_MANAGEMENT_TOKEN
 ```
 
 **Options:**
@@ -50,13 +52,13 @@ localess login \
 |------------------------|---------------------------------|
 | `-o, --origin <url>`   | Localess instance URL           |
 | `-s, --space <id>`     | Space ID (from Space settings)  |
-| `-t, --token <token>`  | API token (masked input prompt) |
+| `-t, --token <token>`  | Management token, `mgt_…` (masked input prompt) |
 | `-v, --verbose`        | Print verbose debug output      |
 
 **Behavior:**
 1. Checks for existing credentials (env vars or file) — if found, prints `Already logged in.` and exits without prompting (run `localess logout` first to switch credentials)
 2. Prompts interactively for any missing options
-3. Validates credentials by calling the API (`GET /spaces/{spaceId}`); on failure prints `Login failed` and exits `1` without saving
+3. Validates credentials by calling the API (`GET /api/management/v1/spaces/{spaceId}` with the token in `Authorization: Bearer`); on failure prints `Login failed` and exits `1` without saving
 4. Saves credentials to `.localess/credentials.json` (mode `0o600`)
 5. Automatically adds `.localess` to `.gitignore` (creates the file if absent; skips if the entry already exists)
 
@@ -83,7 +85,7 @@ Credentials are resolved in this priority order:
 ```bash
 export LOCALESS_ORIGIN=https://my-localess.web.app
 export LOCALESS_SPACE=YOUR_SPACE_ID
-export LOCALESS_TOKEN=YOUR_API_TOKEN
+export LOCALESS_TOKEN=YOUR_MANAGEMENT_TOKEN
 ```
 
 Recommended for **CI/CD pipelines** — no `localess login` step needed.
@@ -95,7 +97,7 @@ Recommended for **CI/CD pipelines** — no `localess login` step needed.
 {
   "origin": "https://my-localess.web.app",
   "space": "YOUR_SPACE_ID",
-  "token": "YOUR_API_TOKEN"
+  "token": "YOUR_MANAGEMENT_TOKEN"
 }
 ```
 
@@ -195,7 +197,7 @@ localess translation push de --path ./locales/de.json --format nested
 
 Download translations from Localess to a local JSON file. Keys are sorted alphabetically (recursively for `nested`) so output is stable and git-diff-friendly. Pulls the published version unless `--draft` is given.
 
-By default the file is what the app is served: any key with no value in `<locale>` holds the **fallback locale's text**. That suits bundling translations into an app, but not files you edit and push back — `push --type update-existing` would save that fallback text as `<locale>` translations. Use `--raw` for those: it writes only the values actually stored for the locale, leaving gaps as gaps (needs a platform newer than 4.0.0, and the **Development Tools** permission). A locale the space doesn't have is refused rather than silently served as the fallback locale (checked when the token can read the space).
+By default the file is what the app is served: any key with no value in `<locale>` holds the **fallback locale's text**. That suits bundling translations into an app, but not files you edit and push back — `push --type update-existing` would save that fallback text as `<locale>` translations. Use `--raw` for those: it writes only the values actually stored for the locale, leaving gaps as gaps All three are read through the Management API with the CLI's token (`?version=published`, `?version=draft`, or no `version` for `--raw`). A locale the space doesn't have is refused rather than silently served as the fallback locale.
 
 ```bash
 localess translation pull <locale> --path <file> [options]
@@ -345,7 +347,7 @@ localess type generate [--path <output>] [--prefix <prefix>]
 | `--prefix <prefix>`  | `''`                      | Prefix to prepend to all generated type names   |
 | `-v, --verbose`      | `false`                   | Print verbose debug output                      |
 
-> **Prerequisite:** The API token must have the **Development Tools** permission in Localess Space settings.
+> **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 **What it does:**
 1. Fetches the schema definitions from your space (`GET /schemas`)
@@ -420,7 +422,7 @@ Define Localess schemas in TypeScript with `@localess/schema` and sync them bidi
 
 Entry-file convention: a TS/JS file exporting the result of `defineConfig()` — by convention `schemas/index.ts`, but any path works.
 
-> **Prerequisite:** The API token must have the **Development Tools** permission (`DEV_TOOLS`) — the same permission `type generate` uses. No dedicated schema permission exists.
+> **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 > **Backend version:** `schema pull`/`push` require a Localess backend that serves `GET /schemas` as a `SchemaExport[]` array and exposes `POST /schemas`. Older backends return a `Record<schemaId, Schema>` map instead — this CLI's `getSchemas()` normalizes both shapes automatically, so pulling still works against an older backend, but `push` requires the newer `POST /schemas` endpoint.
 
@@ -578,7 +580,7 @@ localess schema push ./schemas/index.ts
 If you want to commit generated types while still ignoring credentials, you can refine the entry manually after login:
 
 ```gitignore
-# Localess credentials (contains API token) — added automatically by `localess login`
+# Localess credentials (contains the Management token) — added automatically by `localess login`
 .localess/credentials.json
 
 # Commit generated types so the whole team benefits from type safety;
@@ -601,8 +603,8 @@ If you want to commit generated types while still ignoring credentials, you can 
 
 ## API Errors and Retries
 
-- Network errors and `5xx` responses are retried 3 times with a 500 ms delay before the command fails.
-- Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL` (token redacted), and a `Hint`, then the command exits `1`. `401` hints point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints list the `requiredPermissions` from the response body when present and remind you that a CDN (read-only) token isn't enough.
+- Network errors and `5xx` responses are retried 3 times with a 500 ms delay before the command fails, except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
+- Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL` (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed, point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there too. A bare `404` points at the origin, the space ID or a platform older than 5.0.0.
 - Colors are disabled when stdout isn't a TTY or `NO_COLOR` is set.
 
 ---
@@ -621,6 +623,6 @@ If you want to commit generated types while still ignoring credentials, you can 
 
 6. **Never commit `.localess/credentials.json`** — `localess login` automatically adds `.localess` to `.gitignore`, so credentials are protected out of the box.
 
-7. **Give the token minimum required permissions** — `type generate` and the `schema pull`/`diff`/`push` commands need the "Development Tools" permission; translation commands only need standard API access. A `403` response lists the exact permission(s) the token is missing.
+7. **Keep the Management token secret** — it can push schemas and translations. Store it in CI secrets or `.localess/credentials.json`, never in a website's code; sites use public or preview tokens instead.
 
 8. **Gate CI on drift, not on push** — `translation diff` and `schema diff` exit `1` when local and remote differ, so use them as read-only checks in pull-request pipelines and reserve `push` for a trusted branch.

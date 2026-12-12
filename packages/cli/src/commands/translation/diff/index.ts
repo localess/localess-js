@@ -8,7 +8,7 @@ import { zLocaleTranslationsSchema } from '../../../models';
 import { getSession } from '../../../session';
 import { nestedObjectToFlat } from '../../../utils';
 import { diffTranslations } from '../diff-translations';
-import { explainRawUnsupported, fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
+import { fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
 
 export type TranslationsDiffOptions = {
   path: string;
@@ -103,7 +103,6 @@ export const translationDiffCommand = new Command('diff')
       if (!(error instanceof LocalessApiError)) {
         console.error('Failed to diff translations:', error);
       }
-      explainRawUnsupported(error, source);
       process.exit(1);
     }
   });

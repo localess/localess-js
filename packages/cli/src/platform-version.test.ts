@@ -46,7 +46,7 @@ describe('incompatibilityReason', () => {
     expect(incompatibilityReason('3.0.0', '4.0.0', '3.0.0')).toBe('major-mismatch');
   });
 
-  // Not reachable through the matrix today, since every minimum is 4.1.0 and the major must
+  // Not reachable through the matrix today, since every minimum is 5.0.0 and the major must
   // match — so this guards the rule for when a command's minimum is first raised.
   it('reports a platform below the command minimum', () => {
     expect(incompatibilityReason('4.3.0', '4.1.0', '4.2.0')).toBe('below-minimum');
@@ -128,10 +128,17 @@ describe('checkPlatformCompatibility', () => {
   });
 
   it('reports ok on a matching major without printing', async () => {
-    mockVersionAsset({ version: '4.2.0' });
+    mockVersionAsset({ version: '5.2.0' });
 
-    await expect(checkPlatformCompatibility('schema pull', '4.0.0')).resolves.toBe('ok');
+    await expect(checkPlatformCompatibility('schema pull', '5.0.0')).resolves.toBe('ok');
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('blocks a 5.x CLI against a 4.x platform, which has no Management API, and points to CLI 4', async () => {
+    mockVersionAsset({ version: '4.1.0' });
+
+    await expect(checkPlatformCompatibility('translation pull', '5.0.0')).resolves.toBe('blocked');
+    expect(vi.mocked(console.error).mock.calls[0][0] as string).toContain('@localess/cli@4');
   });
 
   it('blocks every platform-facing command on a major mismatch, reads included', async () => {

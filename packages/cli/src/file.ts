@@ -14,7 +14,10 @@ export async function fileExists(path: string) {
 
 export async function writeFile(filePath: string, data: string, option?: { mode?: number }) {
   const resolvedPath = parse(filePath).dir;
-  await mkdir(resolvedPath, { recursive: true });
+  // A bare file name (`de.json`) has no directory part: it goes in the current directory, which exists.
+  if (resolvedPath) {
+    await mkdir(resolvedPath, { recursive: true });
+  }
   await nodeWriteFile(filePath, data, option);
 }
 

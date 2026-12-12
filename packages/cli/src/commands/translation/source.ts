@@ -1,5 +1,5 @@
 import type { LocalessCliClient } from '../../client';
-import { LocalessApiError, type Translations } from '../../models';
+import type { Translations } from '../../models';
 
 /** Where translation values are read from: published or draft files (fallback-filled), or stored values (unfilled). */
 export type TranslationSource = 'published' | 'draft' | 'raw';
@@ -17,8 +17,8 @@ export function resolveTranslationSource(flags: { draft?: boolean; raw?: boolean
 }
 
 /**
- * The space's locale ids when `locale` is not one of them, otherwise `undefined`. Reading the space needs
- * `DEV_TOOLS`, which reading translations does not, so a token without it skips the check.
+ * The space's locale ids when `locale` is not one of them, otherwise `undefined`. The check is advisory: when the space
+ * cannot be read, the translation request that follows reports the error.
  */
 export async function findUnknownLocale(client: LocalessCliClient, locale: string): Promise<string[] | undefined> {
   try {
@@ -32,15 +32,8 @@ export async function findUnknownLocale(client: LocalessCliClient, locale: strin
   }
 }
 
-/** Reads one locale from the given source. */
+/** Reads one locale from the given source, all through the Management API. */
 export function fetchTranslations(client: LocalessCliClient, locale: string, source: TranslationSource): Promise<Translations> {
   if (source === 'raw') return client.getTranslationValues(locale);
-  return client.getTranslations(locale, { version: source === 'draft' ? 'draft' : undefined });
-}
-
-/** Explains a 404 on `--raw`: platforms up to 4.0.0 have no stored-values endpoint. */
-export function explainRawUnsupported(error: unknown, source: TranslationSource): void {
-  if (source === 'raw' && error instanceof LocalessApiError && error.status === 404) {
-    console.error('--raw needs a Localess platform newer than 4.0.0, which serves stored translation values.');
-  }
+  return client.getTranslations(locale, { version: source });
 }

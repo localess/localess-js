@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { LocalessCliClient } from '../../client';
 import { LocalessApiError } from '../../models';
-import { explainRawUnsupported, fetchTranslations, findUnknownLocale, resolveTranslationSource } from './source';
+import { fetchTranslations, findUnknownLocale, resolveTranslationSource } from './source';
 
 function client(overrides: Partial<Record<keyof LocalessCliClient, unknown>>): LocalessCliClient {
   return overrides as unknown as LocalessCliClient;
@@ -30,7 +30,7 @@ describe('fetchTranslations', () => {
     await fetchTranslations(c, 'de', 'draft');
     await expect(fetchTranslations(c, 'de', 'raw')).resolves.toEqual({ b: 'B' });
 
-    expect(getTranslations).toHaveBeenNthCalledWith(1, 'de', { version: undefined });
+    expect(getTranslations).toHaveBeenNthCalledWith(1, 'de', { version: 'published' });
     expect(getTranslations).toHaveBeenNthCalledWith(2, 'de', { version: 'draft' });
     expect(getTranslationValues).toHaveBeenCalledWith('de');
   });
@@ -48,20 +48,9 @@ describe('findUnknownLocale', () => {
     await expect(findUnknownLocale(client({ getSpace: vi.fn().mockResolvedValue({ locales: [] }) }), 'de')).resolves.toBeUndefined();
   });
 
-  it('reads the space silently and skips the check when the token cannot', async () => {
+  it('reads the space silently and skips the check when the space cannot be read', async () => {
     const getSpace = vi.fn().mockRejectedValue(new LocalessApiError(403, 'Forbidden', 'url', undefined, 'hint'));
     await expect(findUnknownLocale(client({ getSpace }), 'de')).resolves.toBeUndefined();
     expect(getSpace).toHaveBeenCalledWith({ silent: true });
-  });
-});
-
-describe('explainRawUnsupported', () => {
-  it('explains a 404 on --raw as a platform too old', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    explainRawUnsupported(new LocalessApiError(404, 'Not Found', 'url', undefined, 'hint'), 'raw');
-    explainRawUnsupported(new LocalessApiError(404, 'Not Found', 'url', undefined, 'hint'), 'published');
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('newer than 4.0.0'));
-    error.mockRestore();
   });
 });

@@ -194,14 +194,14 @@ describe('translations diff', () => {
     expect(logs.some(line => line.includes('Only in Localess (1)'))).toBe(true);
   });
 
-  it('explains a 404 on --raw as a platform too old', async () => {
+  it('exits 1 on an API error on --raw, leaving the explanation to the client error box', async () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({}));
     const { LocalessApiError } = await import('../../../models');
     getTranslationValues.mockRejectedValue(new LocalessApiError(404, 'Not Found', 'url', undefined, 'hint'));
 
     await translationCommand.parseAsync(['diff', 'de', '-p', 'de.json', '--raw'], { from: 'user' });
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('newer than 4.0.0'));
+    expect(console.error).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 });

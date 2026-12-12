@@ -8,6 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Breaking
+
+- **`@localess/cli` needs Localess 5.0.0 and a Management token.** Every command that talks to Localess now calls the
+  Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`, instead
+  of `/api/v1/…?token=` and `X-API-KEY`. Create a **Management token** (`mgt_…`) in Space Settings → Tokens (shown
+  once) and run `localess logout` + `localess login` again, or update `LOCALESS_TOKEN` in CI: tokens from before
+  Localess 5.0.0 no longer exist, and public/preview tokens are for websites. `login`, `LOCALESS_TOKEN` and the
+  credentials file warn when the token doesn't start with `mgt_`. `translation pull` / `diff` (published and
+  `--draft`) read through the Management API too, so one token covers every command. The platform check now needs
+  5.0.0 for every platform-facing command; keep `@localess/cli@4` for Localess 4.x.
+- **`@localess/model`: `Space.localeFallback` is now `Space.defaultLocale`**, as Localess 5.0.0 returns it.
+
+### Changed
+
+- **`@localess/cli` error hints:** a `401` explains that a Management token is needed; a bare `404` points at the
+  origin, the space ID or a platform older than 5.0.0; a `503` with `Retry-After` (a space being imported) is
+  reported at once instead of retried. The token is never part of a URL, the debug output or an error box.
+
 ### Security
 
 - **`@localess/client`: caller values were inserted into request URLs unencoded.** A slug passed straight from

@@ -39,13 +39,13 @@ npm install @localess/cli -g
 
 ### `localess login`
 
-Authenticate with your Localess instance. Credentials are validated immediately and stored securely in `.localess/credentials.json` with restricted file permissions (`0600`).
+Authenticate with your Localess instance. The CLI needs a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once). Public and preview tokens are for websites and don't work with the CLI; tokens from before Localess 5.0.0 no longer exist, so create a new one. `login` (and any command reading `LOCALESS_TOKEN` or the credentials file) warns when the token doesn't start with `mgt_`. Credentials are validated immediately and stored securely in `.localess/credentials.json` with restricted file permissions (`0600`).
 
 ```bash
-localess login --origin <origin> --space <space_id> --token <api_token>
+localess login --origin <origin> --space <space_id> --token <management_token>
 ```
 
-If any option is omitted, the CLI will interactively prompt for the missing values. Credentials are validated with a `GET /spaces/{spaceId}` call before being saved, and `.localess` is appended to `.gitignore` automatically (the file is created if absent; the entry is skipped if already present). If a session already exists (env vars or file), `login` prints `Already logged in.` and exits without prompting — run `localess logout` first to switch credentials.
+If any option is omitted, the CLI will interactively prompt for the missing values. Credentials are validated with a `GET /api/management/v1/spaces/{spaceId}` call before being saved, and `.localess` is appended to `.gitignore` automatically (the file is created if absent; the entry is skipped if already present). If a session already exists (env vars or file), `login` prints `Already logged in.` and exits without prompting — run `localess logout` first to switch credentials.
 
 **Options:**
 
@@ -53,7 +53,7 @@ If any option is omitted, the CLI will interactively prompt for the missing valu
 |-------------------------|-------------------------------------------------------------|
 | `-o, --origin <origin>` | Localess instance URL (e.g., `https://my-localess.web.app`) |
 | `-s, --space <space>`   | Space ID (found in Localess Space settings)                 |
-| `-t, --token <token>`   | API token (input is masked for security)                    |
+| `-t, --token <token>`   | Management token, `mgt_…` (input is masked for security)    |
 | `-v, --verbose`         | Print verbose debug output                                  |
 
 **Examples:**
@@ -63,7 +63,7 @@ If any option is omitted, the CLI will interactively prompt for the missing valu
 localess login
 
 # Non-interactive login (CI/CD)
-localess login --origin https://my-localess.web.app --space MY_SPACE_ID --token MY_API_TOKEN
+localess login --origin https://my-localess.web.app --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
 ```
 
 #### Authentication via Environment Variables
@@ -73,7 +73,7 @@ For CI/CD pipelines, you can provide credentials through environment variables i
 ```bash
 export LOCALESS_ORIGIN=https://my-localess.web.app
 export LOCALESS_SPACE=MY_SPACE_ID
-export LOCALESS_TOKEN=MY_API_TOKEN
+export LOCALESS_TOKEN=MY_MANAGEMENT_TOKEN
 
 localess translation pull en --path ./public/locales/en.json
 ```
@@ -82,7 +82,7 @@ localess translation pull en --path ./public/locales/en.json
 |-------------------|-----------------------|
 | `LOCALESS_ORIGIN` | Localess instance URL |
 | `LOCALESS_SPACE`  | Space ID              |
-| `LOCALESS_TOKEN`  | API token             |
+| `LOCALESS_TOKEN`  | Management token (`mgt_…`) |
 
 ---
 
@@ -263,7 +263,7 @@ localess translation diff de --path ./locales/de.json --raw
 - run: localess translation diff en --path ./locales/en.json
 ```
 
-A locale the space doesn't have is refused (checked when the token can read the space).
+A locale the space doesn't have is refused.
 
 ### Syncing translations
 
@@ -309,7 +309,7 @@ localess type generate [--path <output_path>] [--prefix <prefix>]
 | `--prefix <prefix>`   | `''`                      | Prefix to prepend to all generated type names           |
 | `-v, --verbose`       | `false`                   | Print verbose debug output                              |
 
-> **Note:** Your API token must have **Development Tools** permission enabled in Localess Space settings.
+> **Note:** Needs a Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 **Example:**
 
@@ -342,7 +342,7 @@ const content = await client.getContentBySlug<Page>('home', { locale: 'en' });
 
 Define Localess schemas in TypeScript with [`@localess/schema`](../schema/SKILL.md) (`defineSchema`/`defineEnum`/`defineConfig`) and sync them bidirectionally with your Localess space. Entry-file convention: a TS/JS file exporting the result of `defineConfig()` — by convention `schemas/index.ts`, but any path works.
 
-> **Prerequisite:** Your API token must have the **Development Tools** permission (`DEV_TOOLS`) — same as `type generate`. No dedicated schema permission exists.
+> **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 ### `localess schema validate <entry>`
 
@@ -410,7 +410,7 @@ localess schema push ./schemas/index.ts --delete -y # sync, skip the deletion co
 
 ## Platform Compatibility Check
 
-The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `4.1.0` for every platform-facing command). `login`, `logout`, and `schema validate` are exempt. The check is skipped silently when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
+The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API, which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped silently when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
 
 ## Update Notifications
 
@@ -418,7 +418,7 @@ Every command checks the npm registry for a newer `@localess/cli` version (3-sec
 
 ## API Errors
 
-Any non-OK response from the Localess API is rendered as a boxed error (`Status`, optional `Code`, redacted `URL`, and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page and, for `403`, list the permission(s) the token is missing. Network errors and `5xx` responses are retried 3 times with a 500 ms delay before failing.
+The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token never appears in a URL, the debug output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`, and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a Management token is needed. A bare `404` points at the origin, the space ID or a platform older than 5.0.0. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx` responses are retried 3 times with a 500 ms delay before failing.
 
 ---
 

@@ -18,7 +18,7 @@ See `docs/model.md` in the repo (or the type table below) for the full list.
 | Type | Shape |
 |---|---|
 | `Locale` | `{ id: string; name: string }` |
-| `Space` | `{ id, name, locales: Locale[], localeFallback: Locale, createdAt, updatedAt }` |
+| `Space` | `{ id, name, locales: Locale[], defaultLocale: Locale, createdAt, updatedAt }` |
 | `Content<T>` | `ContentMetadata & { locale: string; data?: T; links?: Links; references?: References; assets?: Assets }` |
 | `ContentData` | `ContentDataSchema & { [field: string]: ContentDataField \| undefined }` |
 | `ContentDataSchema` | `{ _id: string; _schema: string }` — the pair every `ContentData` carries |

@@ -30,7 +30,7 @@ describe('@localess/model shapes', () => {
       id: 'space1',
       name: 'Demo',
       locales: [locale],
-      localeFallback: locale,
+      defaultLocale: locale,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     };

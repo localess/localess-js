@@ -20,20 +20,22 @@ npx @localess/cli [command]
 localess login \
   --origin https://my-localess.web.app \
   --space YOUR_SPACE_ID \
-  --token YOUR_API_TOKEN
+  --token YOUR_MANAGEMENT_TOKEN
 ```
 
 | Flag | Description |
 |---|---|
 | `-o, --origin <url>` | Localess instance URL |
 | `-s, --space <id>` | Space ID (from Space settings) |
-| `-t, --token <token>` | API token (masked input) |
+| `-t, --token <token>` | Management token, `mgt_…` (masked input) |
 | `-v, --verbose` | Print verbose debug output |
+
+The CLI needs a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once). Public and preview tokens are for websites and don't work with the CLI; tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`.
 
 What it does:
 1. Checks for existing credentials (env vars or file) — if found, prints `Already logged in.` and exits (run `logout` first to switch)
 2. Prompts interactively for any missing options
-3. Validates credentials against the API (`GET /spaces/{spaceId}`); exits `1` without saving on failure
+3. Validates credentials against the API (`GET /api/management/v1/spaces/{spaceId}` with the token in `Authorization: Bearer`); exits `1` without saving on failure
 4. Saves credentials to `.localess/credentials.json` (mode `0o600`)
 5. Appends `.localess` to `.gitignore` automatically (creates the file if absent)
 
@@ -56,9 +58,9 @@ Every command that talks to the API accepts `-v, --verbose` to print client debu
 
 ## Platform Compatibility Check
 
-The CLI and the platform are released in lockstep: a `4.x.x` CLI is designed against a `4.x.x` platform. Before running a command, the CLI reads the platform's version from `<origin>/assets/version.json` and enforces two rules:
+The CLI and the platform are released in lockstep: a `5.x.x` CLI is designed against a `5.x.x` platform. Before running a command, the CLI reads the platform's version from `<origin>/assets/version.json` and enforces two rules:
 
-1. **The majors must match.** A `4.x.x` CLI refuses a `3.x.x` or `5.x.x` platform.
+1. **The majors must match.** A `5.x.x` CLI refuses a `4.x.x` or `6.x.x` platform (use `@localess/cli@4` against Localess 4.x: CLI 5 talks to the Management API, which 4.x doesn't have).
 2. **The platform must meet the command's minimum**, from the compatibility matrix below.
 
 A confirmed incompatibility **blocks the command** — every command, not only the ones that write — and exits `1` before any API call, because an unmet requirement means the command cannot work correctly.
@@ -70,13 +72,13 @@ A confirmed incompatibility **blocks the command** — every command, not only t
 | `login` | — (no platform call) |
 | `logout` | — (no platform call) |
 | `schema validate` | — (reads local files only) |
-| `schema pull` | 4.0.0 |
-| `schema diff` | 4.0.0 |
-| `schema push` | 4.0.0 |
-| `translation pull` | 4.0.0 |
-| `translation push` | 4.0.0 |
-| `translation diff` | 4.0.0 |
-| `type generate` | 4.0.0 |
+| `schema pull` | 5.0.0 |
+| `schema diff` | 5.0.0 |
+| `schema push` | 5.0.0 |
+| `translation pull` | 5.0.0 |
+| `translation push` | 5.0.0 |
+| `translation diff` | 5.0.0 |
+| `type generate` | 5.0.0 |
 
 Entries are minimums, not ranges. A *future* platform that breaks a command can't be predicted from the CLI, so that direction is covered by rule 1 instead. Every command must appear in the matrix — a test walks the command tree and fails on a missing or stale entry, so adding a command forces a deliberate choice.
 
@@ -92,14 +94,14 @@ Entries are minimums, not ranges. A *future* platform that breaks a command can'
 
 "Undeterminable" covers a non-2xx response, an unreachable host, a malformed body, and a 3-second timeout. A network problem can never stop a command — only a *confirmed* incompatibility does.
 
-That version file is emitted by the platform's Angular build and served by Firebase Hosting, so it is present on every normally deployed instance. It is **not** served by an API-only or emulator-only deployment, where the check reports "unknown" and proceeds.
+That version file is emitted by the platform's web build and served by the Localess server (Firebase Hosting up to 4.x), so it is present on every normally deployed instance. It is **not** served by an API-only deployment, where the check reports "unknown" and proceeds.
 
 ### Environment variables
 
 ```bash
 export LOCALESS_ORIGIN=https://my-localess.web.app
 export LOCALESS_SPACE=YOUR_SPACE_ID
-export LOCALESS_TOKEN=YOUR_API_TOKEN
+export LOCALESS_TOKEN=YOUR_MANAGEMENT_TOKEN
 
 # Optional: bypass the platform compatibility check (any value)
 export LOCALESS_SKIP_VERSION_CHECK=1
@@ -112,7 +114,7 @@ export LOCALESS_SKIP_VERSION_CHECK=1
 {
   "origin": "https://my-localess.web.app",
   "space": "YOUR_SPACE_ID",
-  "token": "YOUR_API_TOKEN"
+  "token": "YOUR_MANAGEMENT_TOKEN"
 }
 ```
 
@@ -177,7 +179,7 @@ localess translation push de --path ./locales/de.json --format nested
 
 Download translations from Localess to a local JSON file. Keys are sorted alphabetically (recursively for `nested`) for stable, diff-friendly output. In `nested`, a key that is also the parent of other keys (`button` beside `button.save`) keeps its child keys; its own value is left out and listed in a warning. Use `flat` to keep every key.
 
-By default the file is what the app is served: any key with no value in `<locale>` holds the **fallback locale's text**. That suits bundling translations into an app, but not files you edit and push back — `push --type update-existing` would save that fallback text as `<locale>` translations. Use `--raw` for those: it writes only the values actually stored for the locale, leaving gaps as gaps (needs a platform newer than 4.0.0, and the **Development Tools** permission). A locale the space doesn't have is refused rather than silently served as the fallback locale (checked when the token can read the space).
+By default the file is what the app is served: any key with no value in `<locale>` holds the **fallback locale's text**. That suits bundling translations into an app, but not files you edit and push back — `push --type update-existing` would save that fallback text as `<locale>` translations. Use `--raw` for those: it writes only the values actually stored for the locale, leaving gaps as gaps All three are read through the Management API with the CLI's token (`?version=published`, `?version=draft`, or no `version` for `--raw`). A locale the space doesn't have is refused rather than silently served as the fallback locale.
 
 ```bash
 localess translation pull <locale> --path <file> [options]
@@ -261,7 +263,7 @@ localess type generate [--path <output>] [--prefix <prefix>]
 | `--prefix <prefix>` | `''` | Prefix prepended to every generated type name (including the helper types and `ContentData`) |
 | `-v, --verbose` | `false` | Print verbose debug output |
 
-> **Prerequisite:** The API token must have the **Development Tools** permission in Localess Space settings.
+> **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 What it does:
 1. Fetches the schema definitions from your space (`GET /schemas`)
@@ -306,7 +308,7 @@ Define schemas in TypeScript with `@localess/schema` (`defineSchema`/`defineEnum
 
 Entry file: a TS/JS file exporting the result of `defineConfig()` (convention: `schemas/index.ts`).
 
-> **Prerequisite:** The token needs the **Development Tools** permission (`DEV_TOOLS`) — same as `type generate`. No dedicated schema permission exists.
+> **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 ### `localess schema validate <entry>`
 

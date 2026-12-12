@@ -77,6 +77,33 @@ describe('login command', () => {
     expect(ensureGitignore).toHaveBeenCalledWith(process.cwd(), '.localess');
   });
 
+  it('warns when the token is not a Management token, and still asks the server', async () => {
+    const getSpace = vi.fn().mockResolvedValue({ id: 'space-1', name: 'Demo Space' });
+    vi.mocked(localessCliClient).mockReturnValue({ getSpace } as unknown as ReturnType<typeof localessCliClient>);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await loginCommand.parseAsync(['--origin', 'https://demo.localess.org', '--space', 'space-1', '--token', 'pub_website-token'], {
+      from: 'user',
+    });
+
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Management token (mgt_…)'));
+    expect(getSpace).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it('does not warn for a Management token', async () => {
+    const getSpace = vi.fn().mockResolvedValue({ id: 'space-1', name: 'Demo Space' });
+    vi.mocked(localessCliClient).mockReturnValue({ getSpace } as unknown as ReturnType<typeof localessCliClient>);
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await loginCommand.parseAsync(['--origin', 'https://demo.localess.org', '--space', 'space-1', '--token', 'mgt_cli-token'], {
+      from: 'user',
+    });
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
   it('passes debug: true to the client when --verbose is provided', async () => {
     const getSpace = vi.fn().mockResolvedValue({ id: 'space-1', name: 'Demo Space' });
     vi.mocked(localessCliClient).mockReturnValue({ getSpace } as unknown as ReturnType<typeof localessCliClient>);

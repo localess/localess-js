@@ -56,6 +56,17 @@ describe('writeFile / readFile', () => {
     expect(await readFile(filePath)).toBe(JSON.stringify({ a: 1 }));
   });
 
+  it('writes a bare file name to the current directory', async () => {
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      await writeFile('bare.json', '{}');
+      expect(await readFile(join(dir, 'bare.json'))).toBe('{}');
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
   it('overwrites existing file content', async () => {
     const filePath = join(dir, 'file.txt');
     await writeFile(filePath, 'first');

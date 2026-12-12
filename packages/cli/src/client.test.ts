@@ -19,16 +19,19 @@ describe('normalizeSchemasResponse', () => {
   });
 });
 
-function jsonResponse(body: unknown, init?: { status?: number; ok?: boolean }): Response {
+function jsonResponse(body: unknown, init?: { status?: number; ok?: boolean; headers?: Record<string, string> }): Response {
   return {
     ok: init?.ok ?? true,
     status: init?.status ?? 200,
+    headers: new Headers(init?.headers),
     json: () => Promise.resolve(body),
   } as unknown as Response;
 }
 
 describe('localessCliClient', () => {
-  const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123', retryDelay: 0 };
+  const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'mgt_token-123', retryDelay: 0 };
+  const base = 'https://cms.example.com/api/management/v1/spaces/space-1';
+  const bearer = expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }) });
 
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn());
@@ -44,7 +47,39 @@ describe('localessCliClient', () => {
 
     await client.getSpace();
 
-    expect(fetch).toHaveBeenCalledWith('https://cms.example.com/api/v1/spaces/space-1?token=token-123', expect.anything());
+    expect(fetch).toHaveBeenCalledWith(base, expect.objectContaining({ method: 'GET' }));
+  });
+
+  it('sends the token as Authorization: Bearer on every request, and never in a URL', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({})));
+    const client = localessCliClient(baseOptions);
+
+    await client.getSpace();
+    await client.getSchemas().catch(() => undefined);
+    await client.getOpenApi();
+    await client.getTranslations('en');
+    await client.getTranslationValues('en');
+    await client.updateTranslations('en', 'add-missing' as never, {});
+    await client.pushSchemas({ type: 'upsert', schemas: [] });
+
+    expect(fetch).toHaveBeenCalledTimes(7);
+    for (const [url, init] of vi.mocked(fetch).mock.calls) {
+      expect(String(url)).not.toContain('token');
+      expect(String(url).startsWith(base)).toBe(true);
+      expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer mgt_token-123' });
+      expect((init as RequestInit).headers).not.toHaveProperty('X-API-KEY');
+    }
+  });
+
+  it('getTranslations reads the published file by default and the draft one on request', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ 'nav.home': 'Home' })));
+    const client = localessCliClient(baseOptions);
+
+    await expect(client.getTranslations('de')).resolves.toEqual({ 'nav.home': 'Home' });
+    await client.getTranslations('de', { version: 'draft' });
+
+    expect(fetch).toHaveBeenNthCalledWith(1, `${base}/translations/de?version=published`, bearer);
+    expect(fetch).toHaveBeenNthCalledWith(2, `${base}/translations/de?version=draft`, bearer);
   });
 
   it('getTranslationValues requests the stored values for the locale and returns them', async () => {
@@ -52,10 +87,7 @@ describe('localessCliClient', () => {
     const client = localessCliClient(baseOptions);
 
     await expect(client.getTranslationValues('de')).resolves.toEqual({ 'nav.home': 'Startseite' });
-    expect(fetch).toHaveBeenCalledWith(
-      'https://cms.example.com/api/v1/spaces/space-1/translations/de/values?token=token-123',
-      expect.anything()
-    );
+    expect(fetch).toHaveBeenCalledWith(`${base}/translations/de`, bearer);
   });
 
   it('getSpace returns the parsed space on success', async () => {
@@ -104,15 +136,40 @@ describe('localessCliClient', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('getSpace throws a LocalessApiError with the tokens settings URL in the hint on a 401 response', async () => {
+  it('getSpace throws a LocalessApiError naming the Management token and the tokens settings URL on a 401 response', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Unauthorized' }, { ok: false, status: 401 })));
     const client = localessCliClient(baseOptions);
 
     await expect(client.getSpace()).rejects.toThrow(LocalessApiError);
     await expect(client.getSpace()).rejects.toMatchObject({
       status: 401,
-      hint: expect.stringContaining('https://cms.example.com/features/spaces/space-1/settings/tokens'),
+      hint: expect.stringMatching(/Management token \(mgt_…\).*https:\/\/cms\.example\.com\/features\/spaces\/space-1\/settings\/tokens/),
     });
+  });
+
+  it('explains a bare 404 as a wrong origin or space, or a platform older than 5.0.0', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+    const client = localessCliClient(baseOptions);
+
+    await expect(client.getSpace({ silent: true })).rejects.toMatchObject({ status: 404, hint: expect.stringContaining('5.0.0') });
+  });
+
+  it('answers a 503 with Retry-After (a space being imported) at once, without retrying', async () => {
+    vi.mocked(fetch).mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse(
+          { message: 'This space is being imported', status: 'UNAVAILABLE' },
+          { ok: false, status: 503, headers: { 'retry-after': '60' } }
+        )
+      )
+    );
+    const client = localessCliClient({ ...baseOptions, retryCount: 3 });
+
+    await expect(client.getSchemas()).rejects.toMatchObject({
+      status: 503,
+      hint: expect.stringContaining('This space is being imported'),
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('throws a LocalessApiError on a 4xx response without retrying', async () => {
@@ -123,28 +180,15 @@ describe('localessCliClient', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('getSchemas throws a LocalessApiError with the required-permission hint on a 403 permission-denied response', async () => {
+  it('getSchemas throws a LocalessApiError with the tokens settings URL on a 403 response', async () => {
     vi.mocked(fetch).mockImplementation(() =>
-      Promise.resolve(
-        jsonResponse(
-          {
-            details: {
-              requiredPermissions: ['DEV_TOOLS'],
-              hint: 'Add one of the required permissions to this token, or use a token that already has it.',
-            },
-            message: 'Token is missing a required permission',
-            status: 'PERMISSION_DENIED',
-          },
-          { ok: false, status: 403 }
-        )
-      )
+      Promise.resolve(jsonResponse({ message: 'Forbidden', status: 'PERMISSION_DENIED' }, { ok: false, status: 403 }))
     );
     const client = localessCliClient(baseOptions);
 
     await expect(client.getSchemas()).rejects.toThrow(LocalessApiError);
     await expect(client.getSchemas()).rejects.toMatchObject({
       status: 403,
-      message: expect.stringContaining('DEV_TOOLS'),
       hint: expect.stringContaining('https://cms.example.com/features/spaces/space-1/settings/tokens'),
     });
   });
@@ -156,10 +200,10 @@ describe('localessCliClient', () => {
     const openApi = await client.getOpenApi();
 
     expect(openApi).toEqual({ openapi: '3.0.0' });
-    expect(fetch).toHaveBeenCalledWith('https://cms.example.com/api/v1/spaces/space-1/open-api?token=token-123', expect.anything());
+    expect(fetch).toHaveBeenCalledWith(`${base}/open-api`, bearer);
   });
 
-  it('updateTranslations sends a POST request with the X-API-KEY header and body', async () => {
+  it('updateTranslations sends a POST request with the Bearer header and body', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Updated 1 translation', ids: ['1'] })));
     const client = localessCliClient(baseOptions);
 
@@ -167,10 +211,10 @@ describe('localessCliClient', () => {
 
     expect(response).toEqual({ message: 'Updated 1 translation', ids: ['1'] });
     expect(fetch).toHaveBeenCalledWith(
-      'https://cms.example.com/api/v1/spaces/space-1/translations/en',
+      `${base}/translations/en`,
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ 'X-API-KEY': 'token-123' }),
+        headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }),
         body: JSON.stringify({ type: 'add-missing', values: { 'nav.home': 'Home' }, dryRun: true }),
       })
     );
@@ -182,7 +226,7 @@ describe('localessCliClient', () => {
 
     await client.updateTranslations('de/../x', 'add-missing' as never, {});
 
-    expect(fetch).toHaveBeenCalledWith('https://cms.example.com/api/v1/spaces/space-1/translations/de%2F..%2Fx', expect.anything());
+    expect(fetch).toHaveBeenCalledWith(`${base}/translations/de%2F..%2Fx`, expect.anything());
   });
 
   it('updateTranslations throws when the request ultimately fails', async () => {
@@ -192,7 +236,7 @@ describe('localessCliClient', () => {
     await expect(client.updateTranslations('en', 'add-missing' as never, {})).rejects.toThrow('network down');
   });
 
-  it('pushSchemas sends a POST request with the X-API-KEY header and body', async () => {
+  it('pushSchemas sends a POST request with the Bearer header and body', async () => {
     const okResponse = {
       message: 'ok',
       counts: { created: 1, updated: 0, deleted: 0, unchanged: 0 },
@@ -205,10 +249,10 @@ describe('localessCliClient', () => {
 
     expect(response).toEqual(okResponse);
     expect(fetch).toHaveBeenCalledWith(
-      'https://cms.example.com/api/v1/spaces/space-1/schemas',
+      `${base}/schemas`,
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ 'X-API-KEY': 'token-123' }),
+        headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }),
         body: JSON.stringify({ type: 'upsert', schemas: [{ id: 'Button', type: 'NODE' }] }),
       })
     );
@@ -221,13 +265,28 @@ describe('localessCliClient', () => {
     await expect(client.pushSchemas({ type: 'upsert', schemas: [] })).rejects.toThrow('network down');
   });
 
-  it('logs debug information for requests and responses when debug is enabled', async () => {
+  it('logs debug information for requests and responses when debug is enabled, never the token', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ id: 'space-1', name: 'Demo' })));
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const client = localessCliClient({ ...baseOptions, debug: true });
 
     await client.getSpace();
+    await client.updateTranslations('en', 'add-missing' as never, { 'nav.home': 'Home' });
 
     expect(logSpy).toHaveBeenCalled();
+    expect(JSON.stringify(logSpy.mock.calls)).not.toContain('mgt_token-123');
+    logSpy.mockRestore();
+  });
+
+  it('never prints the token in the error box', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Unauthorized' }, { ok: false, status: 401 })));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const client = localessCliClient(baseOptions);
+
+    await expect(client.getSchemas()).rejects.toThrow(LocalessApiError);
+
+    expect(errorSpy).toHaveBeenCalled();
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('mgt_token-123');
+    errorSpy.mockRestore();
   });
 });

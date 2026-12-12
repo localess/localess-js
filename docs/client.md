@@ -497,7 +497,7 @@ interface References   { [contentId: string]: Content }
 interface Translations { [key: string]: string }
 
 interface Locale { id: string; name: string }
-interface Space  { id: string; name: string; locales: Locale[]; localeFallback: Locale; createdAt: string; updatedAt: string }
+interface Space  { id: string; name: string; locales: Locale[]; defaultLocale: Locale; createdAt: string; updatedAt: string }
 ```
 
 ## Exports Reference

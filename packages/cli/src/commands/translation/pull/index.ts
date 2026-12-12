@@ -5,7 +5,7 @@ import { writeFile } from '../../../file';
 import { LocalessApiError, TranslationFileFormat } from '../../../models';
 import { getSession } from '../../../session';
 import { sortObjectKeys, toNestedTranslations } from '../../../utils';
-import { explainRawUnsupported, fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
+import { fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
 
 export type TranslationsPullOptions = {
   path: string;
@@ -89,7 +89,6 @@ export const translationPullCommand = new Command('pull')
       if (!(error instanceof LocalessApiError)) {
         console.error('Failed to pull translations from Localess:', error);
       }
-      explainRawUnsupported(error, source);
       process.exit(1);
     }
   });
