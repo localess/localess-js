@@ -1,6 +1,6 @@
 {
   "name": "@localess/astro",
-  "version": "4.1.1",
+  "version": "5.0.0",
   "description": "AstroJS integration for Localess's API.",
   "keywords": [
     "localess",
