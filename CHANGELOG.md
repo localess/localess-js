@@ -19,6 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `--draft`) read through the Management API too, so one token covers every command. The platform check now needs
   5.0.0 for every platform-facing command; keep `@localess/cli@4` for Localess 4.x.
 - **`@localess/model`: `Space.localeFallback` is now `Space.defaultLocale`**, as Localess 5.0.0 returns it.
+- **`@localess/client` calls the CDN API at `<origin>/api/cdn/v1/…`**, the path Localess 5.0.0 names it by, instead of
+  `/api/v1/…`. `assetLink`, `assetOriginalLink` and `assetDownloadLink` (and the asset URLs of `@localess/react` and
+  `@localess/angular`) return `/api/cdn/v1` URLs too. Localess 5.0.0 still serves `/api/v1` as a deprecated alias, so
+  URLs already stored or cached keep working, and the Angular image loader still transforms them; Localess 4.x has no
+  `/api/cdn/v1`, so keep the 4.x packages for it.
 
 ### Changed
 

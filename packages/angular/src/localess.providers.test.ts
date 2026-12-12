@@ -121,7 +121,7 @@ describe('provideLocaless', () => {
 
 describe('provideLocaless — IMAGE_LOADER', () => {
   const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
-  const assetSrc = 'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1';
+  const assetSrc = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1';
 
   function loader(options = validOptions): ImageLoaderFn {
     TestBed.resetTestingModule();
@@ -134,13 +134,19 @@ describe('provideLocaless — IMAGE_LOADER', () => {
   });
 
   it('leaves an asset URL from a different space untouched', () => {
-    const other = 'https://cms.example.com/api/v1/spaces/space-2/assets/asset-1';
+    const other = 'https://cms.example.com/api/cdn/v1/spaces/space-2/assets/asset-1';
 
     expect(loader()({ src: other, width: 200 })).toBe(other);
   });
 
   it('appends the width Angular supplies for a srcset entry', () => {
     expect(loader()({ src: assetSrc, width: 640 })).toBe(`${assetSrc}?w=640`);
+  });
+
+  it('still transforms an asset URL on the pre-5.0 /api/v1 path, which the platform keeps serving', () => {
+    const legacy = 'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1';
+
+    expect(loader()({ src: legacy, width: 640 })).toBe(`${legacy}?w=640`);
   });
 
   // The prefix used to keep the trailing slash while @localess/client strips it, so no asset URL

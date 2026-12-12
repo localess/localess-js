@@ -60,7 +60,12 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
   const config: LocalessConfig = { ...options };
   // Must match the URLs @localess/client builds, which strip trailing slashes from the origin —
   // otherwise IMAGE_LOADER no longer recognises asset URLs and silently drops every transform.
-  const assetPathPrefix = `${options.origin.replace(/\/+$/, '')}/api/v1/spaces/${options.spaceId}/assets/`;
+  const origin = options.origin.replace(/\/+$/, '');
+  // The second is the pre-5.0 path, still served as an alias: an `ngSrc` written with it keeps its transforms.
+  const assetPathPrefixes = [
+    `${origin}/api/cdn/v1/spaces/${options.spaceId}/assets/`,
+    `${origin}/api/v1/spaces/${options.spaceId}/assets/`,
+  ];
 
   let syncReady: Promise<void> = Promise.resolve();
   const latestEdits = new Map<string, EventToAppOf<'change' | 'input'>>();
@@ -121,7 +126,7 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
           if (config.debug) {
             console.log('[Localess] ImageLoader', imgConfig);
           }
-          if (!imgConfig.src.startsWith(assetPathPrefix)) {
+          if (!assetPathPrefixes.some(prefix => imgConfig.src.startsWith(prefix))) {
             return imgConfig.src;
           }
           // `loaderParams` is Angular's per-image channel (the `[loaderParams]` input) and

@@ -93,7 +93,7 @@ import type { AssetTransformParams } from "@localess/client";
 
 // Basic — no transform
 const url = client.assetLink(content.data.image);
-// Returns: https://my-localess.web.app/api/v1/spaces/{spaceId}/assets/{uri}
+// Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}
 
 // With transform params
 const url = client.assetLink(content.data.image, { w: 800, h: 600, f: 'webp', q: 90 });

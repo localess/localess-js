@@ -568,7 +568,7 @@ import type { AssetTransformParams } from "@localess/react";
 
 // ContentAsset → full URL (no transform)
 const imageUrl = resolveAsset(data.heroImage);
-// Returns: https://my-localess.web.app/api/v1/spaces/{spaceId}/assets/{uri}
+// Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}
 
 // With transform params
 const imageUrl = resolveAsset(data.heroImage, { w: 800, h: 600, f: 'webp', q: 90 });

@@ -47,7 +47,7 @@ async getAssets(params?: AssetsFetchParams): Promise<Assets> {
     console.log(LOG_GROUP, 'getAssets() params : ', JSON.stringify(params));
   }
   const folder = params?.folder ? `&folder=${params.folder}` : '';
-  const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets?token=${options.token}${folder}`;
+  const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets?token=${options.token}${folder}`;
   if (options.debug) {
     console.log(LOG_GROUP, 'getAssets fetch url : ', url);
   }

@@ -843,7 +843,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       if (params?.excludeChildren) {
         excludeChildren = `&excludeChildren=${params.excludeChildren}`;
       }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}`;
       if (options.debug) {
         console.log(LOG_GROUP, 'getLinks fetch url : ', url);
       }
@@ -874,7 +874,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         // Not a slug any document can have — answered as not found, without a request.
         throw new LocalessApiError(404, 'Not Found', `slugs/${slug}`, undefined, 'The slug has an empty, "." or ".." segment.');
       }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
         console.log(LOG_GROUP, 'getContentBySlug fetch url : ', url);
       }
@@ -900,7 +900,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       const resolveReference = params?.resolveReference ? `&resolveReference=${params.resolveReference}` : '';
       const resolveLink = params?.resolveLink ? `&resolveLink=${params.resolveLink}` : '';
       const resolveAsset = params?.resolveAsset ? `&resolveAsset=${params.resolveAsset}` : '';
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
         console.log(LOG_GROUP, 'getContentById fetch url : ', url);
       }
@@ -922,7 +922,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       if (params?.version && params.version == 'draft') {
         version = `&version=${params.version}`;
       }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
       if (options.debug) {
         console.log(LOG_GROUP, 'getTranslations fetch url : ', url);
       }
@@ -941,19 +941,19 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     assetLink(asset: ContentAsset | string, params?: AssetTransformParams): string {
       const uri = typeof asset === 'string' ? asset : asset.uri;
-      const base = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}`;
+      const base = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}`;
       const qs = buildAssetQueryString(params);
       return qs ? `${base}?${qs}` : base;
     },
 
     assetOriginalLink(asset: ContentAsset | string): string {
       const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}/original`;
+      return `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}/original`;
     },
 
     assetDownloadLink(asset: ContentAsset | string): string {
       const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}/download`;
+      return `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}/download`;
     },
   };
 }

@@ -49,14 +49,14 @@ describe('resolveAsset', () => {
   });
 
   it("delegates to the client's assetLink method", () => {
-    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png?w=200');
+    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png?w=200');
     (globalThis as any).localessClientInstance = { assetLink };
 
     const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
     const url = resolveAsset(asset, { w: 200 });
 
     expect(assetLink).toHaveBeenCalledWith(asset, { w: 200 });
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png?w=200');
+    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png?w=200');
   });
 });
 
@@ -66,14 +66,14 @@ describe('resolveAssetOriginal', () => {
   });
 
   it("delegates to the client's assetOriginalLink method", () => {
-    const assetOriginalLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/original');
+    const assetOriginalLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/original');
     (globalThis as any).localessClientInstance = { assetOriginalLink };
 
     const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
     const url = resolveAssetOriginal(asset);
 
     expect(assetOriginalLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/original');
+    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/original');
   });
 });
 
@@ -83,13 +83,13 @@ describe('resolveAssetDownload', () => {
   });
 
   it("delegates to the client's assetDownloadLink method", () => {
-    const assetDownloadLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/download');
+    const assetDownloadLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/download');
     (globalThis as any).localessClientInstance = { assetDownloadLink };
 
     const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
     const url = resolveAssetDownload(asset);
 
     expect(assetDownloadLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/download');
+    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/download');
   });
 });

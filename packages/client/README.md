@@ -192,7 +192,7 @@ try {
 
 ### `assetLink(asset, params?)`
 
-Generate a fully qualified URL for a content asset: `{origin}/api/v1/spaces/{spaceId}/assets/{uri}`, with optional image transform parameters appended as a query string.
+Generate a fully qualified URL for a content asset: `{origin}/api/cdn/v1/spaces/{spaceId}/assets/{uri}`, with optional image transform parameters appended as a query string.
 
 ```ts
 import { localessClient } from "@localess/client";

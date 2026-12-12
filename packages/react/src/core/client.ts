@@ -65,7 +65,7 @@ export function localessInit(options: LocalessOptions): LocalessClient {
   _origin = restOptions.origin;
 
   // Built like @localess/client builds asset URLs: trailing slashes stripped from the origin.
-  _assetPathPrefix = `${options.origin.replace(/\/+$/, '')}/api/v1/spaces/${options.spaceId}/assets/`;
+  _assetPathPrefix = `${options.origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${options.spaceId}/assets/`;
 
   _components = components || {};
   _fallbackComponent = fallbackComponent;
@@ -273,7 +273,7 @@ export function getOrigin() {
  * Resolves a {@link ContentAsset} to its full URL string.
  *
  * Constructs the URL using the `origin` and `spaceId` from `localessInit`:
- * `{origin}/api/v1/spaces/{spaceId}/assets/{asset.uri}`
+ * `{origin}/api/cdn/v1/spaces/{spaceId}/assets/{asset.uri}`
  *
  * @param asset - The asset reference object containing a `uri` field.
  * @param params

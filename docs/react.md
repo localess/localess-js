@@ -552,7 +552,7 @@ const href = findLink(content.links, data.ctaLink);
 
 ### `resolveAsset(asset, params?)`
 
-Converts a `ContentAsset` to a full URL (`{origin}/api/v1/spaces/{spaceId}/assets/{uri}`, plus a query string built by `buildAssetQueryString(params)`). Configured automatically from `origin` + `spaceId` in `localessInit`.
+Converts a `ContentAsset` to a full URL (`{origin}/api/cdn/v1/spaces/{spaceId}/assets/{uri}`, plus a query string built by `buildAssetQueryString(params)`). Configured automatically from `origin` + `spaceId` in `localessInit`.
 
 ```typescript
 import { resolveAsset } from "@localess/react";

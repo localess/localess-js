@@ -54,7 +54,7 @@ describe('localessClient', () => {
       const result = await client.getLinks({ kind: 'DOCUMENT', parentSlug: 'legal/policy', excludeChildren: true });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/v1/spaces/space-1/links?token=token-123&kind=DOCUMENT&parentSlug=legal%2Fpolicy&excludeChildren=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=DOCUMENT&parentSlug=legal%2Fpolicy&excludeChildren=true',
         expect.any(Object)
       );
       expect(result).toEqual({ items: [] });
@@ -365,7 +365,7 @@ describe('localessClient', () => {
   });
 
   describe('URL encoding of caller values', () => {
-    const base = 'https://cms.example.com/api/v1/spaces/space-1';
+    const base = 'https://cms.example.com/api/cdn/v1/spaces/space-1';
     const requested = () => (fetch as any).mock.calls[0][0] as string;
 
     it('encodes slug segments, keeping / between them', async () => {
@@ -428,7 +428,7 @@ describe('localessClient', () => {
       });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/v1/spaces/space-1/contents/slugs/home?token=token-123&version=draft&locale=en&resolveReference=true&resolveLink=true&resolveAsset=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/slugs/home?token=token-123&version=draft&locale=en&resolveReference=true&resolveLink=true&resolveAsset=true',
         expect.any(Object)
       );
     });
@@ -487,7 +487,7 @@ describe('localessClient', () => {
       await client.getContentById('c1', { locale: 'de' });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/v1/spaces/space-1/contents/c1?token=token-123&locale=de',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=token-123&locale=de',
         expect.any(Object)
       );
     });
@@ -499,7 +499,7 @@ describe('localessClient', () => {
       await client.getContentById('c1', { resolveAsset: true });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/v1/spaces/space-1/contents/c1?token=token-123&resolveAsset=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=token-123&resolveAsset=true',
         expect.any(Object)
       );
     });
@@ -536,7 +536,7 @@ describe('localessClient', () => {
       await client.getTranslations('en', { version: 'draft' });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/v1/spaces/space-1/translations/en?token=token-123&version=draft',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/translations/en?token=token-123&version=draft',
         expect.any(Object)
       );
     });
@@ -564,18 +564,18 @@ describe('localessClient', () => {
   describe('assetLink', () => {
     it('builds a link from an asset URI string', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetLink('asset-1')).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/asset-1');
+      expect(client.assetLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
     });
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetLink({ kind: 'ASSET', uri: 'asset-1' })).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/asset-1');
+      expect(client.assetLink({ kind: 'ASSET', uri: 'asset-1' })).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
     });
 
     it('appends transform params as a query string', () => {
       const client = localessClient(baseOptions);
       expect(client.assetLink('asset-1', { w: 800, h: 600 })).toBe(
-        'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1?w=800&h=600'
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1?w=800&h=600'
       );
     });
   });
@@ -583,13 +583,13 @@ describe('localessClient', () => {
   describe('assetOriginalLink', () => {
     it('builds a link from an asset URI string', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetOriginalLink('asset-1')).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/original');
+      expect(client.assetOriginalLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original');
     });
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
       expect(client.assetOriginalLink({ kind: 'ASSET', uri: 'asset-1' })).toBe(
-        'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/original'
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original'
       );
     });
 
@@ -602,13 +602,13 @@ describe('localessClient', () => {
   describe('assetDownloadLink', () => {
     it('builds a link from an asset URI string', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetDownloadLink('asset-1')).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/download');
+      expect(client.assetDownloadLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download');
     });
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
       expect(client.assetDownloadLink({ kind: 'ASSET', uri: 'asset-1' })).toBe(
-        'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/download'
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download'
       );
     });
 

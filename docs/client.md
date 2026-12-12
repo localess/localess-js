@@ -207,7 +207,7 @@ const t = await client.getTranslations('en', { version: 'draft' }); // params op
 ```typescript
 // Basic — no transform
 const url = client.assetLink(content.data.image);
-// Returns: https://my-localess.web.app/api/v1/spaces/{spaceId}/assets/{uri}
+// Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}
 
 // With transform params
 const url = client.assetLink(content.data.image, { w: 800, h: 600, f: 'webp', q: 90 });
@@ -224,7 +224,7 @@ rather than a transform parameter — the response never enters the image pipeli
 
 ```typescript
 const url = client.assetDownloadLink(content.data.file);
-// Returns: https://my-localess.web.app/api/v1/spaces/{spaceId}/assets/{uri}/download
+// Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}/download
 
 // Accepts a ContentAsset or a raw URI string
 const url = client.assetDownloadLink('brochure.pdf');
@@ -232,7 +232,7 @@ const url = client.assetDownloadLink('brochure.pdf');
 
 ```typescript
 const url = client.assetOriginalLink(content.data.image);
-// Returns: https://my-localess.web.app/api/v1/spaces/{spaceId}/assets/{uri}/original
+// Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}/original
 ```
 
 **`assetLink(asset)` does not return the uploaded file.** A still raster is re-encoded at its

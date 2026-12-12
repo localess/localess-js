@@ -618,10 +618,10 @@ If you render with `<ll-document>`, none of this is needed — it subscribes to 
   height="600"
   alt="Hero image"
 />
-<!-- Rendered src: https://my-localess.web.app/api/v1/spaces/.../assets/image.jpg?w=800 -->
+<!-- Rendered src: https://my-localess.web.app/api/cdn/v1/spaces/.../assets/image.jpg?w=800 -->
 ```
 
-This works automatically — no additional configuration required. The loader only rewrites URLs under `<origin>/api/v1/spaces/<spaceId>/assets/`; other `src` values pass through unchanged.
+This works automatically — no additional configuration required. The loader only rewrites URLs under `<origin>/api/cdn/v1/spaces/<spaceId>/assets/`; other `src` values pass through unchanged.
 
 ---
 

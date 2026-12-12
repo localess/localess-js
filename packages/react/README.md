@@ -297,7 +297,7 @@ const syncEnabled = isSyncEnabled();
 
 ### `resolveAsset(asset, params?)`
 
-Resolves a `ContentAsset` object to a fully qualified URL (`{origin}/api/v1/spaces/{spaceId}/assets/{uri}`) using the `origin` and `spaceId` from `localessInit`. The optional `params` (`AssetTransformParams`: `w`, `h`, `q`, `f`, `fit`, `thumbnail`) are appended as a query string.
+Resolves a `ContentAsset` object to a fully qualified URL (`{origin}/api/cdn/v1/spaces/{spaceId}/assets/{uri}`) using the `origin` and `spaceId` from `localessInit`. The optional `params` (`AssetTransformParams`: `w`, `h`, `q`, `f`, `fit`, `thumbnail`) are appended as a query string.
 
 ```tsx
 import { resolveAsset } from "@localess/react";

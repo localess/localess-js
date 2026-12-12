@@ -45,7 +45,7 @@ describe('client', () => {
     state.localessInit(baseOptions);
 
     expect(state.resolveAsset({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
-      'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1'
+      'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1'
     );
   });
 
@@ -54,7 +54,7 @@ describe('client', () => {
     state.localessInit(baseOptions);
 
     expect(state.resolveAsset({ kind: 'ASSET', uri: 'asset-1' } as any, { w: 800 })).toBe(
-      'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1?w=800'
+      'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1?w=800'
     );
   });
 
@@ -63,7 +63,7 @@ describe('client', () => {
     state.localessInit(baseOptions);
 
     expect(state.resolveAssetOriginal({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
-      'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/original'
+      'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original'
     );
   });
 
@@ -72,9 +72,9 @@ describe('client', () => {
     state.localessInit({ ...baseOptions, origin: 'https://cms.example.com/' });
     const asset = { kind: 'ASSET', uri: 'a/b' } as any;
 
-    expect(state.resolveAsset(asset)).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/a%2Fb');
-    expect(state.resolveAssetOriginal(asset)).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/a%2Fb/original');
-    expect(state.resolveAssetDownload(asset)).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/a%2Fb/download');
+    expect(state.resolveAsset(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb');
+    expect(state.resolveAssetOriginal(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb/original');
+    expect(state.resolveAssetDownload(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb/download');
     expect(state.resolveAsset(asset)).toBe(state.getLocalessClient().assetLink(asset));
   });
 
@@ -83,7 +83,7 @@ describe('client', () => {
     state.localessInit(baseOptions);
 
     expect(state.resolveAssetDownload({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
-      'https://cms.example.com/api/v1/spaces/space-1/assets/asset-1/download'
+      'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download'
     );
   });
 

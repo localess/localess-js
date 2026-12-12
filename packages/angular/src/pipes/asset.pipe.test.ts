@@ -9,7 +9,7 @@ describe('AssetPipe', () => {
   const asset: ContentAsset = { kind: 'ASSET', uri: 'images/logo.png' } as ContentAsset;
 
   function createPipe(
-    assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/images/logo.png')
+    assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/images/logo.png')
   ): AssetPipe {
     TestBed.configureTestingModule({
       providers: [AssetPipe, { provide: LocalessClientService, useValue: { assetLink } }],
@@ -18,10 +18,10 @@ describe('AssetPipe', () => {
   }
 
   it('delegates to LocalessClientService.assetLink', () => {
-    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/images/logo.png');
+    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/images/logo.png');
     const pipe = createPipe(assetLink);
 
-    expect(pipe.transform(asset)).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/images/logo.png');
+    expect(pipe.transform(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/images/logo.png');
     expect(assetLink).toHaveBeenCalledWith(asset, undefined);
   });
 
