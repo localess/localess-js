@@ -5,26 +5,18 @@ import { writeFile } from '../../../file';
 import { LocalessApiError, TranslationFileFormat } from '../../../models';
 import { getSession } from '../../../session';
 import { sortObjectKeys, toNestedTranslations } from '../../../utils';
-import { fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
 
 export type TranslationsPullOptions = {
   path: string;
   format: TranslationFileFormat;
-  draft?: boolean;
-  raw?: boolean;
   verbose?: boolean;
 };
 
 export const translationPullCommand = new Command('pull')
   .argument('<locale>', 'Locale to pull')
-  .description('Pull locale translations from Localess')
+  .description('Pull the translations stored in Localess for one locale (keys without a value in it are left out)')
   .requiredOption('-p, --path <path>', 'Path where the translations file will be saved')
   .option('-f, --format <format>', `File format. Possible values are : ${Object.values(TranslationFileFormat)}`, TranslationFileFormat.FLAT)
-  .option('--draft', 'Pull the draft version of translations')
-  .option(
-    '--raw',
-    'Pull only the values stored for this locale, without filling gaps from the fallback locale. Use this for files you edit and push back'
-  )
   .option('-v, --verbose', 'Print verbose debug output')
   .action(async (locale: string, options: TranslationsPullOptions) => {
     console.log('Pulling translations with arguments:', locale);
@@ -33,15 +25,6 @@ export const translationPullCommand = new Command('pull')
       console.error('Invalid format provided. Possible values are :', Object.values(TranslationFileFormat));
       process.exit(1);
     }
-    let source: TranslationSource;
-    try {
-      source = resolveTranslationSource(options);
-    } catch (error) {
-      console.error((error as Error).message);
-      process.exit(1);
-      return;
-    }
-
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
@@ -55,19 +38,10 @@ export const translationPullCommand = new Command('pull')
       ...(options.verbose ? { debug: true } : {}),
     });
 
-    // The published and draft endpoints silently serve the fallback locale for a locale the space
-    // lacks; the stored-values endpoint answers 400 itself.
-    if (source !== 'raw') {
-      const localeIds = await findUnknownLocale(client, locale);
-      if (localeIds) {
-        console.error(`Locale '${locale}' is not in this space. Available locales: ${localeIds.join(', ')}`);
-        process.exit(1);
-      }
-    }
-
     console.log('Pulling translations from Localess for locale:', locale);
     try {
-      const translations = await fetchTranslations(client, locale, source);
+      // A locale the space lacks answers 400, explained by the client's error box.
+      const translations = await client.getTranslationValues(locale);
 
       console.log('Saving translations in file:', options.path);
       if (options.format === TranslationFileFormat.FLAT) {
@@ -82,9 +56,6 @@ export const translationPullCommand = new Command('pull')
         await writeFile(options.path, JSON.stringify(sortObjectKeys(nested), null, 2));
       }
       console.log('Successfully saved translations from Localess');
-      if (source !== 'raw') {
-        console.log('Keys without a value in this locale were filled from the fallback locale. To edit and push back, pull with --raw.');
-      }
     } catch (error) {
       if (!(error instanceof LocalessApiError)) {
         console.error('Failed to pull translations from Localess:', error);

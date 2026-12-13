@@ -1,16 +1,7 @@
 import { OpenAPIObject } from 'openapi3-ts/oas30';
 
 import { version } from '../package.json';
-import type {
-  SchemaExport,
-  SchemaPushRequest,
-  SchemaPushResponse,
-  Space,
-  Translations,
-  TranslationUpdate,
-  TranslationUpdateResponse,
-  TranslationUpdateType,
-} from './models';
+import type { SchemaExport, SchemaPushRequest, SchemaPushResponse, Space, TranslationActionResponse, Translations } from './models';
 import { LocalessApiError } from './models';
 import { BRIGHT, FG_BLUE, FG_RED, MANAGEMENT_TOKEN_PREFIX, RESET } from './utils';
 
@@ -40,9 +31,6 @@ export type LocalessCliClientOptions = {
    */
   retryDelay?: number;
 };
-
-/** Which translation file to read: the published one, or the draft built from current values. */
-export type TranslationFileVersion = 'published' | 'draft';
 
 /** Path of the Management API on a Localess instance (platform 5.0.0 and later). */
 export const MANAGEMENT_API_PATH = '/api/management/v1';
@@ -323,37 +311,44 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return call<OpenAPIObject>('getOpenApi', '/open-api');
   }
 
-  /**
-   * One locale's translation file, as the CDN API serves it to websites: keys without a value in this locale are filled
-   * from the default locale. Published by default, or the draft built from the current values.
-   */
-  function getTranslations(locale: string, params: { version?: TranslationFileVersion } = {}): Promise<Translations> {
-    const fileVersion = params.version ?? 'published';
-    return call<Translations>('getTranslations', `/translations/${encodeURIComponent(locale)}?version=${fileVersion}`);
+  /** Every translation key of the space, in byte order — keys with no value in any locale included. */
+  function getTranslationKeys(): Promise<string[]> {
+    return call<string[]>('getTranslationKeys', '/translations/keys');
   }
 
   /**
    * The values stored for one locale, without fallback filling — keys the locale has no value
-   * for are absent. Unlike `getTranslations`, safe to edit and push back.
+   * for are absent. What `pull` saves, `diff` compares against and `push` plans from.
    */
   function getTranslationValues(locale: string): Promise<Translations> {
     return call<Translations>('getTranslationValues', `/translations/${encodeURIComponent(locale)}`);
   }
 
-  function updateTranslations(
-    locale: string,
-    type: TranslationUpdateType,
-    values: Translations,
-    dryRun?: boolean
-  ): Promise<TranslationUpdateResponse> {
+  /** Creates keys the space doesn't have, with this locale's value; existing keys come back in `skipped`. */
+  function createTranslationKeys(locale: string, values: Translations): Promise<TranslationActionResponse> {
+    return postTranslations('createTranslationKeys', `/translations/${encodeURIComponent(locale)}/create`, { values });
+  }
+
+  /** Sets this locale's value of existing keys; unknown keys and equal values come back in `skipped`. */
+  function updateTranslationValues(locale: string, values: Translations): Promise<TranslationActionResponse> {
+    return postTranslations('updateTranslationValues', `/translations/${encodeURIComponent(locale)}/update`, { values });
+  }
+
+  /** Deletes whole keys, in every locale; unknown keys come back in `skipped`. */
+  function deleteTranslationKeys(keys: string[]): Promise<TranslationActionResponse> {
+    return postTranslations('deleteTranslationKeys', '/translations/delete', { keys });
+  }
+
+  function postTranslations(
+    label: string,
+    path: string,
+    body: { values: Translations } | { keys: string[] }
+  ): Promise<TranslationActionResponse> {
     if (options.debug) {
-      console.log(LOG_GROUP, 'updateTranslations() type : ', type, ' keys : ', Object.keys(values).length);
+      const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
+      console.log(LOG_GROUP, `${label}() keys : `, count);
     }
-    const body: TranslationUpdate = { type, values, dryRun };
-    return call<TranslationUpdateResponse>('updateTranslations', `/translations/${encodeURIComponent(locale)}`, {
-      method: 'POST',
-      body,
-    });
+    return call<TranslationActionResponse>(label, path, { method: 'POST', body });
   }
 
   function pushSchemas(body: SchemaPushRequest): Promise<SchemaPushResponse> {
@@ -363,7 +358,17 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body });
   }
 
-  return { getSpace, getSchemas, getOpenApi, getTranslations, getTranslationValues, updateTranslations, pushSchemas };
+  return {
+    getSpace,
+    getSchemas,
+    getOpenApi,
+    getTranslationKeys,
+    getTranslationValues,
+    createTranslationKeys,
+    updateTranslationValues,
+    deleteTranslationKeys,
+    pushSchemas,
+  };
 }
 
 export type LocalessCliClient = ReturnType<typeof localessCliClient>;

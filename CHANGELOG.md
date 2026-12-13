@@ -15,9 +15,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   of `/api/v1/…?token=` and `X-API-KEY`. Create a **Management token** (`mgt_…`) in Space Settings → Tokens (shown
   once) and run `localess logout` + `localess login` again, or update `LOCALESS_TOKEN` in CI: tokens from before
   Localess 5.0.0 no longer exist, and public/preview tokens are for websites. `login`, `LOCALESS_TOKEN` and the
-  credentials file warn when the token doesn't start with `mgt_`. `translation pull` / `diff` (published and
-  `--draft`) read through the Management API too, so one token covers every command. The platform check now needs
-  5.0.0 for every platform-facing command; keep `@localess/cli@4` for Localess 4.x.
+  credentials file warn when the token doesn't start with `mgt_`. The platform check now needs 5.0.0 for every
+  platform-facing command; keep `@localess/cli@4` for Localess 4.x.
+- **`@localess/cli`: `translation push` plans locally, and `pull` / `diff` read stored values.** `push` reads the
+  space's keys (and, for `update-existing`, the locale's stored values), works out the keys its `--type` acts on and
+  sends only those to the Management API's translation actions (`…/translations/:locale/create`, `…/update`,
+  `…/translations/delete`), which answer `{ message, keys, skipped }` instead of `{ message, ids, dryRun? }`.
+  `--dry-run` prints the plan and sends nothing. `delete-missing-value` is removed. `delete-missing-key` runs only
+  with the space's default locale (another locale's file lacks the keys nobody translated into it yet), and never with
+  a file that has no keys. Refused before any request, naming what was found: a file that is not a JSON object, an
+  empty or non-string value (in `nested` files too, where numbers and `null` were turned into text), a value over
+  10,000 characters, new keys outside the key rule, a change over Localess's 5 MB request limit.
+  `translation pull` and `diff` read the values Localess stores for the locale: `--draft` and `--raw` are removed, and
+  `pull` no longer fills gaps from the default locale — read the CDN API (`@localess/client`) for the file your app
+  is served. This supersedes the `--raw` / `--draft` / `delete-missing-value` entries below.
 - **`@localess/model`: `Space.localeFallback` is now `Space.defaultLocale`**, as Localess 5.0.0 returns it.
 - **`@localess/client` calls the CDN API at `<origin>/api/cdn/v1/…`**, the path Localess 5.0.0 names it by, instead of
   `/api/v1/…`. `assetLink`, `assetOriginalLink` and `assetDownloadLink` (and the asset URLs of `@localess/react` and

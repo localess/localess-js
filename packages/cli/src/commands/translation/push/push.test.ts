@@ -19,30 +19,76 @@ import { readFile } from '../../../file';
 import { getSession } from '../../../session';
 import { translationPushCommand } from './index';
 
-function mockClient(overrides: { updateTranslations?: ReturnType<typeof vi.fn> } = {}) {
-  const updateTranslations =
-    overrides.updateTranslations ?? vi.fn().mockResolvedValue({ message: 'Updated 1 translation', ids: ['nav.home'] });
-  vi.mocked(localessCliClient).mockReturnValue({ updateTranslations } as unknown as ReturnType<typeof localessCliClient>);
-  return { updateTranslations };
+/** A space with `en` as its default locale, the keys `a.one` / `a.two` / `old.key`, and `de` values for `a.one` only. */
+function mockClient(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
+  const answer = (verb: string) =>
+    vi.fn().mockImplementation(async (...args: unknown[]) => {
+      const sent = Array.isArray(args[args.length - 1]) ? (args[args.length - 1] as string[]) : Object.keys(args[1] as object);
+      return { message: `${sent.length} keys ${verb}`, keys: sent, skipped: [] };
+    });
+  const client = {
+    getSpace: vi.fn().mockResolvedValue({ id: 'space-1', defaultLocale: { id: 'en', name: 'English' } }),
+    getTranslationKeys: vi.fn().mockResolvedValue(['a.one', 'a.two', 'old.key']),
+    getTranslationValues: vi.fn().mockResolvedValue({ 'a.one': 'Eins' }),
+    createTranslationKeys: answer('created'),
+    updateTranslationValues: answer('updated'),
+    deleteTranslationKeys: answer('deleted'),
+    ...overrides,
+  };
+  vi.mocked(localessCliClient).mockReturnValue(client as unknown as ReturnType<typeof localessCliClient>);
+  return client;
+}
+
+function loggedIn() {
+  vi.mocked(getSession).mockResolvedValue({ isLoggedIn: true, origin: 'https://cms.example.com', space: 'space-1', token: 'token-123' });
+}
+
+function file(content: unknown) {
+  vi.mocked(readFile).mockResolvedValue(JSON.stringify(content));
+}
+
+/** process.exit throws, so a command stops where it exits. */
+function exits() {
+  return vi.spyOn(process, 'exit').mockImplementation(() => {
+    throw new Error('exit');
+  });
+}
+
+const push = (args: string[]) => translationPushCommand.parseAsync(args, { from: 'user' });
+
+/** No write of any kind was sent. */
+function expectNoWrite(client: ReturnType<typeof mockClient>) {
+  expect(client.createTranslationKeys).not.toHaveBeenCalled();
+  expect(client.updateTranslationValues).not.toHaveBeenCalled();
+  expect(client.deleteTranslationKeys).not.toHaveBeenCalled();
 }
 
 describe('translationPushCommand', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     confirmMock.mockResolvedValue(true);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
-  it('rejects an invalid --type value without checking the session', async () => {
+  const logs = () =>
+    vi
+      .mocked(console.log)
+      .mock.calls.map(call => call.join(' '))
+      .join('\n');
+
+  it.each(['not-a-real-type', 'delete-missing-value', 'delete-missing'])('rejects --type %s without checking the session', async type => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
+    const exitSpy = exits();
 
-    await expect(
-      translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'not-a-real-type'], { from: 'user' })
-    ).rejects.toThrow('exit');
+    await expect(push(['en', '-p', 'translations.json', '-t', type])).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Invalid type provided. Possible values are :', expect.any(Array));
+    expect(errorSpy).toHaveBeenCalledWith('Invalid type provided. Possible values are :', [
+      'add-missing',
+      'update-existing',
+      'delete-missing-key',
+    ]);
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(getSession).not.toHaveBeenCalled();
   });
@@ -50,325 +96,289 @@ describe('translationPushCommand', () => {
   it('logs an error and exits with code 1 when not logged in', async () => {
     vi.mocked(getSession).mockResolvedValue({ isLoggedIn: false });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
+    const exitSpy = exits();
 
-    await expect(translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' })).rejects.toThrow('exit');
+    await expect(push(['en', '-p', 'translations.json'])).rejects.toThrow('exit');
 
     expect(errorSpy).toHaveBeenCalledWith('Not logged in');
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(localessCliClient).not.toHaveBeenCalled();
   });
 
-  it('reads a flat translations file and pushes it when logged in (add-missing, no confirmation)', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 'Home' }));
-    const { updateTranslations } = mockClient();
+  describe('add-missing (the default)', () => {
+    it('sends only the keys the space lacks, with their values, without asking', async () => {
+      loggedIn();
+      file({ 'a.one': 'One', 'b.new': 'New' });
+      const client = mockClient();
 
-    await translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' });
+      await push(['en', '-p', 'en.json']);
 
-    expect(localessCliClient).toHaveBeenCalledWith({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' });
-    expect(updateTranslations).toHaveBeenCalledWith('en', 'add-missing', { 'nav.home': 'Home' }, undefined);
-    expect(confirmMock).not.toHaveBeenCalled();
-  });
-
-  it('converts a nested translations file to flat before validating and pushing', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ nav: { home: 'Home' } }));
-    const { updateTranslations } = mockClient();
-
-    await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-f', 'nested'], { from: 'user' });
-
-    expect(updateTranslations).toHaveBeenCalledWith('en', 'add-missing', { 'nav.home': 'Home' }, undefined);
-  });
-
-  it('passes the dry-run flag through to the client and skips confirmation', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 'Home' }));
-    const { updateTranslations } = mockClient({
-      updateTranslations: vi.fn().mockResolvedValue({ message: 'Preview', dryRun: true }),
+      expect(localessCliClient).toHaveBeenCalledWith({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' });
+      expect(client.createTranslationKeys).toHaveBeenCalledWith('en', { 'b.new': 'New' });
+      expect(client.getTranslationValues).not.toHaveBeenCalled();
+      expect(confirmMock).not.toHaveBeenCalled();
+      expect(logs()).toContain('1 keys created');
     });
 
-    await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '--dry-run', '-t', 'update-existing'], { from: 'user' });
+    it('flattens a nested file first', async () => {
+      loggedIn();
+      file({ b: { new: 'New' } });
+      const client = mockClient();
 
-    expect(updateTranslations).toHaveBeenCalledWith('en', 'update-existing', { 'nav.home': 'Home' }, true);
-    expect(confirmMock).not.toHaveBeenCalled();
-  });
+      await push(['en', '-p', 'en.json', '-f', 'nested']);
 
-  it('passes debug: true to the client when --verbose is provided', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
+      expect(client.createTranslationKeys).toHaveBeenCalledWith('en', { 'b.new': 'New' });
     });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 'Home' }));
-    mockClient();
 
-    await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '--verbose'], { from: 'user' });
+    it('names new keys outside the key rule and sends nothing', async () => {
+      loggedIn();
+      file({ 'b.new': 'New', 'bad key': 'x', 'a.one': 'not new' });
+      const client = mockClient();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      exits();
 
-    expect(localessCliClient).toHaveBeenCalledWith({
-      origin: 'https://cms.example.com',
-      spaceId: 'space-1',
-      token: 'token-123',
-      debug: true,
+      await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('bad key'));
+      expectNoWrite(client);
     });
   });
 
-  it('rejects a translations file that fails schema validation without pushing', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 123 }));
+  it.each([
+    ['an empty value', { 'b.new': '' }],
+    ['a number', { 'b.new': 1 }],
+    ['a nested object in a flat file', { b: { new: 'New' } }],
+  ])('refuses %s before any request, naming the key', async (_, content) => {
+    loggedIn();
+    file(content);
+    const client = mockClient();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-    mockClient();
+    exits();
 
-    await expect(translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' })).rejects.toThrow('exit');
+    await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Invalid translations file format:', expect.anything());
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(Object.keys(content)[0]));
+    expect(client.getTranslationKeys).not.toHaveBeenCalled();
+    expectNoWrite(client);
+  });
+
+  // A root array's "keys" are 0, 1, …: delete-missing-key would plan the deletion of every key in the space.
+  it.each([
+    ['an array', ['a', 'b']],
+    ['a string', 'text'],
+    ['null', null],
+  ])('refuses a file whose root is %s, before any request', async (_, content) => {
+    loggedIn();
+    file(content);
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const exitSpy = exits();
+
+    await expect(push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('JSON object'));
     expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(client.getTranslationKeys).not.toHaveBeenCalled();
+    expectNoWrite(client);
   });
 
-  function loggedIn(file: Record<string, string>) {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    vi.mocked(readFile).mockResolvedValue(JSON.stringify(file));
-  }
-
-  function logLines(logSpy: { mock: { calls: unknown[][] } }): string[] {
-    return logSpy.mock.calls.map(call => call.join(' '));
-  }
-
-  it('exits with code 1 when the client fails to push translations', async () => {
-    loggedIn({ 'nav.home': 'Home' });
-    mockClient({ updateTranslations: vi.fn().mockRejectedValue(new Error('network down')) });
+  it('names the non-string values of a nested file instead of sending them as text', async () => {
+    loggedIn();
+    file({ b: { ok: 'Fine', num: 5, nil: null, list: ['x'] } });
+    const client = mockClient();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
+    exits();
+
+    await expect(push(['en', '-p', 'en.json', '-f', 'nested'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith('Values must be non-empty strings: b.num, b.nil, b.list');
+    expectNoWrite(client);
+  });
+
+  describe('update-existing', () => {
+    it('lists the keys whose value differs or is missing, asks, then sends only those', async () => {
+      loggedIn();
+      file({ 'a.one': 'Eins', 'a.two': 'Zwei', 'b.new': 'Neu' });
+      const client = mockClient();
+
+      await push(['de', '-p', 'de.json', '-t', 'update-existing']);
+
+      expect(client.getTranslationValues).toHaveBeenCalledWith('de');
+      expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ default: false }));
+      expect(client.updateTranslationValues).toHaveBeenCalledWith('de', { 'a.two': 'Zwei' });
+      expect(logs()).toContain('a.two');
     });
 
-    await expect(translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' })).rejects.toThrow('exit');
+    it('aborts without sending when the user declines', async () => {
+      loggedIn();
+      file({ 'a.two': 'Zwei' });
+      const client = mockClient();
+      confirmMock.mockResolvedValue(false);
+      const exitSpy = exits();
+
+      await expect(push(['de', '-p', 'de.json', '-t', 'update-existing'])).rejects.toThrow('exit');
+
+      expect(logs()).toContain('Aborted.');
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expectNoWrite(client);
+    });
+
+    it('does not ask with --yes', async () => {
+      loggedIn();
+      file({ 'a.two': 'Zwei' });
+      const client = mockClient();
+
+      await push(['de', '-p', 'de.json', '-t', 'update-existing', '--yes']);
+
+      expect(confirmMock).not.toHaveBeenCalled();
+      expect(client.updateTranslationValues).toHaveBeenCalledWith('de', { 'a.two': 'Zwei' });
+    });
+  });
+
+  describe('delete-missing-key', () => {
+    it('with the default locale, sends the space keys absent from the file after asking', async () => {
+      loggedIn();
+      file({ 'a.one': 'One', 'a.two': 'Two' });
+      const client = mockClient();
+
+      await push(['en', '-p', 'en.json', '-t', 'delete-missing-key']);
+
+      expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('every locale') }));
+      expect(client.deleteTranslationKeys).toHaveBeenCalledWith(['old.key']);
+    });
+
+    it('with another locale, names the default locale and reads nothing else', async () => {
+      loggedIn();
+      file({ 'a.one': 'Eins' });
+      const client = mockClient();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const exitSpy = exits();
+
+      await expect(push(['de', '-p', 'de.json', '-t', 'delete-missing-key'])).rejects.toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('"en"'));
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(client.getTranslationKeys).not.toHaveBeenCalled();
+      expectNoWrite(client);
+    });
+  });
+
+  describe('delete-missing-key safeguards', () => {
+    it('refuses when the space answer has no default locale to check against', async () => {
+      loggedIn();
+      file({ 'a.one': 'One' });
+      const client = mockClient({ getSpace: vi.fn().mockResolvedValue({ id: 'space-1' }) });
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      exits();
+
+      await expect(push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes'])).rejects.toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('default locale'));
+      expect(client.getTranslationKeys).not.toHaveBeenCalled();
+      expectNoWrite(client);
+    });
+
+    it('refuses a file with no keys, even with --yes: it would delete every key', async () => {
+      loggedIn();
+      file({});
+      const client = mockClient();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      exits();
+
+      await expect(push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes'])).rejects.toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('no keys'));
+      expectNoWrite(client);
+    });
+  });
+
+  it('names a value longer than Localess takes, before any request', async () => {
+    loggedIn();
+    file({ 'b.new': 'x'.repeat(10_001), 'b.ok': 'x'.repeat(10_000) });
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    exits();
+
+    await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith('Values longer than 10000 characters: b.new');
+    expect(client.getTranslationKeys).not.toHaveBeenCalled();
+  });
+
+  it('refuses a change larger than one request can carry, naming the size, and sends nothing', async () => {
+    loggedIn();
+    // 600 values of 9 000 characters: about 5.4 MB, over Localess's 5 MiB request limit.
+    file(Object.fromEntries(Array.from({ length: 600 }, (_, i) => [`big.k${i}`, 'x'.repeat(9_000)])));
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    exits();
+
+    await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('5 MB'));
+    expectNoWrite(client);
+  });
+
+  it('names a "__proto__" key of a nested file as an invalid new key', async () => {
+    loggedIn();
+    vi.mocked(readFile).mockResolvedValue('{"__proto__":"x","b":{"new":"New"}}');
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    exits();
+
+    await expect(push(['en', '-p', 'en.json', '-f', 'nested'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid translation keys: __proto__'));
+    expectNoWrite(client);
+  });
+
+  it('--dry-run prints the plan and sends nothing, without asking', async () => {
+    loggedIn();
+    file({ 'a.one': 'One' });
+    const client = mockClient();
+
+    await push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--dry-run']);
+
+    expect(logs()).toContain('Dry run: would delete');
+    expect(logs()).toContain('old.key');
+    expect(confirmMock).not.toHaveBeenCalled();
+    expectNoWrite(client);
+  });
+
+  it('says when there is nothing to do and sends nothing', async () => {
+    loggedIn();
+    file({ 'a.one': 'One' });
+    const client = mockClient();
+
+    await push(['en', '-p', 'en.json']);
+
+    expect(logs()).toContain('No translations to add for locale "en".');
+    expectNoWrite(client);
+  });
+
+  it('prints the keys Localess skipped (changed since the read)', async () => {
+    loggedIn();
+    file({ 'b.new': 'New', 'c.new': 'C' });
+    mockClient({
+      createTranslationKeys: vi.fn().mockResolvedValue({ message: '1 key created', keys: ['b.new'], skipped: ['c.new'] }),
+    });
+
+    await push(['en', '-p', 'en.json']);
+
+    expect(logs()).toContain('1 key created');
+    expect(logs()).toMatch(/Skipped.*c\.new/s);
+  });
+
+  it('exits 1 when sending fails', async () => {
+    loggedIn();
+    file({ 'b.new': 'New' });
+    mockClient({ createTranslationKeys: vi.fn().mockRejectedValue(new Error('network down')) });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const exitSpy = exits();
+
+    await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
 
     expect(errorSpy).toHaveBeenCalledWith('Failed to push translations to Localess:', expect.any(Error));
     expect(exitSpy).toHaveBeenCalledWith(1);
-  });
-
-  describe('result output', () => {
-    it('prints the pushed keys with a pluralized summary', async () => {
-      loggedIn({ 'nav.fresh': 'Fresh' });
-      mockClient({ updateTranslations: vi.fn().mockResolvedValue({ message: 'Added 1 translation', ids: ['nav.fresh'] }) });
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' });
-
-      const logs = logLines(logSpy);
-      expect(logs.some(line => line.includes('Added 1 translation in locale "en".'))).toBe(true);
-      expect(logs.some(line => line.includes('+ nav.fresh'))).toBe(true);
-    });
-
-    it('reports a dry run as what would happen', async () => {
-      loggedIn({ 'nav.fresh': 'Fresh', 'nav.other': 'Other' });
-      mockClient({
-        updateTranslations: vi
-          .fn()
-          .mockResolvedValue({ message: '[DryRun] Would add 2 translations', ids: ['nav.fresh', 'nav.other'], dryRun: true }),
-      });
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '--dry-run'], { from: 'user' });
-
-      const logs = logLines(logSpy);
-      expect(logs.some(line => line.includes('Dry run: would add 2 translations in locale "en":'))).toBe(true);
-      expect(logs.some(line => line.includes('Successfully pushed'))).toBe(false);
-    });
-
-    it('reports when there is nothing to push', async () => {
-      loggedIn({ 'nav.home': 'Home' });
-      mockClient({ updateTranslations: vi.fn().mockResolvedValue({ message: 'No translations to add', ids: [] }) });
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' });
-
-      expect(logLines(logSpy).some(line => line.includes('No translations to add for locale "en".'))).toBe(true);
-    });
-  });
-
-  describe('--type update-existing', () => {
-    it('warns that a plain pull file carries fallback-locale text and points to --raw', async () => {
-      loggedIn({ 'nav.home': 'Home page' });
-      mockClient();
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['de', '-p', 'translations.json', '-t', 'update-existing', '-y'], { from: 'user' });
-
-      expect(logLines(logSpy).some(line => line.includes('fallback locale') && line.includes('--raw'))).toBe(true);
-    });
-
-    it('does not warn for add-missing', async () => {
-      loggedIn({ 'nav.home': 'Home page' });
-      mockClient();
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['de', '-p', 'translations.json'], { from: 'user' });
-
-      expect(logLines(logSpy).some(line => line.includes('--raw'))).toBe(false);
-    });
-
-    it('previews via a server dry run, prompts, and pushes when confirmed', async () => {
-      loggedIn({ 'nav.home': 'Home page' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi.fn().mockResolvedValue({ message: 'Updated 1 translation', ids: ['nav.home'] }),
-      });
-      confirmMock.mockResolvedValue(true);
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'update-existing'], { from: 'user' });
-
-      expect(updateTranslations).toHaveBeenNthCalledWith(1, 'en', 'update-existing', { 'nav.home': 'Home page' }, true);
-      expect(confirmMock).toHaveBeenCalledTimes(1);
-      expect(updateTranslations).toHaveBeenNthCalledWith(2, 'en', 'update-existing', { 'nav.home': 'Home page' }, undefined);
-    });
-
-    it('aborts without pushing when the user declines confirmation', async () => {
-      loggedIn({ 'nav.home': 'Home page' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi.fn().mockResolvedValue({ message: '[DryRun] Would update 1 translation', ids: ['nav.home'], dryRun: true }),
-      });
-      confirmMock.mockResolvedValue(false);
-      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'update-existing'], { from: 'user' });
-
-      expect(exitSpy).toHaveBeenCalledWith(1);
-      expect(updateTranslations).toHaveBeenCalledTimes(1);
-      expect(updateTranslations).toHaveBeenCalledWith('en', 'update-existing', { 'nav.home': 'Home page' }, true);
-    });
-
-    it('skips the preview and confirmation when --yes is passed', async () => {
-      loggedIn({ 'nav.home': 'Home page' });
-      const { updateTranslations } = mockClient();
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'update-existing', '-y'], { from: 'user' });
-
-      expect(confirmMock).not.toHaveBeenCalled();
-      expect(updateTranslations).toHaveBeenCalledTimes(1);
-      expect(updateTranslations).toHaveBeenCalledWith('en', 'update-existing', { 'nav.home': 'Home page' }, undefined);
-    });
-
-    it('does not prompt or push when nothing differs', async () => {
-      loggedIn({ 'nav.home': 'Home' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi.fn().mockResolvedValue({ message: 'No translations to update', ids: [], dryRun: true }),
-      });
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'update-existing'], { from: 'user' });
-
-      expect(confirmMock).not.toHaveBeenCalled();
-      expect(updateTranslations).toHaveBeenCalledTimes(1);
-      expect(logLines(logSpy).some(line => line.includes('No translations to update for locale "en".'))).toBe(true);
-    });
-  });
-
-  describe('--type delete-missing-key', () => {
-    it('says every locale is affected, prompts, and pushes when confirmed', async () => {
-      loggedIn({ 'nav.home': 'Hallo' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi.fn().mockResolvedValue({ message: 'Deleted 1 translation key', ids: ['nav.old'] }),
-      });
-      confirmMock.mockResolvedValue(true);
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['de', '-p', 'translations.json', '-t', 'delete-missing-key'], { from: 'user' });
-
-      const logs = logLines(logSpy);
-      expect(logs.some(line => line.includes('This will delete 1 translation key in every locale:'))).toBe(true);
-      expect(logs.some(line => line.includes('- nav.old'))).toBe(true);
-      expect(confirmMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: `Delete 1 translation key from Localess — every locale's value, not just "de"? This can't be undone.`,
-        })
-      );
-      expect(updateTranslations).toHaveBeenNthCalledWith(2, 'de', 'delete-missing-key', { 'nav.home': 'Hallo' }, undefined);
-      expect(logs.some(line => line.includes('Deleted 1 translation key in every locale.'))).toBe(true);
-    });
-
-    it('aborts without pushing when the user declines confirmation', async () => {
-      loggedIn({ 'nav.home': 'Home' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi
-          .fn()
-          .mockResolvedValue({ message: '[DryRun] Would delete 1 translation key', ids: ['nav.old'], dryRun: true }),
-      });
-      confirmMock.mockResolvedValue(false);
-      const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-
-      await translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'delete-missing-key'], { from: 'user' });
-
-      expect(exitSpy).toHaveBeenCalledWith(1);
-      expect(updateTranslations).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('--type delete-missing-value', () => {
-    it('says only the pushed locale is affected, prompts, and pushes when confirmed', async () => {
-      loggedIn({ 'nav.home': 'Hallo' });
-      const { updateTranslations } = mockClient({
-        updateTranslations: vi.fn().mockResolvedValue({ message: 'Removed 2 locale values', ids: ['nav.a', 'nav.b'] }),
-      });
-      confirmMock.mockResolvedValue(true);
-      const logSpy = vi.spyOn(console, 'log');
-
-      await translationPushCommand.parseAsync(['de', '-p', 'translations.json', '-t', 'delete-missing-value'], { from: 'user' });
-
-      const logs = logLines(logSpy);
-      expect(logs.some(line => line.includes('This will remove the "de" value of 2 translations (other locales keep theirs):'))).toBe(true);
-      expect(confirmMock).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Remove the "de" value of 2 translations? Other locales keep theirs.' })
-      );
-      expect(updateTranslations).toHaveBeenNthCalledWith(2, 'de', 'delete-missing-value', { 'nav.home': 'Hallo' }, undefined);
-      expect(logs.some(line => line.includes('Removed the "de" value of 2 translations (other locales keep theirs).'))).toBe(true);
-    });
-  });
-
-  it('rejects the former delete-missing type', async () => {
-    loggedIn({ 'nav.home': 'Home' });
-    const { updateTranslations } = mockClient();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('exit');
-    });
-
-    await expect(
-      translationPushCommand.parseAsync(['en', '-p', 'translations.json', '-t', 'delete-missing'], { from: 'user' })
-    ).rejects.toThrow('exit');
-
-    expect(errorSpy).toHaveBeenCalledWith('Invalid type provided. Possible values are :', expect.arrayContaining(['delete-missing-key']));
-    expect(updateTranslations).not.toHaveBeenCalled();
   });
 });

@@ -57,12 +57,14 @@ describe('localessCliClient', () => {
     await client.getSpace();
     await client.getSchemas().catch(() => undefined);
     await client.getOpenApi();
-    await client.getTranslations('en');
+    await client.getTranslationKeys();
     await client.getTranslationValues('en');
-    await client.updateTranslations('en', 'add-missing' as never, {});
+    await client.createTranslationKeys('en', {});
+    await client.updateTranslationValues('en', {});
+    await client.deleteTranslationKeys(['nav.home']);
     await client.pushSchemas({ type: 'upsert', schemas: [] });
 
-    expect(fetch).toHaveBeenCalledTimes(7);
+    expect(fetch).toHaveBeenCalledTimes(9);
     for (const [url, init] of vi.mocked(fetch).mock.calls) {
       expect(String(url)).not.toContain('token');
       expect(String(url).startsWith(base)).toBe(true);
@@ -71,15 +73,12 @@ describe('localessCliClient', () => {
     }
   });
 
-  it('getTranslations reads the published file by default and the draft one on request', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ 'nav.home': 'Home' })));
+  it('getTranslationKeys reads every key of the space', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(['a.one', 'nav.home'])));
     const client = localessCliClient(baseOptions);
 
-    await expect(client.getTranslations('de')).resolves.toEqual({ 'nav.home': 'Home' });
-    await client.getTranslations('de', { version: 'draft' });
-
-    expect(fetch).toHaveBeenNthCalledWith(1, `${base}/translations/de?version=published`, bearer);
-    expect(fetch).toHaveBeenNthCalledWith(2, `${base}/translations/de?version=draft`, bearer);
+    await expect(client.getTranslationKeys()).resolves.toEqual(['a.one', 'nav.home']);
+    expect(fetch).toHaveBeenCalledWith(`${base}/translations/keys`, bearer);
   });
 
   it('getTranslationValues requests the stored values for the locale and returns them', async () => {
@@ -203,37 +202,57 @@ describe('localessCliClient', () => {
     expect(fetch).toHaveBeenCalledWith(`${base}/open-api`, bearer);
   });
 
-  it('updateTranslations sends a POST request with the Bearer header and body', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Updated 1 translation', ids: ['1'] })));
+  it.each([
+    [
+      'createTranslationKeys',
+      (c: ReturnType<typeof localessCliClient>) => c.createTranslationKeys('en', { 'nav.home': 'Home' }),
+      '/translations/en/create',
+      { values: { 'nav.home': 'Home' } },
+    ],
+    [
+      'updateTranslationValues',
+      (c: ReturnType<typeof localessCliClient>) => c.updateTranslationValues('en', { 'nav.home': 'Home' }),
+      '/translations/en/update',
+      { values: { 'nav.home': 'Home' } },
+    ],
+    [
+      'deleteTranslationKeys',
+      (c: ReturnType<typeof localessCliClient>) => c.deleteTranslationKeys(['nav.home']),
+      '/translations/delete',
+      { keys: ['nav.home'] },
+    ],
+  ])('%s sends a POST with the Bearer header and only the keys, no type or dry run', async (_, send, path, body) => {
+    const answer = { message: '1 key created', keys: ['nav.home'], skipped: [] };
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(answer)));
     const client = localessCliClient(baseOptions);
 
-    const response = await client.updateTranslations('en', 'add-missing' as never, { 'nav.home': 'Home' }, true);
-
-    expect(response).toEqual({ message: 'Updated 1 translation', ids: ['1'] });
+    await expect(send(client)).resolves.toEqual(answer);
     expect(fetch).toHaveBeenCalledWith(
-      `${base}/translations/en`,
+      `${base}${path}`,
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }),
-        body: JSON.stringify({ type: 'add-missing', values: { 'nav.home': 'Home' }, dryRun: true }),
+        body: JSON.stringify(body),
       })
     );
   });
 
-  it('updateTranslations encodes the locale into its path segment', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'ok', ids: [] })));
+  it('encodes the locale into its path segment', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'ok', keys: [], skipped: [] })));
     const client = localessCliClient(baseOptions);
 
-    await client.updateTranslations('de/../x', 'add-missing' as never, {});
+    await client.createTranslationKeys('de/../x', {});
+    await client.updateTranslationValues('de/../x', {});
 
-    expect(fetch).toHaveBeenCalledWith(`${base}/translations/de%2F..%2Fx`, expect.anything());
+    expect(fetch).toHaveBeenNthCalledWith(1, `${base}/translations/de%2F..%2Fx/create`, expect.anything());
+    expect(fetch).toHaveBeenNthCalledWith(2, `${base}/translations/de%2F..%2Fx/update`, expect.anything());
   });
 
-  it('updateTranslations throws when the request ultimately fails', async () => {
+  it('a translation action throws when the request ultimately fails', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.reject(new Error('network down')));
     const client = localessCliClient({ ...baseOptions, retryCount: 0 });
 
-    await expect(client.updateTranslations('en', 'add-missing' as never, {})).rejects.toThrow('network down');
+    await expect(client.createTranslationKeys('en', {})).rejects.toThrow('network down');
   });
 
   it('pushSchemas sends a POST request with the Bearer header and body', async () => {
@@ -271,7 +290,7 @@ describe('localessCliClient', () => {
     const client = localessCliClient({ ...baseOptions, debug: true });
 
     await client.getSpace();
-    await client.updateTranslations('en', 'add-missing' as never, { 'nav.home': 'Home' });
+    await client.createTranslationKeys('en', { 'nav.home': 'Home' });
 
     expect(logSpy).toHaveBeenCalled();
     expect(JSON.stringify(logSpy.mock.calls)).not.toContain('mgt_token-123');
