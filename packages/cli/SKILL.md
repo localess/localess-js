@@ -437,29 +437,28 @@ localess schema pull --print-width 100   # match your own .prettierrc printWidth
 
 ### `schema diff <entry>`
 
-Read-only comparison between the entry's code-defined schemas and the space — groups schemas into `Create`/`Update`/`Stale` sections (color-coded, git-diff style `+`/`~`/`-` symbols), same report format as `translation diff`. Unchanged schemas are collapsed into a count by default (`-a, --all` to list them). Exits `1` if anything differs (CI drift gate), `0` when everything is `unchanged`. Equality is determined by comparing key-sorted JSON of each `SchemaExport` (array order preserved), matching the server's own change detection — so `unchanged` here means a push would be a no-op there. Unlike `push`, `diff` does not run `validate()` first.
+Read-only comparison between the entry's code-defined schemas and the space — groups schemas into `Create`/`Update`/`Stale` sections (color-coded, git-diff style `+`/`~`/`-` symbols), same report format as `translation diff`. Unchanged schemas are collapsed into a count by default (`-a, --all` to list them). Exits `1` if anything differs (CI drift gate), `0` when everything is `unchanged`. Equality follows the server's own change detection (`isSchemaChanged` in `diff-schemas.ts`): type, `displayName`, `description`, `previewField`, labels in any order, and fields / enum values as key-sorted JSON (array order preserved); other properties are ignored — so `unchanged` here means a push would be a no-op there. Unlike `push`, `diff` does not run `validate()` first.
 
 ```bash
 localess schema diff ./schemas/index.ts
 localess schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `schema push <entry> [--dry-run] [--delete] [-a|--all] [-y|--yes]`
+### `schema push <entry> [--dry-run] [-a|--all]`
 
-Validates, diffs, then pushes the entry's schemas to the space. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
+Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only** (`POST /schemas` with `{ schemas }`). The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview only
-localess schema push ./schemas/index.ts             # upsert: create/update, never delete
-localess schema push ./schemas/index.ts --delete    # sync: also delete schemas absent from code
-localess schema push ./schemas/index.ts --delete -y # sync, skip the deletion confirmation prompt
+localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
+localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
-- Default mode is **upsert** (`type: 'upsert'` in the `POST /schemas` body) — creates and updates, never deletes. Schemas on the server but absent from code are reported as `stale` and left alone, with a `Stale on server (kept — use --delete to remove): ...` warning.
-- `--delete` switches to **sync** mode (`type: 'sync'`), which also deletes stale schemas. Without `--yes`, you're asked to confirm the exact list before anything is deleted; `--dry-run` skips the prompt (nothing is written either way), and no prompt appears when nothing is stale. Declining the prompt prints `Aborted.` and exits `1`.
-- Prints the server's final counts: `created: N, updated: N, deleted: N, unchanged: N` (prefixed with `[DryRun] ` when the server echoes `dryRun: true`).
-- Reconciles the pre-push diff against the server's returned `ids` (`created`/`updated`/`deleted` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without failing) for any schema id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the preview and the push. `stale` entries are only reconciled in sync mode, since upsert never sends them. Each line reads `<id>: predicted "<create|update|unchanged|stale>", server reported "<created|updated|deleted|unchanged>"`.
+- Schemas on the server but absent from code are kept, with an `Only in Localess (kept; delete them in the app): ...` warning. There is no `--delete` (removed before 5.0.0: Localess refuses to delete a schema contents use, and the CLI can't see that usage); delete schemas in the app.
+- Before sending, runs the server's checks against local + remote (`findPushProblems`): a type change (`Schema '<id>': its type is <A> and can't change to <B>. Use a new name, or delete the schema in the app first.`); then, in created or updated components, a field name defined more than once, a `previewField` that isn't one of the schema's fields or is of a kind that can't be a preview (only TEXT, TEXTAREA, NUMBER, COLOR, DATE, DATETIME, BOOLEAN, OPTION, OPTIONS can), a `SCHEMA`/`SCHEMAS` field naming a schema that isn't a NODE, an `OPTION`/`OPTIONS` field whose `source` isn't an ENUM, checked against the types as the push leaves them. Any problem is printed and exits `1` without sending, `--dry-run` included. The server checks again and writes all or nothing (`400 Referential integrity check failed`).
+- Nothing to create or update: prints `No schemas to create or update (N unchanged).`, sends nothing, exits `0`.
+- `--dry-run` prints `[DryRun] Would create N, update N schemas (N unchanged)`, sends nothing, exits `0`.
+- Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned `ids` (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without failing) for any schema id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the preview and the push. `stale` entries are never sent, so never reconciled. Each line reads `<id>: predicted "<create|update|unchanged>", server reported "<created|updated|unchanged>"`.
 
 ### CI recipe
 

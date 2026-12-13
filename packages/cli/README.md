@@ -361,22 +361,21 @@ localess schema diff ./schemas/index.ts
 localess schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `localess schema push <entry> [--dry-run] [--delete] [-a|--all] [-y|--yes]`
+### `localess schema push <entry> [--dry-run] [-a|--all]`
 
-Validates, diffs, then pushes the entry's schemas to the space. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
+Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only**. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview only
-localess schema push ./schemas/index.ts             # upsert: create/update, never delete
-localess schema push ./schemas/index.ts --delete    # sync: also delete schemas absent from code
-localess schema push ./schemas/index.ts --delete -y # sync, skip the deletion confirmation prompt
+localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
+localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
-- Default mode is **upsert** — creates and updates, never deletes. Schemas on the server but absent from code are reported as `stale` and left alone.
-- `--delete` switches to **sync** mode, which also deletes stale schemas. Without `--yes`, you're asked to confirm the exact list before anything is deleted; `--dry-run` skips the prompt (nothing is written either way), and no prompt is shown when nothing is stale.
-- Prints the server's final counts: `created`, `updated`, `deleted`, `unchanged` (prefixed with `[DryRun]` under `--dry-run`).
-- Reconciles the pre-push diff against the server's returned ids and prints a `⚠ Prediction mismatch` warning (without failing) for any schema whose predicted status differs from the server's actual outcome — e.g. a concurrent change made between the preview and the push. `stale` entries are only checked in sync mode, since upsert never sends them.
+- Schemas in Localess but absent from code are kept, with a warning: `Only in Localess (kept; delete them in the app): …`. Delete schemas in the app.
+- Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change (`Schema 'card': its type is NODE and can't change to ROOT. …`); in a created or updated schema, a field name used twice, a `previewField` that isn't one of its fields or can't be a preview (e.g. a `SCHEMAS` field), a block field naming a schema that isn't a NODE, or an option field whose source isn't an ENUM. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push and writes all or nothing.
+- Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
+- `--dry-run` prints `[DryRun] Would create N, update N schemas (N unchanged)` and sends nothing.
+- Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned ids and prints a `⚠ Prediction mismatch` warning (without failing) for any schema whose predicted status differs from the server's actual outcome — e.g. a concurrent change made between the preview and the push.
 
 ---
 

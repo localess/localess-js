@@ -29,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `translation pull` and `diff` read the values Localess stores for the locale: `--draft` and `--raw` are removed, and
   `pull` no longer fills gaps from the default locale — read the CDN API (`@localess/client`) for the file your app
   is served. This supersedes the `--raw` / `--draft` / `delete-missing-value` entries below.
+- **`@localess/cli`: `schema push` creates and updates only; `--delete` and `--yes` are removed.** The push sends
+  `{ schemas }` to `POST …/schemas` (Localess 5.0.0 refuses the old `type` / `dryRun` body) and keeps the schemas the
+  code leaves out, with an `Only in Localess (kept; delete them in the app)` warning: delete schemas in the app.
+  `--dry-run` no longer asks the server; it prints the local plan and sends nothing. Before sending, the CLI runs the
+  server's checks against the code's and the space's schemas (a type change; a duplicate field name, a `previewField`
+  that can't be the preview, a block or option field naming a schema of the wrong type) and exits `1` on any; with nothing to create or update it sends nothing. The answer's counts and
+  ids have no `deleted`, and `SchemaPushType` is gone.
 - **`@localess/model`: `Space.localeFallback` is now `Space.defaultLocale`**, as Localess 5.0.0 returns it.
 - **`@localess/client` calls the CDN API at `<origin>/api/cdn/v1/…`**, the path Localess 5.0.0 names it by, instead of
   `/api/v1/…`. `assetLink`, `assetOriginalLink` and `assetDownloadLink` (and the asset URLs of `@localess/react` and

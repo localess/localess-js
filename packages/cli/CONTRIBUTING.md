@@ -28,12 +28,12 @@ Don't import a sibling subcommand's local utility across folders — promote it 
 |---|---|
 | `schema-lib.ts` | the one `@localess/schema` runtime import point |
 | `loader.ts` | `isSchemaConfig` (structural check), `loadSchemaConfig` (jiti-loads a TS/JS entry file, finds the `defineConfig()` export) |
-| `diff-schemas.ts` | `stableStringify` (sorted-key JSON, matches the server's change detection), `diffSchemas` (create/update/unchanged/stale classification), `reconcileSchemaDiff` (compares the pre-push diff with the server's `ids`; `stale` only under `sync`), `printSchemaDiffMismatches` |
+| `diff-schemas.ts` | `stableStringify` (sorted-key JSON), `isSchemaChanged` (the server's change detection: stored properties only, labels in any order), `diffSchemas` (create/update/unchanged/stale classification), `reconcileSchemaDiff` (compares the pre-push diff with the server's `ids`; `stale` only under `sync`), `printSchemaDiffMismatches` |
 | `validate/index.ts` | `schema validate` — offline, `--format text|json` |
 | `pull/emitter.ts` | `emitSchemaFiles` — deterministic TS-file generation from `SchemaExport[]` (kebab-case file names, `defineField(...)`-wrapped fields, cross-schema imports), `PULL_MARKER`, `toKebabCase` |
 | `pull/index.ts` | `schema pull` — fetch, emit, marker-owned overwrite/delete, skip-and-warn on unmarked same-named files |
 | `diff/index.ts` | `schema diff` — read-only, `printDiffReport`, exit 1 on drift |
-| `push/index.ts` | `schema push` — validate → diff (`printDiffReport`) → confirm (if `--delete`, skipped by `--yes`/`--dry-run`/nothing stale) → `pushSchemas()` → print counts → reconcile and warn on prediction mismatches |
+| `push/index.ts` | `schema push` — validate → diff (`printDiffReport`) → warn on schemas only in Localess → `findPushProblems` (`push/check.ts`, the server's checks) → nothing to send / `--dry-run` stop here → `pushSchemas()` → print the message → reconcile and warn on prediction mismatches |
 | `index.ts` | `schemaCommand` — the parent `Command`, registers all four subcommands |
 
 The translation group mirrors this: `translation/diff-translations.ts` (`diffTranslations`, `reconcileTranslationDiff`, `printTranslationDiffMismatches`), `translation/{pull,push,diff}/index.ts`, and `translation/index.ts` (`translationCommand`, with the legacy `translations` alias). `type/index.ts` (`typeCommand`, alias `types`) has a single `generate/` subcommand whose codegen lives in `generate/generator.ts`.

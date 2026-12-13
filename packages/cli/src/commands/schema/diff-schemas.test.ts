@@ -44,13 +44,51 @@ describe('diffSchemas', () => {
   it('reports empty diff for two empty arrays', () => {
     expect(diffSchemas([], [])).toEqual([]);
   });
+
+  it('decides "changed" as Localess does: labels in any order, only the properties Localess stores', () => {
+    const stored = [{ id: 'Card', type: 'NODE', labels: ['b', 'a'], fields: [{ name: 'label', kind: 'TEXT' }] }] as SchemaExport[];
+    const code = [
+      { id: 'Card', type: 'NODE', labels: ['a', 'b'], fields: [{ name: 'label', kind: 'TEXT' }], values: [] },
+    ] as unknown as SchemaExport[];
+    expect(diffSchemas(code, stored).map(e => e.status)).toEqual(['unchanged']);
+  });
+
+  it('still sees a change in labels, fields, enum values, the preview and the texts', () => {
+    const base = {
+      id: 'Card',
+      type: 'NODE',
+      displayName: 'Card',
+      labels: ['a'],
+      previewField: 'label',
+      fields: [{ name: 'label', kind: 'TEXT' }],
+    };
+    const changes = [
+      { labels: ['a', 'b'] },
+      { labels: undefined },
+      { fields: [{ name: 'other', kind: 'TEXT' }] },
+      { previewField: undefined },
+      { displayName: 'Tile' },
+      { description: 'New' },
+    ];
+    for (const change of changes) {
+      const code = [{ ...base, ...change }] as SchemaExport[];
+      expect(
+        diffSchemas(code, [base as SchemaExport]).map(e => e.status),
+        JSON.stringify(change)
+      ).toEqual(['update']);
+    }
+    const colors = { id: 'Colors', type: 'ENUM', values: [{ name: 'Red', value: 'red' }] } as SchemaExport;
+    expect(diffSchemas([{ ...colors, values: [{ name: 'Blue', value: 'blue' }] } as SchemaExport], [colors]).map(e => e.status)).toEqual([
+      'update',
+    ]);
+  });
 });
 
 describe('reconcileSchemaDiff', () => {
   const response = (ids: Partial<SchemaPushResponse['ids']> = {}): SchemaPushResponse => ({
     message: 'ok',
-    counts: { created: 0, updated: 0, deleted: 0, unchanged: 0 },
-    ids: { created: [], updated: [], deleted: [], ...ids },
+    counts: { created: 0, updated: 0, unchanged: 0 },
+    ids: { created: [], updated: [], ...ids },
   });
 
   it('reports no mismatches when the server result matches the prediction', () => {
@@ -58,25 +96,18 @@ describe('reconcileSchemaDiff', () => {
       { id: 'New', status: 'create' },
       { id: 'Changed', status: 'update' },
       { id: 'Same', status: 'unchanged' },
-      { id: 'Old', status: 'stale' },
     ];
-    const res = response({ created: ['New'], updated: ['Changed'], deleted: ['Old'] });
-    expect(reconcileSchemaDiff(diff, 'sync', res)).toEqual([]);
+    expect(reconcileSchemaDiff(diff, response({ created: ['New'], updated: ['Changed'] }))).toEqual([]);
   });
 
   it('flags an id whose actual bucket differs from the prediction', () => {
     const diff: SchemaDiffEntry[] = [{ id: 'New', status: 'create' }];
-    expect(reconcileSchemaDiff(diff, 'upsert', response())).toEqual([{ id: 'New', predicted: 'create', actual: 'unchanged' }]);
+    expect(reconcileSchemaDiff(diff, response())).toEqual([{ id: 'New', predicted: 'create', actual: 'unchanged' }]);
   });
 
-  it('skips stale entries under upsert, since they are never sent to the server', () => {
+  it('skips stale entries, since they are never sent to the server', () => {
     const diff: SchemaDiffEntry[] = [{ id: 'Old', status: 'stale' }];
-    expect(reconcileSchemaDiff(diff, 'upsert', response())).toEqual([]);
-  });
-
-  it('expects stale entries to be deleted under sync', () => {
-    const diff: SchemaDiffEntry[] = [{ id: 'Old', status: 'stale' }];
-    expect(reconcileSchemaDiff(diff, 'sync', response())).toEqual([{ id: 'Old', predicted: 'stale', actual: 'unchanged' }]);
+    expect(reconcileSchemaDiff(diff, response())).toEqual([]);
   });
 });
 

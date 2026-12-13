@@ -351,10 +351,11 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return call<TranslationActionResponse>(label, path, { method: 'POST', body });
   }
 
-  function pushSchemas(body: SchemaPushRequest): Promise<SchemaPushResponse> {
+  function pushSchemas(schemas: SchemaExport[]): Promise<SchemaPushResponse> {
     if (options.debug) {
-      console.log(LOG_GROUP, 'pushSchemas() type : ', body.type, ' schemas : ', body.schemas.length);
+      console.log(LOG_GROUP, 'pushSchemas() schemas : ', schemas.length);
     }
+    const body: SchemaPushRequest = { schemas };
     return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body });
   }
 

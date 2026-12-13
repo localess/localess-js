@@ -331,24 +331,23 @@ localess schema pull --print-width 100
 
 ### `localess schema diff <entry>`
 
-Read-only comparison, same grouped/colored report layout as `translation diff`, with schema-specific `Create`/`Update`/`Stale` sections; unchanged schemas collapsed into a count by default. Equality is key-sorted JSON of each `SchemaExport`, matching the server's change detection. Exits `1` on any drift — use as a CI gate. Does not run `validate()` first (unlike `push`).
+Read-only comparison, same grouped/colored report layout as `translation diff`, with schema-specific `Create`/`Update`/`Stale` sections; unchanged schemas collapsed into a count by default. Equality follows Localess's own change detection (`isSchemaChanged`): only the properties it stores, labels in any order, fields and enum values compared as key-sorted JSON. Exits `1` on any drift — use as a CI gate. Does not run `validate()` first (unlike `push`).
 
 ```bash
 localess schema diff ./schemas/index.ts
 localess schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `localess schema push <entry> [--dry-run] [--delete] [-a] [-y]`
+### `localess schema push <entry> [--dry-run] [-a]`
 
-Validates, diffs, then pushes. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
+Validates, diffs, checks, then pushes; the push **creates and updates only**. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview
-localess schema push ./schemas/index.ts             # upsert: create/update only
-localess schema push ./schemas/index.ts --delete    # sync: also delete schemas absent from code (confirms unless -y)
+localess schema push ./schemas/index.ts --dry-run   # preview, nothing sent
+localess schema push ./schemas/index.ts             # create and update
 ```
 
-Aborts (exit `1`) without pushing if validation reports any error. Default is **upsert** (`type: 'upsert'` — stale server schemas are kept and listed in a warning); `--delete` sends `type: 'sync'` and prompts with the exact list unless `-y`, `--dry-run`, or nothing is stale. Prints the server's `created`/`updated`/`deleted`/`unchanged` counts (prefixed `[DryRun]` under `--dry-run`), then reconciles the pre-push diff against the returned `ids` and prints a `⚠ Prediction mismatch` warning (without failing the command) for any schema id whose predicted status didn't match what the server actually did — e.g. a concurrent change made between the preview and the push. `stale` entries are only reconciled in sync mode.
+Aborts (exit `1`) without pushing if validation reports any error, or if the push would be refused: a schema whose type would change, or, in a created or updated schema, a duplicate field name, a `previewField` that can't be the preview, or a block/option field naming a schema of the wrong type (checked against the code's and the space's schemas). Schemas only in Localess are kept and listed in a warning; delete them in the app. With nothing to create or update it sends nothing; `--dry-run` prints `[DryRun] Would create N, update N schemas (N unchanged)` and sends nothing. Otherwise it prints the server's message, then reconciles the pre-push diff against the returned `ids` and prints a `⚠ Prediction mismatch` warning (without failing the command) for any schema id whose predicted status didn't match what the server actually did — e.g. a concurrent change made between the preview and the push.
 
 ## CI/CD Integration
 

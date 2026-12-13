@@ -1,6 +1,5 @@
 import process from 'node:process';
 
-import { confirm } from '@inquirer/prompts';
 import { Command } from 'commander';
 
 import { localessCliClient } from '../../../client';
@@ -10,22 +9,19 @@ import { getSession } from '../../../session';
 import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { toSchemaExport, validate } from '../schema-lib';
+import { findPushProblems } from './check';
 
 type PushOptions = {
   dryRun?: boolean;
-  delete?: boolean;
   all?: boolean;
-  yes?: boolean;
   verbose?: boolean;
 };
 
 export const schemaPushCommand = new Command('push')
-  .description('Push code-defined schemas to your Localess space')
+  .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
-  .option('--dry-run', 'Report what would change without writing')
-  .option('--delete', 'Also delete schemas that exist on the server but not in code (sync mode)')
+  .option('--dry-run', 'Print what would change and send nothing')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
-  .option('-y, --yes', 'Skip the deletion confirmation prompt')
   .option('-v, --verbose', 'Print verbose debug output')
   .action(async (entry: string, options: PushOptions) => {
     const session = await getSession();
@@ -63,28 +59,30 @@ export const schemaPushCommand = new Command('push')
         { all: options.all, noun: 'schema' }
       );
       const stale = entries.filter(item => item.status === 'stale').map(item => item.id);
-      if (stale.length > 0 && !options.delete) {
-        console.warn(`Stale on server (kept — use --delete to remove): ${stale.join(', ')}`);
+      if (stale.length > 0) {
+        console.warn(`Only in Localess (kept; delete them in the app): ${stale.join(', ')}`);
       }
-      if (stale.length > 0 && options.delete && !options.yes && !options.dryRun) {
-        const proceed = await confirm({ message: `Delete ${stale.length} schema(s) from the server: ${stale.join(', ')}?` });
-        if (!proceed) {
-          console.log('Aborted.');
-          process.exit(1);
-          return;
-        }
+      // The server's checks, run here first: a refused push is found before it is sent.
+      const problems = findPushProblems(local, remote);
+      if (problems.length > 0) {
+        for (const problem of problems) console.error(problem);
+        console.error('Aborting: fix these before pushing.');
+        process.exit(1);
+        return;
       }
-      const type = options.delete ? 'sync' : 'upsert';
-      const response = await client.pushSchemas({
-        type,
-        ...(options.dryRun ? { dryRun: true } : {}),
-        schemas: local,
-      });
-      const { counts } = response;
-      console.log(
-        `${response.dryRun ? '[DryRun] ' : ''}created: ${counts.created}, updated: ${counts.updated}, deleted: ${counts.deleted}, unchanged: ${counts.unchanged}`
-      );
-      printSchemaDiffMismatches(reconcileSchemaDiff(entries, type, response));
+      const count = (status: string) => entries.filter(item => item.status === status).length;
+      const [created, updated, unchanged] = [count('create'), count('update'), count('unchanged')];
+      if (created + updated === 0) {
+        console.log(`No schemas to create or update (${unchanged} unchanged).`);
+        return;
+      }
+      if (options.dryRun) {
+        console.log(`[DryRun] Would create ${created}, update ${updated} schemas (${unchanged} unchanged)`);
+        return;
+      }
+      const response = await client.pushSchemas(local);
+      console.log(response.message);
+      printSchemaDiffMismatches(reconcileSchemaDiff(entries, response));
     } catch (error) {
       if (!(error instanceof LocalessApiError)) {
         console.error('Failed to push schemas:', error);

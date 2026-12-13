@@ -62,7 +62,7 @@ describe('localessCliClient', () => {
     await client.createTranslationKeys('en', {});
     await client.updateTranslationValues('en', {});
     await client.deleteTranslationKeys(['nav.home']);
-    await client.pushSchemas({ type: 'upsert', schemas: [] });
+    await client.pushSchemas([]);
 
     expect(fetch).toHaveBeenCalledTimes(9);
     for (const [url, init] of vi.mocked(fetch).mock.calls) {
@@ -258,13 +258,13 @@ describe('localessCliClient', () => {
   it('pushSchemas sends a POST request with the Bearer header and body', async () => {
     const okResponse = {
       message: 'ok',
-      counts: { created: 1, updated: 0, deleted: 0, unchanged: 0 },
-      ids: { created: ['Button'], updated: [], deleted: [] },
+      counts: { created: 1, updated: 0, unchanged: 0 },
+      ids: { created: ['Button'], updated: [] },
     };
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(okResponse)));
     const client = localessCliClient(baseOptions);
 
-    const response = await client.pushSchemas({ type: 'upsert', schemas: [{ id: 'Button', type: 'NODE' }] });
+    const response = await client.pushSchemas([{ id: 'Button', type: 'NODE' }]);
 
     expect(response).toEqual(okResponse);
     expect(fetch).toHaveBeenCalledWith(
@@ -272,7 +272,7 @@ describe('localessCliClient', () => {
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }),
-        body: JSON.stringify({ type: 'upsert', schemas: [{ id: 'Button', type: 'NODE' }] }),
+        body: JSON.stringify({ schemas: [{ id: 'Button', type: 'NODE' }] }),
       })
     );
   });
@@ -281,7 +281,7 @@ describe('localessCliClient', () => {
     vi.mocked(fetch).mockImplementation(() => Promise.reject(new Error('network down')));
     const client = localessCliClient({ ...baseOptions, retryCount: 0 });
 
-    await expect(client.pushSchemas({ type: 'upsert', schemas: [] })).rejects.toThrow('network down');
+    await expect(client.pushSchemas([])).rejects.toThrow('network down');
   });
 
   it('logs debug information for requests and responses when debug is enabled, never the token', async () => {
