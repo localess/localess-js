@@ -146,6 +146,14 @@ export type LocalessRetryOptions = {
 
 export type LinksFetchParams = {
   /**
+   * Links version to fetch, leave empty for 'published' or 'draft' for every document.
+   * Overrides the version set in the client options.
+   *
+   * The published list (the default) has every folder and the **published** documents only; the draft list has
+   * every folder and document, published or not, and needs a Preview token.
+   */
+  version?: 'draft';
+  /**
    * Content Kind. FOLDER or DOCUMENT. If not provided, it will return all.
    * @example 'DOCUMENT'
    */
@@ -844,7 +852,16 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       if (params?.excludeChildren) {
         excludeChildren = `&excludeChildren=${params.excludeChildren}`;
       }
-      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}`;
+      let version = '';
+      // Options
+      if (options?.version && options.version == 'draft') {
+        version = `&version=${options.version}`;
+      }
+      // Params
+      if (params?.version && params.version == 'draft') {
+        version = `&version=${params.version}`;
+      }
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}${version}`;
       if (options.debug) {
         console.log(LOG_GROUP, 'getLinks fetch url : ', url);
       }

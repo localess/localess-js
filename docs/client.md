@@ -190,8 +190,10 @@ const links = await client.getLinks({
   kind: 'DOCUMENT',          // 'DOCUMENT' | 'FOLDER'
   parentSlug: 'blog',        // Filter to children of a slug
   excludeChildren: false,    // Exclude nested sub-slugs
+  version: 'draft',          // Every document, not only published ones (Preview token); default: the client's version
 });
 // links: { [id: string]: ContentMetadata }
+// Published (the default): every folder and the published documents. Draft: every folder and document.
 ```
 
 ### `getTranslations(locale, params?)`
@@ -306,6 +308,7 @@ All three params types also accept `fetchInit` (see [Framework caching](#framewo
 | `kind`            | `'DOCUMENT' \| 'FOLDER'` | Filter by content kind (all when omitted)                        |
 | `parentSlug`      | `string`                 | Filter to content under this parent slug (e.g. `'legal/policy'`) |
 | `excludeChildren` | `boolean`                | `true` → exclude nested sub-slugs                                |
+| `version`         | `'draft'`                | Every document, published or not (Preview token); overrides the client's `version`. Default: published documents only |
 
 ## Error Handling
 

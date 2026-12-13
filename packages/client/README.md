@@ -138,6 +138,7 @@ const legalLinks = await client.getLinks({
 |-------------------|--------------------------|-----------------------------------------------------|
 | `kind`            | `'DOCUMENT' \| 'FOLDER'` | Filter results by content kind                      |
 | `parentSlug`      | `string`                 | Filter by parent slug (e.g., `'legal/policy'`)      |
+| `version`         | `'draft'`                | Every document, published or not (Preview token); overrides the client's `version`. Default: published documents only |
 | `excludeChildren` | `boolean`                | When `true`, excludes nested sub-slugs from results |
 
 ---

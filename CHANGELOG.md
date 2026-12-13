@@ -35,6 +35,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `403` says draft content (`version=draft`) needs a Preview token. The `Required` row of the error box and the
   `hint` read the API's `details.requiredTypes` (e.g. `Required token type(s): preview.`) instead of the
   `requiredPermissions` of older platforms.
+- **`@localess/client` `getLinks()` follows `version: 'draft'`.** Localess 5.0.0's `/links` lists folders and
+  **published** documents only, unless asked for `version=draft` (a Preview token), which lists every document.
+  `getLinks()` now sends `version=draft` when the client is created with `version: 'draft'`, as `getContentBySlug`,
+  `getContentById` and `getTranslations` already did, so preview and Visual Editor sites that build navigation from
+  it see unpublished documents again. `LinksFetchParams.version` overrides it per call. A published client asks for
+  the published list, as before.
 
 ### Security
 

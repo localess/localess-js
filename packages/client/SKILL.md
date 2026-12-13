@@ -70,8 +70,10 @@ const links = await client.getLinks({
   kind: 'DOCUMENT',          // 'DOCUMENT' | 'FOLDER'
   parentSlug: 'blog',        // Filter to children of a slug
   excludeChildren: false,    // Exclude nested sub-slugs
+  version: 'draft',          // Every document, not only published ones (Preview token); default: the client's version
 });
 // links: { [id: string]: ContentMetadata }
+// Published (the default): every folder and the published documents. Draft: every folder and document.
 ```
 
 ### Fetch Translations

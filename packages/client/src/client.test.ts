@@ -60,6 +60,31 @@ describe('localessClient', () => {
       expect(result).toEqual({ items: [] });
     });
 
+    it('asks for the published list by default: no version param', async () => {
+      (fetch as any).mockResolvedValue(jsonResponse({}));
+      await localessClient(baseOptions).getLinks();
+      expect((fetch as any).mock.calls[0][0]).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123');
+    });
+
+    it('asks for the draft list (every document) when the client is set to version draft', async () => {
+      (fetch as any).mockResolvedValue(jsonResponse({}));
+      await localessClient({ ...baseOptions, version: 'draft' }).getLinks({ kind: 'DOCUMENT' });
+      expect((fetch as any).mock.calls[0][0]).toBe(
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=DOCUMENT&version=draft'
+      );
+    });
+
+    it('asks for the draft list per call, and caches it apart from the published one', async () => {
+      (fetch as any).mockImplementation(async (url: string) => jsonResponse({ draft: url.includes('version=draft') }));
+      const client = localessClient(baseOptions);
+      expect(await client.getLinks({ version: 'draft' })).toEqual({ draft: true });
+      expect(await client.getLinks()).toEqual({ draft: false });
+      expect((fetch as any).mock.calls.map((call: unknown[]) => call[0])).toEqual([
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&version=draft',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123',
+      ]);
+    });
+
     it('caches responses for identical requests', async () => {
       (fetch as any).mockResolvedValue(jsonResponse({ items: [] }));
       const client = localessClient(baseOptions);
