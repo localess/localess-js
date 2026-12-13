@@ -202,7 +202,7 @@ localess translation pull de --path ./locales/de.json --raw
 
 ## `localess translation diff`
 
-Read-only comparison between a local translations file and the space — published by default, the draft with `--draft`, or the values stored for the locale with `--raw` (exactly what `push` acts on). Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; direction-neutral labels); unchanged keys collapse into a count by default. Exits `1` on any drift — use as a CI gate. A locale the space doesn't have is refused (checked when the token can read the space).
+Read-only comparison between a local translations file and the space — published by default, the draft with `--draft`, or the values stored for the locale with `--raw` (exactly what `push` acts on). Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; direction-neutral labels); unchanged keys collapse into a count by default. Also prints the checks `schema push` would fail (type change, field rules) under `Localess would refuse a push:`. Exits `1` on any drift or refused check — use as a CI gate. A locale the space doesn't have is refused (checked when the token can read the space).
 
 ```bash
 localess translation diff <locale> --path <file> [options]
@@ -331,7 +331,7 @@ localess schema pull --print-width 100
 
 ### `localess schema diff <entry>`
 
-Read-only comparison, same grouped/colored report layout as `translation diff`, with schema-specific `Create`/`Update`/`Stale` sections; unchanged schemas collapsed into a count by default. Equality follows Localess's own change detection (`isSchemaChanged`): only the properties it stores, labels in any order, fields and enum values compared as key-sorted JSON. Exits `1` on any drift — use as a CI gate. Does not run `validate()` first (unlike `push`).
+Read-only comparison, same grouped/colored report layout as `translation diff`, with the same section names (`Only in code`, `Different`, `Only in Localess`); unchanged schemas collapsed into a count by default. Equality follows Localess's own change detection (`isSchemaChanged`): only the properties it stores, labels in any order, fields and enum values compared as key-sorted JSON. Exits `1` on any drift — use as a CI gate. Does not run `validate()` first (unlike `push`).
 
 ```bash
 localess schema diff ./schemas/index.ts

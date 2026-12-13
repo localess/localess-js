@@ -6,8 +6,9 @@ import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
 import { LocalessApiError } from '../../../models';
 import { getSession } from '../../../session';
-import { diffSchemas } from '../diff-schemas';
+import { diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
+import { findPushProblems } from '../push/check';
 import { toSchemaExport } from '../schema-lib';
 
 type DiffOptions = {
@@ -41,9 +42,15 @@ export const schemaDiffCommand = new Command('diff')
       const entries = diffSchemas(local, remote);
       const { drift } = printDiffReport(
         entries.map(item => ({ label: item.id, status: item.status })),
-        { all: options.all, noun: 'schema' }
+        { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
-      if (drift > 0) {
+      // The same checks as `schema push`: a push Localess would refuse is shown here too.
+      const problems = findPushProblems(local, remote);
+      if (problems.length > 0) {
+        console.error('Localess would refuse a push:');
+        for (const problem of problems) console.error(`  ${problem}`);
+      }
+      if (drift > 0 || problems.length > 0) {
         process.exit(1);
       }
     } catch (error) {

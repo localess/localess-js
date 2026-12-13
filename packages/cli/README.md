@@ -354,7 +354,7 @@ localess schema pull --print-width 100   # match your own .prettierrc printWidth
 
 ### `localess schema diff <entry>`
 
-Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with schema-specific `Create`/`Update`/`Stale` sections (unchanged schemas collapsed into a count by default). Exits `1` if anything differs (CI drift gate), `0` when everything is unchanged.
+Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). It also runs the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`. Exits `1` if anything differs or a push would be refused (CI drift gate), `0` when everything is unchanged.
 
 ```bash
 localess schema diff ./schemas/index.ts

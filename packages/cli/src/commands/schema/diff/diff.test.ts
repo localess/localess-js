@@ -60,9 +60,9 @@ describe('schema diff', () => {
     await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
 
     const logs = vi.mocked(console.log).mock.calls.map(call => call.join(' '));
-    expect(logs.some(line => line.includes('Update (1)'))).toBe(true);
+    expect(logs.some(line => line.includes('Different (1)'))).toBe(true);
     expect(logs.some(line => line.includes('Button'))).toBe(true);
-    expect(logs.some(line => line.includes('Stale (1)'))).toBe(true);
+    expect(logs.some(line => line.includes('Only in Localess (1)'))).toBe(true);
     expect(logs.some(line => line.includes('Unchanged'))).toBe(false);
   });
 
@@ -73,5 +73,25 @@ describe('schema diff', () => {
     const logs = vi.mocked(console.log).mock.calls.map(call => call.join(' '));
     expect(logs.some(line => line.includes('Unchanged (1)'))).toBe(true);
     expect(logs.some(line => line.includes('Button'))).toBe(true);
+  });
+
+  it('prints the checks a push would fail, and exits 1', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'ROOT' }]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+
+    const errors = vi.mocked(console.error).mock.calls.map(call => call.join(' '));
+    expect(errors).toContain('Localess would refuse a push:');
+    expect(errors.some(line => line.includes("Schema 'Button': its type is ROOT and can't change to NODE."))).toBe(true);
+    expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
+  it('prints no push problems when the push would pass', async () => {
+    getSchemas.mockResolvedValue([]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+
+    const errors = vi.mocked(console.error).mock.calls.map(call => call.join(' '));
+    expect(errors).not.toContain('Localess would refuse a push:');
+    const logs = vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+    expect(logs.some(line => line.includes('Only in code (1)'))).toBe(true);
   });
 });

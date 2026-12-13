@@ -2,6 +2,9 @@ import chalk from 'chalk';
 
 import type { SchemaExport, SchemaPushIds, SchemaPushResponse } from '../../models';
 
+/** Section names of the schema report, the same words as `translation diff` uses ("code" for "file"). */
+export const SCHEMA_DIFF_LABELS = { create: 'Only in code', update: 'Different', stale: 'Only in Localess' };
+
 export type SchemaDiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
 
 export interface SchemaDiffEntry {

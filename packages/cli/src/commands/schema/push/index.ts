@@ -6,7 +6,7 @@ import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
 import { LocalessApiError } from '../../../models';
 import { getSession } from '../../../session';
-import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff } from '../diff-schemas';
+import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { toSchemaExport, validate } from '../schema-lib';
 import { findPushProblems } from './check';
@@ -56,7 +56,7 @@ export const schemaPushCommand = new Command('push')
       const entries = diffSchemas(local, remote);
       printDiffReport(
         entries.map(item => ({ label: item.id, status: item.status })),
-        { all: options.all, noun: 'schema' }
+        { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
       const stale = entries.filter(item => item.status === 'stale').map(item => item.id);
       if (stale.length > 0) {

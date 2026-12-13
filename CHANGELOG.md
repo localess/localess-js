@@ -45,6 +45,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **`@localess/cli`: `schema diff` and `schema push` report `Only in code` / `Different` / `Only in Localess`**,
+  the section names `translation diff` uses, instead of `Create` / `Update` / `Stale`. `schema diff` also runs the
+  checks `push` runs before sending and prints any under `Localess would refuse a push:`, exiting `1`, so a CI drift
+  gate catches a push Localess would refuse.
 - **`@localess/cli` error hints:** a `401` explains that a Management token is needed; a bare `404` points at the
   origin, the space ID or a platform older than 5.0.0; a `503` with `Retry-After` (a space being imported) is
   reported at once instead of retried. The token is never part of a URL, the debug output or an error box.
