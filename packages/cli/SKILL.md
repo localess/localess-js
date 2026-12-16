@@ -122,6 +122,8 @@ Compare a local JSON translation file with what Localess stores, then send one k
 
 Before any request the CLI refuses, naming what it found: a file that is not a JSON object; an empty or non-string value (Localess stores neither, and no strategy clears a value; in a `nested` file too, where a number or `null` is not turned into text); a value over 10,000 characters; for `add-missing`, new keys outside the key rule (a letter first, then letters, digits, `-`, `_` or `.`, ending in a letter or digit, at most 150 characters); a change over 5 MB, Localess's limit for one request (push the file in parts). `delete-missing-key` also refuses a file with no keys, which would delete every key, `--yes` or not, and stops when Localess doesn't send the space's default locale.
 
+Then it reads the space: a `<locale>` the space doesn't have is refused with exit `1`, naming the space's locales, whatever the `--type`, with `--dry-run` too and even when there is nothing to change.
+
 `delete-missing-key` deletes keys **from every locale**, so it runs only with the space's default locale: its file is the one holding every key, while another locale's file lacks the keys nobody has translated into it yet. Any other `<locale>` is refused before anything is read, naming the default locale.
 
 ```bash

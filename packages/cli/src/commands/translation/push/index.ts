@@ -117,10 +117,20 @@ export const translationPushCommand = new Command('push')
         return;
       }
 
+      // The keys read for the plan belong to no locale, so without this check add-missing would plan a locale the
+      // space doesn't have, and a dry run or a push with nothing to add would succeed.
+      const space = await client.getSpace();
+      if (!space.locales.some(it => it.id === locale)) {
+        console.error(
+          `Locale "${locale}" is not in this space. Its locales: ${space.locales.map(it => it.id).join(', ')}. Add it in the app first, in Space Settings → Locales.`
+        );
+        process.exit(1);
+        return;
+      }
+
       // Keys are space-wide: only the default locale's file holds them all; any other file lacks the keys
       // nobody has translated into it yet, and they would be deleted in every locale.
       if (options.type === TranslationUpdateType.DELETE_MISSING_KEY) {
-        const space = await client.getSpace();
         const defaultLocale = space.defaultLocale?.id;
         if (!defaultLocale) {
           console.error(

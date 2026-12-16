@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   a file that has no keys. Refused before any request, naming what was found: a file that is not a JSON object, an
   empty or non-string value (in `nested` files too, where numbers and `null` were turned into text), a value over
   10,000 characters, new keys outside the key rule, a change over Localess's 5 MB request limit.
+  A locale the space doesn't have is refused too, naming the space's locales, for every `--type` and with `--dry-run`.
   `translation pull` and `diff` read the values Localess stores for the locale: `--draft` and `--raw` are removed, and
   `pull` no longer fills gaps from the default locale — read the CDN API (`@localess/client`) for the file your app
   is served. This supersedes the `--raw` / `--draft` / `delete-missing-value` entries below.

@@ -19,7 +19,7 @@ import { readFile } from '../../../file';
 import { getSession } from '../../../session';
 import { translationPushCommand } from './index';
 
-/** A space with `en` as its default locale, the keys `a.one` / `a.two` / `old.key`, and `de` values for `a.one` only. */
+/** A space with the locales `en` (its default) and `de`, the keys `a.one` / `a.two` / `old.key`, and `de` values for `a.one` only. */
 function mockClient(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
   const answer = (verb: string) =>
     vi.fn().mockImplementation(async (...args: unknown[]) => {
@@ -27,7 +27,14 @@ function mockClient(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
       return { message: `${sent.length} keys ${verb}`, keys: sent, skipped: [] };
     });
   const client = {
-    getSpace: vi.fn().mockResolvedValue({ id: 'space-1', defaultLocale: { id: 'en', name: 'English' } }),
+    getSpace: vi.fn().mockResolvedValue({
+      id: 'space-1',
+      locales: [
+        { id: 'en', name: 'English' },
+        { id: 'de', name: 'German' },
+      ],
+      defaultLocale: { id: 'en', name: 'English' },
+    }),
     getTranslationKeys: vi.fn().mockResolvedValue(['a.one', 'a.two', 'old.key']),
     getTranslationValues: vi.fn().mockResolvedValue({ 'a.one': 'Eins' }),
     createTranslationKeys: answer('created'),
@@ -122,6 +129,32 @@ describe('translationPushCommand', () => {
     expect(errorSpy).toHaveBeenCalledWith('Not logged in');
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(localessCliClient).not.toHaveBeenCalled();
+  });
+
+  describe('a locale the space does not have', () => {
+    it.each([
+      ['with new keys', { 'b.new': 'Nouveau' }, []],
+      ['with nothing to add', { 'a.one': 'Un' }, []],
+      ['with --dry-run', { 'b.new': 'Nouveau' }, ['--dry-run']],
+      ['with update-existing', { 'a.one': 'Un' }, ['-t', 'update-existing', '--yes']],
+      ['with delete-missing-key', { 'a.one': 'Un' }, ['-t', 'delete-missing-key', '--yes']],
+    ])('%s: names the locales of the space, exits 1 and reads no translations', async (_, content, args) => {
+      loggedIn();
+      file(content);
+      const client = mockClient();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const exitSpy = exits();
+
+      await expect(push(['fr', '-p', 'fr.json', ...args])).rejects.toThrow('exit');
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Locale "fr" is not in this space. Its locales: en, de. Add it in the app first, in Space Settings → Locales.'
+      );
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      expect(client.getTranslationKeys).not.toHaveBeenCalled();
+      expect(client.getTranslationValues).not.toHaveBeenCalled();
+      expectNoWrite(client);
+    });
   });
 
   describe('add-missing (the default)', () => {
@@ -286,7 +319,7 @@ describe('translationPushCommand', () => {
     it('refuses when the space answer has no default locale to check against', async () => {
       loggedIn();
       file({ 'a.one': 'One' });
-      const client = mockClient({ getSpace: vi.fn().mockResolvedValue({ id: 'space-1' }) });
+      const client = mockClient({ getSpace: vi.fn().mockResolvedValue({ id: 'space-1', locales: [{ id: 'en', name: 'English' }] }) });
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       exits();
 
