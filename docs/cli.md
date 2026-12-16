@@ -148,9 +148,9 @@ export LOCALESS_SKIP_VERSION_CHECK=1
 
 ## `localess translation push`
 
-Upload a local JSON translation file to Localess. Prints only the keys the selected `--type` acts on, as `+`/`~`/`-` lines under a summary such as `Added 1 translation in locale "en".` or, with `--dry-run`, `Dry run: would add 1 translation in locale "en":` (`No translations to add for locale "en".` when there is nothing to do). It does not print a full diff; use `translation diff` for that. `update-existing`, `delete-missing-key` and `delete-missing-value` first ask the server for a dry run, list the affected keys and prompt for confirmation (skippable with `-y, --yes`, automatically skipped under `--dry-run`, and nothing is pushed when the dry run reports no keys); `add-missing` never prompts since it is additive-only. Declining the prompt prints `Aborted.` and exits `1`.
+Compare a local JSON translation file with what Localess stores, then send one kind of change. The CLI reads the space's keys (and, for `update-existing`, the locale's stored values), works out which keys the selected `--type` acts on, and sends only those to the Management API. Prints the server's message such as `1 key created`, the keys as `+`/`~`/`-` lines, and any skipped keys; `No translations to add for locale "en".` when there is nothing to do. It does not print a full diff; use `translation diff` for that.
 
-The server responds with `{ message, ids, dryRun? }`, where `ids` lists only the keys the push type wrote (or would write).
+The server answers `{ message, keys, skipped }`: `keys` were written; `skipped` were sent but not written because Localess changed since the read (a key someone else created meanwhile, a value already equal).
 
 ```bash
 localess translation push <locale> --path <file> [options]
@@ -161,20 +161,40 @@ localess translation push <locale> --path <file> [options]
 | `-p, --path <path>` | required | Path to the translations JSON file |
 | `-f, --format <format>` | `flat` | File format: `flat` or `nested` |
 | `-t, --type <type>` | `add-missing` | Update strategy (see below) |
-| `--dry-run` | `false` | Preview changes without applying (also skips confirmation) |
-| `-y, --yes` | `false` | Skip the confirmation prompt |
+| `--dry-run` | `false` | Print what would change and send nothing (no confirmation prompt) |
+| `-y, --yes` | `false` | Skip the confirmation prompt of `update-existing` and `delete-missing-key` |
 | `-v, --verbose` | `false` | Print every connection and file action to stderr |
 
 ### Update strategies
 
 | Strategy | Behaviour | Confirmation |
 |---|---|---|
-| `add-missing` | Only adds keys absent from Localess | Never |
-| `update-existing` | Only updates keys already in Localess — overwrites edits made in Localess since your last pull | Prompted |
-| `delete-missing-key` | Deletes keys absent from the local file **in every locale** — run it with a complete file (normally the source locale) | Prompted |
-| `delete-missing-value` | Removes only `<locale>`'s value of keys absent from the local file; other locales keep theirs | Prompted |
+| `add-missing` | Creates the file's keys that Localess lacks, with their `<locale>` value. A key Localess has is left alone, even without a `<locale>` value (`update-existing` fills those) | Never |
+| `update-existing` | Sets `<locale>`'s value of the keys Localess has, where it differs or is missing — overwrites edits made in Localess since your last pull | Prompted |
+| `delete-missing-key` | Deletes the keys Localess has that the file lacks, **in every locale**. Runs only with the space's default locale | Prompted |
 
-The two delete strategies differ in scope: `delete-missing-key` deletes keys **from every locale** — the pushed `<locale>` only selects the file — so run it with a complete file, normally the source locale; `delete-missing-value` removes only `<locale>`'s value and leaves other languages untouched. The preview, prompt and summary state the scope (`… in every locale` / `the "de" value of … (other locales keep theirs)`).
+The prompt lists the keys first. It is skipped with `-y, --yes`, under `--dry-run`, and when there is nothing to change; declining it prints `Aborted.` and exits `1`.
+
+`delete-missing-key` needs the default locale because only that file holds every key: another locale's file lacks the keys nobody has translated into it yet, and they would be deleted everywhere. Any other locale is refused, naming the default.
+
+A file pulled with CLI 4.x or from the CDN API holds the default locale's text where `<locale>` had none. Pull it again before pushing it with `update-existing`, or that text is saved as `<locale>` translations.
+
+### What is refused
+
+Each of these exits `1` without changing anything, with `--dry-run` too, and names what was found.
+
+In the file, before any request:
+
+- it is not a JSON object;
+- an empty or non-string value, in `nested` files too (Localess stores neither, and no strategy clears a value);
+- a value over 10,000 characters;
+- no keys at all, for `delete-missing-key`: it would delete every key in the space.
+
+Against the space, before anything is sent:
+
+- a `<locale>` the space doesn't have, whatever the `--type` and even when there is nothing to change;
+- for `add-missing`, a new key outside the key rule: a letter first, then letters, digits, `-`, `_` or `.`, ending in a letter or digit, at most 150 characters;
+- a change over 5 MB, Localess's limit for one request: push the file in parts.
 
 ### File formats
 
@@ -183,7 +203,7 @@ The two delete strategies differ in scope: `delete-missing-key` deletes keys **f
 { "common.submit": "Submit", "nav.home": "Home" }
 ```
 
-**Nested** (flattened automatically before uploading):
+**Nested** (flattened automatically before comparing):
 ```json
 { "common": { "submit": "Submit" }, "nav": { "home": "Home" } }
 ```
@@ -192,18 +212,18 @@ The two delete strategies differ in scope: `delete-missing-key` deletes keys **f
 
 ```bash
 localess translation push en --path ./locales/en.json
-localess translation push de --path ./locales/de.json --type update-existing
-localess translation push de --path ./locales/de.json --type delete-missing-value
-localess translation push en --path ./locales/en.json --type delete-missing-key
 localess translation push fr --path ./locales/fr.json --dry-run
 localess translation push de --path ./locales/de.json --format nested
+localess translation push de --path ./locales/de.json --type update-existing
+localess translation push de --path ./locales/de.json --type update-existing --yes   # no prompt, for CI
+localess translation push en --path ./locales/en.json --type delete-missing-key      # en: the default locale
 ```
 
 ## `localess translation pull`
 
-Download translations from Localess to a local JSON file. Keys are sorted alphabetically (recursively for `nested`) for stable, diff-friendly output. In `nested`, a key that is also the parent of other keys (`button` beside `button.save`) keeps its child keys; its own value is left out and listed in a warning. Use `flat` to keep every key.
+Save the translations Localess stores for one locale to a local JSON file. Keys are sorted alphabetically (recursively for `nested`) for stable, diff-friendly output. In `nested`, a key that is also the parent of other keys (`button` beside `button.save`) keeps its child keys; its own value is left out and listed in a warning. Use `flat` to keep every key.
 
-By default the file is what the app is served: any key with no value in `<locale>` holds the **fallback locale's text**. That suits bundling translations into an app, but not files you edit and push back — `push --type update-existing` would save that fallback text as `<locale>` translations. Use `--raw` for those: it writes only the values actually stored for the locale, leaving gaps as gaps All three are read through the Management API with the CLI's token (`?version=published`, `?version=draft`, or no `version` for `--raw`). A locale the space doesn't have is refused rather than silently served as the fallback locale.
+Only the values stored for `<locale>` are written: a key with no value in it is left out, so the file can be edited and pushed back. The file your app is served, where such gaps hold the default locale's text, comes from the CDN API (`getTranslations` of `@localess/client`). A locale the space doesn't have is refused (Localess answers `400`).
 
 ```bash
 localess translation pull <locale> --path <file> [options]
@@ -213,20 +233,16 @@ localess translation pull <locale> --path <file> [options]
 |---|---|---|
 | `-p, --path <path>` | required | Output file path |
 | `-f, --format <format>` | `flat` | File format: `flat` or `nested` |
-| `--draft` | `false` | Pull the draft (unpublished) version |
-| `--raw` | `false` | Pull only the values stored for the locale, without fallback filling — for files you edit and push back. Cannot be combined with `--draft` |
 | `-v, --verbose` | `false` | Print every connection and file action to stderr |
 
 ```bash
 localess translation pull en --path ./locales/en.json
 localess translation pull de --path ./locales/de.json --format nested
-localess translation pull en --path ./locales/en.json --draft
-localess translation pull de --path ./locales/de.json --raw
 ```
 
 ## `localess translation diff`
 
-Read-only comparison between a local translations file and the space — published by default, the draft with `--draft`, or the values stored for the locale with `--raw` (exactly what `push` acts on). Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; direction-neutral labels); unchanged keys collapse into a count by default. Also prints the checks `schema push` would fail (type change, field rules) under `Localess would refuse a push:`. Exits `1` on any drift or refused check — use as a CI gate. A locale the space doesn't have is refused (checked when the token can read the space).
+Read-only comparison between a local translations file and the values Localess stores for the locale, the same values `pull` writes. Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; direction-neutral labels); unchanged keys collapse into a count by default. Exits `1` on any drift — use as a CI gate. A locale the space doesn't have is refused (Localess answers `400`).
 
 ```bash
 localess translation diff <locale> --path <file> [options]
@@ -236,42 +252,34 @@ localess translation diff <locale> --path <file> [options]
 |---|---|---|
 | `-p, --path <path>` | required | Path to the local translations file |
 | `-f, --format <format>` | `flat` | File format: `flat` or `nested` |
-| `--draft` | `false` | Compare against the draft version |
-| `--raw` | `false` | Compare against stored values, without fallback filling — what `push` acts on. Cannot be combined with `--draft` |
 | `-a, --all` | `false` | Also print unchanged keys |
 | `-v, --verbose` | `false` | Print every connection and file action to stderr |
 
 ```bash
 localess translation diff en --path ./locales/en.json
 localess translation diff en --path ./locales/en.json --all
-localess translation diff de --path ./locales/de.json --raw
 ```
 
 Report layout: `Only in file (n)` / `Different (n)` / `Only in Localess (n)` sections (empty ones omitted), an `N unchanged (use --all to show)` line, then either `N translations differ: a only in file, b different, c only in Localess.` or `In sync.`.
 
+`Only in file` means the locale has no value for the key. When the key itself exists in the space, `push --type update-existing` fills it; `add-missing` creates only keys the space doesn't have.
+
 ### Syncing translations
 
 The translation commands are stateless building blocks: each has a fixed direction, and you choose the direction
-per locale and per step.
-
-| Source (`pull`, `diff`) | Flag |
-|---|---|
-| published, fallback-filled | *(default)* |
-| draft, fallback-filled | `--draft` |
-| stored values, no fallback filling | `--raw` |
+per locale and per step. All three work with the values Localess stores for the locale, with no fallback filling.
 
 - `pull` replaces the file with Localess's version — Localess wins.
 - `push --type …` applies one operation from the file — the file wins: `add-missing`, `update-existing`,
-  `delete-missing-key` (every locale), `delete-missing-value` (this locale only).
-- `diff` shows `Only in file` / `Different` / `Only in Localess` against the same source `pull` would use and
-  exits 1 on drift; `diff --raw` predicts exactly what `push` would act on.
+  `delete-missing-key` (every locale, default locale only).
+- `diff` shows `Only in file` / `Different` / `Only in Localess` and exits 1 on drift.
 
 Typical setups:
 
-- **Code owns everything:** `push --type add-missing` and `update-existing` per locale; `diff --raw` as a CI gate.
+- **Code owns everything:** `push --type add-missing` and `update-existing` per locale; `diff` as a CI gate.
 - **Localess owns everything:** `pull` per locale at build time; translators edit in Localess.
-- **Code owns keys and the source language, translators own the rest:** `push en --type add-missing` /
-  `update-existing` / `delete-missing-key` from the source file; `pull <locale>` for the other locales.
+- **Code owns keys and the default language, translators own the rest:** `push en --type add-missing` /
+  `update-existing` / `delete-missing-key` from the default locale's file; `pull <locale>` for the other locales.
 
 ## `localess type generate`
 
@@ -355,7 +363,7 @@ localess schema pull --print-width 100
 
 ### `localess schema diff <entry>`
 
-Read-only comparison, same grouped/colored report layout as `translation diff`, with the same section names (`Only in code`, `Different`, `Only in Localess`); unchanged schemas collapsed into a count by default. Equality follows Localess's own change detection (`isSchemaChanged`): only the properties it stores, labels in any order, fields and enum values compared as key-sorted JSON. Exits `1` on any drift — use as a CI gate. Does not run `validate()` first (unlike `push`).
+Read-only comparison, same grouped/colored report layout as `translation diff`, with the same section names (`Only in code`, `Different`, `Only in Localess`); unchanged schemas collapsed into a count by default. Equality follows Localess's own change detection (`isSchemaChanged`): only the properties it stores, labels in any order, fields and enum values compared as key-sorted JSON. Also prints the checks `schema push` would fail (type change, field rules) under `Localess would refuse a push:`. Exits `1` on any drift or refused check — use as a CI gate. Does not run `validate()` first (unlike `push`).
 
 ```bash
 localess schema diff ./schemas/index.ts
