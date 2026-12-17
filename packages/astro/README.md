@@ -8,7 +8,7 @@
 
 # @localess/astro
 
-The Astro integration for [Localess](https://github.com/Lessify/localess): one entry in `integrations`, and your `.astro` components become the renderers for your content schemas — with Visual Editor live preview on top.
+The Astro integration for [Localess](https://github.com/localess/localess): one entry in `integrations`, and your `.astro` components become the renderers for your content schemas — with Visual Editor live preview on top.
 
 ## Requirements
 
@@ -190,4 +190,4 @@ resolveAssetDownload(data.brochure);                 // the uploaded bytes, as a
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

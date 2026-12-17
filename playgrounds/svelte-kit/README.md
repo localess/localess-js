@@ -1,6 +1,6 @@
 # Localess + SvelteKit (SSR)
 
-[SvelteKit](https://svelte.dev/docs/kit) rendering [Localess](https://github.com/Lessify/localess) content through `@localess/svelte`. TailwindCSS for styling.
+[SvelteKit](https://svelte.dev/docs/kit) rendering [Localess](https://github.com/localess/localess) content through `@localess/svelte`. TailwindCSS for styling.
 
 ## What this demonstrates
 

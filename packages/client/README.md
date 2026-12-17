@@ -8,7 +8,7 @@
 
 # Localess JavaScript / TypeScript Client SDK
 
-The `@localess/client` package is the core JavaScript/TypeScript SDK for the [Localess](https://github.com/Lessify/localess) headless CMS platform. It provides a type-safe API client for fetching content, translations, and assets, along with Visual Editor integration utilities.
+The `@localess/client` package is the core JavaScript/TypeScript SDK for the [Localess](https://github.com/localess/localess) headless CMS platform. It provides a type-safe API client for fetching content, translations, and assets, along with Visual Editor integration utilities.
 
 > **⚠️ Security Notice:**
 > This SDK is designed for **server-side use only**. Never import this package in browser/client-side code.

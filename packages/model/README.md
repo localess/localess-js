@@ -8,7 +8,7 @@
 
 # @localess/model
 
-The shared domain-model types for the [Localess](https://github.com/Lessify/localess) headless CMS — `Content`, `ContentAsset`, `ContentLink`, `ContentReference`, `Locale`, `Space`, `Translations` and the rest of the shapes the Localess API returns.
+The shared domain-model types for the [Localess](https://github.com/localess/localess) headless CMS — `Content`, `ContentAsset`, `ContentLink`, `ContentReference`, `Locale`, `Space`, `Translations` and the rest of the shapes the Localess API returns.
 
 Every other `@localess/*` package builds on these types and re-exports the ones it touches, so you rarely install this package directly. Reach for it when you want the types **without** a runtime dependency: a shared `types` workspace, a server DTO, a fixture file, or a package of your own that describes Localess content without talking to the API.
 
@@ -132,4 +132,4 @@ function describe(meta: AssetMetadata): string {
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

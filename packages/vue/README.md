@@ -8,7 +8,7 @@
 
 # @localess/vue
 
-The Vue 3 integration for [Localess](https://github.com/Lessify/localess): a component registry that maps content schemas to your own components, rich text rendering, and Visual Editor live sync.
+The Vue 3 integration for [Localess](https://github.com/localess/localess): a component registry that maps content schemas to your own components, rich text rendering, and Visual Editor live sync.
 
 Give it a `Content` response and it renders your components for you, recursively, with the attributes the Visual Editor needs to make each block clickable.
 
@@ -180,4 +180,4 @@ export default defineConfig({
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

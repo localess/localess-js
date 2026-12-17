@@ -1,6 +1,6 @@
 # Localess + AnalogJS (SSR)
 
-An [AnalogJS](https://analogjs.org) application — the Angular meta-framework powered by Vite — rendering [Localess](https://github.com/Lessify/localess) content via `@localess/angular`. Server-rendered through Analog's Nitro server.
+An [AnalogJS](https://analogjs.org) application — the Angular meta-framework powered by Vite — rendering [Localess](https://github.com/localess/localess) content via `@localess/angular`. Server-rendered through Analog's Nitro server.
 
 Its static counterpart is [`../analog-static`](../analog-static), whose application code is **byte-identical**; only `vite.config.ts` differs. See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API.
 

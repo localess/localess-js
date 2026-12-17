@@ -1,6 +1,6 @@
 # Localess + TanStack Start (SSR)
 
-[TanStack Start](https://tanstack.com/start) with file-based routing, rendering [Localess](https://github.com/Lessify/localess) content through `@localess/react`'s Vite plugin.
+[TanStack Start](https://tanstack.com/start) with file-based routing, rendering [Localess](https://github.com/localess/localess) content through `@localess/react`'s Vite plugin.
 
 ## What this demonstrates
 

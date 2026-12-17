@@ -1,6 +1,6 @@
 # Localess + Nuxt (SSR)
 
-[Nuxt](https://nuxt.com/) rendering [Localess](https://github.com/Lessify/localess) content through `@localess/vue`. TailwindCSS for styling.
+[Nuxt](https://nuxt.com/) rendering [Localess](https://github.com/localess/localess) content through `@localess/vue`. TailwindCSS for styling.
 
 ## What this demonstrates
 

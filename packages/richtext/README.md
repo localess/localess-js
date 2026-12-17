@@ -8,7 +8,7 @@
 
 # @localess/richtext
 
-The framework-neutral rich text layer for [Localess](https://github.com/Lessify/localess): a precise node/mark model for the JSON the Localess Studio editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing content back into that model.
+The framework-neutral rich text layer for [Localess](https://github.com/localess/localess): a precise node/mark model for the JSON the Localess Studio editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing content back into that model.
 
 Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) renders rich text through this package and ships its own `<LocalessRichText>` component on top of it. Use `@localess/richtext` directly when you need HTML on the server, are integrating a framework we don't ship, or are importing content from elsewhere.
 
@@ -135,4 +135,4 @@ The `unsupported` option chooses the handling: `'unwrap'` keeps the inner text a
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

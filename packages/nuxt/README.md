@@ -8,7 +8,7 @@
 
 # @localess/nuxt
 
-The Nuxt module for [Localess](https://github.com/Lessify/localess). Add one entry to `modules`, configure your space, and you get auto-registered schema components, a server-side client that keeps your secret token on the server, and Visual Editor live sync.
+The Nuxt module for [Localess](https://github.com/localess/localess). Add one entry to `modules`, configure your space, and you get auto-registered schema components, a server-side client that keeps your secret token on the server, and Visual Editor live sync.
 
 It wraps [`@localess/vue`](../vue) — Nuxt is Vue, so the components, composables and helpers are that package's, and you import them from `@localess/vue`. This module is the wiring. See [ADR 011](../../docs/decisions/011-nuxt-module-depends-on-vue.md).
 
@@ -182,4 +182,4 @@ With `enableSync: true` and the page running inside the Visual Editor iframe, `<
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

@@ -1,6 +1,6 @@
 # Localess + Next.js (App Router / RSC)
 
-A [Next.js](https://nextjs.org) App Router app rendering [Localess](https://github.com/Lessify/localess) content via `@localess/react/rsc`. Bootstrapped with `create-next-app`; see [docs/react.md](https://github.com/localess/localess-js/blob/main/docs/react.md) and [`@localess/react`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/react/SKILL.md) for the full API this playground exercises.
+A [Next.js](https://nextjs.org) App Router app rendering [Localess](https://github.com/localess/localess) content via `@localess/react/rsc`. Bootstrapped with `create-next-app`; see [docs/react.md](https://github.com/localess/localess-js/blob/main/docs/react.md) and [`@localess/react`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/react/SKILL.md) for the full API this playground exercises.
 
 ## What this demonstrates
 

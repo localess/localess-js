@@ -8,7 +8,7 @@
 
 # @localess/live-preview
 
-The framework-neutral bridge between your app and the [Localess](https://github.com/Lessify/localess) Visual Editor: it loads the sync script, marks elements as editable, and delivers editor events so a page re-renders as an author types.
+The framework-neutral bridge between your app and the [Localess](https://github.com/localess/localess) Visual Editor: it loads the sync script, marks elements as editable, and delivers editor events so a page re-renders as an author types.
 
 Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) builds its live-editing support on this package and re-exports the parts you need, so **you usually don't install it directly**. Reach for it when you're integrating a framework we don't ship, or wiring the Visual Editor into something custom.
 
@@ -118,4 +118,4 @@ Live editing is only meaningful when the page is running inside the Visual Edito
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

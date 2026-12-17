@@ -1,6 +1,6 @@
 # SKILL: @localess/angular
 
-Angular SDK for the [Localess](https://github.com/Lessify/localess) headless CMS. Ships as a **single unified package** — no `/browser` or `/server` split — providing content delivery, rich text rendering, asset management, and Visual Editor integration for both client-side and server-side rendered Angular applications.
+Angular SDK for the [Localess](https://github.com/localess/localess) headless CMS. Ships as a **single unified package** — no `/browser` or `/server` split — providing content delivery, rich text rendering, asset management, and Visual Editor integration for both client-side and server-side rendered Angular applications.
 
 > **Security note:** `provideLocaless()` takes a single `token`. Use a **public token** (read-only, published content and translations only) where the configuration is bundled into the browser (`app.config.ts`). Use a **secret token** only where it stays server-side (`app.config.server.ts`, which takes precedence during server rendering).
 

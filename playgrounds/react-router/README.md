@@ -1,6 +1,6 @@
 # Localess + React Router v7 (SSR)
 
-[React Router v7](https://reactrouter.com/) in framework mode (`ssr: true`), rendering [Localess](https://github.com/Lessify/localess) content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
+[React Router v7](https://reactrouter.com/) in framework mode (`ssr: true`), rendering [Localess](https://github.com/localess/localess) content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
 
 ## What this demonstrates
 

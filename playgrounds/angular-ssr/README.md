@@ -1,6 +1,6 @@
 # Localess + Angular (SSR)
 
-An Angular SSR application rendering [Localess](https://github.com/Lessify/localess) content via `@localess/angular`. See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API this playground exercises.
+An Angular SSR application rendering [Localess](https://github.com/localess/localess) content via `@localess/angular`. See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API this playground exercises.
 
 ## What this demonstrates
 

@@ -8,7 +8,7 @@
 
 # Localess React SDK
 
-The `@localess/react` package is the official React integration for the [Localess](https://github.com/Lessify/localess) headless CMS platform. It provides component mapping, rich text rendering, and Visual Editor synchronization support for React applications.
+The `@localess/react` package is the official React integration for the [Localess](https://github.com/localess/localess) headless CMS platform. It provides component mapping, rich text rendering, and Visual Editor synchronization support for React applications.
 
 > **⚠️ Security Notice:**
 > This package uses `@localess/client` internally, which requires an API token for data fetching.

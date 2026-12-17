@@ -8,7 +8,7 @@
 
 # @localess/svelte
 
-The Svelte 5 integration for [Localess](https://github.com/Lessify/localess): a component registry that maps content schemas to your own components, rich text rendering, and Visual Editor live sync.
+The Svelte 5 integration for [Localess](https://github.com/localess/localess): a component registry that maps content schemas to your own components, rich text rendering, and Visual Editor live sync.
 
 Hand it a `Content` response and it renders your components recursively, with the attributes the Visual Editor needs to make each block clickable.
 
@@ -178,4 +178,4 @@ With `enableSync: true` and the page running inside the Visual Editor iframe, `<
 
 ## License
 
-See the [Localess](https://github.com/Lessify/localess) repository.
+See the [Localess](https://github.com/localess/localess) repository.

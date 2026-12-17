@@ -8,7 +8,7 @@
 
 # Localess CLI
 
-The `@localess/cli` package is the official command-line interface for the [Localess](https://github.com/Lessify/localess) headless CMS platform. It provides commands to authenticate with your Localess instance, synchronize translations, generate TypeScript type definitions, and sync code-defined schemas with your space.
+The `@localess/cli` package is the official command-line interface for the [Localess](https://github.com/localess/localess) headless CMS platform. It provides commands to authenticate with your Localess instance, synchronize translations, generate TypeScript type definitions, and sync code-defined schemas with your space.
 
 ## Requirements
 
