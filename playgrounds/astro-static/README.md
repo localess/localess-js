@@ -40,5 +40,5 @@ npm run localess:types
 
 ## Learn more
 
-- [Localess Astro docs](https://github.com/Lessify/localess-js/blob/main/docs/astro.md)
+- [Localess Astro docs](https://github.com/localess/localess-js/blob/main/docs/astro.md)
 - [Astro docs](https://docs.astro.build/)

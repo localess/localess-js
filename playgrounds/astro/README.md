@@ -1,6 +1,6 @@
 # Localess + Astro (SSR)
 
-An Astro app in `server` output mode, rendering [Localess](https://github.com/Lessify/localess) content via the `@localess/astro` integration. See [docs/astro.md](https://github.com/Lessify/localess-js/blob/main/docs/astro.md) and [`@localess/astro`'s SKILL.md](https://github.com/Lessify/localess-js/blob/main/packages/astro/SKILL.md) for the full API this playground exercises.
+An Astro app in `server` output mode, rendering [Localess](https://github.com/Lessify/localess) content via the `@localess/astro` integration. See [docs/astro.md](https://github.com/localess/localess-js/blob/main/docs/astro.md) and [`@localess/astro`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/astro/SKILL.md) for the full API this playground exercises.
 
 ## What this demonstrates
 
@@ -43,5 +43,5 @@ npm run localess:types
 
 ## Learn more
 
-- [Localess Astro docs](https://github.com/Lessify/localess-js/blob/main/docs/astro.md)
+- [Localess Astro docs](https://github.com/localess/localess-js/blob/main/docs/astro.md)
 - [Astro docs](https://docs.astro.build/)

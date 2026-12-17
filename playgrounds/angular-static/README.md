@@ -2,7 +2,7 @@
 
 The static-prerender counterpart to the `angular-ssr` playground: the **same application code**, built with `outputMode: "static"` so `ng build` emits plain HTML files instead of a Node server. Deploy `dist/angular-static/browser/` to any static host — S3, Firebase Hosting, Netlify, GitHub Pages, nginx.
 
-See [docs/angular.md](https://github.com/Lessify/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/Lessify/localess-js/blob/main/packages/angular/SKILL.md) for the full API this playground exercises.
+See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API this playground exercises.
 
 ## What this demonstrates
 
@@ -62,5 +62,5 @@ Because a static build has no server, the app fetches from Localess in the brows
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/Lessify/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
 - [Angular prerendering (SSG) docs](https://angular.dev/guide/prerendering)

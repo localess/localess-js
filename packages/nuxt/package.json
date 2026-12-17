@@ -13,14 +13,14 @@
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/nuxt"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "files": [
     "dist",

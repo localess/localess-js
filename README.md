@@ -412,7 +412,7 @@ When you make changes to a package's public API, options, behaviour, or best pra
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes
 - [`CLAUDE.md`](CLAUDE.md) — contributor guide for humans and AI agents working in this repo
 
-Contributions are welcome! Please open an issue or pull request on [GitHub](https://github.com/Lessify/localess-js/issues).
+Contributions are welcome! Please open an issue or pull request on [GitHub](https://github.com/localess/localess-js/issues).
 
 ---
 

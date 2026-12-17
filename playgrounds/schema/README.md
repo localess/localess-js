@@ -37,5 +37,5 @@ npm run localess:types   # generate src/localess.types.ts from the server's sche
 
 ## Learn more
 
-- [`@localess/schema` docs](https://github.com/Lessify/localess-js/blob/main/docs/schema.md)
-- [`@localess/cli` docs](https://github.com/Lessify/localess-js/blob/main/docs/cli.md)
+- [`@localess/schema` docs](https://github.com/localess/localess-js/blob/main/docs/schema.md)
+- [`@localess/cli` docs](https://github.com/localess/localess-js/blob/main/docs/cli.md)

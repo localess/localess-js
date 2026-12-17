@@ -35,5 +35,5 @@ Edit the `localessClient({...})` options in `server/api/content.ts` (secret toke
 
 ## Learn more
 
-- [Localess Vue docs](https://github.com/Lessify/localess-js/blob/main/docs/vue.md)
+- [Localess Vue docs](https://github.com/localess/localess-js/blob/main/docs/vue.md)
 - [Nuxt docs](https://nuxt.com/docs)

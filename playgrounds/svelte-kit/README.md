@@ -34,5 +34,5 @@ Edit the `localessClient({...})` options in `src/routes/[...slug]/+page.server.t
 
 ## Learn more
 
-- [Localess Svelte docs](https://github.com/Lessify/localess-js/blob/main/docs/svelte.md)
+- [Localess Svelte docs](https://github.com/localess/localess-js/blob/main/docs/svelte.md)
 - [SvelteKit docs](https://svelte.dev/docs/kit)

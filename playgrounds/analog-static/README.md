@@ -54,5 +54,5 @@ Because the app hydrates and fetches in the browser after the initial static HTM
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/Lessify/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
 - [AnalogJS static site generation](https://analogjs.org/docs/features/server/static-site-generation)

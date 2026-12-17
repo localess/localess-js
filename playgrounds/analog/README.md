@@ -2,7 +2,7 @@
 
 An [AnalogJS](https://analogjs.org) application — the Angular meta-framework powered by Vite — rendering [Localess](https://github.com/Lessify/localess) content via `@localess/angular`. Server-rendered through Analog's Nitro server.
 
-Its static counterpart is [`../analog-static`](../analog-static), whose application code is **byte-identical**; only `vite.config.ts` differs. See [docs/angular.md](https://github.com/Lessify/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/Lessify/localess-js/blob/main/packages/angular/SKILL.md) for the full API.
+Its static counterpart is [`../analog-static`](../analog-static), whose application code is **byte-identical**; only `vite.config.ts` differs. See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API.
 
 ## What this demonstrates
 
@@ -53,5 +53,5 @@ Edit `src/app/shared/utils/localess-config.ts` — replace `origin`, `spaceId`, 
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/Lessify/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
 - [AnalogJS docs](https://analogjs.org/docs)

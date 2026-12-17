@@ -1,6 +1,6 @@
 # Localess + Next.js (App Router / RSC)
 
-A [Next.js](https://nextjs.org) App Router app rendering [Localess](https://github.com/Lessify/localess) content via `@localess/react/rsc`. Bootstrapped with `create-next-app`; see [docs/react.md](https://github.com/Lessify/localess-js/blob/main/docs/react.md) and [`@localess/react`'s SKILL.md](https://github.com/Lessify/localess-js/blob/main/packages/react/SKILL.md) for the full API this playground exercises.
+A [Next.js](https://nextjs.org) App Router app rendering [Localess](https://github.com/Lessify/localess) content via `@localess/react/rsc`. Bootstrapped with `create-next-app`; see [docs/react.md](https://github.com/localess/localess-js/blob/main/docs/react.md) and [`@localess/react`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/react/SKILL.md) for the full API this playground exercises.
 
 ## What this demonstrates
 
@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Point it at your own Localess space
 
-The Localess config in `src/shared/utils/locales.ts` (`localessInit(...)`) is pre-filled with a public read-only token against a shared demo space (`https://demo.localess.org`). Replace `origin`, `spaceId`, and `token` there with your own space's values to use your own content. Since this app renders via RSC, the token is read server-side only — see the security note in [docs/client.md](https://github.com/Lessify/localess-js/blob/main/docs/client.md).
+The Localess config in `src/shared/utils/locales.ts` (`localessInit(...)`) is pre-filled with a public read-only token against a shared demo space (`https://demo.localess.org`). Replace `origin`, `spaceId`, and `token` there with your own space's values to use your own content. Since this app renders via RSC, the token is read server-side only — see the security note in [docs/client.md](https://github.com/localess/localess-js/blob/main/docs/client.md).
 
 ## Key files
 
@@ -34,5 +34,5 @@ The Localess config in `src/shared/utils/locales.ts` (`localessInit(...)`) is pr
 
 ## Learn more
 
-- [Localess React docs](https://github.com/Lessify/localess-js/blob/main/docs/react.md)
+- [Localess React docs](https://github.com/localess/localess-js/blob/main/docs/react.md)
 - [Next.js Documentation](https://nextjs.org/docs)

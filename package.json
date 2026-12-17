@@ -60,14 +60,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git"
+    "url": "git+https://github.com/localess/localess-js.git"
   },
   "author": "",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
-  "homepage": "https://github.com/Lessify/localess-js#readme",
+  "homepage": "https://github.com/localess/localess-js#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24",
