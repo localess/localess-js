@@ -23,3 +23,8 @@ export * from './services/sync.service';
 export * from './services/translation.service';
 export * from './utils';
 export * from '@localess/client';
+/*
+ * Named, so they take precedence over the deprecated re-exports of the same names that `export *` brings in.
+ */
+export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';
+export { isBrowser, isIframe, isServer, loadLocalessSync, localessEditable, localessEditableField } from '@localess/live-preview';

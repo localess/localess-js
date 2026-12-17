@@ -2,7 +2,7 @@ export * from './component';
 export * from './localess-schema-props';
 export * from './options';
 export * from './sync';
-export type { ContentFetchParams, EventToAppOf, EventToAppType, LinksFetchParams, TranslationFetchParams } from '@localess/client';
+export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams } from '@localess/client';
 export type {
   Assets,
   AssetTransformParams,

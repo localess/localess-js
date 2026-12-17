@@ -10,7 +10,7 @@
 - **Rich text** rendering from Tiptap JSON format
 - **Asset URL** resolution
 
-**Peer dependencies:** React 17, 18, or 19 + react-dom. `next` (13–16) is an optional peer, used only by `/rsc`'s live-edit Server Action (`next/cache`).
+**Peer dependencies:** React 17, 18, or 19 + react-dom. `next` (13–16) is an optional peer, used only by `/rsc`'s live-edit Server Action (`next/cache`). `vite` (5–8) is an optional peer, used only by the `@localess/react/vite` plugin.
 
 **Export variants:**
 

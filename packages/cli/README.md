@@ -12,7 +12,7 @@ The `@localess/cli` package is the official command-line interface for the [Loca
 
 ## Requirements
 
-- Node.js >= 24.0.0
+- Node.js >= 24.15.0
 
 ## Installation
 

@@ -2,7 +2,7 @@
 
 React integration layer for Localess. Builds on `@localess/client` and adds a component registry, Visual Editor sync, rich text rendering, and asset resolution.
 
-**Peer dependencies:** React 17, 18, or 19 + react-dom. `next` (13–16) is an optional peer, used only by `/rsc`'s live-edit Server Action (`next/cache`).
+**Peer dependencies:** React 17, 18, or 19 + react-dom. `next` (13–16) is an optional peer, used only by `/rsc`'s live-edit Server Action (`next/cache`). `vite` (5–8) is an optional peer, used only by the `@localess/react/vite` plugin.
 
 ## Export Variants
 

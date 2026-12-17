@@ -2,7 +2,7 @@
 
 Command-line interface for the Localess headless CMS. Handles authentication, translation sync, TypeScript type generation, and schema pull/diff/push.
 
-**Requires:** Node.js >= 24.0.0.
+**Requires:** Node.js >= 24.15.0.
 
 ## Installation
 

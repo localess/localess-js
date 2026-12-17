@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     dts({
       include: ['src'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     }),
   ],
   build: {
@@ -21,12 +22,13 @@ export default defineConfig({
         'vite/virtual-modules': resolve(import.meta.dirname, 'src/vite/virtual-modules.ts'),
       },
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         'react',
         'react-dom',
         'react/jsx-runtime',
         '@localess/client',
+        '@localess/live-preview',
         '@localess/richtext',
         'next/cache',
         'vite',

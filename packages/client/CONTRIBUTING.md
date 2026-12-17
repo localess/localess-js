@@ -12,7 +12,7 @@ Core SDK. Server-side only (ADR 001 — secret tokens never reach the browser; p
 | `src/component-naming.ts` | `ComponentNaming` / `ComponentNamingStrategy`, `normalizeComponentKey`, `createComponentIndex`, `formatComponentKeyCollisions`, `splitComponentWords`, `DEFAULT_COMPONENT_NAMING` (shared by the framework packages — ADR 012) |
 | `src/models/index.ts` | `export * from '@localess/model'` — the only place model types enter this package |
 | `src/utils/` | `buildAssetQueryString`, `findLink` |
-| `src/index.ts` | barrel plus **deprecated** re-exports from `@localess/live-preview` (`loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser` / `isServer` / `isIframe`, and the types `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`) — ADR 013 |
+| `src/index.ts` | barrel plus **deprecated** re-exports from `@localess/live-preview` (`loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser` / `isServer` / `isIframe`, and the types `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`) — ADR 013. Each name carries its own `@deprecated` tag (TypeScript ignores one above the whole `export` statement); `index.test.ts` checks it |
 
 Tests are sibling `*.test.ts` files (vitest); `client.ts` is split across `client.test.ts`, `client.cache.test.ts` and `client.resilience.test.ts`. Build `@localess/model` first (`npm run build:model`) before running this package's tests.
 

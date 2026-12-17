@@ -11,7 +11,7 @@ export default defineConfig({
       formats: ['es', 'cjs'],
       fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'mjs' : 'js'}`,
     },
-    rollupOptions: { external: ['@localess/model'] },
+    rolldownOptions: { external: ['@localess/model'] },
   },
   test: { environment: 'happy-dom' },
 });

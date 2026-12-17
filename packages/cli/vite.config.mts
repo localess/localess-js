@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [
     dts({
       include: ['src'],
-      rollupTypes: true,
+      exclude: ['src/**/*.test.ts'],
     }),
     makeBinExecutable(),
   ],
@@ -34,7 +34,7 @@ export default defineConfig({
       formats: ['es'],
       fileName: () => 'index.mjs',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         ...builtinModules,
         ...builtinModules.map((m) => `node:${m}`),

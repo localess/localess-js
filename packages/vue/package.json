@@ -51,7 +51,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "vue": ">=3.4"
+    "vue": ">=3.4",
+    "vite": "^5 || ^6 || ^7 || ^8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@localess/client": "*",
@@ -60,14 +66,10 @@
     "@localess/richtext": "*"
   },
   "devDependencies": {
-    "@types/node": "^24",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/language-core": "^3.3.11",
     "@vue/test-utils": "^2.4.6",
     "happy-dom": "^20.9.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.4",
-    "vite-plugin-dts": "^5.0.0",
     "vue": "^3.5.13",
     "vue-tsc": "^3.3.11"
   },

@@ -6,7 +6,8 @@
  */
 export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components';
 export type { LocalessSvelteInitOptions } from './options';
-export type { EventToAppOf, EventToAppType, LocalessClient, LocalessClientOptions } from '@localess/client';
+export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
+export type { EventToAppOf, EventToAppType } from '@localess/live-preview';
 export type { Assets, Content, ContentData, ContentDataSchema, Links, References } from '@localess/model';
 export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';

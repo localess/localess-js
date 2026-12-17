@@ -18,6 +18,7 @@ Give it a `Content` response and it renders your components for you, recursively
 
 - Node.js >= 24.0.0
 - Vue >= 3.4 (peer dependency)
+- Vite 5, 6, 7, or 8, only for the `@localess/vue/vite` plugin (optional peer dependency)
 
 ## Installation
 

@@ -9,7 +9,7 @@
 - Generating TypeScript type definitions from your space's schemas
 - Validating, pulling, diffing, and pushing code-defined schemas (`@localess/schema`) against your space
 
-**Status:** v5.0.0. Requires Node.js >= 24.0.0 and Localess 5.0.0 or later (use `@localess/cli@4` against Localess 4.x). Binary name: `localess`.
+**Status:** v5.0.0. Requires Node.js >= 24.15.0 and Localess 5.0.0 or later (use `@localess/cli@4` against Localess 4.x). Binary name: `localess`.
 
 **Token.** Every command that talks to Localess uses the **Management API** (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once) sent as `Authorization: Bearer`. The token never appears in a URL, the verbose output or an error box. Public (`pub_…`) and preview (`prv_…`) tokens are for websites and get `401`; tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`.
 

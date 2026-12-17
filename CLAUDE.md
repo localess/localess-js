@@ -76,6 +76,7 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 ## Code Style
 
 - TypeScript strict mode with `noImplicitAny: false`. See `tsconfig.json` in each package.
+- `vite`, `vite-plugin-dts`, `vitest`, `@vitest/coverage-v8`, `typescript`, and `@types/node` are listed in the root `package.json` only, never in a package's `dependencies` or `devDependencies` (checked by `scripts/shared-tools.test.mjs`). Playgrounds list their own, as a user's app would.
 - `@localess/model`, `@localess/client`, `@localess/richtext`, `@localess/live-preview`, `@localess/schema`, `@localess/react`, `@localess/vue`, `@localess/astro`, `@localess/cli` build with **Vite in library mode** (`vite.config.mts`). Entry point `src/index.ts` → `dist/`. `@localess/svelte` builds with **`svelte-package`** (ESM-only), gated by `svelte-check`. `@localess/nuxt` builds with **`@nuxt/module-builder`** (`build.config.ts`) → ESM-only `dist/module.mjs` plus an unbundled `dist/runtime/`.
 - `@localess/angular` builds with **ng-packagr via Angular CLI** (`ng-package.json`, `angular.json`). Entry point `src/public-api.ts` → `dist/`. Single unified entry point — no `/browser` or `/server` split.
 - Dual CJS + ESM output for the Vite library packages: `dist/index.js` (CJS), `dist/index.mjs` (ESM), `dist/index.d.ts` (types). ESM-only exceptions: `@localess/cli` (`dist/index.mjs` only), `@localess/svelte`, `@localess/nuxt`, and `@localess/angular`. See ADR 004.

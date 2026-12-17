@@ -8,6 +8,7 @@ export default defineConfig({
     vue(),
     dts({
       include: ['src'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     }),
   ],
   build: {
@@ -17,8 +18,8 @@ export default defineConfig({
         'vite/index': resolve(import.meta.dirname, 'src/vite/index.ts'),
       },
     },
-    rollupOptions: {
-      external: ['vue', '@localess/client', '@localess/richtext', 'vite'],
+    rolldownOptions: {
+      external: ['vue', '@localess/client', '@localess/live-preview', '@localess/richtext', 'vite'],
       output: [
         {
           format: 'es',

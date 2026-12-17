@@ -47,10 +47,7 @@
     "@angular/compiler-cli": "^21.2.19",
     "@angular/core": "^21.2.19",
     "@angular/platform-browser": "^21.2.19",
-    "@types/node": "^24.0.0",
     "jsdom": "^30.0.1",
-    "ng-packagr": "^21.2.5",
-    "typescript": "^5.9.3",
-    "vitest": "4.1.11"
+    "ng-packagr": "^21.2.5"
   }
 }

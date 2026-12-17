@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Localess 5.0.0 no longer exist, and public/preview tokens are for websites. `login`, `LOCALESS_TOKEN` and the
   credentials file warn when the token doesn't start with `mgt_`. The platform check now needs 5.0.0 for every
   platform-facing command; keep `@localess/cli@4` for Localess 4.x.
+- **`@localess/cli` needs Node.js 24.15.0 or later** (was 24.0.0), as its dependency `@inquirer/prompts` 10 does. The
+  other packages still need 24.0.0.
 - **`@localess/cli`: `translation push` plans locally, and `pull` / `diff` read stored values.** `push` reads the
   space's keys (and, for `update-existing`, the locale's stored values), works out the keys its `--type` acts on and
   sends only those to the Management API's translation actions (`…/translations/:locale/create`, `…/update`,
@@ -61,8 +63,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli`: the "Update available" box goes to stderr**, so `schema validate --format json` prints valid JSON
   when an update exists. `NO_COLOR` now turns off all colours.
 - **`@localess/cli`: dependencies updated**, `@inquirer/prompts` to 10, `chalk` to 6, `commander` to 15.1, `jiti` to
-  2.7 and `zod` to 4.6. `@inquirer/prompts` 10 asks for Node.js 24.15 or later within Node.js 24: the CLI runs on
-  older 24.x too, but npm warns on install (and refuses with `engine-strict`). All packages build with Vite 8.4.
+  2.7 and `zod` to 4.6. All packages build with Vite 8.4.
+- **`@localess/client`: editors now show the Visual Editor re-exports as deprecated.** `loadLocalessSync`,
+  `localessEditable`, `localessEditableField`, `isBrowser`, `isServer`, `isIframe` and the types `LocalessSync`,
+  `EventToApp`, `EventToAppOf`, `EventToAppType` and `EventCallback` were marked in a way TypeScript ignores. They
+  still work; import them from `@localess/live-preview`. `@localess/react`, `@localess/vue`, `@localess/svelte` and
+  `@localess/angular` now take them from there, so importing them from a framework package gives no warning.
+- `@localess/client`, `@localess/react`, `@localess/vue` and `@localess/cli` no longer publish the type files of their
+  tests.
+- **`@localess/react`, `@localess/vue` and `@localess/astro` use the installed `@localess/live-preview`** instead of a
+  copy inside their own files. An app that also imports `@localess/live-preview` now shares one copy with them, so the
+  Visual Editor script is loaded once.
+- **`@localess/react` and `@localess/vue` declare `vite` (5 to 8) as an optional peer dependency.** Their `/vite`
+  plugins use its types, which no manifest said before. Apps without Vite are not affected.
 - **`@localess/cli`: `schema diff` and `schema push` report `Only in code` / `Different` / `Only in Localess`**,
   the section names `translation diff` uses, instead of `Create` / `Update` / `Stale`. `schema diff` also runs the
   checks `push` runs before sending and prints any under `Localess would refuse a push:`, exiting `1`, so a CI drift

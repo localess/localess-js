@@ -80,12 +80,8 @@
     "@tiptap/extension-underline": "^3.22.5",
     "@tiptap/html": "^3.22.5",
     "@types/markdown-it": "^14.1.2",
-    "@types/node": "^24",
     "happy-dom": "^20.9.0",
-    "markdown-it": "^14.1.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.4",
-    "vite-plugin-dts": "^5.0.0"
+    "markdown-it": "^14.1.0"
   },
   "engines": {
     "node": ">= 24.0.0"

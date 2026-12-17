@@ -354,7 +354,7 @@ localessClient({ cacheTTL: false }) // Disabled — always fresh (use in draft/p
 Injects the Localess Visual Editor sync script (`{origin}/scripts/sync-v1.js`) into `<head>`. Returns `Promise<void>` — resolves on load, rejects on load error. Resolves immediately without injecting on the server, when not inside an iframe (with a `console.warn`), or when `window.localess` already exists; concurrent calls share one promise.
 
 ```typescript
-import { loadLocalessSync } from "@localess/client";
+import { loadLocalessSync } from "@localess/live-preview";
 await loadLocalessSync('https://my-localess.web.app');
 ```
 
@@ -363,7 +363,7 @@ await loadLocalessSync('https://my-localess.web.app');
 Add attributes recognized by the Localess Visual Editor for click-to-edit.
 
 ```tsx
-import { localessEditable, localessEditableField } from "@localess/client";
+import { localessEditable, localessEditableField } from "@localess/live-preview";
 
 <section {...localessEditable(data)}>
   {/* Adds: data-ll-id (from _id), data-ll-schema (from _schema) */}
@@ -448,7 +448,7 @@ asset `fit` support; older deployments ignore the parameter.
 Deprecated re-exports from `@localess/live-preview` — see [Visual Editor Helpers](#visual-editor-helpers).
 
 ```typescript
-import { isBrowser, isServer, isIframe } from "@localess/client";
+import { isBrowser, isServer, isIframe } from "@localess/live-preview";
 
 isBrowser()  // true if window is defined
 isServer()   // true if window is undefined

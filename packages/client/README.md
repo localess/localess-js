@@ -255,7 +255,7 @@ Injects the Localess Visual Editor sync script (`{origin}/scripts/sync-v1.js`) i
 Returns a `Promise<void>` that resolves once the script has loaded (or rejects if it fails to load). It resolves immediately, without injecting anything, on the server, when the page is not inside an iframe (with a `console.warn`), or when `window.localess` already exists. Concurrent calls share a single promise.
 
 ```ts
-import { loadLocalessSync } from "@localess/client";
+import { loadLocalessSync } from "@localess/live-preview";
 
 await loadLocalessSync('https://my-localess.web.app');
 ```
@@ -277,7 +277,7 @@ Use these helpers to add Localess editable attributes to your HTML elements, ena
 Marks a content block as editable.
 
 ```ts
-import { localessEditable } from "@localess/client";
+import { localessEditable } from "@localess/live-preview";
 
 // Returns: { 'data-ll-id': '...', 'data-ll-schema': '...' }
 <section {...localessEditable(content.data)}>...</section>
@@ -288,7 +288,7 @@ import { localessEditable } from "@localess/client";
 Marks a specific field within a content block as editable, with type-safe field name inference.
 
 ```ts
-import { localessEditableField } from "@localess/client";
+import { localessEditableField } from "@localess/live-preview";
 
 // Returns: { 'data-ll-field': 'title' }
 <h1 {...localessEditableField<MyPage>('title')}>...</h1>

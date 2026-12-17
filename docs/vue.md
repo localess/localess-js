@@ -2,7 +2,7 @@
 
 Vue 3 integration for Localess. Rendering-only: component registry, editable attributes, Visual Editor sync, rich-text rendering, and a Vite plugin for component auto-registration. Does not fetch data — see "SSR with Nuxt" for how server-side fetching fits in.
 
-**Peer dependency:** Vue `>=3.4`.
+**Peer dependencies:** Vue `>=3.4`. `vite` (5–8) is an optional peer, used only by the `@localess/vue/vite` plugin.
 
 ## Installation
 

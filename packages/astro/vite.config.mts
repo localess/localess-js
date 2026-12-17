@@ -20,9 +20,10 @@ export default defineConfig({
         'live-preview/middleware': resolve(import.meta.dirname, 'src/live-preview/middleware.ts'),
       },
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         '@localess/client',
+        '@localess/live-preview',
         '@localess/richtext',
         'astro/runtime/server/index.js',
         'astro/toolbar',

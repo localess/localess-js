@@ -13,7 +13,7 @@
 - **Rich text** rendering from Tiptap JSON via `<LocalessRichText>` / `useLocalessRichText` (built on `@localess/richtext`, no TipTap at runtime)
 - `@localess/vue/vite` — Vite plugin for component auto-registration
 
-**Peer dependency:** Vue `>=3.4`.
+**Peer dependencies:** Vue `>=3.4`. `vite` (5–8) is an optional peer, used only by the `@localess/vue/vite` plugin.
 
 **Rendering-only package.** `@localess/vue` does not fetch data for you. For CSR, call `useLocaless().getContentBySlug(...)` yourself (or any client method). For SSR (e.g. Nuxt), fetch with `localessClient` (re-exported from `@localess/vue`, never `@localess/client` directly) in your own server route/`useAsyncData`, using a **secret** token — never in a file that reaches the browser bundle. See "SSR with Nuxt" below.
 

@@ -280,7 +280,7 @@ The cache is in-memory and instance-bound — each `localessClient()` instance h
 ### Inject Sync Script
 
 ```typescript
-import { loadLocalessSync } from "@localess/client";
+import { loadLocalessSync } from "@localess/live-preview";
 
 // Call in browser context (e.g., inside useEffect or layout script)
 await loadLocalessSync('https://my-localess.web.app');
@@ -292,7 +292,7 @@ await loadLocalessSync('https://my-localess.web.app');
 ### Mark Elements as Editable
 
 ```typescript
-import { localessEditable, localessEditableField } from "@localess/client";
+import { localessEditable, localessEditableField } from "@localess/live-preview";
 
 // Root element of a content block
 <section {...localessEditable(data)}>
@@ -450,7 +450,7 @@ interface Space {
 Deprecated re-exports from `@localess/live-preview` — prefer importing them from there.
 
 ```typescript
-import { isBrowser, isServer, isIframe } from "@localess/client";
+import { isBrowser, isServer, isIframe } from "@localess/live-preview";
 
 isBrowser()  // true if window is defined
 isServer()   // true if window is undefined

@@ -7,7 +7,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "localess:types": "localess types generate --path ./src/shared/models/localess.d.ts",
     "localess:login": "localess login"
   },

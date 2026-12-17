@@ -81,6 +81,7 @@ Tests use **vitest** everywhere, including `@localess/angular` (via the Angular 
 ## Code Style
 
 - TypeScript strict mode with `noImplicitAny: false`
+- `vite`, `vite-plugin-dts`, `vitest`, `@vitest/coverage-v8`, `typescript`, and `@types/node` are listed in the root `package.json` only, never in a package's `dependencies` or `devDependencies` (checked by `scripts/shared-tools.test.mjs`). Playgrounds list their own, as a user's app would.
 - Kebab-case file names (`content-asset.ts`, `use-localess.ts`)
 - JSDoc on public API only (exported types, functions, parameters)
 - No inline comments explaining what code does
