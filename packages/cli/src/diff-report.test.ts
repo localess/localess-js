@@ -40,7 +40,12 @@ describe('printDiffReport', () => {
     expect(logs.some(line => line.includes('Unchanged'))).toBe(false);
     expect(logs.some(line => line.includes('same.key'))).toBe(false);
     expect(logs.some(line => line.includes('1 unchanged (use --all to show)'))).toBe(true);
-    expect(logs.some(line => line.includes('3 item(s) differ'))).toBe(true);
+    expect(logs.some(line => line.includes('3 items differ:'))).toBe(true);
+  });
+
+  it('uses the singular for one difference', () => {
+    printDiffReport([{ label: 'new.key', status: 'create' }], { noun: 'item' });
+    expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toContain('1 item differs:');
   });
 
   it('also prints unchanged entries when all is set', () => {

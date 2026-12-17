@@ -36,6 +36,22 @@ describe('schema validate', () => {
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
+  it('counts in words', async () => {
+    await schemaCommand.parseAsync(['validate', writeEntry(`export default { schemas: [{ id: 'Button', type: 'NODE' }] };`)], {
+      from: 'user',
+    });
+    expect(console.log).toHaveBeenCalledWith('Valid: 1 schema, 0 issues');
+  });
+
+  it('rejects an unknown --format', async () => {
+    const errorSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    exitSpy.mockImplementation((() => {
+      throw new Error('exit');
+    }) as never);
+    await expect(schemaCommand.parseAsync(['validate', 'x.ts', '--format', 'yaml'], { from: 'user' })).rejects.toThrow('exit');
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Allowed choices are text, json'));
+  });
+
   it('prints JSON with --format json', async () => {
     const logSpy = vi.mocked(console.log);
     const entry = writeEntry(`export const config = { schemas: [{ id: '1bad', type: 'NODE' as const }] };`);
@@ -49,6 +65,6 @@ describe('schema validate', () => {
     const entry = writeEntry(`export const nothing = 42;`);
     await schemaCommand.parseAsync(['validate', entry], { from: 'user' });
     expect(exitSpy).toHaveBeenCalledWith(1);
-    expect(errorSpy).toHaveBeenCalledWith('Failed to validate schemas:', expect.stringContaining('No Localess schema config'));
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^Failed to validate schemas: No Localess schema config/));
   });
 });

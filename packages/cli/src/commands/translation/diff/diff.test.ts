@@ -65,7 +65,7 @@ describe('translations diff', () => {
 
     await translationCommand.parseAsync(['diff', 'en', '-p', 'translations.json'], { from: 'user' });
 
-    expect(console.error).toHaveBeenCalledWith('Invalid translations file format:', expect.anything());
+    expect(console.error).toHaveBeenCalledWith('Values must be strings: nav.home');
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
@@ -81,13 +81,44 @@ describe('translations diff', () => {
     expect(readFile).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['flat', '["a"]'],
+    ['nested', '["a"]'],
+    ['nested', 'null'],
+  ])('refuses a %s file that is not a JSON object: %s', async (format, content) => {
+    vi.mocked(readFile).mockResolvedValue(content);
+
+    await translationCommand.parseAsync(['diff', 'en', '-p', 'en.json', '-f', format], { from: 'user' });
+
+    expect(console.error).toHaveBeenCalledWith('Failed to diff translations: en.json must be a JSON object of key → value');
+    expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
+  it('names a file that is not valid JSON', async () => {
+    vi.mocked(readFile).mockResolvedValue('{ "a": ');
+
+    await translationCommand.parseAsync(['diff', 'en', '-p', 'broken.json'], { from: 'user' });
+
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to diff translations: broken\.json is not valid JSON: /));
+    expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
+  it('names a missing file', async () => {
+    vi.mocked(readFile).mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT', path: 'gone.json' }));
+
+    await translationCommand.parseAsync(['diff', 'en', '-p', 'gone.json'], { from: 'user' });
+
+    expect(console.error).toHaveBeenCalledWith('Failed to diff translations: File not found: gone.json');
+    expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
   it('exits 1 when fetching remote translations fails', async () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 'Home' }));
     getTranslationValues.mockRejectedValue(new Error('network down'));
 
     await translationCommand.parseAsync(['diff', 'en', '-p', 'translations.json'], { from: 'user' });
 
-    expect(console.error).toHaveBeenCalledWith('Failed to diff translations:', expect.any(Error));
+    expect(console.error).toHaveBeenCalledWith('Failed to diff translations: network down');
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 

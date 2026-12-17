@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dotToNestedObject, nestedObjectToFlat, sortObjectKeys, toNestedTranslations } from './utils';
+import { dotToNestedObject, isPlainObject, nestedObjectToFlat, pluralize, sortObjectKeys, toNestedTranslations } from './utils';
 
 describe('sortObjectKeys', () => {
   it('should sort top-level keys alphabetically', () => {
@@ -195,5 +195,18 @@ describe('toNestedTranslations', () => {
 
   it('does not treat a shared prefix without a dot as a parent', () => {
     expect(toNestedTranslations({ nav: 'N', navbar: 'B' })).toEqual({ nested: { nav: 'N', navbar: 'B' }, dropped: [] });
+  });
+});
+
+describe('pluralize', () => {
+  it('counts with the noun in the right number', () => {
+    expect([0, 1, 2].map(count => pluralize(count, 'schema'))).toEqual(['0 schemas', '1 schema', '2 schemas']);
+  });
+});
+
+describe('isPlainObject', () => {
+  it('accepts objects only', () => {
+    expect(isPlainObject({})).toBe(true);
+    expect([[], 'text', 1, null, undefined].some(isPlainObject)).toBe(false);
   });
 });

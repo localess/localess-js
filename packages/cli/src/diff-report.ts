@@ -1,4 +1,5 @@
-import chalk from 'chalk';
+import { chalk } from './color';
+import { pluralize } from './utils';
 
 export type DiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
 
@@ -69,7 +70,7 @@ export function printDiffReport(entries: DiffEntry[], options: { all?: boolean; 
       ? { create: lowerFirst(options.labels.create), update: lowerFirst(options.labels.update), stale: lowerFirst(options.labels.stale) }
       : { create: 'created', update: 'updated', stale: 'stale' };
     console.log(
-      `\n${drift} ${options.noun}(s) differ: ${chalk.green(`${created} ${words.create}`)}, ${chalk.yellow(`${updated} ${words.update}`)}, ${chalk.red(`${stale} ${words.stale}`)}.`
+      `\n${pluralize(drift, options.noun)} ${drift === 1 ? 'differs' : 'differ'}: ${chalk.green(`${created} ${words.create}`)}, ${chalk.yellow(`${updated} ${words.update}`)}, ${chalk.red(`${stale} ${words.stale}`)}.`
     );
   } else {
     console.log(chalk.green('\nIn sync.'));

@@ -1,4 +1,5 @@
 import { type Translations, TranslationUpdateType } from '../../../models';
+import { isPlainObject } from '../../../utils';
 
 /** Mirrors `TRANSLATION_VALUE_MAX_LENGTH` of Localess (`@localess/shared`): the longest value of one locale. */
 export const TRANSLATION_VALUE_MAX_LENGTH = 10_000;
@@ -12,11 +13,6 @@ const TRANSLATION_KEY_MAX_LENGTH = 150;
 /** Whether Localess accepts `key` for a new translation (existing keys are updated and deleted whatever their form). */
 export function isTranslationKey(key: string): boolean {
   return key.length <= TRANSLATION_KEY_MAX_LENGTH && TRANSLATION_KEY_PATTERN.test(key);
-}
-
-/** Whether a parsed file is a JSON object (not an array, a string, a number or null). */
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**

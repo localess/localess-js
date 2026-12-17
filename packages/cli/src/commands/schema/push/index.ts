@@ -4,8 +4,10 @@ import { Command } from 'commander';
 
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
-import { LocalessApiError } from '../../../models';
+import { reportError } from '../../../errors';
 import { getSession } from '../../../session';
+import { pluralize } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { toSchemaExport, validate } from '../schema-lib';
@@ -14,7 +16,6 @@ import { findPushProblems } from './check';
 type PushOptions = {
   dryRun?: boolean;
   all?: boolean;
-  verbose?: boolean;
 };
 
 export const schemaPushCommand = new Command('push')
@@ -22,7 +23,7 @@ export const schemaPushCommand = new Command('push')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
   .option('--dry-run', 'Print what would change and send nothing')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: PushOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
@@ -35,11 +36,11 @@ export const schemaPushCommand = new Command('push')
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
     try {
       const config = await loadSchemaConfig(entry);
       const validation = validate(config);
+      verbose(`validated ${pluralize(config.schemas.length, 'schema')}: ${pluralize(validation.issues.length, 'issue')}`);
       for (const issue of validation.issues) {
         const line = `${issue.severity.toUpperCase()} ${issue.code} ${issue.path} — ${issue.message}`;
         if (issue.severity === 'error') console.error(line);
@@ -51,19 +52,24 @@ export const schemaPushCommand = new Command('push')
         return;
       }
       const local = toSchemaExport(config);
-      console.log('Fetching schemas from Localess...');
       const remote = await client.getSchemas();
       const entries = diffSchemas(local, remote);
+      verbose(`compared ${local.length} in code with ${remote.length} in Localess`);
       printDiffReport(
         entries.map(item => ({ label: item.id, status: item.status })),
         { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
-      const stale = entries.filter(item => item.status === 'stale').map(item => item.id);
-      if (stale.length > 0) {
-        console.warn(`Only in Localess (kept; delete them in the app): ${stale.join(', ')}`);
+      const stale = entries.filter(item => item.status === 'stale').length;
+      if (stale > 0) {
+        console.warn(
+          stale === 1
+            ? '1 schema only in Localess is kept. Delete it in the app if you no longer need it.'
+            : `${stale} schemas only in Localess are kept. Delete them in the app if you no longer need them.`
+        );
       }
       // The server's checks, run here first: a refused push is found before it is sent.
       const problems = findPushProblems(local, remote);
+      verbose(`checked whether Localess would accept the push: ${pluralize(problems.length, 'problem')}`);
       if (problems.length > 0) {
         for (const problem of problems) console.error(problem);
         console.error('Aborting: fix these before pushing.');
@@ -77,16 +83,14 @@ export const schemaPushCommand = new Command('push')
         return;
       }
       if (options.dryRun) {
-        console.log(`[DryRun] Would create ${created}, update ${updated} schemas (${unchanged} unchanged)`);
+        console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
         return;
       }
       const response = await client.pushSchemas(local);
       console.log(response.message);
       printSchemaDiffMismatches(reconcileSchemaDiff(entries, response));
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to push schemas:', error);
-      }
+      reportError('Failed to push schemas', error);
       process.exit(1);
     }
   });

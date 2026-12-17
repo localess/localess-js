@@ -45,7 +45,7 @@ Authenticate with your Localess instance. The CLI needs a **Management token** (
 localess login --origin <origin> --space <space_id> --token <management_token>
 ```
 
-If any option is omitted, the CLI will interactively prompt for the missing values. Credentials are validated with a `GET /api/management/v1/spaces/{spaceId}` call before being saved, and `.localess` is appended to `.gitignore` automatically (the file is created if absent; the entry is skipped if already present). If a session already exists (env vars or file), `login` prints `Already logged in.` and exits without prompting — run `localess logout` first to switch credentials.
+If any option is omitted, the CLI will interactively prompt for the missing values. Credentials are validated with a `GET /api/management/v1/spaces/{spaceId}` call before being saved, and `.localess` is appended to `.gitignore` automatically (the file is created if absent; the entry is skipped if already present). If a session already exists (env vars or file), `login` prints the space and where the credentials come from, and exits; with `--origin`, `--space` or `--token` values other than those in use it exits `1` (run `localess logout` first to switch).
 
 **Options:**
 
@@ -54,7 +54,7 @@ If any option is omitted, the CLI will interactively prompt for the missing valu
 | `-o, --origin <origin>` | Localess instance URL (e.g., `https://my-localess.web.app`) |
 | `-s, --space <space>`   | Space ID (found in Localess Space settings)                 |
 | `-t, --token <token>`   | Management token, `mgt_…` (input is masked for security)    |
-| `-v, --verbose`         | Print verbose debug output                                  |
+| `-v, --verbose`         | Print every connection and file action to stderr |
 
 **Examples:**
 
@@ -129,7 +129,7 @@ localess translation push <locale> --path <file> [options]
 | `-t, --type <type>`     | `add-missing` | Update strategy: `add-missing`, `update-existing` or `delete-missing-key` |
 | `--dry-run`             | `false`       | Print what would change and send nothing (no confirmation prompt)          |
 | `-y, --yes`             | `false`       | Skip the confirmation prompt of `update-existing` and `delete-missing-key` |
-| `-v, --verbose`         | `false`       | Print verbose debug output                                                |
+| `-v, --verbose`         | `false`       | Print every connection and file action to stderr |
 
 **Update Strategies:**
 
@@ -201,7 +201,7 @@ localess translation pull <locale> --path <file> [options]
 |-------------------------|--------------|--------------------------------------|
 | `-p, --path <path>`     | *(required)* | Output file path                     |
 | `-f, --format <format>` | `flat`       | File format: `flat` or `nested`      |
-| `-v, --verbose`         | `false`      | Print verbose debug output           |
+| `-v, --verbose`         | `false`      | Print every connection and file action to stderr |
 
 **Examples:**
 
@@ -236,7 +236,7 @@ localess translation diff <locale> --path <file> [options]
 | `-p, --path <path>`     | *(required)* | Path to the local translations file  |
 | `-f, --format <format>` | `flat`       | File format: `flat` or `nested`      |
 | `-a, --all`             | `false`      | Also print unchanged keys            |
-| `-v, --verbose`         | `false`      | Print verbose debug output           |
+| `-v, --verbose`         | `false`      | Print every connection and file action to stderr |
 
 **Examples:**
 
@@ -291,7 +291,7 @@ localess type generate [--path <output_path>] [--prefix <prefix>]
 |-----------------------|---------------------------|---------------------------------------------------------|
 | `-p, --path <path>`   | `.localess/localess.d.ts` | Path to write the generated TypeScript definitions file |
 | `--prefix <prefix>`   | `''`                      | Prefix to prepend to all generated type names           |
-| `-v, --verbose`       | `false`                   | Print verbose debug output                              |
+| `-v, --verbose`       | `false`                   | Print every connection and file action to stderr |
 
 > **Note:** Needs a Management token (`mgt_…`), like every CLI command that talks to Localess.
 
@@ -330,7 +330,7 @@ Define Localess schemas in TypeScript with [`@localess/schema`](../schema/SKILL.
 
 ### `localess schema validate <entry>`
 
-Offline — no login, no network call. Runs `@localess/schema`'s `validate()` against the entry's config and prints each issue (`ERROR`/`WARNING`, code, path, message). Exits `1` when any error-severity issue is present; `0` otherwise (warnings alone don't fail).
+No login, and no call to Localess (only the npm update check). Runs `@localess/schema`'s `validate()` against the entry's config and prints each issue (`ERROR`/`WARNING`, code, path, message). Exits `1` when any error-severity issue is present; `0` otherwise (warnings alone don't fail).
 
 ```bash
 localess schema validate ./schemas/index.ts
@@ -371,10 +371,10 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
-- Schemas in Localess but absent from code are kept, with a warning: `Only in Localess (kept; delete them in the app): …`. Delete schemas in the app.
+- Schemas in Localess but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many. Delete schemas in the app.
 - Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change (`Schema 'card': its type is NODE and can't change to ROOT. …`); in a created or updated schema, a field name used twice, a `previewField` that isn't one of its fields or can't be a preview (e.g. a `SCHEMAS` field), a block field naming a schema that isn't a NODE, or an option field whose source isn't an ENUM. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push and writes all or nothing.
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
-- `--dry-run` prints `[DryRun] Would create N, update N schemas (N unchanged)` and sends nothing.
+- `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`
 - Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned ids and prints a `⚠ Prediction mismatch` warning (without failing) for any schema whose predicted status differs from the server's actual outcome — e.g. a concurrent change made between the preview and the push.
 
 ---
@@ -391,17 +391,43 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 
 ---
 
+## Verbose Output
+
+`-v, --verbose` is accepted by **every command** and prints one `[verbose]` line for every connection and file action: the npm update check, the platform version check, each API request (a `→` line before it is sent, then `←` with the status and the time, or `✗` with the reason) and retry, and each file read, written, deleted or run. It also shows where the credentials come from, what was compared or planned, the stack trace of an error, and the exit code. Never in it: the token (shown as `***`) and the text of translations; only names and counts. Verbose lines go to **stderr**, so stdout is the same with and without `-v` and can be piped.
+
+Without `-v`, a command prints its result, warnings, and errors in one line.
+
+```
+$ localess translation pull en -p en.json -v
+[verbose] CLI 5.0.0: localess translation pull en (format=flat, path=en.json)
+[verbose] → GET https://registry.npmjs.org/@localess/cli/latest
+[verbose] credentials: environment variables (space demo on https://cms.example.com)
+[verbose] → GET https://cms.example.com/assets/version.json
+[verbose] ← 200 GET https://cms.example.com/assets/version.json (18 ms)
+[verbose] version check: platform 5.0.0 works with CLI 5.0.0
+[verbose] → GET https://cms.example.com/api/management/v1/spaces/demo/translations/en
+[verbose] ← 200 GET https://cms.example.com/api/management/v1/spaces/demo/translations/en (42 ms)
+[verbose] received 4 translations for "en"
+[verbose] wrote en.json (102 bytes)
+Saved 4 translations for "en" to en.json
+[verbose] ← 200 GET https://registry.npmjs.org/@localess/cli/latest (95 ms)
+[verbose] update check: 5.0.0 is up to date
+[verbose] exit 0
+```
+
+---
+
 ## Platform Compatibility Check
 
-The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API, which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped silently when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
+The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API, which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped (said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
 
 ## Update Notifications
 
-Every command checks the npm registry for a newer `@localess/cli` version (3-second timeout, failures ignored silently) and, after the command finishes, prints an "Update available" box with the `npm install --save-dev @localess/cli@<tag>` command when one exists. Pre-release (`-dev.*`) installs also check the `dev` dist-tag; a newer stable release always wins over a newer dev build.
+Every command checks the npm registry for a newer `@localess/cli` version (3-second timeout, failures ignored silently) and, after the command finishes, prints an "Update available" box to stderr with the `npm install --save-dev @localess/cli@<tag>` command when one exists. Pre-release (`-dev.*`) installs also check the `dev` dist-tag; a newer stable release always wins over a newer dev build.
 
 ## API Errors
 
-The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token never appears in a URL, the debug output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`, and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a Management token is needed. A bare `404` points at the origin, the space ID or a platform older than 5.0.0. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx` responses are retried 3 times with a 500 ms delay before failing.
+The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token never appears in a URL, the verbose output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`, and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a Management token is needed. A bare `404` points at the origin, the space ID or a platform older than 5.0.0. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx` responses are retried 3 times with a 500 ms delay before failing.
 
 ---
 

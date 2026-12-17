@@ -51,7 +51,7 @@ describe('schema push', () => {
   it('--dry-run sends nothing and exits 0', async () => {
     await schemaCommand.parseAsync(['push', writeEntry(), '--dry-run'], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
-    expect(logs()).toContain('[DryRun] Would create 1, update 0 schemas (0 unchanged)');
+    expect(logs()).toContain('Dry run: would create 1, update 0 schemas (0 unchanged). Nothing was sent.');
     expect(process.exit).not.toHaveBeenCalledWith(1);
   });
 
@@ -91,7 +91,7 @@ describe('schema push', () => {
     getSchemas.mockResolvedValue([{ id: 'Stale', type: 'NODE' }]);
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
     const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
-    expect(warnings).toContain('Only in Localess (kept; delete them in the app): Stale');
+    expect(warnings).toContain('1 schema only in Localess is kept. Delete it in the app if you no longer need it.');
     expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
   });
 

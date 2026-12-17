@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { TranslationUpdateType } from '../../../models';
-import { findLongValues, findValueProblems, flattenNested, isPlainObject, isTranslationKey, planPush, requestBytes } from './plan';
+import { findLongValues, findValueProblems, flattenNested, isTranslationKey, planPush, requestBytes } from './plan';
 
 describe('planPush', () => {
   const keys = ['a.one', 'a.two', 'old.key'];
@@ -58,13 +58,6 @@ describe('flattenNested', () => {
       'a.list': ['x'],
       top: 'T',
     });
-  });
-});
-
-describe('isPlainObject', () => {
-  it('accepts objects only', () => {
-    expect(isPlainObject({})).toBe(true);
-    expect([[], 'text', 1, null, undefined].some(isPlainObject)).toBe(false);
   });
 });
 

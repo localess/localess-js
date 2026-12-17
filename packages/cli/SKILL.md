@@ -11,15 +11,19 @@
 
 **Status:** v5.0.0. Requires Node.js >= 24.0.0 and Localess 5.0.0 or later (use `@localess/cli@4` against Localess 4.x). Binary name: `localess`.
 
-**Token.** Every command that talks to Localess uses the **Management API** (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once) sent as `Authorization: Bearer`. The token never appears in a URL, the debug output or an error box. Public (`pub_…`) and preview (`prv_…`) tokens are for websites and get `401`; tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`.
+**Token.** Every command that talks to Localess uses the **Management API** (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only once) sent as `Authorization: Bearer`. The token never appears in a URL, the verbose output or an error box. Public (`pub_…`) and preview (`prv_…`) tokens are for websites and get `401`; tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`.
 
-Command groups use **singular** nouns: `localess login`, `localess logout`, `localess translation <pull|push|diff>`, `localess type generate`, `localess schema <validate|pull|diff|push>`. Every command that talks to the API accepts `-v, --verbose` (prints client debug output, including request URLs and statuses); commands that need credentials exit `1` with `Not logged in` when no session is found. After any command, the CLI checks the npm registry (3-second timeout, failures ignored) and prints an "Update available" box if a newer `@localess/cli` exists.
+Command groups use **singular** nouns: `localess login`, `localess logout`, `localess translation <pull|push|diff>`, `localess type generate`, `localess schema <validate|pull|diff|push>`. Commands that need credentials exit `1` with `Not logged in` when no session is found. After any command, the CLI checks the npm registry (3-second timeout, failures ignored) and prints an "Update available" box to stderr if a newer `@localess/cli` exists.
+
+**Output and `--verbose`.** `-v, --verbose` is accepted by **every command** and prints one `[verbose]` line for every connection and file action: the npm update check, the platform version check, each API request (a `→` line before it is sent, then `←` with the status and the time, or `✗` with the reason) and retry, and each file read, written, deleted or run. It also shows where the credentials come from, what was compared or planned, the stack trace of an error, and the exit code. Never in it: the token (shown as `***`) and the text of translations; only names and counts. Verbose lines go to **stderr**, so stdout is the same with and without `-v` and can be piped.
+
+Without `-v`, a command prints its result, warnings, and errors in one line. An unknown `--format` or `--type` value is refused with the allowed choices.
 
 **Platform compatibility check.** CLI and platform ship in lockstep. Before each command the CLI reads the platform's version from `<origin>/assets/version.json` and enforces two rules: the majors must match (a `5.x.x` CLI refuses a `4.x.x` or `6.x.x` platform), and the platform must meet that command's minimum from the compatibility matrix in `platform-version.ts`. A confirmed incompatibility **blocks the command** — all commands, not just writes — printing an error and exiting `1` **without calling the API**.
 
 Currently every platform-facing command requires `5.0.0`; `login`, `logout` and `schema validate` make no platform call and are exempt. Entries are minimums only — a future platform that breaks a command can't be predicted CLI-side, so that direction is covered by the major-match rule. `platform-version.matrix.test.ts` walks the command tree and fails on a missing or stale entry, so a new command must declare its requirement.
 
-The check is silently skipped — never blocking — when the command makes no platform call, no credentials are configured, the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value. API-only deployments don't serve that asset, so the check reports "unknown" and proceeds there.
+The check is skipped (said only with `--verbose`) — never blocking — when the command makes no platform call, no credentials are configured, the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value. API-only deployments don't serve that asset, so the check reports "unknown" and proceeds there.
 
 ---
 
@@ -53,12 +57,12 @@ localess login \
 | `-o, --origin <url>`   | Localess instance URL           |
 | `-s, --space <id>`     | Space ID (from Space settings)  |
 | `-t, --token <token>`  | Management token, `mgt_…` (masked input prompt) |
-| `-v, --verbose`        | Print verbose debug output      |
+| `-v, --verbose`        | Print every connection and file action to stderr |
 
 **Behavior:**
-1. Checks for existing credentials (env vars or file) — if found, prints `Already logged in.` and exits without prompting (run `localess logout` first to switch credentials)
+1. Checks for existing credentials (env vars or file) — if found, prints the space and where the credentials come from, and exits; with `--origin`, `--space` or `--token` values other than those in use it exits `1` (run `localess logout` first to switch)
 2. Prompts interactively for any missing options
-3. Validates credentials by calling the API (`GET /api/management/v1/spaces/{spaceId}` with the token in `Authorization: Bearer`); on failure prints `Login failed` and exits `1` without saving
+3. Validates credentials by calling the API (`GET /api/management/v1/spaces/{spaceId}` with the token in `Authorization: Bearer`); on failure prints `Login failed` with the reason and exits `1` without saving
 4. Saves credentials to `.localess/credentials.json` (mode `0o600`)
 5. Automatically adds `.localess` to `.gitignore` (creates the file if absent; skips if the entry already exists)
 
@@ -70,6 +74,7 @@ localess logout
 
 - Clears `.localess/credentials.json` (writes `{}`)
 - If authenticated via environment variables, instructs you to unset them manually
+- Accepts `-v, --verbose`; exits `1` with the reason when the file can't be cleared
 
 ---
 
@@ -138,7 +143,7 @@ localess translation push <locale> --path <file> [options]
 | `-t, --type <type>`     | `add-missing` | Update strategy: `add-missing`, `update-existing` or `delete-missing-key` |
 | `--dry-run`             | `false`       | Print what would change and send nothing (no confirmation prompt)          |
 | `-y, --yes`             | `false`       | Skip the confirmation prompt of `update-existing` and `delete-missing-key` |
-| `-v, --verbose`         | `false`       | Print verbose debug output                                                |
+| `-v, --verbose`         | `false`       | Print every connection and file action to stderr |
 
 **Update Strategies:**
 
@@ -213,7 +218,7 @@ localess translation pull <locale> --path <file> [options]
 |-------------------------|-----------|--------------------------------------|
 | `-p, --path <path>`     | required  | Output file path                     |
 | `-f, --format <format>` | `flat`    | File format: `flat` or `nested`. In `nested`, a key that is also the parent of other keys (`button` beside `button.save`) keeps its child keys; its own value is left out and listed in a warning. Use `flat` to keep every key. |
-| `-v, --verbose`         | `false`   | Print verbose debug output           |
+| `-v, --verbose`         | `false`   | Print every connection and file action to stderr |
 
 **Examples:**
 
@@ -233,7 +238,7 @@ localess translation push de --path ./locales/de.json --type update-existing
 
 ### Diff Translations
 
-Read-only comparison between a local translations file and the space — groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; the labels are direction-neutral, since the same difference means "push would add it" or "pull would remove it"). `unchanged` keys are collapsed into a single count by default (`--all` to list them) so drift stays visible even with thousands of translations. Exits `1` if anything differs or a push would be refused (CI drift gate), `0` when everything is `unchanged`. Compares against the values stored for the locale — exactly what `push` acts on. A locale the space doesn't have is refused (Localess answers `400`). Does not modify anything; use `push` to apply changes.
+Read-only comparison between a local translations file and the space — groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols; the labels are direction-neutral, since the same difference means "push would add it" or "pull would remove it"). `unchanged` keys are collapsed into a single count by default (`--all` to list them) so drift stays visible even with thousands of translations. Exits `1` if anything differs (CI drift gate), `0` when everything is `unchanged`. Compares against the values stored for the locale — exactly what `push` acts on. A locale the space doesn't have is refused (Localess answers `400`). Does not modify anything; use `push` to apply changes.
 
 ```bash
 localess translation diff <locale> --path <file> [options]
@@ -252,7 +257,7 @@ localess translation diff <locale> --path <file> [options]
 | `-p, --path <path>`     | required | Path to the local translations file       |
 | `-f, --format <format>` | `flat`   | File format: `flat` or `nested`           |
 | `-a, --all`              | `false`  | Also print unchanged keys                 |
-| `-v, --verbose`          | `false`  | Print verbose debug output                |
+| `-v, --verbose`          | `false`  | Print every connection and file action to stderr |
 
 **Examples:**
 
@@ -284,7 +289,7 @@ Only in Localess (2)
 
 1994 unchanged (use --all to show)
 
-6 translation(s) differ: 2 only in file, 2 different, 2 only in Localess.
+6 translations differ: 2 only in file, 2 different, 2 only in Localess.
 ```
 
 When nothing differs the report ends with `In sync.` instead. Sections are printed in the order `Only in file`, `Different`, `Only in Localess`, then `Unchanged` (only with `--all`); empty sections are omitted.
@@ -326,7 +331,7 @@ localess type generate [--path <output>] [--prefix <prefix>]
 |----------------------|---------------------------|-------------------------------------------------|
 | `-p, --path <path>`  | `.localess/localess.d.ts` | Output file path                                |
 | `--prefix <prefix>`  | `''`                      | Prefix to prepend to all generated type names   |
-| `-v, --verbose`      | `false`                   | Print verbose debug output                      |
+| `-v, --verbose`      | `false`                   | Print every connection and file action to stderr |
 
 > **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
@@ -409,7 +414,7 @@ Entry-file convention: a TS/JS file exporting the result of `defineConfig()` —
 
 ### `schema validate <entry>`
 
-Offline — no login, no network call. Runs `@localess/schema`'s `validate()` against the entry's config and prints each issue (`ERROR`/`WARNING`, code, path, message).
+No login, and no call to Localess (only the npm update check, whose box goes to stderr, so `--format json` stays valid JSON). Runs `@localess/schema`'s `validate()` against the entry's config and prints each issue (`ERROR`/`WARNING`, code, path, message).
 
 ```bash
 localess schema validate ./schemas/index.ts
@@ -454,10 +459,10 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
-- Schemas on the server but absent from code are kept, with an `Only in Localess (kept; delete them in the app): ...` warning. There is no `--delete` (removed before 5.0.0: Localess refuses to delete a schema contents use, and the CLI can't see that usage); delete schemas in the app.
+- Schemas on the server but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many (`1 schema only in Localess is kept. …`). There is no `--delete` (removed before 5.0.0: Localess refuses to delete a schema contents use, and the CLI can't see that usage); delete schemas in the app.
 - Before sending, runs the server's checks against local + remote (`findPushProblems`): a type change (`Schema '<id>': its type is <A> and can't change to <B>. Use a new name, or delete the schema in the app first.`); then, in created or updated components, a field name defined more than once, a `previewField` that isn't one of the schema's fields or is of a kind that can't be a preview (only TEXT, TEXTAREA, NUMBER, COLOR, DATE, DATETIME, BOOLEAN, OPTION, OPTIONS can), a `SCHEMA`/`SCHEMAS` field naming a schema that isn't a NODE, an `OPTION`/`OPTIONS` field whose `source` isn't an ENUM, checked against the types as the push leaves them. Any problem is printed and exits `1` without sending, `--dry-run` included. The server checks again and writes all or nothing (`400 Referential integrity check failed`).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).`, sends nothing, exits `0`.
-- `--dry-run` prints `[DryRun] Would create N, update N schemas (N unchanged)`, sends nothing, exits `0`.
+- `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, sends nothing, exits `0`.
 - Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned `ids` (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without failing) for any schema id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the preview and the push. `stale` entries are never sent, so never reconciled. Each line reads `<id>: predicted "<create|update|unchanged>", server reported "<created|updated|unchanged>"`.
 
 ### CI recipe
@@ -583,9 +588,10 @@ If you want to commit generated types while still ignoring credentials, you can 
 
 ## API Errors and Retries
 
-- Network errors and `5xx` responses are retried 3 times with a 500 ms delay before the command fails, except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
+- Network errors and `5xx` responses are retried 3 times with a 500 ms delay (each retry is a `--verbose` line) before the command fails, except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
 - Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL` (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed, point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there too. A bare `404` points at the origin, the space ID or a platform older than 5.0.0.
-- Colors are disabled when stdout isn't a TTY or `NO_COLOR` is set.
+- No connection after the retries: one line, `Can't reach <origin>: <reason>. Tried 4 times; check the origin and your network.`
+- Colors follow the stream they are printed to (stdout or stderr): off when it isn't a TTY, or when `NO_COLOR` is set.
 
 ---
 

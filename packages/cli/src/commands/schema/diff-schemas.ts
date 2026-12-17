@@ -1,5 +1,4 @@
-import chalk from 'chalk';
-
+import { chalk } from '../../color';
 import type { SchemaExport, SchemaPushIds, SchemaPushResponse } from '../../models';
 
 /** Section names of the schema report, the same words as `translation diff` uses ("code" for "file"). */

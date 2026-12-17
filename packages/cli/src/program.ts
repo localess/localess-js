@@ -7,11 +7,12 @@ import { schemaCommand } from './commands/schema';
 import { translationCommand } from './commands/translation';
 import { typeCommand } from './commands/type';
 import { checkPlatformCompatibility } from './platform-version';
+import { setVerbose, verbose } from './verbose';
 import { checkForUpdate } from './version-check';
 
 export const program = new Command();
 
-program.name('Localess CLI').description('CLI tool for Localess platform management').version(version);
+program.name('localess').description('Command line for the Localess CMS: translations, schemas and types').version(version);
 
 let updateCheckPromise: Promise<string | null>;
 
@@ -27,7 +28,18 @@ function commandPath(command: Command): string {
   return names.join(' ');
 }
 
+/** The command as it runs, for verbose output: its arguments and options, the token hidden. */
+function describeCommand(command: Command): string {
+  const given = Object.entries(command.opts())
+    .filter(([name]) => name !== 'verbose')
+    .map(([name, value]) => `${name}=${name === 'token' ? '***' : value}`);
+  return ['localess', commandPath(command), ...command.args, ...(given.length > 0 ? [`(${given.join(', ')})`] : [])].join(' ');
+}
+
 program.hook('preAction', async (_thisCommand, actionCommand) => {
+  setVerbose(actionCommand.opts().verbose === true);
+  verbose(`CLI ${version}: ${describeCommand(actionCommand)}`);
+
   // Started first so the registry lookup overlaps the platform version fetch.
   updateCheckPromise = checkForUpdate(version);
 
@@ -39,7 +51,8 @@ program.hook('preAction', async (_thisCommand, actionCommand) => {
 
 program.hook('postAction', async () => {
   const message = await updateCheckPromise;
-  if (message) console.log(message);
+  // To stderr: stdout holds the command's result, which `--format json` promises to be JSON.
+  if (message) console.error(message);
 });
 
 program.addCommand(loginCommand);

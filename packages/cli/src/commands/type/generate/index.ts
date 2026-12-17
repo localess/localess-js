@@ -4,27 +4,26 @@ import process from 'node:process';
 import { Command } from 'commander';
 
 import { localessCliClient } from '../../../client';
+import { reportError } from '../../../errors';
 import { DEFAULT_CONFIG_DIR, writeFile } from '../../../file';
-import { LocalessApiError } from '../../../models';
 import { getSession } from '../../../session';
+import { pluralize } from '../../../utils';
+import { VERBOSE_OPTION } from '../../../verbose';
 import { generateTypes } from './generator';
 
-const TYPES_PATH = join(process.cwd(), DEFAULT_CONFIG_DIR, 'localess.d.ts');
+const TYPES_PATH = join(DEFAULT_CONFIG_DIR, 'localess.d.ts');
 
 type TypesOptions = {
   path: string;
-  prefix: string;
-  verbose?: boolean;
+  prefix?: string;
 };
 
 export const typeGenerateCommand = new Command('generate')
   .description('Generate types for your schemas')
-  .option('-p, --path <path>', 'Path to the file where to save the generated types. Default is .localess/localess.d.ts', TYPES_PATH)
-  .option('--prefix <prefix>', 'Prefix to prepend to all generated type names', '')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option('-p, --path <path>', 'File to write the generated types to', TYPES_PATH)
+  .option('--prefix <prefix>', 'Prefix to prepend to all generated type names')
+  .option(...VERBOSE_OPTION)
   .action(async (options: TypesOptions) => {
-    console.log('Types in with options:', options);
-
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
@@ -35,20 +34,15 @@ export const typeGenerateCommand = new Command('generate')
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
 
     try {
-      console.log('Fetching schemas from Localess...');
       const specification = await client.getSchemas();
-      console.log('Generating types...');
       const content = generateTypes(specification, options.prefix);
       await writeFile(options.path, content);
-      console.log(`Types written to ${options.path}`);
+      console.log(`Types for ${pluralize(specification.length, 'schema')} written to ${options.path}`);
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to generate types:', error);
-      }
+      reportError('Failed to generate types', error);
       process.exit(1);
     }
   });

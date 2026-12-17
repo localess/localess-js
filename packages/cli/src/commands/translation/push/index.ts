@@ -1,23 +1,18 @@
 import { confirm } from '@inquirer/prompts';
-import chalk from 'chalk';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 import { localessCliClient } from '../../../client';
-import { readFile } from '../../../file';
-import {
-  LocalessApiError,
-  type TranslationActionResponse,
-  TranslationFileFormat,
-  Translations,
-  TranslationUpdateType,
-  zTranslationUpdateTypeSchema,
-} from '../../../models';
+import { chalk } from '../../../color';
+import { reportError } from '../../../errors';
+import { type TranslationActionResponse, TranslationFileFormat, Translations, TranslationUpdateType } from '../../../models';
 import { getSession } from '../../../session';
+import { pluralize } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
+import { readTranslationsFile } from '../read-translations-file';
 import {
   findLongValues,
   findValueProblems,
   flattenNested,
-  isPlainObject,
   isTranslationKey,
   MAX_REQUEST_BYTES,
   planPush,
@@ -31,12 +26,7 @@ export type TranslationsPushOptions = {
   type: TranslationUpdateType;
   dryRun?: boolean;
   yes?: boolean;
-  verbose?: boolean;
 };
-
-function pluralize(count: number, noun = 'translation'): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
 
 /**
  * Per-type wording. `what` names what the push acts on *including its scope*, so the preview, the
@@ -50,13 +40,13 @@ const PUSH_TYPE_LABELS: Record<
     verb: 'add',
     symbol: '+',
     color: chalk.green,
-    what: (count, locale) => `${pluralize(count)} in locale "${locale}"`,
+    what: (count, locale) => `${pluralize(count, 'translation')} in locale "${locale}"`,
   },
   [TranslationUpdateType.UPDATE_EXISTING]: {
     verb: 'update',
     symbol: '~',
     color: chalk.yellow,
-    what: (count, locale) => `${pluralize(count)} in locale "${locale}"`,
+    what: (count, locale) => `${pluralize(count, 'translation')} in locale "${locale}"`,
   },
   [TranslationUpdateType.DELETE_MISSING_KEY]: {
     verb: 'delete',
@@ -77,25 +67,18 @@ export const translationPushCommand = new Command('push')
   .argument('<locale>', 'Locale to push')
   .description('Compare a locale file with Localess and send one kind of change: new keys, changed values, or deleted keys')
   .requiredOption('-p, --path <path>', 'Path to the translations file to push')
-  .option('-f, --format <format>', `File format. Possible values are : ${Object.values(TranslationFileFormat)}`, TranslationFileFormat.FLAT)
-  .option(
-    '-t, --type <type>',
-    `Push type. Possible values are : ${Object.values(TranslationUpdateType)}`,
-    TranslationUpdateType.ADD_MISSING
+  .addOption(
+    new Option('-f, --format <format>', 'File format').choices(Object.values(TranslationFileFormat)).default(TranslationFileFormat.FLAT)
+  )
+  .addOption(
+    new Option('-t, --type <type>', 'Kind of change to send')
+      .choices(Object.values(TranslationUpdateType))
+      .default(TranslationUpdateType.ADD_MISSING)
   )
   .option('--dry-run', 'Print what would change and send nothing')
   .option('-y, --yes', 'Skip the confirmation prompt of update-existing and delete-missing-key')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option(...VERBOSE_OPTION)
   .action(async (locale: string, options: TranslationsPushOptions) => {
-    if (options.verbose) {
-      console.log('Pushing translations with arguments:', locale);
-      console.log('Pushing translations with options:', options);
-    }
-    if (!zTranslationUpdateTypeSchema.safeParse(options.type).success) {
-      console.error('Invalid type provided. Possible values are :', Object.values(TranslationUpdateType));
-      process.exit(1);
-    }
-
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
@@ -106,47 +89,34 @@ export const translationPushCommand = new Command('push')
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
-
-    if (options.dryRun) {
-      console.warn('Dry run mode enabled: No changes will be made.');
-    }
-
-    console.log('Reading translations file from:', options.path);
-    const fileContent = await readFile(options.path);
-    const parsed: unknown = JSON.parse(fileContent);
-    // An array's "keys" are 0, 1, …: delete-missing-key would plan the deletion of every key in the space.
-    if (!isPlainObject(parsed)) {
-      console.error('The translations file must be a JSON object of key → value.');
-      process.exit(1);
-      return;
-    }
-    const flat = options.format === TranslationFileFormat.NESTED ? flattenNested(parsed) : parsed;
-
-    // What Localess would refuse, found before any request: it stores no empty value and no non-string.
-    const badValues = findValueProblems(flat);
-    if (badValues.length > 0) {
-      console.error(`Values must be non-empty strings: ${badValues.join(', ')}`);
-      process.exit(1);
-      return;
-    }
-    const translationValues = flat as Translations;
-    const longValues = findLongValues(translationValues);
-    if (longValues.length > 0) {
-      console.error(`Values longer than ${TRANSLATION_VALUE_MAX_LENGTH} characters: ${longValues.join(', ')}`);
-      process.exit(1);
-      return;
-    }
-    // Every key Localess has, absent from an empty file, would be deleted in every locale.
-    if (options.type === TranslationUpdateType.DELETE_MISSING_KEY && Object.keys(translationValues).length === 0) {
-      console.error('The file has no keys: delete-missing-key would delete every key in the space.');
-      process.exit(1);
-      return;
-    }
 
     const { verb, what } = PUSH_TYPE_LABELS[options.type];
     try {
+      const parsed = await readTranslationsFile(options.path);
+      const flat = options.format === TranslationFileFormat.NESTED ? flattenNested(parsed) : parsed;
+
+      // What Localess would refuse, found before any request: it stores no empty value and no non-string.
+      const badValues = findValueProblems(flat);
+      if (badValues.length > 0) {
+        console.error(`Values must be non-empty strings: ${badValues.join(', ')}`);
+        process.exit(1);
+        return;
+      }
+      const translationValues = flat as Translations;
+      const longValues = findLongValues(translationValues);
+      if (longValues.length > 0) {
+        console.error(`Values longer than ${TRANSLATION_VALUE_MAX_LENGTH} characters: ${longValues.join(', ')}`);
+        process.exit(1);
+        return;
+      }
+      // Every key Localess has, absent from an empty file, would be deleted in every locale.
+      if (options.type === TranslationUpdateType.DELETE_MISSING_KEY && Object.keys(translationValues).length === 0) {
+        console.error('The file has no keys: delete-missing-key would delete every key in the space.');
+        process.exit(1);
+        return;
+      }
+
       // Keys are space-wide: only the default locale's file holds them all; any other file lacks the keys
       // nobody has translated into it yet, and they would be deleted in every locale.
       if (options.type === TranslationUpdateType.DELETE_MISSING_KEY) {
@@ -171,6 +141,9 @@ export const translationPushCommand = new Command('push')
       const keys = await client.getTranslationKeys();
       const values = options.type === TranslationUpdateType.UPDATE_EXISTING ? await client.getTranslationValues(locale) : undefined;
       const plan = planPush(options.type, translationValues, { keys, values });
+      verbose(
+        `planned ${options.type}: ${pluralize(plan.length, 'key')} to ${verb}, from ${Object.keys(translationValues).length} in the file and ${keys.length} in Localess`
+      );
 
       if (options.type === TranslationUpdateType.ADD_MISSING) {
         const invalid = plan.filter(key => !isTranslationKey(key));
@@ -207,15 +180,18 @@ export const translationPushCommand = new Command('push')
         console.log(`This will ${verb} ${what(plan.length, locale)}:`);
         printKeys(plan, options.type);
         const message = {
-          [TranslationUpdateType.UPDATE_EXISTING]: `Overwrite ${pluralize(plan.length)} in Localess? Edits made in Localess since your last pull will be lost.`,
+          [TranslationUpdateType.UPDATE_EXISTING]: `Overwrite ${pluralize(plan.length, 'translation')} in Localess? Edits made in Localess since your last pull will be lost.`,
           [TranslationUpdateType.DELETE_MISSING_KEY]: `Delete ${pluralize(plan.length, 'translation key')} from Localess, in every locale? This can't be undone.`,
         }[options.type as Exclude<TranslationUpdateType, TranslationUpdateType.ADD_MISSING>];
         const proceed = await confirm({ message, default: false });
+        verbose(`confirmation: ${proceed ? 'yes' : 'no'}`);
         if (!proceed) {
           console.log('Aborted.');
           process.exit(1);
           return;
         }
+      } else if (options.yes) {
+        verbose('confirmation: skipped by --yes');
       }
 
       let response: TranslationActionResponse;
@@ -229,9 +205,7 @@ export const translationPushCommand = new Command('push')
         console.log(chalk.dim(`Skipped (changed in Localess since the read): ${response.skipped.join(', ')}`));
       }
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to push translations to Localess:', error);
-      }
+      reportError('Failed to push translations to Localess', error);
       process.exit(1);
     }
   });

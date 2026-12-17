@@ -31,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   is served. This supersedes the `--raw` / `--draft` / `delete-missing-value` entries below.
 - **`@localess/cli`: `schema push` creates and updates only; `--delete` and `--yes` are removed.** The push sends
   `{ schemas }` to `POST …/schemas` (Localess 5.0.0 refuses the old `type` / `dryRun` body) and keeps the schemas the
-  code leaves out, with an `Only in Localess (kept; delete them in the app)` warning: delete schemas in the app.
+  code leaves out, with a warning that says how many: delete schemas in the app.
   `--dry-run` no longer asks the server; it prints the local plan and sends nothing. Before sending, the CLI runs the
   server's checks against the code's and the space's schemas (a type change; a duplicate field name, a `previewField`
   that can't be the preview, a block or option field naming a schema of the wrong type) and exits `1` on any; with nothing to create or update it sends nothing. The answer's counts and
@@ -45,6 +45,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **`@localess/cli`: `--verbose` shows every connection and file action, on every command.** That now includes the npm
+  update check, the platform version check, retries with their delay, the time of each request, every file read,
+  written, deleted or run, where the credentials come from, stack traces and the exit code; `logout` has the option
+  too. The lines go to stderr instead of stdout, start with `[verbose]`, and never hold the token or the text of a
+  translation.
+- **`@localess/cli` prints less without `--verbose`, and errors in one line.** Gone from the normal output: the
+  credentials line, the options received and the progress lines. Results say how much: `Saved 4 translations for "en"
+  to en.json`, `Types for 3 schemas written to …`. Errors name the cause (`File not found: en.json`, `Can't reach
+  https://…: connection refused (ECONNREFUSED)`) without a stack trace, `login` says why it failed, and a `5xx` that
+  stays after the retries gets the same error box as a `4xx`. The dry run of `schema push` reads `Dry run: would
+  create …` instead of `[DryRun] Would create …`. Help shows `localess` instead of `Localess CLI`.
+- **`@localess/cli` refuses what it ignored.** `translation push --format` and `schema validate --format` refuse an
+  unknown value; `login` with credentials other than those in use, and a `logout` that fails, exit `1`.
+- **`@localess/cli`: the "Update available" box goes to stderr**, so `schema validate --format json` prints valid JSON
+  when an update exists. `NO_COLOR` now turns off all colours.
+- **`@localess/cli`: dependencies updated**, `@inquirer/prompts` to 10, `chalk` to 6, `commander` to 15.1, `jiti` to
+  2.7 and `zod` to 4.6. `@inquirer/prompts` 10 asks for Node.js 24.15 or later within Node.js 24: the CLI runs on
+  older 24.x too, but npm warns on install (and refuses with `engine-strict`). All packages build with Vite 8.4.
 - **`@localess/cli`: `schema diff` and `schema push` report `Only in code` / `Different` / `Only in Localess`**,
   the section names `translation diff` uses, instead of `Create` / `Update` / `Stale`. `schema diff` also runs the
   checks `push` runs before sending and prints any under `Localess would refuse a push:`, exiting `1`, so a CI drift

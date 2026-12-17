@@ -132,6 +132,11 @@ describe('ensureGitignore', () => {
     expect(content).toBe('node_modules\n.localess\n');
   });
 
+  it('tells whether it changed the file', async () => {
+    expect(await ensureGitignore(dir, '.localess')).toBe(true);
+    expect(await ensureGitignore(dir, '.localess')).toBe(false);
+  });
+
   it('does not duplicate an entry that is already present', async () => {
     await writeFile(join(dir, '.gitignore'), '.localess\n');
     await ensureGitignore(dir, '.localess');

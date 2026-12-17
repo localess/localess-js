@@ -22,7 +22,7 @@ describe('translationPullCommand', () => {
   });
 
   it('rejects an invalid --format value without checking the session', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('exit');
     });
@@ -31,7 +31,7 @@ describe('translationPullCommand', () => {
       translationPullCommand.parseAsync(['en', '-p', 'translations.json', '-f', 'not-a-real-format'], { from: 'user' })
     ).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Invalid format provided. Possible values are :', expect.any(Array));
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Allowed choices are flat, nested'));
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(getSession).not.toHaveBeenCalled();
   });
@@ -66,7 +66,7 @@ describe('translationPullCommand', () => {
 
     await expect(translationPullCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' })).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Failed to pull translations from Localess:', expect.any(Error));
+    expect(errorSpy).toHaveBeenCalledWith('Failed to pull translations from Localess: network down');
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(writeFile).not.toHaveBeenCalled();
   });
@@ -80,8 +80,12 @@ describe('translationPullCommand', () => {
     });
     const getTranslationValues = vi.fn().mockResolvedValue({ 'nav.home': 'Home', 'nav.about': 'About' });
     vi.mocked(localessCliClient).mockReturnValue({ getTranslationValues } as unknown as ReturnType<typeof localessCliClient>);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    logSpy.mockClear();
 
     await translationPullCommand.parseAsync(['en', '-p', 'translations.json'], { from: 'user' });
+
+    expect(logSpy.mock.calls).toEqual([['Saved 2 translations for "en" to translations.json']]);
 
     expect(localessCliClient).toHaveBeenCalledWith({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' });
     expect(getTranslationValues).toHaveBeenCalledWith('en');
@@ -101,26 +105,6 @@ describe('translationPullCommand', () => {
     await translationPullCommand.parseAsync(['en', '-p', 'translations.json', '-f', 'nested'], { from: 'user' });
 
     expect(writeFile).toHaveBeenCalledWith('translations.json', JSON.stringify({ nav: { home: 'Home' } }, null, 2));
-  });
-
-  it('passes debug: true to the client when --verbose is provided', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    const getTranslationValues = vi.fn().mockResolvedValue({});
-    vi.mocked(localessCliClient).mockReturnValue({ getTranslationValues } as unknown as ReturnType<typeof localessCliClient>);
-
-    await translationPullCommand.parseAsync(['en', '-p', 'translations.json', '--verbose'], { from: 'user' });
-
-    expect(localessCliClient).toHaveBeenCalledWith({
-      origin: 'https://cms.example.com',
-      spaceId: 'space-1',
-      token: 'token-123',
-      debug: true,
-    });
   });
 
   it('exits 1 on an API error, leaving the explanation to the client error box', async () => {

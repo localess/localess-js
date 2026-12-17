@@ -1,4 +1,6 @@
-import chalk from 'chalk';
+import { chalkStderr as chalk } from './color';
+import { request } from './http';
+import { verbose } from './verbose';
 
 const PACKAGE_NAME = '@localess/cli';
 const REGISTRY_BASE = `https://registry.npmjs.org/${PACKAGE_NAME}`;
@@ -43,7 +45,7 @@ export function isNewer(candidate: string, current: string): boolean {
 
 async function fetchTag(tag: string, signal: AbortSignal): Promise<string | null> {
   try {
-    const res = await fetch(`${REGISTRY_BASE}/${tag}`, { signal });
+    const res = await request(`${REGISTRY_BASE}/${tag}`, { signal });
     if (!res.ok) return null;
     const data = (await res.json()) as { version: string };
     return data.version;
@@ -58,7 +60,7 @@ function visibleLength(s: string): number {
 }
 
 /**
- * Renders lines inside a box, padded to the widest line.
+ * Renders lines inside a box for stderr, padded to the widest line.
  *
  * Width is measured with {@link visibleLength} so ANSI colour codes don't inflate it.
  *
@@ -112,6 +114,10 @@ export async function checkForUpdate(currentVersion: string): Promise<string | n
     if (devVersion && isNewer(devVersion, currentVersion)) {
       return buildUpdateMessage(currentVersion, devVersion, 'dev');
     }
+
+    verbose(
+      stableVersion || devVersion ? `update check: ${currentVersion} is up to date` : 'update check: the registry gave no version, ignored'
+    );
   } catch {
     // Silently ignore network errors or timeouts
   }

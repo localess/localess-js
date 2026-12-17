@@ -27,6 +27,7 @@ describe('schema pull', () => {
     getSchemas.mockResolvedValue([{ id: 'Button', type: 'NODE', fields: [{ name: 'label', kind: 'TEXT' }] }]);
     await schemaCommand.parseAsync(['pull', '--path', dir], { from: 'user' });
     expect(readdirSync(dir).sort()).toEqual(['button.ts', 'index.ts']);
+    expect(vi.mocked(console.log).mock.calls).toEqual([[`Wrote 2 files to ${dir} (1 schema and index.ts)`]]);
     expect(readFileSync(join(dir, 'button.ts'), 'utf8')).toContain('defineSchema');
   });
 
@@ -80,5 +81,6 @@ describe('schema pull', () => {
     await schemaCommand.parseAsync(['pull', '--path', dir], { from: 'user' });
     expect(readFileSync(join(dir, 'button.ts'), 'utf8')).toBe('// hand-written, not from pull');
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('button.ts'));
+    expect(console.log).toHaveBeenCalledWith(`Wrote 1 file to ${dir} (0 schemas and index.ts)`);
   });
 });

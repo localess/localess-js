@@ -131,7 +131,8 @@ describe('localessCliClient', () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({}, { ok: false, status: 500 })));
     const client = localessCliClient({ ...baseOptions, retryCount: 1 });
 
-    await expect(client.getSchemas()).rejects.toThrow('HTTP 500');
+    // A LocalessApiError, so the command shows the same error box as for a 4xx.
+    await expect(client.getSchemas()).rejects.toMatchObject({ name: 'LocalessApiError', status: 500 });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -166,9 +167,16 @@ describe('localessCliClient', () => {
 
     await expect(client.getSchemas()).rejects.toMatchObject({
       status: 503,
-      hint: expect.stringContaining('This space is being imported'),
+      hint: 'This space is being imported. Try again later.',
     });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not blame an import for a 503 without Retry-After, as from a proxy', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({}, { ok: false, status: 503 })));
+    const client = localessCliClient({ ...baseOptions, retryCount: 0 });
+
+    await expect(client.getSchemas()).rejects.toMatchObject({ status: 503, hint: expect.not.stringContaining('import') });
   });
 
   it('throws a LocalessApiError on a 4xx response without retrying', async () => {
@@ -284,17 +292,30 @@ describe('localessCliClient', () => {
     await expect(client.pushSchemas([])).rejects.toThrow('network down');
   });
 
-  it('logs debug information for requests and responses when debug is enabled, never the token', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ id: 'space-1', name: 'Demo' })));
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const client = localessCliClient({ ...baseOptions, debug: true });
+  it('explains a connection that failed after the retries in one line', async () => {
+    const refused = new TypeError('fetch failed', { cause: Object.assign(new Error(''), { code: 'ECONNREFUSED' }) });
+    vi.mocked(fetch).mockRejectedValue(refused);
+    const client = localessCliClient({ ...baseOptions, retryCount: 1 });
 
-    await client.getSpace();
-    await client.createTranslationKeys('en', { 'nav.home': 'Home' });
+    await expect(client.getSpace()).rejects.toThrow(
+      "Can't reach https://cms.example.com: connection refused (ECONNREFUSED). Tried 2 times; check the origin and your network."
+    );
+  });
 
-    expect(logSpy).toHaveBeenCalled();
-    expect(JSON.stringify(logSpy.mock.calls)).not.toContain('mgt_token-123');
-    logSpy.mockRestore();
+  it.each(['cms.example.com', 'localhost:4200', 'ftp://cms.example.com'])('refuses the origin %s without a request', async origin => {
+    const client = localessCliClient({ ...baseOptions, origin });
+
+    await expect(client.getSpace()).rejects.toThrow(
+      `"${origin}" is not a valid origin. Use the full address, e.g. https://cms.example.com`
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('explains an answer that is not JSON, as from an origin that is not Localess', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(new Response('<html></html>')));
+    const client = localessCliClient(baseOptions);
+
+    await expect(client.getSpace()).rejects.toThrow(/did not answer with JSON.*Localess 5\.0\.0/);
   });
 
   it('never prints the token in the error box', async () => {

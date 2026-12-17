@@ -1,6 +1,7 @@
-import chalk from 'chalk';
-
+import { chalkStderr as chalk } from './color';
+import { request } from './http';
 import { getSession } from './session';
+import { verbose } from './verbose';
 import { buildBox, parseVersion } from './version-check';
 
 /**
@@ -72,7 +73,7 @@ export async function fetchPlatformVersion(origin: string): Promise<string | nul
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const url = `${origin.replace(/\/+$/, '')}${VERSION_ASSET_PATH}`;
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await request(url, { signal: controller.signal });
     if (!response.ok) return null;
     const data = (await response.json()) as { version?: unknown };
     return typeof data?.version === 'string' && data.version !== '' ? data.version : null;
@@ -146,7 +147,7 @@ function buildIncompatibilityMessage(
  * Blocks on a confirmed incompatibility — every command, not just the ones that write, because
  * an unmet requirement means the command cannot work correctly.
  *
- * Skips silently, without printing, whenever the answer cannot be trusted or does not apply:
+ * Skips, with a line in verbose mode only, whenever the answer cannot be trusted or does not apply:
  * the bypass variable is set, the command never talks to the platform, the command is unknown
  * (`--help` and friends), or no credentials are configured — that last case is left to the
  * command itself, which reports it with a better message. An undeterminable platform version
@@ -157,7 +158,10 @@ function buildIncompatibilityMessage(
  * @returns What the caller should do next.
  */
 export async function checkPlatformCompatibility(commandPath: string, cliVersion: string): Promise<CompatibilityResult> {
-  if (process.env[SKIP_ENV_VAR]) return 'skipped';
+  if (process.env[SKIP_ENV_VAR]) {
+    verbose(`version check: skipped, ${SKIP_ENV_VAR} is set`);
+    return 'skipped';
+  }
 
   const minimum = COMMAND_REQUIREMENTS[commandPath];
   if (minimum === null || minimum === undefined) return 'skipped';
@@ -166,10 +170,16 @@ export async function checkPlatformCompatibility(commandPath: string, cliVersion
   if (!session.isLoggedIn) return 'skipped';
 
   const platformVersion = await fetchPlatformVersion(session.origin);
-  if (!platformVersion) return 'unknown';
+  if (!platformVersion) {
+    verbose('version check: the platform version is unknown, continuing');
+    return 'unknown';
+  }
 
   const reason = incompatibilityReason(cliVersion, platformVersion, minimum);
-  if (!reason) return 'ok';
+  if (!reason) {
+    verbose(`version check: platform ${platformVersion} works with CLI ${cliVersion}`);
+    return 'ok';
+  }
 
   console.error(buildIncompatibilityMessage(commandPath, cliVersion, platformVersion, minimum, reason));
   return 'blocked';

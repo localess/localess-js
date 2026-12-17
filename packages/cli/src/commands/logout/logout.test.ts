@@ -56,7 +56,7 @@ describe('logoutCommand', () => {
     expect(logSpy).toHaveBeenCalledWith('Successfully logged out.');
   });
 
-  it('logs an error when clearing the session fails', async () => {
+  it('prints one line and exits 1 when clearing the session fails', async () => {
     vi.mocked(getSession).mockResolvedValue({
       isLoggedIn: true,
       origin: 'https://cms.example.com',
@@ -66,9 +66,13 @@ describe('logoutCommand', () => {
     });
     vi.mocked(clearSession).mockRejectedValue(new Error('disk error'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
 
-    await logoutCommand.parseAsync([], { from: 'user' });
+    await expect(logoutCommand.parseAsync([], { from: 'user' })).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Failed to log out:', expect.any(Error));
+    expect(errorSpy).toHaveBeenCalledWith('Failed to log out: disk error');
+    expect(exitSpy).toHaveBeenCalledWith(1);
   });
 });

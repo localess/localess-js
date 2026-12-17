@@ -1,19 +1,19 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
-import { readFile } from '../../../file';
-import { LocalessApiError, TranslationFileFormat, Translations } from '../../../models';
-import { zLocaleTranslationsSchema } from '../../../models';
+import { reportError } from '../../../errors';
+import { TranslationFileFormat, zLocaleTranslationsSchema } from '../../../models';
 import { getSession } from '../../../session';
 import { nestedObjectToFlat } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffTranslations } from '../diff-translations';
+import { readTranslationsFile } from '../read-translations-file';
 
 export type TranslationsDiffOptions = {
   path: string;
   format: TranslationFileFormat;
   all?: boolean;
-  verbose?: boolean;
 };
 
 /** Direction-neutral: the same difference means "push would add it" or "pull would remove it". */
@@ -23,15 +23,12 @@ export const translationDiffCommand = new Command('diff')
   .argument('<locale>', 'Locale to diff')
   .description('Compare a local translations file with the values stored in your Localess space (exit 1 on drift)')
   .requiredOption('-p, --path <path>', 'Path to the translations file to compare')
-  .option('-f, --format <format>', `File format. Possible values are : ${Object.values(TranslationFileFormat)}`, TranslationFileFormat.FLAT)
+  .addOption(
+    new Option('-f, --format <format>', 'File format').choices(Object.values(TranslationFileFormat)).default(TranslationFileFormat.FLAT)
+  )
   .option('-a, --all', 'Also print unchanged keys')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option(...VERBOSE_OPTION)
   .action(async (locale: string, options: TranslationsDiffOptions) => {
-    if (!Object.values(TranslationFileFormat).includes(options.format)) {
-      console.error('Invalid format provided. Possible values are :', Object.values(TranslationFileFormat));
-      process.exit(1);
-      return;
-    }
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
@@ -43,31 +40,24 @@ export const translationDiffCommand = new Command('diff')
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
 
-    console.log('Reading translations file from:', options.path);
-    const fileContent = await readFile(options.path);
-    const parsed = JSON.parse(fileContent);
-
-    let local: Translations;
-    if (options.format === TranslationFileFormat.NESTED) {
-      local = nestedObjectToFlat(parsed);
-    } else {
-      local = parsed;
-    }
-
-    const pResult = zLocaleTranslationsSchema.safeParse(local);
-    if (!pResult.success) {
-      console.error('Invalid translations file format:', pResult.error);
-      process.exit(1);
-      return;
-    }
-
     try {
+      const parsed = await readTranslationsFile(options.path);
+      const result = zLocaleTranslationsSchema.safeParse(
+        options.format === TranslationFileFormat.NESTED ? nestedObjectToFlat(parsed) : parsed
+      );
+      if (!result.success) {
+        console.error(`Values must be strings: ${result.error.issues.map(issue => issue.path.join('.')).join(', ')}`);
+        process.exit(1);
+        return;
+      }
+      const local = result.data;
+
       // A locale the space lacks answers 400, explained by the client's error box.
       const remote = await client.getTranslationValues(locale);
       const entries = diffTranslations(local, remote);
+      verbose(`compared ${Object.keys(local).length} keys in the file with ${Object.keys(remote).length} in Localess`);
       const { drift } = printDiffReport(
         entries.map(item => ({ label: item.key, status: item.status })),
         { all: options.all, noun: 'translation', labels: TRANSLATION_DIFF_LABELS }
@@ -76,9 +66,7 @@ export const translationDiffCommand = new Command('diff')
         process.exit(1);
       }
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to diff translations:', error);
-      }
+      reportError('Failed to diff translations', error);
       process.exit(1);
     }
   });

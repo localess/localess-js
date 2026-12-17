@@ -1,9 +1,12 @@
 import { OpenAPIObject } from 'openapi3-ts/oas30';
 
 import { version } from '../package.json';
+import { chalkStderr } from './color';
+import { networkReason, request } from './http';
 import type { SchemaExport, SchemaPushRequest, SchemaPushResponse, Space, TranslationActionResponse, Translations } from './models';
 import { LocalessApiError } from './models';
-import { BRIGHT, FG_BLUE, FG_RED, MANAGEMENT_TOKEN_PREFIX, RESET } from './utils';
+import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
+import { verbose } from './verbose';
 
 export type LocalessCliClientOptions = {
   /**
@@ -19,10 +22,6 @@ export type LocalessCliClientOptions = {
    */
   token: string;
   /**
-   * Print debug output. The token is never printed.
-   */
-  debug?: boolean;
-  /**
    * Number of times to retry failed fetch requests (network errors or 5xx). Default: 3
    */
   retryCount?: number;
@@ -35,49 +34,45 @@ export type LocalessCliClientOptions = {
 /** Path of the Management API on a Localess instance (platform 5.0.0 and later). */
 export const MANAGEMENT_API_PATH = '/api/management/v1';
 
-const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
-
 /**
  * Whether a failed response is worth retrying: any 5xx, except a 503 that says when to come back (`Retry-After`), such as a
  * space being imported, which lasts minutes rather than the retry delay.
  */
 function isRetryable(response: Response): boolean {
   if (response.status < 500) return false;
-  return !(response.status === 503 && response.headers?.get('retry-after'));
+  return !isImporting(response);
 }
 
+/** The answer to a request, retried when it fails. A server error that stays is returned, as any other answer is. */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
+  sends: string | undefined,
   retryCount: number = 3,
-  retryDelay: number = 500,
-  debug?: boolean
+  retryDelay: number = 500
 ): Promise<Response> {
-  let attempt = 0;
-  let lastError: any;
-  while (attempt <= retryCount) {
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt >= retryCount;
     try {
-      const response = await fetch(url, options);
-      if (!response.ok && isRetryable(response)) {
-        if (debug) {
-          console.log(LOG_GROUP, `fetchWithRetry: HTTP ${response.status} on attempt ${attempt + 1}`);
-        }
-        lastError = new Error(`HTTP ${response.status}`);
-      } else {
-        return response;
+      const response = await request(url, options, sends);
+      if (last || !isRetryable(response)) return response;
+    } catch (error) {
+      if (last) {
+        throw new Error(
+          `Can't reach ${new URL(url).origin}: ${networkReason(error)}. Tried ${attempt === 0 ? 'once' : `${attempt + 1} times`}; check the origin and your network.`,
+          { cause: error }
+        );
       }
-    } catch (err) {
-      if (debug) {
-        console.log(LOG_GROUP, `fetchWithRetry: network error on attempt ${attempt + 1}`, err);
-      }
-      lastError = err;
     }
-    attempt++;
-    if (attempt <= retryCount) {
-      await new Promise(res => setTimeout(res, retryDelay));
-    }
+    verbose(`retry ${attempt + 1} of ${retryCount} in ${retryDelay} ms`);
+    await new Promise(res => setTimeout(res, retryDelay));
   }
-  throw lastError;
+}
+
+/** Why `origin` can't be one, or `undefined`. `localhost:4200` parses as a URL, with the scheme `localhost:`. */
+function originProblem(origin: string): string | undefined {
+  if (URL.canParse(origin) && /^https?:$/.test(new URL(origin).protocol)) return undefined;
+  return `"${origin}" is not a valid origin. Use the full address, e.g. https://cms.example.com`;
 }
 
 function tokensSettingsUrl(origin: string, spaceId: string): string {
@@ -100,9 +95,15 @@ function extractErrorCode(body: unknown): string | undefined {
   return undefined;
 }
 
-function hintForStatus(status: number, body: unknown, tokensUrl: string): string {
+/** A 503 that says when to come back (`Retry-After`): the space is being imported. Any other 503 is the server's or a proxy's. */
+function isImporting(response: Response): boolean {
+  return response.status === 503 && Boolean(response.headers?.get('retry-after'));
+}
+
+function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
-  switch (status) {
+  if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
+  switch (response.status) {
     case 401:
       return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Space Settings → Tokens and shown only once; public and preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
     case 403:
@@ -111,18 +112,12 @@ function hintForStatus(status: number, body: unknown, tokensUrl: string): string
       return message && message !== 'Not Found'
         ? `API responded with: "${message}".`
         : `Not found. Check the origin and the space ID. The Management API (${MANAGEMENT_API_PATH}) needs Localess 5.0.0 or later.`;
-    case 503:
-      return `${message ? `${message}. ` : ''}The space is being imported, or its import failed; try again later.`;
     default:
       return message ? `API responded with: "${message}".` : 'Unexpected response from the Localess API.';
   }
 }
 
 const BOX_WIDTH = 88;
-
-function supportsColor(): boolean {
-  return Boolean(process.stdout?.isTTY) && process.env.NO_COLOR === undefined;
-}
 
 function splitLongWord(word: string, maxLineWidth: number): string[] {
   const tokens = word.split(/(?<=[/?&])/);
@@ -181,9 +176,8 @@ function wrapText(text: string, prefixLength: number): string[] {
 }
 
 function renderErrorBox(title: string, rows: [label: string, value: string][]): string {
-  const color = supportsColor();
-  const colorize = (s: string) => (color ? `${FG_RED}${s}${RESET}` : s);
-  const boldColorize = (s: string) => (color ? `${BRIGHT}${FG_RED}${s}${RESET}` : s);
+  const colorize = chalkStderr.red;
+  const boldColorize = chalkStderr.red.bold;
 
   const labelWidth = Math.max(...rows.map(([label]) => label.length));
   const contentLines: string[] = [];
@@ -215,7 +209,7 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
 async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel: string, tokensUrl: string, silent = false): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);
-    const hint = hintForStatus(response.status, body, tokensUrl);
+    const hint = hintForResponse(response, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
     if (!silent) {
       console.error(
@@ -229,7 +223,9 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
     }
     throw new LocalessApiError(response.status, response.statusText, url, body, hint);
   }
-  return response.json();
+  return response.json().catch((error: unknown) => {
+    throw new Error(`${url} did not answer with JSON. Check that the origin is a Localess 5.0.0 (or later) instance.`, { cause: error });
+  });
 }
 
 /**
@@ -251,12 +247,9 @@ export function normalizeSchemasResponse(data: unknown): SchemaExport[] {
 
 /**
  * Client for the Localess Management API (`/api/management/v1`), authenticated with a management token in
- * `Authorization: Bearer`. The token never goes in a URL, and debug output never prints it.
+ * `Authorization: Bearer`. The token never goes in a URL, and verbose output never prints it.
  */
 export function localessCliClient(options: LocalessCliClientOptions) {
-  if (options.debug) {
-    console.log(LOG_GROUP, 'Client Options : ', { ...options, token: '***' });
-  }
   const normalizedOrigin = options.origin.replace(/\/+$/, '');
   const baseUrl = `${normalizedOrigin}${MANAGEMENT_API_PATH}/spaces/${encodeURIComponent(options.spaceId)}`;
   const tokensUrl = tokensSettingsUrl(normalizedOrigin, options.spaceId);
@@ -271,12 +264,11 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   async function call<T>(
     methodLabel: string,
     path: string,
-    init: { method?: 'GET' | 'POST'; body?: unknown; silent?: boolean } = {}
+    init: { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean } = {}
   ): Promise<T> {
+    const problem = originProblem(options.origin);
+    if (problem) throw new Error(problem);
     const url = `${baseUrl}${path}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, `${methodLabel} ${init.method ?? 'GET'} ${url}`);
-    }
     const response = await fetchWithRetry(
       url,
       {
@@ -285,13 +277,10 @@ export function localessCliClient(options: LocalessCliClientOptions) {
         redirect: 'follow',
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       },
+      init.sends,
       options.retryCount,
-      options.retryDelay,
-      options.debug
+      options.retryDelay
     );
-    if (options.debug) {
-      console.log(LOG_GROUP, `${methodLabel} status : `, response.status);
-    }
     return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
   }
 
@@ -304,7 +293,9 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   }
 
   async function getSchemas(): Promise<SchemaExport[]> {
-    return normalizeSchemasResponse(await call<unknown>('getSchemas', '/schemas'));
+    const schemas = normalizeSchemasResponse(await call<unknown>('getSchemas', '/schemas'));
+    verbose(`received ${pluralize(schemas.length, 'schema')}`);
+    return schemas;
   }
 
   function getOpenApi(): Promise<OpenAPIObject> {
@@ -312,16 +303,20 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   }
 
   /** Every translation key of the space, in byte order — keys with no value in any locale included. */
-  function getTranslationKeys(): Promise<string[]> {
-    return call<string[]>('getTranslationKeys', '/translations/keys');
+  async function getTranslationKeys(): Promise<string[]> {
+    const keys = await call<string[]>('getTranslationKeys', '/translations/keys');
+    verbose(`received ${pluralize(keys.length, 'translation key')}`);
+    return keys;
   }
 
   /**
    * The values stored for one locale, without fallback filling — keys the locale has no value
    * for are absent. What `pull` saves, `diff` compares against and `push` plans from.
    */
-  function getTranslationValues(locale: string): Promise<Translations> {
-    return call<Translations>('getTranslationValues', `/translations/${encodeURIComponent(locale)}`);
+  async function getTranslationValues(locale: string): Promise<Translations> {
+    const values = await call<Translations>('getTranslationValues', `/translations/${encodeURIComponent(locale)}`);
+    verbose(`received ${pluralize(Object.keys(values).length, 'translation')} for "${locale}"`);
+    return values;
   }
 
   /** Creates keys the space doesn't have, with this locale's value; existing keys come back in `skipped`. */
@@ -344,19 +339,13 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     path: string,
     body: { values: Translations } | { keys: string[] }
   ): Promise<TranslationActionResponse> {
-    if (options.debug) {
-      const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
-      console.log(LOG_GROUP, `${label}() keys : `, count);
-    }
-    return call<TranslationActionResponse>(label, path, { method: 'POST', body });
+    const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
+    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key') });
   }
 
   function pushSchemas(schemas: SchemaExport[]): Promise<SchemaPushResponse> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'pushSchemas() schemas : ', schemas.length);
-    }
     const body: SchemaPushRequest = { schemas };
-    return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body });
+    return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
   }
 
   return {

@@ -47,6 +47,10 @@ describe('loadSchemaConfig', () => {
     expect(config.schemas[0].id).toBe('Page');
   });
 
+  it('names a missing entry file as it was given', async () => {
+    await expect(loadSchemaConfig('gone/schemas.ts')).rejects.toThrow(/^Schema file not found: gone\/schemas\.ts$/);
+  });
+
   it('throws a helpful error when no config export exists', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'localess-schema-'));
     const entry = join(dir, 'empty.ts');

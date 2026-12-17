@@ -79,18 +79,37 @@ describe('translationPushCommand', () => {
       .join('\n');
 
   it.each(['not-a-real-type', 'delete-missing-value', 'delete-missing'])('rejects --type %s without checking the session', async type => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     const exitSpy = exits();
 
     await expect(push(['en', '-p', 'translations.json', '-t', type])).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Invalid type provided. Possible values are :', [
-      'add-missing',
-      'update-existing',
-      'delete-missing-key',
-    ]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Allowed choices are add-missing, update-existing, delete-missing-key'));
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unknown --format instead of reading the file as flat', async () => {
+    const errorSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const exitSpy = exits();
+
+    await expect(push(['en', '-p', 'translations.json', '-f', 'xml'])).rejects.toThrow('exit');
+
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Allowed choices are flat, nested'));
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('names a missing file in one line', async () => {
+    loggedIn();
+    vi.mocked(readFile).mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT', path: 'gone.json' }));
+    mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    exits();
+
+    await expect(push(['en', '-p', 'gone.json'])).rejects.toThrow('exit');
+
+    expect(errorSpy.mock.calls).toEqual([['Failed to push translations to Localess: File not found: gone.json']]);
   });
 
   it('logs an error and exits with code 1 when not logged in', async () => {
@@ -341,6 +360,7 @@ describe('translationPushCommand', () => {
 
     expect(logs()).toContain('Dry run: would delete');
     expect(logs()).toContain('old.key');
+    expect(console.warn).not.toHaveBeenCalled();
     expect(confirmMock).not.toHaveBeenCalled();
     expectNoWrite(client);
   });
@@ -378,7 +398,7 @@ describe('translationPushCommand', () => {
 
     await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Failed to push translations to Localess:', expect.any(Error));
+    expect(errorSpy).toHaveBeenCalledWith('Failed to push translations to Localess: network down');
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 });
