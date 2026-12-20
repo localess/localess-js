@@ -48,6 +48,20 @@ describe('localessEditable', () => {
   it('emits the field attribute', () => {
     expect(localessEditableField('title')).toEqual({ 'data-ll-field': 'title' });
   });
+
+  it('takes any field name without a generic, and only the type’s fields with one', () => {
+    interface Page {
+      _id: string;
+      _schema: 'page';
+      title?: string;
+    }
+    expect(localessEditableField('anything')).toEqual({ 'data-ll-field': 'anything' });
+    expect(localessEditableField<Page>('title')).toEqual({ 'data-ll-field': 'title' });
+    // @ts-expect-error not a field of Page
+    localessEditableField<Page>('subtitle');
+    // @ts-expect-error _id and _schema are not editable fields
+    localessEditableField<Page>('_schema');
+  });
 });
 
 describe('createSyncController', () => {

@@ -13,12 +13,19 @@ export function localessEditable(content: ContentDataSchema) {
 }
 
 /**
+ * The field names `localessEditableField` accepts: the fields of `T` but `_id`/`_schema`, or any name when `T` is the
+ * bare `ContentData` (no generic given), which has no other fields to check against.
+ */
+type EditableFieldName<T extends ContentData> = [ContentData] extends [T] ? string : Exclude<keyof T, keyof ContentDataSchema>;
+
+/**
  * Adds Localess editable field attribute to a specific field.
- * Added type safety to ensure fieldName is a valid key of the content data excluding base schema fields.
+ * With a generic (`localessEditableField<Page>('title')`), `fieldName` must be a field of that type; without one, any
+ * name is accepted.
  * @param fieldName
  * @returns An object containing data-ll-field attribute.
  */
-export function localessEditableField<T extends ContentData = ContentData>(fieldName: Exclude<keyof T, keyof ContentDataSchema>) {
+export function localessEditableField<T extends ContentData = ContentData>(fieldName: EditableFieldName<T>) {
   return {
     'data-ll-field': fieldName,
   };
