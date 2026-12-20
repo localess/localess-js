@@ -4,6 +4,7 @@ export { handleLocalessMessage } from './live-preview/handle-localess-message';
 export * from './models';
 export { escapeAttr, escapeHtml, renderLocalessRichTextToHtml, renderRichTextToHtml, sanitizeUrl } from './richtext';
 export { toCamelCase } from './utils/to-camel-case';
+export type * from '@localess/model';
 // Documented pass-through: consumers import everything from '@localess/astro'.
 export { LocalessApiError, localessClient } from '@localess/client';
 export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';

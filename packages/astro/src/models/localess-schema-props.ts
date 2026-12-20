@@ -40,5 +40,11 @@ export type LocalessSchemaProps<T extends ContentData = ContentData> = {
    * Pass through to nested `LocalessComponent` instances that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested `LocalessComponent` instances with `links`, to format
+   * dates and numbers.
+   */
+  locale?: string;
   [prop: string]: unknown;
 };

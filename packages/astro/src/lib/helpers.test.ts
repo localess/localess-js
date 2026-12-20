@@ -52,7 +52,7 @@ describe('resolveAsset', () => {
     const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png?w=200');
     (globalThis as any).localessClientInstance = { assetLink };
 
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
+    const asset = { kind: 'asset' as const, uri: 'logo.png' };
     const url = resolveAsset(asset, { w: 200 });
 
     expect(assetLink).toHaveBeenCalledWith(asset, { w: 200 });
@@ -69,7 +69,7 @@ describe('resolveAssetOriginal', () => {
     const assetOriginalLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/original');
     (globalThis as any).localessClientInstance = { assetOriginalLink };
 
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
+    const asset = { kind: 'asset' as const, uri: 'logo.png' };
     const url = resolveAssetOriginal(asset);
 
     expect(assetOriginalLink).toHaveBeenCalledWith(asset);
@@ -86,7 +86,7 @@ describe('resolveAssetDownload', () => {
     const assetDownloadLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/download');
     (globalThis as any).localessClientInstance = { assetDownloadLink };
 
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
+    const asset = { kind: 'asset' as const, uri: 'logo.png' };
     const url = resolveAssetDownload(asset);
 
     expect(assetDownloadLink).toHaveBeenCalledWith(asset);

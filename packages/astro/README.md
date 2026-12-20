@@ -64,7 +64,7 @@ Every `.astro` file under `componentsDir` is registered automatically, keyed by 
 |---|---|---|
 | `componentsDir` | `'src'` | Directory scanned for schema components |
 | `componentNaming` | `'exact'` | How filenames map to schema ids |
-| `enableFallbackComponent` | `false` | Render a placeholder for unregistered schemas instead of throwing |
+| `enableFallbackComponent` | `false` | Render a placeholder component for unregistered schemas; without it, an inline message and a console warning |
 | `customFallbackComponent` | — | Your own placeholder component |
 | `enableSync` | `false` | Visual Editor sync: click-to-select, reload after save/publish |
 | `livePreview` | `false` | Draft payload delivery via `getLivePayload` |
@@ -105,7 +105,7 @@ Note that components are imported from their own paths (`@localess/astro/Locales
 
 ## A schema component
 
-Each component receives its block as `data`, plus the resolved `links`, `references` and `assets` maps:
+Each component receives its block as `data`, plus the resolved `links`, `references` and `assets` maps and the `locale` the content was fetched in:
 
 ```astro
 ---
@@ -118,7 +118,7 @@ import type { Page } from '@/shared/models/localess';
 
 export type Props = LocalessSchemaProps<Page>;
 
-const { data, links, references, assets } = Astro.props;
+const { data, links, references, assets, locale } = Astro.props;
 ---
 
 <main {...localessEditable(data)} class="flex flex-col gap-4">
@@ -126,7 +126,7 @@ const { data, links, references, assets } = Astro.props;
 
   <div class="flex gap-2">
     {data.buttons?.map(button => (
-      <LocalessComponent data={button} links={links} references={references} assets={assets} />
+      <LocalessComponent data={button} links={links} references={references} assets={assets} locale={locale} />
     ))}
   </div>
 
@@ -138,7 +138,7 @@ const { data, links, references, assets } = Astro.props;
 </main>
 ```
 
-Nested blocks go back through `<LocalessComponent>`, which looks each one up by its `_schema` — so `Page` never needs to know what a `Button` is. Pass `links`, `references` and `assets` down so resolved values stay available at any depth.
+Nested blocks go back through `<LocalessComponent>`, which looks each one up by its `_schema` — so `Page` never needs to know what a `Button` is. Pass `links`, `references`, `assets` and `locale` down so they stay available at any depth.
 
 ---
 

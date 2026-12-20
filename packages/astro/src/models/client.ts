@@ -23,7 +23,7 @@ export type LocalessOptions = Omit<LocalessClientOptions, 'fetch' | 'cache'> & {
   /**
    * How a content `_schema` key is matched to a registered component. Applied to both the
    * registry keys (auto-discovered filenames and this map's keys) and the incoming `_schema`,
-   * so a schema named `hero-section` can resolve `HeroSection.astro`.
+   * so the schema `HeroSection` can resolve `hero-section.astro`.
    *
    * Unlike the other framework packages this accepts the built-in strategy names only, not a
    * custom function: these options are serialized with `JSON.stringify` into the generated

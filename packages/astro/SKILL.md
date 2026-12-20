@@ -1,3 +1,8 @@
+---
+name: localess-astro
+description: Astro integration for the Localess headless CMS — the localess() integration, native components, asset helpers, rich text, and Visual Editor sync by reload or in-place live preview. Use when building or changing an Astro site that renders Localess content.
+---
+
 # @localess/astro
 
 Astro integration layer for Localess. A full Astro Integration (`localess()` in `astro.config.mjs`), matching `@storyblok/astro`'s architecture — see [ADR 006](../../docs/decisions/006-astro-integration-architecture.md) for why and how it differs where Localess's constraints require it.
@@ -45,7 +50,7 @@ export default defineConfig({
 | `componentsDir` | `string` | `'src'` | Directory scanned for schema components (`<componentsDir>/**/*.astro`). |
 | `componentNaming` | `ComponentNamingStrategy` | `'exact'` | How registry keys and `_schema` are normalized before matching. Strategy names only, no custom function. |
 | `components` | schema key → component path (relative to `componentsDir`) | — | Explicit map merged with auto-discovery. See "Component registry". |
-| `enableFallbackComponent` | `boolean` | `false` | Render a fallback component for unknown schema keys instead of throwing. |
+| `enableFallbackComponent` | `boolean` | `false` | Render a fallback component for unknown schema keys. Without it, `LocalessComponent` renders an inline "could not find component" message and logs a warning. |
 | `customFallbackComponent` | `string` | built-in `FallbackComponent.astro` | Path (relative to `componentsDir`) to your own fallback component. |
 | `enableSync` | `boolean` | `false` | Reload-on-save Visual Editor sync. Ignored when `livePreview` is `true`. |
 | `livePreview` | `boolean` | `false` | SSR-only live-patching Visual Editor sync. Requires `output: 'server'`. |
@@ -67,7 +72,7 @@ const content = await getLocalessClient().getContentBySlug('home');
 <LocalessDocument document={content} />
 ```
 
-`getLocalessClient()` returns the `LocalessClient` the integration built from your `astro.config.mjs` options (it throws if the integration isn't configured). `LocalessDocument` takes a single prop, `document: Content`, and throws if `document.data` is missing; it renders `document.data` through `LocalessComponent`, forwarding `document.links`, `document.references`, and `document.assets`.
+`getLocalessClient()` returns the `LocalessClient` the integration built from your `astro.config.mjs` options (it throws if the integration isn't configured). `LocalessDocument` takes a single prop, `document: Content`, and throws if `document.data` is missing; it renders `document.data` through `LocalessComponent`, forwarding `document.links`, `document.references`, `document.assets` and `document.locale`.
 
 To render a nested block directly (e.g. inside a custom component), use `LocalessComponent`:
 
@@ -76,10 +81,10 @@ To render a nested block directly (e.g. inside a custom component), use `Locales
 import LocalessComponent from '@localess/astro/LocalessComponent.astro';
 ---
 
-{data.body.map(item => <LocalessComponent data={item} links={links} references={references} assets={assets} />)}
+{data.body.map(item => <LocalessComponent data={item} links={links} references={references} assets={assets} locale={locale} />)}
 ```
 
-`LocalessComponent`'s props are `LocalessComponentProps`: `data: ContentData` (required — throws if missing), optional `links: Links`, `references: References`, `assets: Assets`, plus any extra props. It resolves the component registered for `data._schema`, normalized through the `componentNaming` strategy (falling back to the fallback component when enabled, otherwise throwing) and renders it with `data`/`links`/`references`/`assets`, the `localessEditable(data)` attributes (`data-ll-id`, `data-ll-schema`), and the extra props spread onto it.
+`LocalessComponent`'s props are `LocalessComponentProps`: `data: ContentData` (required — throws if missing), optional `links: Links`, `references: References`, `assets: Assets`, `locale: string` (the locale the content was fetched in, `content.locale`, as the API resolved it — use it to format dates and numbers), plus any extra props. It resolves the component registered for `data._schema`, normalized through the `componentNaming` strategy (falling back to the fallback component when enabled, otherwise rendering an inline "could not find component with key …" message and logging a `console.warn`, never throwing: a block whose schema was added in Localess after the site was built must not fail the page) and renders it with `data`/`links`/`references`/`assets`/`locale`, the `localessEditable(data)` attributes (`data-ll-id`, `data-ll-schema`), and the extra props spread onto it.
 
 ## Component registry
 
@@ -89,15 +94,15 @@ Components auto-register from `<componentsDir>/**/*.astro` (default `componentsD
 localess({
   // ...
   componentsDir: 'src/components/localess',
-  components: { 'hero-section': 'sections/Hero' }, // resolves src/components/localess/sections/Hero.astro
+  components: { HeroSection: 'sections/Hero' }, // resolves src/components/localess/sections/Hero.astro
 });
 ```
 
-A mapped path that doesn't resolve throws at build time, unless `enableFallbackComponent` is `true`, in which case the entry is skipped. Both the registry key and `_schema` are compared through the `componentNaming` strategy — under the default `'exact'` they must match verbatim; set `componentNaming: 'camelCase'` (or another strategy) so a file named `HeroSection.astro` matches `_schema: 'hero-section'`.
+A mapped path that doesn't resolve throws at build time, unless `enableFallbackComponent` is `true`, in which case the entry is skipped. Both the registry key and `_schema` are compared through the `componentNaming` strategy — under the default `'exact'` they must match verbatim; set `componentNaming: 'PascalCase'` (or another strategy) so a file named `hero-section.astro` matches `_schema: 'HeroSection'`. Localess schema ids start with a letter and are usually PascalCase (`HeroSection`); they may also hold `-`, `_` or `.`.
 
 ## Writing components
 
-Type a registered component's `Props` with `LocalessSchemaProps<T>` — the same generic shape `@localess/react`'s `LocalessSchemaProps<T>` uses, so `data`/`links`/`references`/`assets` stay typed against your own content type (`LocalessComponentProps` is the built-in renderer's own props type, not the schema-component contract):
+Type a registered component's `Props` with `LocalessSchemaProps<T>` — the same generic shape `@localess/react`'s `LocalessSchemaProps<T>` uses, so `data`/`links`/`references`/`assets`/`locale` stay typed against your own content type (`LocalessComponentProps` is the built-in renderer's own props type, not the schema-component contract):
 
 ```astro
 ---
@@ -183,7 +188,7 @@ import { resolveAsset } from '@localess/astro';
 <img src={resolveAsset(data.heroImage, { w: 800 })} alt={data.title} />
 ```
 
-`resolveAsset(asset: ContentAsset, params?: AssetTransformParams)` delegates to the client's `assetLink`. A `ContentAsset` is `{ kind: 'ASSET', uri }` — it carries no alt text; take that from another field. Transform params are `w`, `h`, `q`, `f`, `fit`, `thumbnail`.
+`resolveAsset(asset: ContentAsset, params?: AssetTransformParams)` delegates to the client's `assetLink`. A `ContentAsset` is `{ kind: 'asset', uri }` — it carries no alt text; take that from another field. Transform params are `w`, `h`, `q`, `f`, `fit`, `thumbnail`.
 
 `resolveAssetOriginal(asset)` and `resolveAssetDownload(asset)` delegate to `assetOriginalLink` and `assetDownloadLink`. `resolveAsset` always returns a rendition, re-encoded even with no params; `resolveAssetOriginal` is the only way to get the uploaded bytes. Neither takes transform params.
 

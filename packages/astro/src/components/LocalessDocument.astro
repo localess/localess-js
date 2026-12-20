@@ -1,6 +1,6 @@
 ---
 import LocalessComponent from './LocalessComponent.astro';
-import type { Content } from '../models';
+import type { Content } from '@localess/model';
 
 export interface Props {
   document: Content;
@@ -13,4 +13,4 @@ if (!document?.data) {
 }
 ---
 
-<LocalessComponent data={document.data} links={document.links} references={document.references} assets={document.assets} />
+<LocalessComponent data={document.data} links={document.links} references={document.references} assets={document.assets} locale={document.locale} />

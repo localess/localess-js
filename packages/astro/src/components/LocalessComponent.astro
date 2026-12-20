@@ -7,7 +7,7 @@ import type { LocalessComponentProps } from '../models';
 
 export type Props = LocalessComponentProps;
 
-const { data, links, references, assets, ...restProps } = Astro.props;
+const { data, links, references, assets, locale, ...restProps } = Astro.props;
 
 if (!data) {
   throw new Error('LocalessComponent property "data" is not provided.');
@@ -17,15 +17,19 @@ const key = normalizeComponentKey(data._schema, options.componentNaming ?? 'exac
 const loader = localessComponents[key] || localessComponents['FallbackComponent'];
 
 if (!loader) {
-  throw new Error(
-    `No component found for schema "${data._schema}".
-      Make sure the component is:
-      • Registered in your astro.config.mjs, or
-      • Placed anywhere under the "/${options.componentsDir}" folder, or
-      • Enable the "enableFallbackComponent" option to handle missing components.`,
+  console.warn(
+    `[Localess] No component found for schema "${data._schema}". Register it in astro.config.mjs, place it under "/${options.componentsDir}", or enable "enableFallbackComponent".`,
   );
 }
-const Component: AstroComponentFactory = await loader();
+const Component: AstroComponentFactory | undefined = loader ? await loader() : undefined;
 ---
 
-<Component data={data} links={links} references={references} assets={assets} {...localessEditable(data)} {...restProps} />
+{
+  Component ? (
+    <Component data={data} links={links} references={references} assets={assets} locale={locale} {...localessEditable(data)} {...restProps} />
+  ) : (
+    <p>
+      LocalessComponent could not find component with key <b>{data._schema}</b>. Please check if your configuration is correct.
+    </p>
+  )
+}

@@ -1,4 +1,6 @@
-import type { AssetTransformParams, ContentAsset, ContentData, LocalessClient } from '../models';
+import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
+
+import type { LocalessClient } from '../models';
 
 /**
  * Returns the `LocalessClient` instance built by the `localess()` integration
