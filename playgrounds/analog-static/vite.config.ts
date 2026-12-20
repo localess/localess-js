@@ -21,7 +21,7 @@ const localessAngular = fileURLToPath(new URL('../../packages/angular/dist', imp
  */
 async function prerenderRoutes(): Promise<string[]> {
   const client = localessClient(LOCALESS_CONNECTION);
-  const links = await client.getLinks({ kind: 'DOCUMENT' });
+  const links = await client.getLinks({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
   const routes = new Set<string>();

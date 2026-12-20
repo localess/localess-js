@@ -6,7 +6,7 @@ The static-output counterpart to the `astro` playground: `output: 'static'`-equi
 
 - The same `localess({...})` integration as `astro`, but with Astro's default **static output** (no `output: 'server'`) — content is fetched and pages are rendered at build time
 - `livePreview` is intentionally left off here — it requires `output: 'server'`. Under static output, `enableSync` (reload-based, not `livePreview`'s live patch) is the option to reach for instead — see the comment in `astro.config.mjs`
-- The same `[...path]` catch-all route as the SSR variant, but pre-rendered: `getStaticPaths()` builds every locale/slug pair from `getLocalessClient().getLinks({ kind: 'DOCUMENT' })`, and the same rich text and locale/theme-toggle UX is baked into static HTML at build
+- The same `[...path]` catch-all route as the SSR variant, but pre-rendered: `getStaticPaths()` builds every locale/slug pair from `getLocalessClient().getLinks({ kind: 'document' })`, and the same rich text and locale/theme-toggle UX is baked into static HTML at build
 
 ## Run it
 

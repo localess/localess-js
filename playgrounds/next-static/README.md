@@ -1,6 +1,6 @@
 # Localess + Next.js (Static Export)
 
-The static-export counterpart to the `next` playground: same content model, but built with `output: 'export'` in `next.config.ts`, so there's no request-time server. It uses `@localess/react/ssr` (`getLocalessClient`, `localessInit`, `LocalessServerDocument`) instead of `/rsc` — the RSC export needs a live server and isn't compatible with static export (see [docs/react.md](https://github.com/localess/localess-js/blob/main/docs/react.md)'s "Export Variants").
+The static-export counterpart to the `next` playground: same content model, but built with `output: 'export'` in `next.config.ts`, so there's no request-time server. It uses `@localess/react/ssr` (`getLocalessClient`, `localessInit`, `LocalessServerDocument`) instead of `/rsc` — the RSC export needs a live server and isn't compatible with static export (see [entry-points.md](https://github.com/localess/localess-js/blob/main/packages/react/docs/entry-points.md)).
 
 ## What this demonstrates
 
@@ -31,5 +31,5 @@ Edit the `localessInit(...)` call in `src/shared/utils/locales.ts` — replace `
 
 ## Learn more
 
-- [Localess React docs — Static Rendering](https://github.com/localess/localess-js/blob/main/docs/react.md)
+- [Localess React docs — Static Rendering](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md)
 - [Next.js static export docs](https://nextjs.org/docs/app/building-your-application/deploying/static-exports)

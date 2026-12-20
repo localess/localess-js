@@ -15,11 +15,11 @@
   },
   "dependencies": {
     "@localess/model": "*",
-    "@localess/richtext": "*",
-    "@localess/schema": "*"
+    "@localess/richtext": "*"
   },
   "devDependencies": {
     "@localess/cli": "*",
+    "@localess/schema": "*",
     "tsx": "^4.19.0",
     "typescript": "^5.9.3"
   }

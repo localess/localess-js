@@ -4,30 +4,30 @@ import { Button } from './button';
 
 export const Page = defineSchema({
   id: 'Page',
-  type: 'ROOT',
+  type: 'root',
   displayName: 'Page',
   fields: [
     defineField({
       name: 'title',
-      kind: 'TEXT',
+      kind: 'text',
       displayName: 'Title',
       translatable: true,
     }),
     defineField({
       name: 'description',
-      kind: 'TEXTAREA',
+      kind: 'textarea',
       displayName: 'Description',
       translatable: true,
     }),
     defineField({
       name: 'buttons',
-      kind: 'SCHEMAS',
+      kind: 'schemas',
       displayName: 'Buttons',
       schemas: [Button],
     }),
     defineField({
       name: 'content',
-      kind: 'RICH_TEXT',
+      kind: 'richtext',
       displayName: 'Content',
       translatable: true,
       description: 'Rich Text example',

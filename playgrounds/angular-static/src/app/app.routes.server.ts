@@ -11,7 +11,7 @@ import { LOCALES } from './shared/utils/locales';
  * which is what lets it fetch the space's document links through `LocalessContentService`.
  */
 async function prerenderPaths(): Promise<Record<string, string>[]> {
-  const links = await inject(LocalessContentService).links({ kind: 'DOCUMENT' });
+  const links = await inject(LocalessContentService).links({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
   return LOCALES.flatMap(locale => {

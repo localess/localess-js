@@ -6,51 +6,69 @@
 /**
  * Content Asset define reference to a Asset.
  */
-export interface ContentAsset {
+export type ContentAsset = {
   /** Define the type of Asset */
-  kind: 'ASSET';
+  kind: 'asset';
   /** Unique identifier for the asset. */
   uri: string;
-}
+};
 
 /**
  * Content Link define reference to a Link.
  */
-export interface ContentLink {
+export type ContentLink = {
   /** Define the type of Link */
-  kind: 'LINK';
+  kind: 'link';
   /** Define the target of the link. _blank for new tab and _self for same tab. */
   target: '_blank' | '_self';
   /** Define the type of Link. URL for external links and Content for internal links. */
   type: 'url' | 'content';
   /** If type is content, then it will be Content ID. Otherwise it will be URL. */
   uri: string;
-}
+};
 
 /**
  * Content Reference define reference to a Content.
  */
-export interface ContentReference {
+export type ContentReference = {
   /** Define the type of Reference */
-  kind: 'REFERENCE';
+  kind: 'reference';
   /** Unique identifier for the Content Document. */
   uri: string;
-}
+};
 
 /**
- * Content RichText define content as JSON Object.
+ * A rich text mark: inline formatting on a `text` node (`bold`, `italic`, `link` with `attrs.href`, …).
  */
-export interface ContentRichText {
-  /** Define the type of Content Node */
-  type?: string;
-  /** List of Content Nodes */
+export type ContentRichTextMark = {
+  /** The mark's name, e.g. `bold` or `link`. */
+  type: string;
+  /** The mark's attributes, e.g. `href` and `target` of a `link`. */
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+};
+
+/**
+ * A rich text field value as Localess stores it (TipTap JSON): a `doc` node whose `content` holds the block nodes.
+ */
+export type ContentRichText = {
+  /** The node's name: `doc` for a field value, then `paragraph`, `heading`, `text`, …. */
+  type: string;
+  /** The child nodes. */
   content?: ContentRichText[];
-}
+  /** The text of a `text` node. */
+  text?: string;
+  /** The formatting of a `text` node. */
+  marks?: ContentRichTextMark[];
+  /** The node's attributes, e.g. `level` of a `heading`. */
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+  /** Never set: tells a rich text value apart from a link, asset or reference, which carry one. */
+  kind?: never;
+};
 
 /**
  * A button
  */
-export interface Button {
+export type Button = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
@@ -58,14 +76,14 @@ export interface Button {
   /** Text that will appear inside the button */
   label: string;
   type: ButtonType;
-}
+};
 
 /**
  * It will define the visual part of a button.
  */
 export type ButtonType = 'primary' | 'secondary';
 
-export interface Page {
+export type Page = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
@@ -75,14 +93,14 @@ export interface Page {
   content?: ContentRichText;
   description?: string;
   title?: string;
-}
+};
 
-export interface Section {
+export type Section = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'Section';
-}
+};
 
 /**
 * ContentData defined Object to connect all possible root Schemas.

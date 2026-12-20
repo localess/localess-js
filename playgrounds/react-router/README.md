@@ -21,7 +21,7 @@ Open the local URL printed in the terminal (Vite's default is `http://localhost:
 
 Edit the `localess({...})` options in `vite.config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled against a shared public demo space) with your own.
 
-> `localess()`'s `token` option is bundled into the client — there's no public/secret token split for this plugin yet. Treat it as a public value (see the "Known gap" note in [`@localess/react`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/react/SKILL.md)).
+> `localess()`'s `token` option is bundled into the client — there's no public/secret token split for this plugin yet. Treat it as a public value (see the "Known gap" note in [`@localess/react`'s AGENTS.md](https://github.com/localess/localess-js/blob/main/packages/react/AGENTS.md)).
 
 ## Key files
 
@@ -34,5 +34,5 @@ Edit the `localess({...})` options in `vite.config.ts` — replace `origin`, `sp
 
 ## Learn more
 
-- [Localess React docs — Vite Plugin for SSR Frameworks](https://github.com/localess/localess-js/blob/main/docs/react.md)
+- [Localess React docs — Vite Plugin for SSR Frameworks](https://github.com/localess/localess-js/blob/main/packages/react/docs/vite-plugin.md)
 - [React Router docs](https://reactrouter.com/)

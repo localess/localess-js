@@ -15,7 +15,7 @@ async function getPrerenderPaths(): Promise<string[]> {
     spaceId: "MmaT4DL0kJ6nXIILUcQF", // Replace it for your spaceId
     token: "Y4rvboPnyzVeC7LddEK5", // Replace it for your token
   });
-  const links = await client.getLinks({ kind: "DOCUMENT" });
+  const links = await client.getLinks({ kind: "document" });
   const slugs = new Set(["home", ...Object.values(links).map(link => link.fullSlug)]);
 
   const paths = new Set<string>();

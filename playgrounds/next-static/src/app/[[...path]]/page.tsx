@@ -8,7 +8,7 @@ import {ThemeToggle} from "@/components/theme-toggle";
 // server, so every navigable locale/slug combination needs its own statically generated
 // page via `generateStaticParams` rather than being resolved on demand.
 export async function generateStaticParams() {
-  const links = await localessClient.getLinks({kind: 'DOCUMENT'});
+  const links = await localessClient.getLinks({kind: 'document'});
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
   return LOCALES.flatMap(locale => {

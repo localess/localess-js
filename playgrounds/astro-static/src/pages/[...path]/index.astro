@@ -6,7 +6,7 @@ import { LOCALES } from '@/shared/utils/locales.ts';
 
 export async function getStaticPaths() {
   const client = getLocalessClient();
-  const links = await client.getLinks({ kind: 'DOCUMENT' });
+  const links = await client.getLinks({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
   return LOCALES.flatMap(locale => {

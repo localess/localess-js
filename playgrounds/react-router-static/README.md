@@ -4,7 +4,7 @@ The static-prerendering counterpart to the `react-router` playground: `ssr: fals
 
 ## What this demonstrates
 
-- The "two client instances" pattern documented in [docs/react.md](https://github.com/localess/localess-js/blob/main/docs/react.md): `react-router.config.ts`'s `prerender()` runs as plain Node, before any Vite module graph exists, so it can't reach the `localess()`-managed `localessInit()` singleton. It builds a **second, standalone client** via `localessClient` from `@localess/react/ssr` purely to enumerate every locale × slug path to prerender — this is expected, not a bug to dedupe
+- The "two client instances" pattern documented in [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages-two-clients-are-expected): `react-router.config.ts`'s `prerender()` runs as plain Node, before any Vite module graph exists, so it can't reach the `localess()`-managed `localessInit()` singleton. It builds a **second, standalone client** via `localessClient` from `@localess/react/ssr` purely to enumerate every locale × slug path to prerender — this is expected, not a bug to dedupe
 - The same `localess()` setup as `react-router` for the actual page rendering at build time
 - Same active-locale nav link + theme toggle UX as the SSR variant, now baked into static HTML
 
@@ -37,4 +37,4 @@ Replace `origin`, `spaceId`, and `token` in both (pre-filled against a shared pu
 
 ## Learn more
 
-- [Localess React docs — Static Prerendering: Two Client Instances Are Expected](https://github.com/localess/localess-js/blob/main/docs/react.md)
+- [Localess React docs — Static Prerendering: Two Client Instances Are Expected](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages-two-clients-are-expected)
