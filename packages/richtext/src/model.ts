@@ -4,12 +4,12 @@ import type { ContentRichText } from '@localess/model';
  * Attributes of a `link` mark as stored by the Localess Studio editor
  * (TipTap Link extension JSON).
  */
-export interface LocalessRichTextLinkAttrs {
+export type LocalessRichTextLinkAttrs = {
   href: string;
   target?: string | null;
   rel?: string | null;
   class?: string | null;
-}
+};
 
 /**
  * A rich text mark — inline formatting applied to a `text` node.

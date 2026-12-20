@@ -80,7 +80,7 @@ describe('renderRichTextToHtml', () => {
   it('passes a sanitized href to custom link renderers', () => {
     const link = { type: 'link', attrs: { href: 'java\tscript:alert(1)' } };
     const html = renderRichTextToHtml(doc(p(t('x', [link]))), {
-      renderers: { link: ({ attrs, children }) => `<a class="app" href="${attrs.href}">${children}</a>` },
+      renderers: { link: ({ attrs, children }) => `<a class="app" href="${attrs?.href}">${children}</a>` },
     });
     expect(html).toBe('<p><a class="app" href="">x</a></p>');
   });

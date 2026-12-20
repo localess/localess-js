@@ -76,6 +76,8 @@ npm run build
 from `@localess/richtext/test-utils`, so this package must be built before
 running theirs.
 
+The build runs `npm run typecheck` (`tsc --noEmit`, tests included) first: vitest strips types, so a type error in a test would otherwise pass unnoticed.
+
 ## Consumers' import boundary
 
 Framework packages import this package only from designated files (see each
