@@ -1,4 +1,4 @@
-import { AssetTransformParams } from '../models';
+import type { AssetTransformParams } from '@localess/model';
 
 /**
  * Largest `w`/`h` the API accepts, in pixels.

@@ -2,8 +2,8 @@ export * from './cache';
 export * from './cache-tags';
 export * from './client';
 export * from './component-naming';
-export * from './models';
 export * from './utils';
+export type * from '@localess/model';
 
 /*
  * Visual Editor support lives in `@localess/live-preview` (ADR 013). These re-exports keep existing imports working

@@ -15,10 +15,10 @@ function recordingCache(): ICache<unknown> & { keys: string[]; store: Map<string
     keys,
     store,
     has(key: string) {
-      keys.push(key);
       return store.has(key);
     },
     get(key: string) {
+      keys.push(key);
       return store.get(key);
     },
     set(key: string, value: unknown) {
@@ -86,6 +86,44 @@ describe('localessClient caching', () => {
       await client.getLinks();
 
       expect(cache.store.size).toBe(1);
+      expect((fetch as any).mock.calls).toHaveLength(1);
+    });
+
+    it('treats an entry gone by the time it is read as a miss, not as content', async () => {
+      const cache: ICache<unknown> = {
+        has: () => true,
+        get: () => undefined,
+        set: () => undefined,
+      };
+      const client = localessClient({ ...baseOptions, cache });
+
+      await expect(client.getLinks()).resolves.toEqual({ ok: true });
+      expect((fetch as any).mock.calls).toHaveLength(1);
+    });
+
+    it('treats null from get as a miss, as a Redis-backed cache returns for a missing key', async () => {
+      const cache: ICache<unknown> = {
+        has: () => false,
+        get: () => null as unknown as undefined,
+        set: () => undefined,
+      };
+      const client = localessClient({ ...baseOptions, cache });
+
+      await expect(client.getLinks()).resolves.toEqual({ ok: true });
+      expect((fetch as any).mock.calls).toHaveLength(1);
+    });
+
+    it('reads the cache once per call', async () => {
+      const cache = recordingCache();
+      const has = vi.spyOn(cache, 'has');
+      const get = vi.spyOn(cache, 'get');
+      const client = localessClient({ ...baseOptions, cache });
+
+      await client.getLinks();
+      await client.getLinks();
+
+      expect(has).not.toHaveBeenCalled();
+      expect(get).toHaveBeenCalledTimes(2);
       expect((fetch as any).mock.calls).toHaveLength(1);
     });
 

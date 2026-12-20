@@ -231,19 +231,74 @@ describe('localessClient resilience', () => {
       const client = localessClient({ ...baseOptions, retry: { attempts: 3, baseDelayMs: 1 } });
 
       const promise = client.getLinks({ signal: controller.signal });
+      await vi.waitFor(() => expect(mock).toHaveBeenCalled());
       controller.abort();
 
       await expect(promise).rejects.toBeInstanceOf(LocalessNetworkError);
       expect(mock.mock.calls).toHaveLength(1);
     });
 
-    it('rejects immediately when handed an already-aborted signal', async () => {
+    it('rejects an already-aborted signal without sending a request', async () => {
       const mock = pendingFetch();
       vi.stubGlobal('fetch', mock);
       const client = localessClient({ ...baseOptions, retry: { attempts: 3, baseDelayMs: 1 } });
 
-      await expect(client.getLinks({ signal: AbortSignal.abort() })).rejects.toBeInstanceOf(LocalessNetworkError);
-      expect(mock.mock.calls).toHaveLength(1);
+      const error = await client.getLinks({ signal: AbortSignal.abort() }).catch(e => e);
+
+      expect(error).toBeInstanceOf(LocalessNetworkError);
+      expect(error.aborted).toBe(true);
+      expect(error.attempts).toBe(0);
+      expect(mock.mock.calls).toHaveLength(0);
+    });
+
+    // A cancel (a route change, an unmounted component) is a decision: no "could not reach the API" box in the logs.
+    it('marks a cancelled request as aborted and prints no error box', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const mock = pendingFetch();
+      vi.stubGlobal('fetch', mock);
+      const controller = new AbortController();
+      const client = localessClient({ ...baseOptions, retry: false });
+
+      const promise = client.getContentBySlug('home', { signal: controller.signal }).catch(e => e);
+      await vi.waitFor(() => expect(mock).toHaveBeenCalled());
+      controller.abort();
+      const error = await promise;
+
+      expect(error).toBeInstanceOf(LocalessNetworkError);
+      expect(error.aborted).toBe(true);
+      expect(error.message).toContain('was aborted');
+      expect(error.cause).toBe(controller.signal.reason);
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it('ends the wait before a retry as soon as the caller aborts', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockResolvedValue(new Response('', { status: 503, headers: { 'Retry-After': '10' } }));
+      const controller = new AbortController();
+      const client = localessClient({ ...baseOptions, retry: { attempts: 3, maxDelayMs: 10_000 } });
+
+      const started = Date.now();
+      const promise = client.getLinks({ signal: controller.signal }).catch(e => e);
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      controller.abort();
+      const error = await promise;
+
+      expect(error.aborted).toBe(true);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      expect((fetch as any).mock.calls).toHaveLength(1);
+    });
+
+    it('reports a real network failure as not aborted, with its error box', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockRejectedValue(new TypeError('fetch failed'));
+      const client = localessClient({ ...baseOptions, retry: false });
+
+      const error = await client.getLinks({ signal: new AbortController().signal }).catch(e => e);
+
+      expect(error).toBeInstanceOf(LocalessNetworkError);
+      expect(error.aborted).toBe(false);
+      expect(error.message).toContain('Could not reach');
+      expect(errorSpy).toHaveBeenCalled();
     });
 
     it('accepts a signal on every fetching method', async () => {
@@ -307,5 +362,66 @@ describe('localessClient resilience', () => {
 
       expect((fetch as any).mock.calls).toHaveLength(2);
     });
+  });
+});
+
+describe('localessClient response body', () => {
+  const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+
+  /** A 200 whose body fails while it is read, as a connection dropped or a timeout mid-stream does. */
+  function brokenBody(): Response {
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new TypeError('terminated'));
+        },
+      }),
+      { status: 200 }
+    );
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // An `origin` pointing at the site, or a proxy's login page, answers 200 with HTML: a raw SyntaxError said nothing.
+  it('rejects a 200 that is not JSON with LocalessApiError, the text in `body`, and does not cache it', async () => {
+    (fetch as any).mockImplementation(async () => new Response('<!doctype html><title>My site</title>', { status: 200 }));
+    const client = localessClient({ ...baseOptions, retry: false });
+
+    const error = await client.getContentBySlug('home').catch(e => e);
+
+    expect(error).toBeInstanceOf(LocalessApiError);
+    expect(error.status).toBe(200);
+    expect(error.body).toBe('<!doctype html><title>My site</title>');
+    expect(error.hint).toContain('not JSON');
+    expect(error.url).not.toContain('token-123');
+    await client.getContentBySlug('home').catch(() => undefined);
+    expect((fetch as any).mock.calls).toHaveLength(2);
+  });
+
+  it('retries a body that fails while read, and resolves', async () => {
+    (fetch as any).mockResolvedValueOnce(brokenBody()).mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const client = localessClient({ ...baseOptions, retry: { baseDelayMs: 1 } });
+
+    await expect(client.getLinks()).resolves.toEqual({ ok: true });
+    expect((fetch as any).mock.calls).toHaveLength(2);
+  });
+
+  it('rejects with LocalessNetworkError when the body fails on every attempt', async () => {
+    (fetch as any).mockImplementation(async () => brokenBody());
+    const client = localessClient({ ...baseOptions, retry: { attempts: 2, baseDelayMs: 1 } });
+
+    const error = await client.getLinks().catch(e => e);
+
+    expect(error).toBeInstanceOf(LocalessNetworkError);
+    expect(error.attempts).toBe(2);
+    expect(error.cause).toBeInstanceOf(TypeError);
   });
 });

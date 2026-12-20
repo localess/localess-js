@@ -1,7 +1,8 @@
+import type { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from '@localess/model';
+
 import { version } from '../package.json';
 import { ICache, NoCache, TTLCache } from './cache';
 import { localessCacheTags, LocalessCacheTarget } from './cache-tags';
-import { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from './models';
 import { buildAssetQueryString } from './utils';
 
 const RESET = '\x1b[0m';
@@ -144,20 +145,26 @@ export type LocalessRetryOptions = {
   retryStatuses?: number[];
 };
 
+/**
+ * Which version of content to read: `'published'`, what visitors see (the API's default), or `'draft'`, the latest
+ * edit, which needs a Preview token.
+ */
+export type ContentVersion = 'draft' | 'published';
+
 export type LinksFetchParams = {
   /**
-   * Links version to fetch, leave empty for 'published' or 'draft' for every document.
-   * Overrides the version set in the client options.
+   * Links version to fetch: 'published' or 'draft' for every document. Overrides the version set in the client
+   * options either way, so a draft client can ask for the published list; leave empty for the client's version.
    *
    * The published list (the default) has every folder and the **published** documents only; the draft list has
    * every folder and document, published or not, and needs a Preview token.
    */
-  version?: 'draft';
+  version?: ContentVersion;
   /**
-   * Content Kind. FOLDER or DOCUMENT. If not provided, it will return all.
-   * @example 'DOCUMENT'
+   * Content Kind. `folder` or `document`. If not provided, it will return all.
+   * @example 'document'
    */
-  kind?: 'DOCUMENT' | 'FOLDER';
+  kind?: 'document' | 'folder';
   /**
    * Content parent slug.
    * @example 'legal/policy'
@@ -183,10 +190,10 @@ export type LinksFetchParams = {
 
 export type TranslationFetchParams = {
   /**
-   * Translation version to fetch, leave empty for 'published' or 'draft' for the latest draft.
-   * Overrides the version set in the client options.
+   * Translation version to fetch: 'published' or 'draft' for the latest draft. Overrides the version set in the
+   * client options either way; leave empty for the client's version.
    */
-  version?: 'draft';
+  version?: ContentVersion;
   /**
    * Framework `fetch` options for this request, shallow-merged over the client's own
    * {@link LocalessClientOptions.fetchInit}. Setting either field bypasses the client's cache.
@@ -202,10 +209,11 @@ export type TranslationFetchParams = {
 
 export type ContentFetchParams = {
   /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft.
-   * Overrides the version set in the client options.
+   * Content version to fetch: 'published' or 'draft' for the latest draft. Overrides the version set in the client
+   * options either way, so a draft client (a preview site) can read what visitors see; leave empty for the client's
+   * version.
    */
-  version?: 'draft';
+  version?: ContentVersion;
   /**
    * Locale identifier (ISO 639-1) to fetch content in, leave empty for default locale.
    *
@@ -220,7 +228,7 @@ export type ContentFetchParams = {
    * top-level document, so although `References` values are typed as `Content`, those three fields
    * are always `undefined` here.
    *
-   * **One level only.** To follow a reference further, read the `uri` from the `REFERENCE` field
+   * **One level only.** To follow a reference further, read the `uri` from the `reference` field
    * value in `data` and look it up — or fetch it yourself if it is not in the map:
    *
    * ```ts
@@ -345,9 +353,13 @@ export interface LocalessClient {
 const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
 
 const NETWORK_ERROR_HINT = 'Check that the origin is correct, reachable from this environment, and not blocked by a firewall or proxy.';
+const ABORTED_HINT = 'Its `signal` was aborted by the caller; nothing failed.';
+const NOT_JSON_HINT =
+  'The response was not JSON, so it did not come from the Localess API. Check that `origin` is the address of your Localess instance (not your site, or a proxy that answers with a page). The text received is in `error.body`.';
 
 /**
- * Error thrown when the Localess API responds with a non-2xx status code.
+ * Error thrown when the Localess API responds with a non-2xx status code, or with a body that is not JSON
+ * (`body` then holds the text received).
  */
 export class LocalessApiError extends Error {
   constructor(
@@ -367,7 +379,8 @@ export class LocalessApiError extends Error {
 /**
  * Error thrown when a request to the Localess API fails before a response is received
  * (DNS failure, connection refused, TLS error, etc.) — as opposed to {@link LocalessApiError},
- * which is for a received non-2xx HTTP response.
+ * which is for a received non-2xx HTTP response. Also thrown when the caller cancels the request through its
+ * `signal`: `aborted` is then `true`, nothing failed, and no error box is printed.
  */
 export class LocalessNetworkError extends Error {
   constructor(
@@ -376,9 +389,16 @@ export class LocalessNetworkError extends Error {
     public readonly hint: string,
     cause: unknown,
     /** How many requests were issued before giving up. `1` when the failure was not retried. */
-    public readonly attempts: number = 1
+    public readonly attempts: number = 1,
+    /** `true` when the caller's `signal` cancelled the request, `false` when the request failed. */
+    public readonly aborted: boolean = false
   ) {
-    super(`Could not reach the Localess API at ${origin}. ${hint}`, { cause });
+    super(
+      aborted
+        ? `The request to the Localess API at ${origin} was aborted. ${hint}`
+        : `Could not reach the Localess API at ${origin}. ${hint}`,
+      { cause }
+    );
     this.name = 'LocalessNetworkError';
   }
 }
@@ -394,8 +414,21 @@ const DEFAULT_TIMEOUT_MS = 15_000;
  */
 const DEFAULT_RETRY_STATUSES = [408, 429, 500, 502, 503, 504];
 
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+/** Waits `ms`, or less: an abort of `signal` ends the wait at once. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
 }
 
 /**
@@ -507,6 +540,8 @@ function extractBodyCode(body: unknown): string | undefined {
 }
 
 interface BodyDetails {
+  /** `details` sent as plain text, e.g. why a `404` document is missing ("has no published version…"). */
+  text?: string;
   reason?: string;
   hint?: string;
   /** The token types that would have been allowed (`public`, `preview`), sent on a CDN 403. */
@@ -518,6 +553,9 @@ function extractBodyDetails(body: unknown): BodyDetails | undefined {
     return undefined;
   }
   const details = (body as Record<string, unknown>).details;
+  if (typeof details === 'string') {
+    return details.trim() ? { text: details.trim() } : undefined;
+  }
   if (!details || typeof details !== 'object') {
     return undefined;
   }
@@ -563,6 +601,9 @@ function hintForStatus(status: number, body: unknown, tokensUrl: string): string
   if (bodyMessage) {
     segments.push(bodyCode ? `API response: "${bodyMessage}" (${bodyCode}).` : `API response: "${bodyMessage}".`);
   }
+  if (details?.text) {
+    segments.push(details.text);
+  }
   if (details?.reason) {
     segments.push(`Reason: ${details.reason}`);
   }
@@ -582,8 +623,10 @@ const BOX_WIDTH = 88;
 // Component into the browser's console/error overlay — verbatim, ANSI codes and all, since
 // that's a plain string by the time it leaves this process. A real standalone terminal never
 // sets NEXT_RUNTIME, so skip color there even though `isTTY` is otherwise true.
+// A browser bundle has no `process` (or a shim without `stdout`/`env`): no color there.
 function supportsColor(): boolean {
-  return Boolean(process.stdout?.isTTY) && process.env.NO_COLOR === undefined && process.env.NEXT_RUNTIME === undefined;
+  if (typeof process === 'undefined') return false;
+  return Boolean(process.stdout?.isTTY) && process.env?.NO_COLOR === undefined && process.env?.NEXT_RUNTIME === undefined;
 }
 
 // Breaks a single space-free "word" that's too long to fit a line on its own — the common
@@ -677,13 +720,22 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
   return lines.join('\n');
 }
 
+// Printing the box is a courtesy: if it fails in some runtime, the caller must still get the typed error.
+function logErrorBox(methodLabel: string, title: string, rows: [label: string, value: string][]): void {
+  try {
+    console.error(LOG_GROUP, `${methodLabel} error :\n` + renderErrorBox(title, rows));
+  } catch {
+    // Nothing to do: the caller throws its typed error next.
+  }
+}
+
 /**
  * Create a Localess API Client
  * @param {LocalessClientOptions} options connection details
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
   if (options.debug) {
-    console.log(LOG_GROUP, 'Client Options : ', options);
+    console.log(LOG_GROUP, 'Client Options : ', { ...options, token: '***' });
   }
   // Normalize origin to remove trailing slash (if any)
   const normalizedOrigin = options.origin.replace(/\/+$/, '');
@@ -740,23 +792,55 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
     return signals.length === 1 ? signals[0] : AbortSignal.any(signals);
   }
 
+  /** The `version` query part: a call's own version wins over the client's, either way. Published is the API's default. */
+  function versionParam(callVersion?: ContentVersion): string {
+    return (callVersion ?? options.version) === 'draft' ? '&version=draft' : '';
+  }
+
+  /** Prints the network error box and returns the error to throw. */
+  function networkError(url: string, methodLabel: string, cause: unknown, attempt: number): LocalessNetworkError {
+    const error = new LocalessNetworkError(normalizedOrigin, redactToken(url), NETWORK_ERROR_HINT, cause, attempt);
+    const causeText = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    logErrorBox(methodLabel, `Localess Network Error — ${methodLabel}`, [
+      ['Origin', normalizedOrigin],
+      ['URL', redactToken(url)],
+      ['Cause', causeText],
+      ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
+      ['Hint', NETWORK_ERROR_HINT],
+    ]);
+    return error;
+  }
+
+  /** The error for a request the caller cancelled: a decision, not a failure, so no error box. */
+  function abortedError(url: string, methodLabel: string, signal: AbortSignal, cause: unknown, attempts: number): LocalessNetworkError {
+    if (options.debug) {
+      console.log(LOG_GROUP, `${methodLabel} aborted by the caller`);
+    }
+    return new LocalessNetworkError(normalizedOrigin, redactToken(url), ABORTED_HINT, cause ?? signal.reason, attempts, true);
+  }
+
   async function fetchJson<T>(url: string, methodLabel: string, callerSignal?: AbortSignal, fetchInit?: LocalessFetchInit): Promise<T> {
     // When the framework has been asked to cache this request, it owns caching for it entirely.
     // Layering our cache underneath would let a stale entry survive a `revalidateTag()`.
     const useInternalCache = fetchInit === undefined;
     const key = cacheKey(url);
 
-    if (useInternalCache && (await cache.has(key))) {
-      if (options.debug) {
-        console.log(LOG_GROUP, `${methodLabel} cache hit`);
+    if (useInternalCache) {
+      const cached = await cache.get(key);
+      if (cached !== undefined && cached !== null) {
+        if (options.debug) {
+          console.log(LOG_GROUP, `${methodLabel} cache hit`);
+        }
+        return cached as T;
       }
-      return (await cache.get(key)) as T;
     }
 
     let attempt = 0;
 
     // Retrying is safe here because every method that reaches this function is a GET.
     for (;;) {
+      // Cancelled before this attempt (already, or while waiting to retry): no request to send.
+      if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, undefined, attempt);
       attempt++;
       const isLastAttempt = attempt >= maxAttempts;
 
@@ -765,28 +849,15 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         response = await doFetch(url, { ...fetchOptions, ...fetchInit, signal: attemptSignal(callerSignal) });
       } catch (cause) {
         // An abort the caller asked for is a decision, not a failure — never retry it.
-        const callerAborted = callerSignal?.aborted === true;
-        if (!callerAborted && !isLastAttempt) {
+        if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
+        if (!isLastAttempt) {
           if (options.debug) {
             console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} failed, retrying`);
           }
-          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs));
+          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
           continue;
         }
-        const networkError = new LocalessNetworkError(normalizedOrigin, redactToken(url), NETWORK_ERROR_HINT, cause, attempt);
-        const causeText = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
-        console.error(
-          LOG_GROUP,
-          `${methodLabel} error :\n` +
-            renderErrorBox(`Localess Network Error — ${methodLabel}`, [
-              ['Origin', normalizedOrigin],
-              ['URL', redactToken(url)],
-              ['Cause', causeText],
-              ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
-              ['Hint', NETWORK_ERROR_HINT],
-            ])
-        );
-        throw networkError;
+        throw networkError(url, methodLabel, cause, attempt);
       }
 
       if (options.debug) {
@@ -800,7 +871,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
           if (options.debug) {
             console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} got ${response.status}, retrying in ${wait}ms`);
           }
-          await sleep(wait);
+          await sleep(wait, callerSignal);
           continue;
         }
 
@@ -809,25 +880,49 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         const bodyCode = extractBodyCode(body);
         const bodyDetails = extractBodyDetails(body);
         const apiError = new LocalessApiError(response.status, response.statusText, redactToken(url), body, hint, attempt);
-        console.error(
-          LOG_GROUP,
-          `${methodLabel} error :\n` +
-            renderErrorBox(`Localess API Error — ${methodLabel}`, [
-              ['Status', `${response.status} ${response.statusText}`],
-              ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
-              ...(bodyDetails?.reason ? ([['Reason', bodyDetails.reason]] as [string, string][]) : []),
-              ...(bodyDetails?.requiredTypes?.length
-                ? ([['Required', `token type(s): ${bodyDetails.requiredTypes.join(', ')}`]] as [string, string][])
-                : []),
-              ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
-              ['URL', redactToken(url)],
-              ['Hint', hint],
-            ])
-        );
+        logErrorBox(methodLabel, `Localess API Error — ${methodLabel}`, [
+          ['Status', `${response.status} ${response.statusText}`],
+          ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
+          ...(bodyDetails?.text ? ([['Details', bodyDetails.text]] as [string, string][]) : []),
+          ...(bodyDetails?.reason ? ([['Reason', bodyDetails.reason]] as [string, string][]) : []),
+          ...(bodyDetails?.requiredTypes?.length
+            ? ([['Required', `token type(s): ${bodyDetails.requiredTypes.join(', ')}`]] as [string, string][])
+            : []),
+          ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
+          ['URL', redactToken(url)],
+          ['Hint', hint],
+        ]);
         throw apiError;
       }
 
-      const data = (await response.json()) as T;
+      // The body can fail like the request did (a timeout mid-stream, a dropped connection): same retry, same error.
+      let text: string;
+      try {
+        text = await response.text();
+      } catch (cause) {
+        if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
+        if (!isLastAttempt) {
+          if (options.debug) {
+            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} failed reading the response, retrying`);
+          }
+          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
+          continue;
+        }
+        throw networkError(url, methodLabel, cause, attempt);
+      }
+
+      let data: T;
+      try {
+        data = JSON.parse(text) as T;
+      } catch {
+        const apiError = new LocalessApiError(response.status, response.statusText, redactToken(url), text, NOT_JSON_HINT, attempt);
+        logErrorBox(methodLabel, `Localess API Error — ${methodLabel}`, [
+          ['Status', `${response.status} ${response.statusText}`],
+          ['URL', redactToken(url)],
+          ['Hint', NOT_JSON_HINT],
+        ]);
+        throw apiError;
+      }
       if (useInternalCache) {
         await cache.set(key, data);
       }
@@ -852,18 +947,10 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       if (params?.excludeChildren) {
         excludeChildren = `&excludeChildren=${params.excludeChildren}`;
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getLinks fetch url : ', url);
+        console.log(LOG_GROUP, 'getLinks fetch url : ', redactToken(url));
       }
 
       return fetchJson<Links>(url, 'getLinks', params?.signal, resolveFetchInit({ kind: 'links' }, params?.fetchInit));
@@ -874,15 +961,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         console.log(LOG_GROUP, 'getContentBySlug() slug : ', slug);
         console.log(LOG_GROUP, 'getContentBySlug() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
       const resolveReference = params?.resolveReference ? `&resolveReference=${params.resolveReference}` : '';
       const resolveLink = params?.resolveLink ? `&resolveLink=${params.resolveLink}` : '';
@@ -894,7 +973,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       }
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentBySlug fetch url : ', url);
+        console.log(LOG_GROUP, 'getContentBySlug fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentBySlug', params?.signal, resolveFetchInit({ kind: 'slug', slug }, params?.fetchInit));
@@ -905,22 +984,14 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         console.log(LOG_GROUP, 'getContentById() id : ', id);
         console.log(LOG_GROUP, 'getContentById() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
       const resolveReference = params?.resolveReference ? `&resolveReference=${params.resolveReference}` : '';
       const resolveLink = params?.resolveLink ? `&resolveLink=${params.resolveLink}` : '';
       const resolveAsset = params?.resolveAsset ? `&resolveAsset=${params.resolveAsset}` : '';
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentById fetch url : ', url);
+        console.log(LOG_GROUP, 'getContentById fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentById', params?.signal, resolveFetchInit({ kind: 'content', id }, params?.fetchInit));
@@ -931,18 +1002,10 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         console.log(LOG_GROUP, 'getTranslations() locale : ', locale);
         console.log(LOG_GROUP, 'getTranslations() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getTranslations fetch url : ', url);
+        console.log(LOG_GROUP, 'getTranslations fetch url : ', redactToken(url));
       }
 
       return fetchJson<Translations>(

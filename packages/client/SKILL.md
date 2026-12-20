@@ -1,3 +1,8 @@
+---
+name: localess-client
+description: Core server-side JavaScript/TypeScript SDK for the Localess headless CMS — localessClient() for content, translations, links, assets, and caching. Server-side only; a secret token must never reach the browser. Use when fetching Localess data in server code, build scripts, or API routes.
+---
+
 # SKILL: @localess/client
 
 ## Overview
@@ -67,7 +72,7 @@ const content = await client.getContentById<Article>('content-id-here', {
 
 ```typescript
 const links = await client.getLinks({
-  kind: 'DOCUMENT',          // 'DOCUMENT' | 'FOLDER'
+  kind: 'document',          // 'document' | 'folder'
   parentSlug: 'blog',        // Filter to children of a slug
   excludeChildren: false,    // Exclude nested sub-slugs
   version: 'draft',          // Every document, not only published ones (Preview token); default: the client's version
@@ -109,8 +114,8 @@ const url = client.assetOriginalLink(content.data.file);
 const url = client.assetDownloadLink(content.data.file);
 // Returns: .../assets/{uri}/download
 
-// Accepts ContentAsset or raw URI string
-const url = client.assetLink('my-image.png', { w: 400 });
+// Accepts ContentAsset or an asset id (a UUID, not the file name)
+const url = client.assetLink('0193a5b2-7c1e-7d4a-9f3e-2b8c6d1e4f5a', { w: 400 });
 
 // The query-string serialiser is exported standalone
 import { buildAssetQueryString } from "@localess/client";
@@ -153,7 +158,7 @@ import { findLink } from "@localess/client";
 
 const href = findLink(content.links, data.cta);
 // type 'content' → '/' + links[uri].fullSlug ('/not-found' when missing or links is undefined)
-// type 'url'     → the raw uri
+// type 'url'     → the raw uri; '#' for a javascript:, data: or vbscript: URL, which would run script
 ```
 
 ---
@@ -162,7 +167,7 @@ const href = findLink(content.links, data.cta);
 
 | Parameter          | Type                   | Default     | Description                               |
 |--------------------|------------------------|-------------|-------------------------------------------|
-| `version`          | `'draft' \| undefined` | `undefined` | `'draft'` for preview, omit for published |
+| `version`          | `'draft' \| 'published'` | client's | `'draft'` or `'published'`; overrides the client's `version` either way (omit for the client's) |
 | `locale`           | `string`               | —           | ISO 639-1 code: `'en'`, `'de'`, etc.      |
 | `resolveReference` | `boolean`              | `false`     | Populate `references` — **one level only** |
 | `resolveLink`      | `boolean`              | `false`     | Populate `links` with content metadata    |
@@ -171,10 +176,13 @@ const href = findLink(content.links, data.cta);
 Resolution is **all-or-nothing** (no per-field selection) and has **no depth option**.
 `resolveReference` resolves one level: each entry carries metadata, `locale` and `data`, with none
 of its own collections — the API strips those id arrays, so on a `References` value they are always
-`undefined`. Follow a further reference via the `uri` on the `REFERENCE` field value in `data`. `resolveLink`/`resolveAsset` are terminal metadata only; `resolveAsset`
+`undefined`. Follow a further reference via the `uri` on the `reference` field value in `data`. `resolveLink`/`resolveAsset` are terminal metadata only; `resolveAsset`
 returns no URL — use `assetLink()`.
 A deleted target is **silently omitted** from the map and the request still succeeds, so a missing
 key means "could not resolve", not "not used".
+The map types still say every lookup succeeds: check the result (`references?.[uri]?.data`), or
+enable `noUncheckedIndexedAccess` in `tsconfig.json` so a lookup types as `T | undefined` while
+`Object.values` stays non-optional.
 
 All three params types (`ContentFetchParams`, `TranslationFetchParams`, `LinksFetchParams`) also
 accept `fetchInit?: LocalessFetchInit` and `signal?: AbortSignal` — see Resilience and Pluggable cache.
@@ -183,13 +191,13 @@ accept `fetchInit?: LocalessFetchInit` and `signal?: AbortSignal` — see Resili
 
 | Parameter | Type                   | Default     | Description                               |
 |-----------|------------------------|-------------|-------------------------------------------|
-| `version` | `'draft' \| undefined` | `undefined` | `'draft'` for preview, omit for published |
+| `version` | `'draft' \| 'published'` | client's | `'draft'` or `'published'`; overrides the client's `version` either way (omit for the client's) |
 
 ## Links Fetch Parameters (`LinksFetchParams`)
 
 | Parameter         | Type                     | Default | Description                                                          |
 |-------------------|--------------------------|---------|----------------------------------------------------------------------|
-| `kind`            | `'DOCUMENT' \| 'FOLDER'` | all     | Filter by content kind                                               |
+| `kind`            | `'document' \| 'folder'` | all     | Filter by content kind                                               |
 | `parentSlug`      | `string`                 | —       | Filter to content under this parent slug (e.g. `'legal/policy'`)     |
 | `excludeChildren` | `boolean`                | `false` | `true` → exclude nested sub-slugs, only direct children of the parent |
 
@@ -199,7 +207,7 @@ accept `fetchInit?: LocalessFetchInit` and `signal?: AbortSignal` — see Resili
 
 `getLinks`, `getContentBySlug`, `getContentById`, and `getTranslations` throw instead of returning empty/default data on failure:
 
-- Non-2xx HTTP responses (401, 404, 500, ...) reject with a `LocalessApiError` exposing `status`, `statusText`, `url` (token redacted), `body` (the API's parsed response body, if present), and `hint` (a status-specific explanation of the likely cause and what to check). When the response body has a `message` and/or a `status`/`code` field (e.g. `{ message: 'Token type not allowed for this request', status: 'PERMISSION_DENIED' }`), both are folded into `hint` and printed in the console error box — inspect `error.body` directly for the raw values. On 401/403, `hint` also links to that space's token settings screen (`{origin}/features/spaces/{spaceId}/settings/tokens`) so you can check the token directly. When the body carries a `details` object (`{ reason, hint, requiredTypes }` — on a 403, e.g. explaining that `version=draft` needs a `preview` token; on a 401 for a Management token, a `hint` that it belongs on the Management API), it is also folded into `hint` and given its own `Reason`/`Required` rows in the console error box. The 401/403 hints name the token types: Public for published content, Preview for drafts and the Visual Editor; Management tokens don't work with the SDK.
+- Non-2xx HTTP responses (401, 404, 500, ...) reject with a `LocalessApiError` exposing `status`, `statusText`, `url` (token redacted), `body` (the API's parsed response body, if present), and `hint` (a status-specific explanation of the likely cause and what to check). When the response body has a `message` and/or a `status`/`code` field (e.g. `{ message: 'Token type not allowed for this request', status: 'PERMISSION_DENIED' }`), both are folded into `hint` and printed in the console error box — inspect `error.body` directly for the raw values. On 401/403, `hint` also links to that space's token settings screen (`{origin}/features/spaces/{spaceId}/settings/tokens`) so you can check the token directly. When the body carries a `details` object (`{ reason, hint, requiredTypes }` — on a 403, e.g. explaining that `version=draft` needs a `preview` token; on a 401 for a Management token, a `hint` that it belongs on the Management API), it is also folded into `hint` and given its own `Reason`/`Required` rows in the console error box; a `details` text (on a 404, why the document is missing, e.g. it has no published version) goes into `hint` and a `Details` row. A 2xx response whose body is not JSON (an `origin` pointing at a site or a proxy page) also rejects with a `LocalessApiError` whose `body` is the text received. The 401/403 hints name the token types: Public for published content, Preview for drafts and the Visual Editor; Management tokens don't work with the SDK.
 - Every caller-supplied value is URL-encoded (slugs segment by segment, keeping `/`), so a slug taken from a visitor's URL can't add query parameters or drop the token. A slug with an empty, `.` or `..` segment — which no document can have, and which `URL` would otherwise resolve onto a different endpoint — is rejected with a `LocalessApiError` of status `404` without a request, so it reaches your not-found handling.
 - Failures before a response is received (DNS, connection refused, TLS, ...) reject with a `LocalessNetworkError` exposing `origin`, `url` (redacted), `hint`, and `cause` (the underlying error).
 - Both errors are also logged as a boxed, human-readable summary via `console.error`. Colors are skipped (even in a TTY) when `NEXT_RUNTIME` is set, since Next.js dev mode mirrors server console output into the browser's error overlay verbatim, ANSI codes and all.
@@ -229,7 +237,7 @@ Always wrap calls in `try`/`catch` (or handle rejection) — the promise never s
 - Default: in-memory TTL cache, **5 minutes** (300,000 ms)
 - Cache key = request URL with the `token` param removed and the remaining params sorted
 - `cacheTTL: false` disables the built-in cache; a supplied `cache` option takes precedence over `cacheTTL`
-- Implementations are exported: `TTLCache` (default; expired entries are dropped on access), `NoCache` (used for `cacheTTL: false`), and a plain unbounded `Cache`, all implementing `ICache<V>` (`set`/`get`/`has`)
+- Implementations are exported: `TTLCache` (default; `new TTLCache(ttlMs, maxEntries = 1000)`: each `set` drops expired entries and, over the cap, the oldest), `NoCache` (used for `cacheTTL: false`), and a plain unbounded `Cache`, all implementing `ICache<V>` (`set`/`get`/`has`)
 
 ### Resilience
 
@@ -246,13 +254,13 @@ Retries, timeouts and cancellation are **on by default**.
 
 - Retried: network failures and the statuses above. **Not** retried: `401`, `403`, `404` — they will not fix themselves.
 - Backoff uses **full jitter**; `Retry-After` (seconds or HTTP-date) overrides it, clamped to `maxDelayMs`.
-- Every fetching method takes `signal?: AbortSignal`, composed with the timeout. A caller abort is **never retried**; a timeout is.
+- Every fetching method takes `signal?: AbortSignal`, composed with the timeout. A caller abort is **never retried**; a timeout is. It rejects with a `LocalessNetworkError` whose `aborted` is `true`, prints no error box, and ends a wait between retries at once; check `error.aborted` to tell a cancel from a failure.
 - `LocalessApiError` and `LocalessNetworkError` both carry `attempts`.
 - Worst case is roughly `attempts × timeoutMs` plus backoff — each attempt gets a fresh timeout.
 
 ### Pluggable cache and framework caching
 
-- `cache?: ICache<unknown>` replaces the built-in cache; methods may return promises. A supplied cache owns expiry, so `cacheTTL` is ignored.
+- `cache?: ICache<unknown>` replaces the built-in cache; methods may return promises. The client reads it with `get` alone (`undefined` or `null` is a miss). A supplied cache owns expiry, so `cacheTTL` is ignored.
 - **Cache keys exclude the token.** A shared cache instance is therefore shared across tokens — safe for tokens of the same type, **not** safe between a Public and a Preview token (the Public one would read cached drafts).
 - `fetchInit?: { next?: { revalidate?, tags? }, cache?: RequestCache }` on the client and per call, shallow-merged.
 - **A request carrying `fetchInit` bypasses the client cache entirely** — neither read nor written. The framework owns that request.
@@ -351,20 +359,21 @@ All data-model types are defined in `@localess/model` and re-exported by `@local
 
 ```typescript
 // Content response wrapper
-interface Content<T extends ContentData> extends ContentMetadata {
+type Content<T extends ContentData> = ContentMetadata & {
+  kind: 'document'; // content endpoints serve documents only; folders appear only in Links
   locale: string; // locale actually served, after any fallback
   data?: T;
   links?: Links;
   references?: References;
   assets?: Assets; // Populated when resolveAsset: true
-}
+};
 
-// Resolved asset metadata, keyed by asset id
-interface Assets {
+// Resolved asset metadata, keyed by asset id (a lookup can miss)
+type Assets = {
   [id: string]: AssetMetadata;
-}
+};
 
-interface AssetMetadata {
+type AssetMetadata = {
   id: string;
   name: string;
   extension: string;
@@ -374,73 +383,78 @@ interface AssetMetadata {
   height?: number;
   size: number;      // bytes
   duration?: number; // whole seconds, video/animated images
-}
+};
 
 // Content metadata (also the value type of Links)
-interface ContentMetadata {
+type ContentMetadata = {
   id: string;
   name: string;
-  kind: 'FOLDER' | 'DOCUMENT';
+  kind: 'folder' | 'document';
   slug: string;
   fullSlug: string;
   parentSlug: string;
   publishedAt?: string;
   createdAt: string;
   updatedAt: string;
-}
+};
 
 // Base schema fields every content data object has
-interface ContentDataSchema {
+type ContentDataSchema = {
   _id: string;
   _schema: string;
-}
+};
 
 // Asset reference
-interface ContentAsset {
-  kind: 'ASSET';
+type ContentAsset = {
+  kind: 'asset';
   uri: string;
-}
+};
 
 // Internal or external link
-interface ContentLink {
-  kind: 'LINK';
+type ContentLink = {
+  kind: 'link';
   type: 'url' | 'content';
   target: '_blank' | '_self';
   uri: string;
-}
+};
 
 // Rich text (Tiptap JSON format)
-interface ContentRichText {
-  type?: string;
+type ContentRichText = {
+  type: string; // 'doc' for a field value, then 'paragraph', 'heading', 'text', …
   content?: ContentRichText[];
-}
+  text?: string; // of a 'text' node
+  marks?: ContentRichTextMark[]; // of a 'text' node
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+  kind?: never; // never set: a link, asset or reference value is not rich text
+};
+type ContentRichTextMark = { type: string; attrs?: Record<string, string | number | boolean | null | undefined> }; // 'bold', 'link' (attrs.href), …
 
 // Reference to another content item
-interface ContentReference {
-  kind: 'REFERENCE';
+type ContentReference = {
+  kind: 'reference';
   uri: string;
-}
+};
 
-// Navigation links map
-interface Links {
+// Navigation links map (a lookup can miss)
+type Links = {
   [contentId: string]: ContentMetadata;
-}
+};
 
 // Translations flat map
-interface Translations {
+type Translations = {
   [key: string]: string;
-}
+};
 
 // Space and locale (used by @localess/cli; not fetched by this client)
-interface Locale { id: string; name: string }
-interface Space {
+type Locale = { id: string; name: string }
+type Space = {
   id: string;
   name: string;
   locales: Locale[];
   defaultLocale: Locale;
   createdAt: string;
   updatedAt: string;
-}
+};
 ```
 
 ---
@@ -502,7 +516,7 @@ export {                                           // Component-registry key mat
 }
 export type {
   LocalessClient, LocalessClientOptions, LocalessFetchInit, LocalessRetryOptions,
-  ContentFetchParams, LinksFetchParams, TranslationFetchParams,
+  ContentFetchParams, ContentVersion, LinksFetchParams, TranslationFetchParams,
   ICache, LocalessCacheTarget,
   ComponentNaming, ComponentNamingStrategy, ComponentIndex, ComponentKeyCollision,
 }
@@ -515,7 +529,7 @@ export type { LocalessSync, EventToApp, EventToAppOf, EventCallback, EventToAppT
 export type {
   Content, ContentData, ContentDataSchema, ContentDataField,
   ContentMetadata, ContentAsset, ContentLink,
-  ContentRichText, ContentReference,
+  ContentRichText, ContentRichTextMark, ContentReference,
   Links, References, Assets, AssetMetadata, AssetTransformParams,
   Translations, Locale, Space,
   SchemaType, SchemaFieldKind, AssetFileType, SchemaEnumValue,

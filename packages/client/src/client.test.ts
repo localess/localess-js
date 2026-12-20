@@ -51,10 +51,10 @@ describe('localessClient', () => {
       (fetch as any).mockResolvedValue(jsonResponse({ items: [] }));
       const client = localessClient(baseOptions);
 
-      const result = await client.getLinks({ kind: 'DOCUMENT', parentSlug: 'legal/policy', excludeChildren: true });
+      const result = await client.getLinks({ kind: 'document', parentSlug: 'legal/policy', excludeChildren: true });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=DOCUMENT&parentSlug=legal%2Fpolicy&excludeChildren=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=document&parentSlug=legal%2Fpolicy&excludeChildren=true',
         expect.any(Object)
       );
       expect(result).toEqual({ items: [] });
@@ -68,9 +68,9 @@ describe('localessClient', () => {
 
     it('asks for the draft list (every document) when the client is set to version draft', async () => {
       (fetch as any).mockResolvedValue(jsonResponse({}));
-      await localessClient({ ...baseOptions, version: 'draft' }).getLinks({ kind: 'DOCUMENT' });
+      await localessClient({ ...baseOptions, version: 'draft' }).getLinks({ kind: 'document' });
       expect((fetch as any).mock.calls[0][0]).toBe(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=DOCUMENT&version=draft'
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=document&version=draft'
       );
     });
 
@@ -619,7 +619,7 @@ describe('localessClient', () => {
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetLink({ kind: 'ASSET', uri: 'asset-1' })).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
+      expect(client.assetLink({ kind: 'asset', uri: 'asset-1' })).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
     });
 
     it('appends transform params as a query string', () => {
@@ -638,7 +638,7 @@ describe('localessClient', () => {
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetOriginalLink({ kind: 'ASSET', uri: 'asset-1' })).toBe(
+      expect(client.assetOriginalLink({ kind: 'asset', uri: 'asset-1' })).toBe(
         'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original'
       );
     });
@@ -657,7 +657,7 @@ describe('localessClient', () => {
 
     it('builds a link from a ContentAsset object', () => {
       const client = localessClient(baseOptions);
-      expect(client.assetDownloadLink({ kind: 'ASSET', uri: 'asset-1' })).toBe(
+      expect(client.assetDownloadLink({ kind: 'asset', uri: 'asset-1' })).toBe(
         'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download'
       );
     });
@@ -676,5 +676,126 @@ describe('localessClient', () => {
     await client.getLinks();
 
     expect(logSpy).toHaveBeenCalled();
+  });
+
+  // A preview site's client reads drafts, but a call may want what visitors see (and the other way round).
+  describe('version: the call wins over the client, either way', () => {
+    const calls = {
+      getLinks: (client: ReturnType<typeof localessClient>, version?: 'draft' | 'published') => client.getLinks({ version }),
+      getContentBySlug: (client: ReturnType<typeof localessClient>, version?: 'draft' | 'published') =>
+        client.getContentBySlug('home', { version }),
+      getContentById: (client: ReturnType<typeof localessClient>, version?: 'draft' | 'published') =>
+        client.getContentById('content-1', { version }),
+      getTranslations: (client: ReturnType<typeof localessClient>, version?: 'draft' | 'published') =>
+        client.getTranslations('en', { version }),
+    };
+    const cases: [clientVersion: 'draft' | undefined, callVersion: 'draft' | 'published' | undefined, draft: boolean][] = [
+      [undefined, undefined, false],
+      [undefined, 'draft', true],
+      ['draft', undefined, true],
+      ['draft', 'published', false],
+      [undefined, 'published', false],
+      ['draft', 'draft', true],
+    ];
+
+    for (const [method, call] of Object.entries(calls)) {
+      it.each(cases)(`${method}: client %s, call %s → draft %s`, async (clientVersion, callVersion, draft) => {
+        (fetch as any).mockImplementation(async () => jsonResponse({}));
+        const client = localessClient({ ...baseOptions, version: clientVersion });
+
+        await call(client, callVersion);
+
+        const url = (fetch as any).mock.calls[0][0] as string;
+        expect(url.includes('version=draft')).toBe(draft);
+        expect(url).not.toContain('version=published');
+      });
+    }
+  });
+
+  // The CDN API explains a 404 in a text `details`: the hint and the box must carry it, not just "Resource not found".
+  it('shows a text `details` of the error body in the hint and the error box', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const details =
+      'This document has no published version (or does not exist). Publish it, or read version=draft with a preview token. ' +
+      'This answer is cached for 10 minutes.';
+    (fetch as any).mockResolvedValue(jsonResponse({ details, message: 'Content not found', status: 'NOT_FOUND' }, 404));
+    const client = localessClient({ ...baseOptions, retry: false });
+
+    const error = await client.getContentBySlug('draft-only').catch(e => e);
+
+    expect(error).toBeInstanceOf(LocalessApiError);
+    expect(error.hint).toContain('This document has no published version');
+    const box = String(errorSpy.mock.calls[0][1]);
+    expect(box).toMatch(/Details\s+: This document has no published version/);
+  });
+
+  // A browser bundle (a public token, client-side) has no `process`: printing the error box read it and threw a
+  // ReferenceError in place of the typed error callers check with `instanceof`.
+  describe('without a `process` global, as in a browser bundle', () => {
+    async function withoutProcess<T>(run: () => Promise<T>): Promise<T> {
+      const saved = globalThis.process;
+      Reflect.deleteProperty(globalThis, 'process');
+      try {
+        return await run();
+      } finally {
+        globalThis.process = saved;
+      }
+    }
+
+    it('rejects a non-2xx response with LocalessApiError and still logs the box', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockResolvedValue(new Response('Not Found', { status: 404, statusText: 'Not Found' }));
+      const client = localessClient({ ...baseOptions, retry: false });
+
+      const error = await withoutProcess(() => client.getContentBySlug('missing').catch(e => e));
+
+      expect(error).toBeInstanceOf(LocalessApiError);
+      expect(error.status).toBe(404);
+      expect(String(errorSpy.mock.calls[0][1])).toContain('Localess API Error');
+      expect(String(errorSpy.mock.calls[0][1])).not.toContain('\x1b[');
+    });
+
+    it('rejects a network failure with LocalessNetworkError', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockRejectedValue(new TypeError('Failed to fetch'));
+      const client = localessClient({ ...baseOptions, retry: false });
+
+      const error = await withoutProcess(() => client.getTranslations('en').catch(e => e));
+
+      expect(error).toBeInstanceOf(LocalessNetworkError);
+    });
+  });
+
+  it('rejects with the typed error even when printing the error box fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {
+      throw new Error('console unavailable');
+    });
+    (fetch as any).mockResolvedValue(new Response('Not Found', { status: 404, statusText: 'Not Found' }));
+    const client = localessClient({ ...baseOptions, retry: false });
+
+    const error = await client.getContentById('content-1').catch(e => e);
+
+    expect(error).toBeInstanceOf(LocalessApiError);
+  });
+
+  // Debug output lands in server logs, so it must never carry the token, the way error output doesn't.
+  it('never logs the token in debug mode, masking it in the options and every URL', async () => {
+    const consoleSpies = (['log', 'info', 'debug', 'warn', 'error'] as const).map(method =>
+      vi.spyOn(console, method).mockImplementation(() => {})
+    );
+    (fetch as any).mockImplementation(async () => jsonResponse({}));
+    const client = localessClient({ ...baseOptions, debug: true });
+
+    await client.getLinks();
+    await client.getContentBySlug('home');
+    await client.getContentById('content-1');
+    await client.getTranslations('en');
+
+    const logged = consoleSpies.flatMap(spy =>
+      spy.mock.calls.flat().map(arg => (typeof arg === 'string' ? arg : String(JSON.stringify(arg))))
+    );
+    expect(logged.join('\n')).not.toContain(baseOptions.token);
+    expect(logged.filter(line => line.includes('token=***'))).toHaveLength(4);
+    expect(logged.some(line => line.includes('"token":"***"'))).toBe(true);
   });
 });

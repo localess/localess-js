@@ -10,9 +10,8 @@ Core SDK. Server-side only (ADR 001 — secret tokens never reach the browser; p
 | `src/cache.ts` | `ICache`, `Cache`, `NoCache`, `TTLCache` |
 | `src/cache-tags.ts` | `localessCacheTags`, `LOCALESS_CACHE_TAG`, `LocalessCacheTarget` (framework cache-tag convention) |
 | `src/component-naming.ts` | `ComponentNaming` / `ComponentNamingStrategy`, `normalizeComponentKey`, `createComponentIndex`, `formatComponentKeyCollisions`, `splitComponentWords`, `DEFAULT_COMPONENT_NAMING` (shared by the framework packages — ADR 012) |
-| `src/models/index.ts` | `export * from '@localess/model'` — the only place model types enter this package |
 | `src/utils/` | `buildAssetQueryString`, `findLink` |
-| `src/index.ts` | barrel plus **deprecated** re-exports from `@localess/live-preview` (`loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser` / `isServer` / `isIframe`, and the types `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`) — ADR 013. Each name carries its own `@deprecated` tag (TypeScript ignores one above the whole `export` statement); `index.test.ts` checks it |
+| `src/index.ts` | barrel, `export type * from '@localess/model'` (every model type, unchanged), plus **deprecated** re-exports from `@localess/live-preview` (`loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser` / `isServer` / `isIframe`, and the types `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`) — ADR 013. Each name carries its own `@deprecated` tag (TypeScript ignores one above the whole `export` statement); `index.test.ts` checks it |
 
 Tests are sibling `*.test.ts` files (vitest); `client.ts` is split across `client.test.ts`, `client.cache.test.ts` and `client.resilience.test.ts`. Build `@localess/model` first (`npm run build:model`) before running this package's tests.
 
@@ -34,24 +33,28 @@ export type AssetsFetchParams = {
    * @example 'images/heroes'
    */
   folder?: string;
+  /**
+   * Cancels the request. See `ContentFetchParams.signal`.
+   */
+  signal?: AbortSignal;
 };
 ```
 
 **3. Implement the method in the `localessClient` factory return object in `src/client.ts`:**
 
-Follow the exact same pattern as existing methods — build the URL, then delegate to the shared `fetchJson<T>(url, methodLabel, signal?, fetchInit?)` helper (defined once per client instance, above the returned object), which handles the cache check, timeout/retry, the fetch, non-2xx/network error handling (as `LocalessApiError`/`LocalessNetworkError`), and storing the result in cache:
+Follow the exact same pattern as existing methods — build the URL, then delegate to the shared `fetchJson<T>(url, methodLabel, signal?, fetchInit?)` helper (defined once per client instance, above the returned object), which handles the cache check, timeout/retry, the fetch, non-2xx/network error handling (as `LocalessApiError`/`LocalessNetworkError`), and storing the result in cache. Pass every caller-supplied value through `encode()` (a slug path through `encodeSlugPath()`), and log URLs only through `redactToken()`:
 
 ```typescript
 async getAssets(params?: AssetsFetchParams): Promise<Assets> {
   if (options.debug) {
     console.log(LOG_GROUP, 'getAssets() params : ', JSON.stringify(params));
   }
-  const folder = params?.folder ? `&folder=${params.folder}` : '';
+  const folder = params?.folder ? `&folder=${encode(params.folder)}` : '';
   const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets?token=${options.token}${folder}`;
   if (options.debug) {
-    console.log(LOG_GROUP, 'getAssets fetch url : ', url);
+    console.log(LOG_GROUP, 'getAssets fetch url : ', redactToken(url));
   }
-  return fetchJson<Assets>(url, 'getAssets');
+  return fetchJson<Assets>(url, 'getAssets', params?.signal);
 },
 ```
 
@@ -59,17 +62,18 @@ async getAssets(params?: AssetsFetchParams): Promise<Assets> {
 
 Data-model types (anything shaping an API response) live in
 `packages/model/src/`, not here — see `packages/model/CONTRIBUTING.md` for
-how to add one. `packages/client/src/models/index.ts` is just
-`export * from '@localess/model';`; it re-exports whatever you add there
-automatically. Only add a file directly under `packages/client/src/models/`
-for a type that is genuinely client-package-specific and not a shared
-domain shape (rare — check with the maintainer before doing this).
+how to add one. Files here import it straight from `@localess/model`, and
+`src/index.ts` re-exports every model type with
+`export type * from '@localess/model';`, so whatever you add there is exported
+automatically. Declare a type in this package only when it is genuinely
+client-specific and not a shared domain shape, next to the code that uses it
+(rare — check with the maintainer before doing this).
 
 **5. Export the new fetch params type from `src/index.ts` if it's part of the public API.**
 
 `src/index.ts` re-exports everything via `export * from './client'` — new types in `client.ts` are automatically public. Models go through `src/models/index.ts` → `src/index.ts`.
 
-**6. Add tests** in `src/client.test.ts` — at minimum the URL the method builds, cache behaviour, and that non-2xx / network failures reject with `LocalessApiError` / `LocalessNetworkError`.
+**6. Add tests** in `src/client.test.ts` — at minimum the URL the method builds (including a value with `&`, `#` or `/`, which must arrive encoded), cache behaviour, and that non-2xx / network failures reject with `LocalessApiError` / `LocalessNetworkError`.
 
 **7. Update the docs** — `packages/client/SKILL.md` (ships in the npm package), `packages/client/README.md`, and `docs/client.md` — with the new method signature and a usage example.
 
@@ -80,8 +84,8 @@ domain shape (rare — check with the maintainer before doing this).
 - **No React imports.** No `react` in any import.
 - **No CLI logic.** No `commander`, `inquirer`, or filesystem imports.
 - **No `dependencies` beyond `@localess/model` and `@localess/live-preview`.** Never add anything else to `dependencies` in `package.json`. Use `devDependencies` for build tools only.
-- **Server-side only.** Never use `window`, `document`, or browser globals (ADR 001). Browser-only Visual Editor code lives in `@localess/live-preview`, not here (ADR 013).
-- **Never log the token.** Every URL that reaches `console.error` or an error object goes through `redactToken()` first.
+- **Server-side only.** Never use `window`, `document`, or browser globals (ADR 001). Browser-only Visual Editor code lives in `@localess/live-preview`, not here (ADR 013). The code still runs in browsers, though: framework packages bundle it for public tokens. So check for a Node global first (`typeof process !== 'undefined'`), and never let logging stand between a request and the error it throws.
+- **Never log the token**, `debug` output included. Every URL that reaches any `console` method or an error object goes through `redactToken()` first, and the options are logged with `token: '***'`.
 
 ## Build
 
@@ -90,5 +94,7 @@ npm run build:client
 # or from packages/client/
 npm run build
 ```
+
+The build runs `npm run typecheck` (`tsc --noEmit`, tests included) first: vitest strips types, so a type error in a test would otherwise pass unnoticed.
 
 Output: `dist/index.js` (CJS), `dist/index.mjs` (ESM), `dist/index.d.ts` (types). The build inlines `version` from `package.json`, which the client sends as the `X-Localess-Agent-Version` request header.

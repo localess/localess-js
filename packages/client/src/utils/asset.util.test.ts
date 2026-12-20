@@ -1,6 +1,6 @@
+import type { AssetTransformParams } from '@localess/model';
 import { describe, expect, it } from 'vitest';
 
-import type { AssetTransformParams } from '../models';
 import { buildAssetQueryString } from './asset.util';
 
 describe('buildAssetQueryString', () => {

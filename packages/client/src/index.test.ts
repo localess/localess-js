@@ -14,11 +14,13 @@ function livePreviewReExports(): Record<string, boolean> {
   });
   const checker = program.getTypeChecker();
   const result: Record<string, boolean> = {};
-  for (const statement of program.getSourceFile(ENTRY).statements) {
+  const entry = program.getSourceFile(ENTRY);
+  if (!entry) throw new Error(`TypeScript did not load ${ENTRY}`);
+  for (const statement of entry.statements) {
     if (!ts.isExportDeclaration(statement) || !statement.exportClause || !ts.isNamedExports(statement.exportClause)) continue;
     if ((statement.moduleSpecifier as ts.StringLiteral).text !== '@localess/live-preview') continue;
     for (const { name } of statement.exportClause.elements) {
-      const tags = checker.getSymbolAtLocation(name).getJsDocTags(checker);
+      const tags = checker.getSymbolAtLocation(name)?.getJsDocTags(checker) ?? [];
       result[name.text] = tags.some(tag => tag.name === 'deprecated');
     }
   }
