@@ -1,6 +1,5 @@
 import type { ContentAsset, ContentLink, ContentReference, ContentRichText } from '@localess/model';
-
-import type { SchemaEnumValue } from './models';
+import type { SchemaEnumValue } from '@localess/model';
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -12,44 +11,44 @@ type EnumValuesUnion<E> = E extends { values: readonly SchemaEnumValue[] }
     : string
   : string;
 
-/** Literal union of an ENUM definition's values (falls back to `string` when values are absent). */
+/** Literal union of an `enum` definition's values (falls back to `string` when values are absent). */
 export type InferEnum<E> = EnumValuesUnion<E>;
 
-// OPTION/OPTIONS source resolution: an unresolved source id degrades to string, matching the
+// `option`/`options` source resolution: an unresolved source id degrades to string, matching the
 // behavior of the CLI's existing codegen when a schema reference can't be resolved.
 type ResolveEnum<Id extends string, C> = [FindById<C, Id>] extends [never] ? string : EnumValuesUnion<FindById<C, Id>>;
 
-// SCHEMA/SCHEMAS: the allow-list is exactly what the Studio editor offers. An empty or absent
+// `schema`/`schemas`: the allow-list is exactly what the Studio editor offers. An empty or absent
 // list (rejected by `validate`) degrades to the minimal block shape.
 type AllowedIds<F> = F extends { schemas: readonly (infer Id extends string)[] } ? Id : never;
 type ResolveSchemaContent<F, C> = [AllowedIds<F>] extends [never] ? { _id: string; _schema: string } : ContentByIds<AllowedIds<F>, C>;
 type ContentByIds<Id extends string, C> = Id extends unknown ? InferContent<FindById<C, Id>, C> : never;
 
-type FieldValue<F, C> = F extends { kind: 'TEXT' | 'TEXTAREA' | 'MARKDOWN' | 'COLOR' | 'DATE' | 'DATETIME' }
+type FieldValue<F, C> = F extends { kind: 'text' | 'textarea' | 'markdown' | 'color' | 'date' | 'datetime' }
   ? string
-  : F extends { kind: 'NUMBER' }
+  : F extends { kind: 'number' }
     ? number
-    : F extends { kind: 'BOOLEAN' }
+    : F extends { kind: 'boolean' }
       ? boolean
-      : F extends { kind: 'RICH_TEXT' }
+      : F extends { kind: 'richtext' }
         ? ContentRichText
-        : F extends { kind: 'LINK' }
+        : F extends { kind: 'link' }
           ? ContentLink
-          : F extends { kind: 'ASSET' }
+          : F extends { kind: 'asset' }
             ? ContentAsset
-            : F extends { kind: 'ASSETS' }
+            : F extends { kind: 'assets' }
               ? ContentAsset[]
-              : F extends { kind: 'REFERENCE' }
+              : F extends { kind: 'reference' }
                 ? ContentReference
-                : F extends { kind: 'REFERENCES' }
+                : F extends { kind: 'references' }
                   ? ContentReference[]
-                  : F extends { kind: 'OPTION'; source: infer S extends string }
+                  : F extends { kind: 'option'; source: infer S extends string }
                     ? ResolveEnum<S, C>
-                    : F extends { kind: 'OPTIONS'; source: infer S extends string }
+                    : F extends { kind: 'options'; source: infer S extends string }
                       ? ResolveEnum<S, C>[]
-                      : F extends { kind: 'SCHEMA' }
+                      : F extends { kind: 'schema' }
                         ? ResolveSchemaContent<F, C>
-                        : F extends { kind: 'SCHEMAS' }
+                        : F extends { kind: 'schemas' }
                           ? ResolveSchemaContent<F, C>[]
                           : unknown;
 
@@ -63,8 +62,8 @@ type FieldsObject<S, C> = Prettify<
   { [N in RequiredFieldNames<S>]: FieldValue<FieldByName<S, N>, C> } & { [N in OptionalFieldNames<S>]?: FieldValue<FieldByName<S, N>, C> }
 >;
 
-/** Content type of a single ROOT/NODE definition, resolved against config C. */
-export type InferContent<S, C> = S extends { type: 'ROOT' | 'NODE'; id: infer Id extends string }
+/** Content type of a single `root`/`node` definition, resolved against config C. */
+export type InferContent<S, C> = S extends { type: 'root' | 'node'; id: infer Id extends string }
   ? Prettify<{ _id: string; _schema: Id } & FieldsObject<S, C>>
   : never;
 
@@ -72,11 +71,11 @@ export type InferContent<S, C> = S extends { type: 'ROOT' | 'NODE'; id: infer Id
 // extends string }` directly (non-distributively, since Extract<...> isn't a naked type param
 // here) is vacuously true, and an infer with no candidate to match falls back to its constraint
 // (`string`) rather than `never` — so an empty extraction must be special-cased before the infer.
-type RootIds<C> = [Extract<SchemasOf<C>, { type: 'ROOT' }>] extends [never]
+type RootIds<C> = [Extract<SchemasOf<C>, { type: 'root' }>] extends [never]
   ? never
-  : Extract<SchemasOf<C>, { type: 'ROOT' }> extends { id: infer Id extends string }
+  : Extract<SchemasOf<C>, { type: 'root' }> extends { id: infer Id extends string }
     ? Id
     : never;
 
-/** Union of the content types of every ROOT schema in config C. */
+/** Union of the content types of every `root` schema in config C. */
 export type InferContentData<C> = ContentByIds<RootIds<C>, C>;

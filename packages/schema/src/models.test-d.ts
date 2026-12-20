@@ -1,45 +1,44 @@
+import type { SchemaEnumValue, SchemaExport, SchemaField, TranslatableSchemaFieldKind } from '@localess/model';
 import { describe, expectTypeOf, it } from 'vitest';
-
-import type { SchemaEnumValue, SchemaExport, SchemaField, TranslatableSchemaFieldKind } from './models';
 
 describe('wire models', () => {
   it('narrows fields by kind', () => {
-    const field: SchemaField = { name: 'price', kind: 'NUMBER', minValue: 0 };
+    const field: SchemaField = { name: 'price', kind: 'number', minValue: 0 };
     expectTypeOf(field).toExtend<SchemaField>();
-    // @ts-expect-error maxLength is not valid on a NUMBER field
-    const bad: SchemaField = { name: 'price', kind: 'NUMBER', maxLength: 5 };
+    // @ts-expect-error maxLength is not valid on a `number` field
+    const bad: SchemaField = { name: 'price', kind: 'number', maxLength: 5 };
     void bad;
   });
-  it('narrows OPTION requiring source', () => {
-    const field: SchemaField = { name: 'kind', kind: 'OPTION', source: 'Type' };
+  it('narrows option requiring source', () => {
+    const field: SchemaField = { name: 'kind', kind: 'option', source: 'Type' };
     expectTypeOf(field).toExtend<SchemaField>();
-    // @ts-expect-error source is required on an OPTION field
-    const bad: SchemaField = { name: 'kind', kind: 'OPTION' };
+    // @ts-expect-error source is required on an `option` field
+    const bad: SchemaField = { name: 'kind', kind: 'option' };
     void bad;
   });
-  it('narrows LINK with no extra properties', () => {
-    const field: SchemaField = { name: 'cta', kind: 'LINK' };
+  it('narrows link with no extra properties', () => {
+    const field: SchemaField = { name: 'cta', kind: 'link' };
     expectTypeOf(field).toExtend<SchemaField>();
-    // @ts-expect-error path is not valid on a LINK field (that belongs to REFERENCE/REFERENCES)
-    const bad: SchemaField = { name: 'cta', kind: 'LINK', path: 'x' };
+    // @ts-expect-error path is not valid on a `link` field (that belongs to `reference`/`references`)
+    const bad: SchemaField = { name: 'cta', kind: 'link', path: 'x' };
     void bad;
   });
-  it('narrows ASSET to a closed fileType literal union', () => {
-    const field: SchemaField = { name: 'hero', kind: 'ASSET', fileType: 'IMAGE' };
+  it('narrows asset to a closed fileType literal union', () => {
+    const field: SchemaField = { name: 'hero', kind: 'asset', fileType: 'image' };
     expectTypeOf(field).toExtend<SchemaField>();
     // @ts-expect-error 'PDF' is not a valid AssetFileType
-    const bad: SchemaField = { name: 'hero', kind: 'ASSET', fileType: 'PDF' };
+    const bad: SchemaField = { name: 'hero', kind: 'asset', fileType: 'PDF' };
     void bad;
   });
   it('carries translatable only on translatable kinds', () => {
-    const text: SchemaField = { name: 'title', kind: 'TEXT', translatable: true };
-    const asset: SchemaField = { name: 'image', kind: 'ASSET', translatable: true };
+    const text: SchemaField = { name: 'title', kind: 'text', translatable: true };
+    const asset: SchemaField = { name: 'image', kind: 'asset', translatable: true };
     void text;
     void asset;
-    // @ts-expect-error translatable is not valid on a REFERENCE field
-    const reference: SchemaField = { name: 'author', kind: 'REFERENCE', translatable: true };
-    // @ts-expect-error translatable is not valid on a SCHEMAS field
-    const blocks: SchemaField = { name: 'blocks', kind: 'SCHEMAS', schemas: ['Leaf'], translatable: true };
+    // @ts-expect-error translatable is not valid on a `reference` field
+    const reference: SchemaField = { name: 'author', kind: 'reference', translatable: true };
+    // @ts-expect-error translatable is not valid on a `schemas` field
+    const blocks: SchemaField = { name: 'blocks', kind: 'schemas', schemas: ['Leaf'], translatable: true };
     void reference;
     void blocks;
   });
@@ -62,9 +61,9 @@ describe('wire models', () => {
     void bad;
   });
   it('discriminates export by type', () => {
-    const e: SchemaExport = { id: 'ButtonType', type: 'ENUM', values: [{ name: 'A', value: 'a' }] };
-    // @ts-expect-error fields is not valid on an ENUM export
-    const bad: SchemaExport = { id: 'ButtonType', type: 'ENUM', fields: [] };
+    const e: SchemaExport = { id: 'ButtonType', type: 'enum', values: [{ name: 'A', value: 'a' }] };
+    // @ts-expect-error fields is not valid on an `enum` export
+    const bad: SchemaExport = { id: 'ButtonType', type: 'enum', fields: [] };
     void e;
     void bad;
   });

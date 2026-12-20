@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { defineConfig, defineEnum, defineSchema } from './define';
-import { validate } from './validate';
+import { RESERVED_SCHEMA_NAMES, validate } from './validate';
 
 function issuesOf(config: Parameters<typeof validate>[0]) {
-  return validate(config).issues.map(it => it.code);
+  return validate(config)
+    .issues.filter(it => it.severity === 'error')
+    .map(it => it.code);
+}
+
+function warningsOf(config: Parameters<typeof validate>[0]) {
+  return validate(config)
+    .issues.filter(it => it.severity === 'warning')
+    .map(it => `${it.code} ${it.path}`);
 }
 
 describe('validate', () => {
@@ -12,162 +20,354 @@ describe('validate', () => {
     const ButtonType = defineEnum({ id: 'ButtonType', values: [{ name: 'P', value: 'primary' }] });
     const Button = defineSchema({
       id: 'Button',
-      type: 'NODE',
+      type: 'node',
       previewField: 'label',
       fields: [
-        { name: 'label', kind: 'TEXT', required: true },
-        { name: 'kind', kind: 'OPTION', source: ButtonType },
+        { name: 'label', kind: 'text', required: true },
+        { name: 'kind', kind: 'option', source: ButtonType },
       ],
     });
-    const result = validate(defineConfig({ schemas: [Button, ButtonType] }));
+    const Page = defineSchema({ id: 'Page', type: 'root', fields: [{ name: 'buttons', kind: 'schemas', schemas: [Button] }] });
+    const result = validate(defineConfig({ schemas: [Page, Button, ButtonType] }));
     expect(result.ok).toBe(true);
     expect(result.issues).toEqual([]);
   });
 
   it('rejects invalid and reserved schema ids', () => {
-    expect(issuesOf({ schemas: [{ id: '1Bad', type: 'NODE' }] })).toContain('schema/invalid-id');
-    expect(issuesOf({ schemas: [{ id: 'ContentData', type: 'NODE' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'x', type: 'NODE' }] })).toContain('schema/invalid-id'); // length < 2
+    expect(issuesOf({ schemas: [{ id: '1Bad', type: 'node' }] })).toContain('schema/invalid-id');
+    expect(issuesOf({ schemas: [{ id: 'ContentData', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'x', type: 'node' }] })).toContain('schema/invalid-id'); // length < 2
+    expect(issuesOf({ schemas: [{ id: 'hero-', type: 'node' }] })).toContain('schema/invalid-id');
+    expect(issuesOf({ schemas: [{ id: 'hero banner', type: 'node' }] })).toContain('schema/invalid-id');
+  });
+
+  it('accepts the schema ids Localess accepts: -, _ and . inside', () => {
+    for (const id of ['hero-banner', 'blog.post', 'my_schema', 'HeroBanner']) {
+      expect(issuesOf({ schemas: [{ id, type: 'node' }] })).not.toContain('schema/invalid-id');
+    }
+  });
+
+  it('refuses a schema id defined more than once (case-sensitive), once per id', () => {
+    const result = validate({
+      schemas: [
+        { id: 'Page', type: 'root' },
+        { id: 'Page', type: 'node' },
+        { id: 'Page', type: 'enum', values: [{ name: 'A', value: 'a' }] },
+        { id: 'page', type: 'root' },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.issues.filter(it => it.code === 'schema/duplicate-id')).toEqual([
+      { severity: 'error', code: 'schema/duplicate-id', path: 'Page', message: "Schema id 'Page' is defined more than once" },
+    ]);
   });
 
   it('reserved id check is case-insensitive', () => {
-    expect(issuesOf({ schemas: [{ id: 'contentdata', type: 'NODE' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'contentdata', type: 'node' }] })).toContain('schema/reserved-id');
+  });
+
+  it('reserves an id whose type name is reserved (content-data takes ContentData)', () => {
+    expect(issuesOf({ schemas: [{ id: 'content-data', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'content_asset', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'content-rich-text-mark', type: 'node' }] })).toContain('schema/reserved-id');
+  });
+
+  it("reserves the OpenAPI spec's map and asset components (assets, references, asset-metadata)", () => {
+    expect(issuesOf({ schemas: [{ id: 'assets', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'references', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'asset-metadata', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'asset', type: 'node' }] })).not.toContain('schema/reserved-id');
+  });
+
+  it('refuses every name of RESERVED_SCHEMA_NAMES as an id', () => {
+    for (const name of RESERVED_SCHEMA_NAMES) {
+      expect(issuesOf({ schemas: [{ id: name, type: 'node' }] }), name).toContain('schema/reserved-id');
+    }
+    expect(RESERVED_SCHEMA_NAMES).toHaveLength(13);
+  });
+
+  it('refuses ids that take one type name (hero-banner and HeroBanner), once per later id', () => {
+    const result = validate({
+      schemas: [
+        { id: 'HeroBanner', type: 'node' },
+        { id: 'hero-banner', type: 'node' },
+        { id: 'heroBanner', type: 'node' },
+        { id: 'Page', type: 'root' },
+      ],
+    } as never);
+    expect(result.issues.filter(it => it.code === 'schema/type-name-clash')).toEqual([
+      {
+        severity: 'error',
+        code: 'schema/type-name-clash',
+        path: 'hero-banner',
+        message: "Schema id 'hero-banner' takes the type name HeroBanner, as 'HeroBanner' does",
+      },
+      {
+        severity: 'error',
+        code: 'schema/type-name-clash',
+        path: 'heroBanner',
+        message: "Schema id 'heroBanner' takes the type name HeroBanner, as 'HeroBanner' does",
+      },
+    ]);
   });
 
   it('rejects invalid, reserved, and _i18n_ field names', () => {
-    const bad = (name: string) => ({ schemas: [{ id: 'Comp', type: 'NODE' as const, fields: [{ name, kind: 'TEXT' as const }] }] });
+    const bad = (name: string) => ({ schemas: [{ id: 'Comp', type: 'node' as const, fields: [{ name, kind: 'text' as const }] }] });
     expect(issuesOf(bad('Title'))).toContain('field/invalid-name');
     expect(issuesOf(bad('_id'))).toContain('field/reserved-name');
     expect(issuesOf(bad('title_i18n_x'))).toContain('field/invalid-name');
     expect(issuesOf(bad('ok'))).toEqual([]);
   });
 
+  it('refuses a field name defined more than once (case-sensitive), once per name', () => {
+    const text = (name: string) => ({ name, kind: 'text' as const });
+    const result = validate({
+      schemas: [{ id: 'Page', type: 'root', fields: [text('heroTitle'), text('herotitle'), text('heroTitle'), text('heroTitle')] }],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.issues).toEqual([
+      {
+        severity: 'error',
+        code: 'field/duplicate-name',
+        path: 'Page.heroTitle',
+        message: "Field name 'heroTitle' is defined more than once",
+      },
+    ]);
+  });
+
   it('enforces length limits', () => {
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', displayName: 'x'.repeat(51) }] })).toContain('schema/display-name-too-long');
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', description: 'x'.repeat(251) }] })).toContain('schema/description-too-long');
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', displayName: 'x'.repeat(51) }] })).toContain('schema/display-name-too-long');
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', description: 'x'.repeat(251) }] })).toContain('schema/description-too-long');
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'ok', kind: 'TEXT', description: 'x'.repeat(251) }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', description: 'x'.repeat(251) }] }] })
     ).toContain('field/description-too-long');
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'ok', kind: 'TEXT', displayName: 'x'.repeat(31) }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', displayName: 'x'.repeat(31) }] }] })
     ).toContain('field/display-name-too-long');
+  });
+
+  it('warns about a node no other schema lists, without failing', () => {
+    const Card = { id: 'Card', type: 'node' as const, fields: [{ name: 'more', kind: 'schemas' as const, schemas: ['Card'] }] };
+    const Orphan = { id: 'Orphan', type: 'node' as const };
+    const Page = { id: 'Page', type: 'root' as const, fields: [{ name: 'body', kind: 'schemas' as const, schemas: ['Card'] }] };
+    expect(warningsOf({ schemas: [Page, Card, Orphan] })).toEqual(['schema/unused-node Orphan']);
+    expect(warningsOf({ schemas: [Card] })).toEqual(['schema/unused-node Card']);
+    expect(validate({ schemas: [Orphan] }).ok).toBe(true);
+  });
+
+  it('rejects impossible ranges', () => {
+    const fieldIssues = (field: object) => issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [field as never] }] });
+    expect(fieldIssues({ name: 'title', kind: 'text', minLength: 5, maxLength: 3 })).toEqual(['field/invalid-range']);
+    expect(fieldIssues({ name: 'price', kind: 'number', minValue: 10, maxValue: 1 })).toEqual(['field/invalid-range']);
+    expect(fieldIssues({ name: 'tags', kind: 'options', source: 'Tag', minValues: 3, maxValues: 1 })).toContain('field/invalid-range');
+    expect(fieldIssues({ name: 'title', kind: 'text', minLength: -1 })).toEqual(['field/invalid-range']);
+    expect(fieldIssues({ name: 'title', kind: 'text', maxLength: -1 })).toEqual(['field/invalid-range']);
+    expect(fieldIssues({ name: 'price', kind: 'number', minValue: -10, maxValue: -1 })).toEqual([]);
+    expect(fieldIssues({ name: 'title', kind: 'text', minLength: 3, maxLength: 3 })).toEqual([]);
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'ok', kind: 'TEXT', defaultValue: 'x'.repeat(251) }] }] })
-    ).toContain('field/default-value-too-long');
+      validate({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'title', kind: 'text', minLength: 5, maxLength: 3 }] }] }).issues[0]
+        .message
+    ).toBe('Field minLength (5) is greater than maxLength (3): no value can satisfy both');
   });
 
   it('rejects invalid labels on schemas', () => {
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', labels: ['a b'] }] })).toContain('schema/invalid-label');
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', labels: ['x'] }] })).toContain('schema/invalid-label');
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', labels: ['ok'] }] })).toEqual([]);
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['a b'] }] })).toContain('schema/invalid-label');
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['x'] }] })).toContain('schema/invalid-label');
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['ok'] }] })).toEqual([]);
   });
 
-  it('validates ENUM value names and values', () => {
-    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'ENUM', values: [{ name: '', value: 'a' }] }] })).toContain('enum/invalid-value-name');
-    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'ENUM', values: [{ name: 'A', value: 'a b' }] }] })).toContain('enum/invalid-value');
-    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'ENUM', values: [{ name: 'A', value: 'a' }] }] })).toEqual([]);
+  it('validates enum value names and values', () => {
+    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', values: [{ name: '', value: 'a' }] }] })).toContain('enum/invalid-value-name');
+    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', values: [{ name: 'A', value: 'a b' }] }] })).toContain('enum/invalid-value');
+    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', values: [{ name: 'A', value: 'a' }] }] })).toEqual([]);
     // single-character values are allowed
-    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'ENUM', values: [{ name: 'A', value: 'a' }] }] })).toEqual([]);
+    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', values: [{ name: 'A', value: 'a' }] }] })).toEqual([]);
+    // a name with spaces around is refused, as Localess refuses it
+    expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', values: [{ name: ' A', value: 'a' }] }] })).toContain(
+      'enum/invalid-value-name'
+    );
+  });
+
+  it('refuses an enum value used twice, and warns about a name used twice', () => {
+    const Size = (values: { name: string; value: string }[]) => ({ schemas: [{ id: 'Size', type: 'enum' as const, values }] });
+
+    expect(
+      issuesOf(
+        Size([
+          { name: 'Large', value: 'l' },
+          { name: 'Big', value: 'l' },
+        ])
+      )
+    ).toEqual(['enum/duplicate-value']);
+    expect(
+      warningsOf(
+        Size([
+          { name: 'Large', value: 'l' },
+          { name: 'Large', value: 'xl' },
+        ])
+      )
+    ).toEqual(['enum/duplicate-name Size.Large']);
+    expect(
+      validate(
+        Size([
+          { name: 'Large', value: 'l' },
+          { name: 'Large', value: 'xl' },
+        ])
+      ).ok
+    ).toBe(true);
+  });
+
+  it('warns about an options field whose minValues its enum cannot reach', () => {
+    const size = {
+      id: 'Size',
+      type: 'enum',
+      values: [
+        { name: 'S', value: 's' },
+        { name: 'L', value: 'l' },
+      ],
+    } as const;
+    const page = (minValues: number) =>
+      ({
+        id: 'Page',
+        type: 'root',
+        fields: [{ name: 'sizes', kind: 'options', source: 'Size', minValues }],
+      }) as const;
+
+    expect(warningsOf({ schemas: [size, page(3)] })).toEqual(['field/min-values-unreachable Page.sizes']);
+    expect(warningsOf({ schemas: [size, page(2)] })).toEqual([]);
+    expect(validate({ schemas: [size, page(3)] } as never).ok).toBe(true);
+  });
+
+  it('refuses a length or a count that is not a whole number', () => {
+    const fieldIssues = (field: object) => issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [field as never] }] });
+    expect(fieldIssues({ name: 'tags', kind: 'options', source: 'Tag', minValues: 1.5 })).toContain('field/invalid-range');
+    expect(fieldIssues({ name: 'title', kind: 'text', maxLength: 2.5 })).toEqual(['field/invalid-range']);
+    expect(fieldIssues({ name: 'price', kind: 'number', minValue: 0.5 })).toEqual([]);
+  });
+
+  it('warns about an enum without values', () => {
+    expect(warningsOf({ schemas: [{ id: 'Size', type: 'enum' }] })).toEqual(['enum/no-values Size']);
+    expect(warningsOf({ schemas: [{ id: 'Size', type: 'enum', values: [] }] })).toEqual(['enum/no-values Size']);
+    expect(validate({ schemas: [{ id: 'Size', type: 'enum' }] }).ok).toBe(true);
   });
 
   it('cross-checks references', () => {
-    // OPTION source must resolve to an ENUM in the config
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'kind', kind: 'OPTION', source: 'Missing' }] }] })).toContain(
+    // `option` source must resolve to an `enum` in the config
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'kind', kind: 'option', source: 'Missing' }] }] })).toContain(
       'field/unresolved-source'
     );
     // source pointing at a component is an error
     expect(
       issuesOf({
         schemas: [
-          { id: 'Other', type: 'NODE' },
-          { id: 'Comp', type: 'NODE', fields: [{ name: 'kind', kind: 'OPTION', source: 'Other' }] },
+          { id: 'Other', type: 'node' },
+          { id: 'Comp', type: 'node', fields: [{ name: 'kind', kind: 'option', source: 'Other' }] },
         ],
       })
     ).toContain('field/source-not-enum');
-    // OPTIONS behaves the same as OPTION
+    // `options` behaves the same as `option`
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'kinds', kind: 'OPTIONS', source: 'Missing' }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'kinds', kind: 'options', source: 'Missing' }] }] })
     ).toContain('field/unresolved-source');
-    // SCHEMA/SCHEMAS refs must resolve to components
+    // `schema`/`schemas` refs must resolve to components
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Missing'] }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Missing'] }] }] })
     ).toContain('field/unresolved-schema-ref');
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'hero', kind: 'SCHEMA', schemas: ['Missing'] }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'hero', kind: 'schema', schemas: ['Missing'] }] }] })
     ).toContain('field/unresolved-schema-ref');
-    // SCHEMA/SCHEMAS refs pointing at an ENUM are errors
+    // `schema`/`schemas` refs pointing at an `enum` are errors
     expect(
       issuesOf({
         schemas: [
-          { id: 'Kind', type: 'ENUM' },
-          { id: 'Comp', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Kind'] }] },
+          { id: 'Kind', type: 'enum' },
+          { id: 'Comp', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Kind'] }] },
         ],
       })
     ).toContain('field/schema-ref-is-enum');
-    // SCHEMA/SCHEMAS refs pointing at a ROOT are errors — the editor only offers NODE schemas
+    // `schema`/`schemas` refs pointing at a `root` are errors — the editor only offers `node` schemas
     expect(
       issuesOf({
         schemas: [
-          { id: 'Page', type: 'ROOT' },
-          { id: 'Comp', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Page'] }] },
+          { id: 'Page', type: 'root' },
+          { id: 'Comp', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Page'] }] },
         ],
       })
     ).toContain('field/schema-ref-is-root');
-    // REFERENCE/REFERENCES/SCHEMA/SCHEMAS cannot be translatable — the editor never translates them
+    // `reference`/`references`/`schema`/`schemas` cannot be translatable — the editor never translates them
     for (const field of [
-      { name: 'author', kind: 'REFERENCE', translatable: true },
-      { name: 'related', kind: 'REFERENCES', translatable: true },
-      { name: 'hero', kind: 'SCHEMA', schemas: ['Leaf'], translatable: true },
-      { name: 'blocks', kind: 'SCHEMAS', schemas: ['Leaf'], translatable: true },
+      { name: 'author', kind: 'reference', translatable: true },
+      { name: 'related', kind: 'references', translatable: true },
+      { name: 'hero', kind: 'schema', schemas: ['Leaf'], translatable: true },
+      { name: 'blocks', kind: 'schemas', schemas: ['Leaf'], translatable: true },
     ]) {
       expect(
         issuesOf({
           schemas: [
-            { id: 'Leaf', type: 'NODE' },
-            { id: 'Comp', type: 'NODE', fields: [field as never] },
+            { id: 'Leaf', type: 'node' },
+            { id: 'Comp', type: 'node', fields: [field as never] },
           ],
         })
       ).toEqual(['field/translatable-unsupported']);
     }
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'title', kind: 'TEXT', translatable: true }] }] })).toEqual(
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'title', kind: 'text', translatable: true }] }] })).toEqual(
       []
     );
-    // SCHEMA/SCHEMAS must list at least one schema — the editor offers nothing otherwise
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'hero', kind: 'SCHEMA' } as never] }] })).toContain(
+    // `schema`/`schemas` must list at least one schema — the editor offers nothing otherwise
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'hero', kind: 'schema' } as never] }] })).toContain(
       'field/missing-schemas'
     );
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: [] }] }] })).toContain(
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: [] }] }] })).toContain(
       'field/missing-schemas'
     );
     expect(
       issuesOf({
         schemas: [
-          { id: 'Leaf', type: 'NODE' },
-          { id: 'Comp', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Leaf'] }] },
+          { id: 'Leaf', type: 'node' },
+          { id: 'Comp', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Leaf'] }] },
         ],
       })
     ).toEqual([]);
     // previewField must exist
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', previewField: 'nope', fields: [] }] })).toContain(
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', previewField: 'nope', fields: [] }] })).toContain(
       'schema/unknown-preview-field'
     );
-    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'NODE', previewField: 'label', fields: [{ name: 'label', kind: 'TEXT' }] }] })).toEqual(
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', previewField: 'label', fields: [{ name: 'label', kind: 'text' }] }] })).toEqual(
       []
     );
+  });
+
+  it.each(['richtext', 'markdown', 'link', 'reference', 'references', 'asset', 'assets', 'schema', 'schemas'] as const)(
+    'refuses a %s field as previewField, as Localess does',
+    kind => {
+      const result = validate({
+        schemas: [{ id: 'Comp', type: 'node', previewField: 'body', fields: [{ name: 'body', kind } as never] }],
+      });
+      expect(result.issues).toContainEqual({
+        severity: 'error',
+        code: 'schema/preview-field-kind',
+        path: 'Comp',
+        message: `previewField 'body' is a ${kind} field, which can not be a preview`,
+      });
+    }
+  );
+
+  it.each(['text', 'textarea', 'number', 'color', 'date', 'datetime', 'boolean'] as const)('accepts a %s field as previewField', kind => {
+    expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', previewField: 'title', fields: [{ name: 'title', kind }] }] })).toEqual([]);
   });
 
   it('validates every schema in the config, not just the first', () => {
     const issues = issuesOf({
       schemas: [
-        { id: '1Bad', type: 'NODE' },
-        { id: '2AlsoBad', type: 'NODE' },
+        { id: '1Bad', type: 'node' },
+        { id: '2AlsoBad', type: 'node' },
       ],
     });
     expect(issues.filter(code => code === 'schema/invalid-id')).toHaveLength(2);
   });
 
   it('ok is false only when there is at least one error (issues can be non-empty with only warnings)', () => {
-    const result = validate({ schemas: [{ id: 'Comp', type: 'NODE' }] });
+    const result = validate({ schemas: [{ id: 'Comp', type: 'node' }] });
     expect(result.ok).toBe(true);
   });
 });

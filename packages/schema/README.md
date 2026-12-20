@@ -22,15 +22,18 @@ Instead of clicking a content model together in the Studio UI and then hand-writ
 
 ```bash
 # npm
-npm install @localess/schema
-npm install --save-dev @localess/cli
+npm install --save-dev @localess/schema @localess/cli
 
 # yarn
-yarn add @localess/schema && yarn add -D @localess/cli
+yarn add -D @localess/schema @localess/cli
 
 # pnpm
-pnpm add @localess/schema && pnpm add -D @localess/cli
+pnpm add -D @localess/schema @localess/cli
 ```
+
+A dev dependency is enough when the app imports the schemas with `import type` only, as for
+[inferred types](./docs/inference.md). Install it as a dependency if app code calls `validate()` or
+another function at runtime.
 
 ---
 
@@ -61,22 +64,21 @@ import { ButtonType } from './button-type';
 
 export const Button = defineSchema({
   id: 'Button',
-  type: 'NODE',
+  type: 'node',
   displayName: 'Button',
   description: 'A button',
   previewField: 'label',
   fields: [
     defineField({
       name: 'label',
-      kind: 'TEXT',
+      kind: 'text',
       displayName: 'Label',
       required: true,
       translatable: true,
-      defaultValue: 'CTA',
       minLength: 3,
       maxLength: 30,
     }),
-    defineField({ name: 'type', kind: 'OPTION', displayName: 'Type', required: true, source: ButtonType }),
+    defineField({ name: 'type', kind: 'option', displayName: 'Type', required: true, source: ButtonType }),
   ],
 });
 ```
@@ -88,13 +90,13 @@ import { Button } from './button';
 
 export const Page = defineSchema({
   id: 'Page',
-  type: 'ROOT',
+  type: 'root',
   displayName: 'Page',
   fields: [
-    defineField({ name: 'title', kind: 'TEXT', displayName: 'Title', translatable: true }),
-    defineField({ name: 'description', kind: 'TEXTAREA', displayName: 'Description', translatable: true }),
-    defineField({ name: 'buttons', kind: 'SCHEMAS', displayName: 'Buttons', schemas: [Button] }),
-    defineField({ name: 'content', kind: 'RICH_TEXT', displayName: 'Content', translatable: true }),
+    defineField({ name: 'title', kind: 'text', displayName: 'Title', translatable: true }),
+    defineField({ name: 'description', kind: 'textarea', displayName: 'Description', translatable: true }),
+    defineField({ name: 'buttons', kind: 'schemas', displayName: 'Buttons', schemas: [Button] }),
+    defineField({ name: 'content', kind: 'richtext', displayName: 'Content', translatable: true }),
   ],
 });
 ```
@@ -111,7 +113,7 @@ import { Page } from './page';
 export const config = defineConfig({ schemas: [Button, ButtonType, Page] });
 ```
 
-`type: 'ROOT'` marks a schema that can be a document of its own; `type: 'NODE'` is a block only usable inside another schema.
+`type: 'root'` marks a schema that can be a document of its own; `type: 'node'` is a block only usable inside another schema.
 
 ---
 
@@ -121,13 +123,13 @@ This is the payoff — no hand-written interfaces:
 
 ```ts
 import type { InferContent, InferContentData } from '@localess/schema';
-import { Page } from './schemas/page';
-import { config } from './schemas';
+import type { config } from './schemas';
+import type { Page } from './schemas/page';
 
-/** Unions the content type of every ROOT schema — type a page-fetching function with this. */
+/** Unions the content type of every root schema — type a page-fetching function with this. */
 export type ContentData = InferContentData<typeof config>;
 
-/** Resolves a single schema, `SCHEMAS`/`SCHEMA` references included. */
+/** Resolves a single schema, `schemas`/`schema` references included. */
 export type PageContent = InferContent<typeof Page, typeof config>;
 ```
 
@@ -190,9 +192,9 @@ Each issue carries `severity` (`'error' | 'warning'`), a stable `code` such as `
 
 ## Field kinds
 
-`TEXT`, `TEXTAREA`, `MARKDOWN`, `RICH_TEXT`, `NUMBER`, `COLOR`, `DATE`, `DATETIME`, `BOOLEAN`, `OPTION`, `OPTIONS`, `LINK`, `REFERENCE`, `REFERENCES`, `ASSET`, `ASSETS`, `SCHEMA`, `SCHEMAS`.
+`text`, `textarea`, `markdown`, `richtext`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options`, `link`, `reference`, `references`, `asset`, `assets`, `schema`, `schemas`.
 
-Each kind accepts its own options — `minLength`/`maxLength` on text, `source` on `OPTION`, `schemas` on `SCHEMA`/`SCHEMAS`, `fileTypes` on assets — and `defineField` is typed per kind, so an option that doesn't belong is a compile error rather than a runtime surprise.
+Each kind accepts its own options — `minLength`/`maxLength` on text, `source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on assets — and `defineField` is typed per kind, so an option that doesn't belong is a compile error rather than a runtime surprise.
 
 ---
 
@@ -200,8 +202,27 @@ Each kind accepts its own options — `minLength`/`maxLength` on text, `source` 
 
 - [`@localess/cli`](../cli) — push, pull, diff, validate, and type generation
 - [`@localess/model`](../model) — the wire types this package emits
-- [docs/schema.md](../../docs/schema.md) — full reference for every field kind and inference rule
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — adding a field kind
+
+## Documentation
+
+| File | Covers |
+|---|---|
+| [defining.md](./docs/defining.md) | `defineSchema`, `defineEnum`, `defineField`, `defineConfig`, ids and names, by-value references |
+| [field-kinds.md](./docs/field-kinds.md) | Every field kind, its options and the type it infers |
+| [inference.md](./docs/inference.md) | `InferContent`, `InferContentData`, `InferEnum`, and using them with a framework package |
+| [validation.md](./docs/validation.md) | Every `validate()` rule and issue code; `toSchemaExport` |
+| [api-reference.md](./docs/api-reference.md) | Every export |
+
+## AI coding agents
+
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+
+```bash
+npx @localess/cli agents-md
+```
+
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. `SKILL.md` now only points to `AGENTS.md` and is removed in 6.0.0: replace an `@node_modules/@localess/schema/SKILL.md` line with the command above.
 
 ## License
 

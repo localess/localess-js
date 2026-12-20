@@ -1,4 +1,4 @@
-import type { SchemaComponentExport, SchemaEnumExport, SchemaEnumValue, SchemaField, SchemaFieldKind } from './models';
+import type { SchemaComponentExport, SchemaEnumExport, SchemaEnumValue, SchemaField, SchemaFieldKind } from '@localess/model';
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -25,31 +25,25 @@ export interface LocalessSchemaConfig {
   schemas: readonly SchemaDefinition[];
 }
 
-// The wire types already leave `translatable` off REFERENCE/REFERENCES/SCHEMA/SCHEMAS. The explicit
+// The wire types already leave `translatable` off `reference`/`references`/`schema`/`schemas`. The explicit
 // `never` is still needed: excess-property checks don't reach a const-inferred `defineField`
 // argument, so without it a stray `translatable` alongside `schemas` would compile.
-type FieldInputOf<F> = F extends { kind: 'OPTION' | 'OPTIONS' }
+type FieldInputOf<F> = F extends { kind: 'option' | 'options' }
   ? Omit<DeepReadonly<F>, 'source'> & { readonly source: string | EnumDefinition }
-  : F extends { kind: 'SCHEMA' | 'SCHEMAS' }
+  : F extends { kind: 'schema' | 'schemas' }
     ? Omit<DeepReadonly<F>, 'schemas'> & {
         readonly schemas: readonly (string | ComponentDefinition)[];
         readonly translatable?: never;
       }
-    : F extends { kind: 'REFERENCE' | 'REFERENCES' }
+    : F extends { kind: 'reference' | 'references' }
       ? DeepReadonly<F> & { readonly translatable?: never }
       : DeepReadonly<F>;
 
 /**
- * A field as authored: OPTION/OPTIONS source and SCHEMA/SCHEMAS schemas accept by-value refs.
- *
- * Known limitation: TypeScript's excess-property check does not apply to object literals inside
- * an array passed through a `const`-inferred generic parameter (only to literals checked directly
- * against a declared type), so a stray property from a different kind (e.g. `maxLength` on a
- * `NUMBER` field) inside `defineSchema({ fields: [...] })` will not be flagged at the call site.
- * Missing required properties (e.g. omitting `source` on `OPTION`) are still caught, since that is
- * ordinary structural assignability, not a freshness check. Wrap a field in `defineField(...)` to
- * get the excess-property check at the call site; raw literals and `defineField` results are
- * accepted interchangeably (see ADR 008).
+ * A field as authored: `option`/`options` source and `schema`/`schemas` schemas accept by-value refs.
+ * `defineSchema` and `defineField` both refuse a property the field's `kind` does not have (e.g.
+ * `maxLength` on a `number` field) and a missing required one; raw literals and `defineField`
+ * results are accepted interchangeably (see ADR 008).
  */
 export type SchemaFieldInput = FieldInputOf<SchemaField>;
 
@@ -65,7 +59,7 @@ export interface EnumDefinitionInput {
 /** Authoring input for defineSchema. */
 export interface ComponentDefinitionInput {
   id: string;
-  type: 'ROOT' | 'NODE';
+  type: 'root' | 'node';
   displayName?: string;
   description?: string;
   labels?: readonly string[];
@@ -84,14 +78,14 @@ type NormalizeField<F> = Prettify<
 type DefinedEnum<TId extends string, TValues> = Prettify<
   {
     id: TId;
-    type: 'ENUM';
+    type: 'enum';
     displayName?: string;
     description?: string;
     labels?: readonly string[];
   } & (TValues extends readonly unknown[] ? { values: TValues } : unknown)
 >;
 
-type DefinedComponent<TId extends string, TType extends 'ROOT' | 'NODE', TFields> = Prettify<
+type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields> = Prettify<
   {
     id: TId;
     type: TType;
@@ -103,15 +97,15 @@ type DefinedComponent<TId extends string, TType extends 'ROOT' | 'NODE', TFields
 >;
 
 /**
- * Define an ENUM schema. Identity function apart from injecting `type: 'ENUM'`;
+ * Define an `enum` schema. Identity function apart from injecting `type: 'enum'`;
  * exists to preserve literal types for inference.
  *
- * - `id` — unique schema id; also what `OPTION`/`OPTIONS` fields reference via `source`
+ * - `id` — unique schema id; also what `option`/`options` fields reference via `source`
  * - `values` — the fixed option set; each `{ name, value }` becomes one selectable option, and
  *   every `value` across the config becomes part of `InferEnum`'s literal union
  *
  * @param definition the enum definition (id, values, optional display metadata)
- * @returns the definition with `type: 'ENUM'`, literal types preserved
+ * @returns the definition with `type: 'enum'`, literal types preserved
  *
  * @example
  * const Status = defineEnum({
@@ -122,6 +116,7 @@ type DefinedComponent<TId extends string, TType extends 'ROOT' | 'NODE', TFields
  *   ],
  * });
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function defineEnum<const TId extends string, const TValues extends readonly SchemaEnumValue[] | undefined = undefined>(definition: {
   id: TId;
   displayName?: string;
@@ -129,43 +124,44 @@ export function defineEnum<const TId extends string, const TValues extends reado
   labels?: readonly string[];
   values?: TValues;
 }): DefinedEnum<TId, TValues> {
-  return { ...definition, type: 'ENUM' } as DefinedEnum<TId, TValues>;
+  return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues>;
 }
 
 /**
  * Define a single field, narrowing it to the extras valid for its `kind` and catching a stray
- * property from the wrong kind at the call site (e.g. `maxLength` on a `NUMBER` field) — something
- * a bare field literal inside `defineSchema({ fields: [...] })` cannot do. Optional: `defineSchema`
+ * property from the wrong kind at the call site (e.g. `maxLength` on a `number` field), as
+ * `defineSchema` does for a bare field literal in its `fields`. Optional: `defineSchema`
  * accepts raw field literals and `defineField(...)` results interchangeably in the same `fields`
  * array. A near-identity function like `defineEnum`/`defineSchema` — by-value ref normalization
  * (`source`, `schemas`) still happens exclusively in `defineSchema`, applied uniformly regardless
  * of a field's origin. See `docs/decisions/008-schema-package.md`.
  *
  * Every `kind` accepts `name` (required), plus `displayName?`, `required?`, `description?`,
- * `defaultValue?`, and — except on `REFERENCE` / `REFERENCES` / `SCHEMA` / `SCHEMAS`, which the
+ * and — except on `reference` / `references` / `schema` / `schemas`, which the
  * Studio editor never translates — `translatable?`. Kind-specific extras:
- * - `TEXT` / `TEXTAREA` / `RICH_TEXT` / `MARKDOWN` — `minLength?`, `maxLength?`
- * - `NUMBER` — `minValue?`, `maxValue?`
- * - `COLOR` / `DATE` / `DATETIME` / `BOOLEAN` / `LINK` — no extras
- * - `OPTION` — `source` (required: an ENUM definition from `defineEnum`, or its id)
- * - `OPTIONS` — `source` (required, same as `OPTION`), `minValues?`, `maxValues?`
- * - `REFERENCE` / `REFERENCES` — `path?`
- * - `ASSET` / `ASSETS` — `fileTypes?`, `fileType?`
- * - `SCHEMA` / `SCHEMAS` — `schemas` (required: the allowed `NODE` definitions from `defineSchema`,
+ * - `text` / `textarea` / `richtext` / `markdown` — `minLength?`, `maxLength?`
+ * - `number` — `minValue?`, `maxValue?`
+ * - `color` / `date` / `datetime` / `boolean` / `link` — no extras
+ * - `option` — `source` (required: an `enum` definition from `defineEnum`, or its id)
+ * - `options` — `source` (required, same as `option`), `minValues?`, `maxValues?`
+ * - `reference` / `references` — `path?`
+ * - `asset` / `assets` — `fileType?` (the one file type the editor's picker offers)
+ * - `schema` / `schemas` — `schemas` (required: the allowed `node` definitions from `defineSchema`,
  *   or their ids — the Studio editor offers exactly these, so an empty list leaves the field unusable)
  *
- * Full field-kind reference, including the type each kind infers to: `docs/schema.md`.
+ * Full field-kind reference, including the type each kind infers to: `docs/field-kinds.md` in this package.
  *
  * @param field the field definition; `kind` selects which extra properties are allowed
  * @returns the field unchanged, with `name`/`kind`/extras narrowed to their literal types
  *
  * @example
- * defineField({ name: 'title', kind: 'TEXT', required: true, maxLength: 100 });
+ * defineField({ name: 'title', kind: 'text', required: true, maxLength: 100 });
  * @example
- * defineField({ name: 'status', kind: 'OPTION', source: Status }); // Status = defineEnum(...)
+ * defineField({ name: 'status', kind: 'option', source: Status }); // Status = defineEnum(...)
  * @example
- * defineField({ name: 'blocks', kind: 'SCHEMAS', schemas: [Button] }); // Button = defineSchema(...)
+ * defineField({ name: 'blocks', kind: 'schemas', schemas: [Button] }); // Button = defineSchema(...)
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function defineField<
   const TKind extends SchemaFieldKind,
   const TName extends string,
@@ -177,39 +173,49 @@ export function defineField<
   return field as Prettify<{ name: TName; kind: TKind } & TField>;
 }
 
+// Excess-property checks don't reach literals inside a const-inferred array, so each field's keys that
+// its kind does not declare are typed `never`: `maxLength` on a `number` literal fails as in defineField.
+type FieldKeysOf<K> = K extends SchemaFieldKind ? keyof Extract<SchemaFieldInput, { kind: K }> : never;
+type StrictFields<TFields> = {
+  [I in keyof TFields]: TFields[I] extends { kind: infer K }
+    ? { readonly [P in Exclude<keyof TFields[I], FieldKeysOf<K>>]: never }
+    : unknown;
+};
+
 /** Union of a schema's own field names; falls back to plain `string` when `fields` is omitted. */
 type FieldNameOf<TFields> = TFields extends readonly { name: infer N extends string }[] ? N : string;
 
 /**
- * Define a ROOT (content type) or NODE (nested component) schema.
+ * Define a `root` (content type) or `node` (nested component) schema.
  * Normalizes by-value references (enum in `source`, components in `schemas`) to their id strings;
  * the returned type keeps those ids as literals for inference.
  *
  * - `id` — unique schema id; also the `_schema` value on its inferred content type, and what
- *   `SCHEMA`/`SCHEMAS` fields reference via `schemas`
- * - `type` — `'ROOT'` for a fetchable content type, `'NODE'` for a nested component only reachable
- *   through another schema's `SCHEMA`/`SCHEMAS` field
+ *   `schema`/`schemas` fields reference via `schemas`
+ * - `type` — `'root'` for a fetchable content type, `'node'` for a nested component only reachable
+ *   through another schema's `schema`/`schemas` field
  * - `previewField` — name of one of this schema's own fields, shown as its preview label in the
  *   Localess editor; restricted to the field names in `fields` (falls back to plain `string`
  *   when `fields` is omitted)
  * - `fields` — ordered list of `defineField(...)` results and/or raw field literals; see
  *   `defineField` for the per-kind property reference
  *
- * @param definition the schema definition; `type` selects ROOT or NODE
+ * @param definition the schema definition; `type` selects `root` or `node`
  * @returns the definition with references normalized to id strings, literal types preserved
  * @throws Error on duplicate field names — a programming error, not a validation concern
  *
  * @example
  * const Button = defineSchema({
  *   id: 'Button',
- *   type: 'NODE',
+ *   type: 'node',
  *   previewField: 'label',
- *   fields: [defineField({ name: 'label', kind: 'TEXT', required: true })],
+ *   fields: [defineField({ name: 'label', kind: 'text', required: true })],
  * });
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function defineSchema<
   const TId extends string,
-  const TType extends 'ROOT' | 'NODE',
+  const TType extends 'root' | 'node',
   const TFields extends readonly SchemaFieldInput[] | undefined = undefined,
 >(definition: {
   id: TId;
@@ -218,7 +224,7 @@ export function defineSchema<
   description?: string;
   labels?: readonly string[];
   previewField?: FieldNameOf<TFields>;
-  fields?: TFields;
+  fields?: TFields & StrictFields<TFields>;
 }): DefinedComponent<TId, TType, TFields> {
   const seen = new Set<string>();
   const fields = definition.fields?.map(field => {
@@ -245,6 +251,7 @@ export function defineSchema<
  * @returns the config unchanged, literal types preserved
  * @throws Error on duplicate schema ids
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function defineConfig<const T extends { schemas: readonly SchemaDefinition[] }>(config: T): T {
   const seen = new Set<string>();
   for (const schema of config.schemas) {

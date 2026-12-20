@@ -9,7 +9,6 @@ extended by ADR 008 and ADR 009).
 
 | File | Responsibility |
 |---|---|
-| `src/models.ts` | `export * from '@localess/model'` — re-export point for the wire model (`SchemaType`, `SchemaFieldKind`, the 18-member `SchemaField` union, `SchemaExport`), which now lives in `@localess/model` (ADR 009), not this package |
 | `src/define.ts` | `defineEnum`, `defineSchema`, `defineField`, `defineConfig` — near-identity functions; `defineSchema` performs the by-value ref normalization. Also the authoring types `EnumDefinition`, `ComponentDefinition`, `SchemaDefinition`, `LocalessSchemaConfig`, `SchemaFieldInput`, `EnumDefinitionInput`, `ComponentDefinitionInput` |
 | `src/infer.ts` | `InferContentData`, `InferContent`, `InferEnum` — the type-level content inference machinery |
 | `src/validate.ts` | `validate()` — non-throwing authoring-rule checks (patterns, reserved names, length limits, reference resolution) |
@@ -39,10 +38,11 @@ checking the backend contract and `docs/decisions/008-schema-package.md`.
 
 ## Adding a field kind
 
-1. Add the interface to `@localess/model`'s `src/schema.ts` (extend
+1. Add the type to `@localess/model`'s `src/schema.ts` (intersect
    `SchemaFieldBase`, add to the `SchemaField` union and `SchemaFieldKind`
-   literal union) — see `packages/model/CONTRIBUTING.md`. This package's own
-   `src/models.ts` only re-exports `@localess/model`; it defines nothing.
+   literal union) — see `packages/model/CONTRIBUTING.md`. This package
+   imports it from `@localess/model` and re-exports every model type with
+   `export type * from '@localess/model'`; it declares no model type itself.
 2. If the field has a by-value-ref-capable property (like `source` or
    `schemas`), extend `FieldInputOf` (authoring input) and `NormalizeField`
    (result type) in `src/define.ts`, and the runtime normalization loop in
@@ -53,36 +53,62 @@ checking the backend contract and `docs/decisions/008-schema-package.md`.
 4. Add any kind-specific rule to `src/validate.ts` if the kind has
    authoring constraints beyond the base ones (give it a `code` in the
    existing `schema/`, `enum/`, `field/` namespaces and list it in the
-   `validate()` tables in `SKILL.md` and `docs/schema.md`).
-5. Add cases to the type tests (`models.test-d.ts`, `define.test-d.ts`,
+   `validate()` table in `docs/validation.md`).
+5. Add the kind's row to `FIELD_KINDS` in `src/field-kinds.test.ts`: whether it
+   is translatable and can be a `previewField`, its range keys, and its own
+   properties. Until it has one, `field-kinds.test-d.ts` fails to compile; the
+   row then checks `validate()`, `toSchemaExport()` and the accepted properties
+   for the kind, and `field-kinds.test-d.ts` needs its inferred type in `Values`.
+   Add cases to the type tests (`models.test-d.ts`, `define.test-d.ts`,
    `define-field.test-d.ts`, `infer.test-d.ts`) and runtime tests
    (`define.test.ts`, `define-field.test.ts`, `validate.test.ts`,
    `export.test.ts`).
-6. Update the field-kind table in `SKILL.md` and `docs/schema.md`, and the
-   per-kind table in `packages/model/SKILL.md` / `docs/model.md`.
+6. Update the agent docs: the field-kind table in `docs/field-kinds.md`, any
+   new rule in `AGENTS.md`, and the per-kind table in
+   `packages/model/SKILL.md` / `docs/model.md` (the repo's). `node
+   scripts/verify-agent-docs.mjs schema` (after `npm run build:schema`) fails
+   when an export is not documented.
 7. Update the CLI's `type generate` mapping
    (`packages/cli/src/commands/type/generate/generator.ts`) so both
    type-generation paths agree, and the CLI's pull emitter
    (`packages/cli/src/commands/schema/pull/emitter.ts`) so pulled definitions
-   round-trip.
+   round-trip. Add a field of the kind, with every property it takes, to
+   `EVERY_KIND` in `packages/cli/src/commands/schema/field-kinds.test.ts`: it
+   checks that the pulled files load back unchanged and compile, and that
+   `type generate` gives exactly the types `InferContent` infers.
+
+## Keeping schemas out of app bundles
+
+Apps use their schema files for types only, so `@localess/schema` can stay a dev
+dependency. An app that imports a schema without `import type` (kept by
+`verbatimModuleSyntax`) would still bundle it: `defineEnum`, `defineField`,
+`defineSchema` and `defineConfig` carry `/* @__NO_SIDE_EFFECTS__ */`, so a
+bundler that honours it (Rollup, Rolldown, and so Vite) drops a call whose result
+is unused, and with it the schema file. Give a new exported `define*` function
+the annotation too. `src/tree-shaking.test.ts` bundles such an app against
+`dist/` (run `npm run build:schema` first) and checks the schemas are left out,
+and that the same bundle without the annotation keeps them.
 
 ## Type-level testing
 
-Type correctness is enforced with vitest's `typecheck` mode
+The build runs `npm run typecheck` (`tsc --noEmit`, tests included) first: vitest strips types, so a type error in a test would otherwise pass unnoticed.
+
+Type correctness of the inference itself is enforced with vitest's `typecheck` mode
 (`vitest.config.mts` sets `typecheck.enabled: true`, scanning
 `src/**/*.test-d.ts`). Use `expectTypeOf` and `// @ts-expect-error` — these
 files are TypeScript-as-testrunner, not just documentation. Keep them
 alongside the corresponding runtime `*.test.ts` file for the same module.
 
-## Known excess-property-check limitation and `defineField`
+## Wrong-kind properties: `StrictFields` and `defineField`
 
-A bare field literal inside `defineSchema`'s `fields` array does not flag a
-stray property from the wrong field kind (e.g. `maxLength` on a `NUMBER`
-field) — a fundamental TypeScript limitation on object literals inside a
-`const`-inferred generic array parameter (see the "Known limitation" section
-in `SKILL.md` and ADR 008). Missing required properties are still caught.
+TypeScript does not excess-property-check object literals inside a
+`const`-inferred generic array parameter, so `defineSchema` types its `fields`
+as `TFields & StrictFields<TFields>`: every key of an element that its `kind`
+does not declare becomes `never`, and a bare `maxLength` on a `number` field
+fails to compile (ADR 008). A field typed as the whole `SchemaFieldInput`
+union passes, since `keyof` a union keeps only the common keys.
 
-`defineField` (`src/define.ts`) is the opt-in mitigation: it infers `kind`
+`defineField` (`src/define.ts`) does the same for one field: it infers `kind`
 first, narrows the 18-member union to one member via
 `Extract<SchemaFieldInput, { kind: TKind }>`, then constrains a *separate*
 `const` generic for the remaining properties against that single shape —
