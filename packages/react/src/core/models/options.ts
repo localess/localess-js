@@ -36,15 +36,15 @@ export type LocalessOptions = LocalessClientOptions & {
    * Map of schema keys to React components used by {@link LocalessComponent} and
    * {@link LocalessServerComponent} to render content blocks.
    *
-   * Keys must match the `_schema` field of your Localess content objects.
-   * Use lowercase hyphenated names by convention (e.g. `'hero-section'`).
+   * Keys must match the `_schema` field of your Localess content objects: the schema id,
+   * letters and digits starting with a letter (e.g. `'HeroSection'`).
    *
    * @example
    * ```ts
    * components: {
-   *   'page': PageComponent,
-   *   'hero-section': HeroSection,
-   *   'nav-menu': NavMenu,
+   *   Page: PageComponent,
+   *   HeroSection: HeroSection,
+   *   NavMenu: NavMenu,
    * }
    * ```
    */

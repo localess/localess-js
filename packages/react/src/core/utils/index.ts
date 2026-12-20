@@ -8,6 +8,7 @@ export {
   createComponentIndex,
   findLink,
   formatComponentKeyCollisions,
+  localessCacheTags,
   normalizeComponentKey,
 } from '@localess/client';
 export {

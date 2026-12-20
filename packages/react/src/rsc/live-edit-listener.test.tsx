@@ -9,7 +9,7 @@ import { resetSyncForTest } from '@localess/live-preview';
 import * as utils from '../core/utils';
 import { LiveEditListener } from './live-edit-listener';
 
-type LocalessEventListener = (event: { type: string; data?: unknown }) => void;
+type LocalessEventListener = (event: { type: string; documentId?: string; data?: unknown }) => void;
 
 const SCRIPT_ID = 'localess-js-sync';
 
@@ -36,7 +36,7 @@ function mockWindowLocaless() {
     },
   };
   return {
-    emit: (event: { type: string; data?: unknown }) => listeners.forEach(cb => cb(event)),
+    emit: (event: { type: string; documentId?: string; data?: unknown }) => listeners.forEach(cb => cb(event)),
     listenerCount: () => listeners.length,
   };
 }

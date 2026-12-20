@@ -12,7 +12,7 @@
  * ```
  *
  * Without this, a bare `import 'virtual:localess-init'` (the documented usage — see
- * `docs/react.md`) fails to resolve under `tsc`, surfacing as a hard error on any tsconfig with
+ * the package's `docs/vite-plugin.md`) fails to resolve under `tsc`, surfacing as a hard error on any tsconfig with
  * `noUncheckedSideEffectImports: true`.
  */
 declare module 'virtual:localess-init' {}

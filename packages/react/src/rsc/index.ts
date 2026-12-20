@@ -20,7 +20,7 @@
  * is the `output: 'export'` fallback — a client-side component that re-renders on sync
  * events. It is deliberately not re-exported here. It requires registering your component
  * map a second time from a Client Component boundary with a public token (see
- * `docs/react.md`'s "Client-Side Fallback for Static Export" section) — use it only when
+ * "Live editing on a static export" in the package's `docs/prerendering.md`) — use it only when
  * this entry point's `LocalessDocument` isn't an option.
  *
  * @example

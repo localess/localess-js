@@ -1,7 +1,8 @@
+import type { Content, ContentData } from '@localess/model';
 import { useEffect, useState } from 'react';
 
 import { getLocalessClient, localessSyncOnDocument } from '../client';
-import { Content, ContentData, ContentFetchParams } from '../models';
+import { ContentFetchParams } from '../models';
 
 /**
  * Options for {@link useLocaless}.

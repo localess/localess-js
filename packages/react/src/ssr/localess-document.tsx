@@ -1,7 +1,7 @@
+import type { Content, ContentData } from '@localess/model';
 import { forwardRef } from 'react';
 
 import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { Content, ContentData } from '../core/models';
 import { LocalessServerComponent } from './localess-component';
 
 /**
@@ -62,6 +62,7 @@ export const LocalessServerDocument = forwardRef<HTMLElement, LocalessServerDocu
       assets={document.assets}
       links={document.links}
       references={document.references}
+      locale={document.locale}
     />
   );
 });

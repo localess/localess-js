@@ -5,7 +5,7 @@ React integration layer. Depends on `@localess/client`, `@localess/model`, `@loc
 `@localess/client` is an implementation detail of this package. Consumer-facing code (playgrounds, docs, examples — including `vite.config.ts`/`react-router.config.ts`-style build scripts that need a standalone client for tasks like prerender-path enumeration) must only ever import from `@localess/react` or one of its subpath exports (`@localess/react/ssr`, `@localess/react/rsc`, `@localess/react/vite`, `@localess/react/vite/virtual-modules`) — never `@localess/client` directly. If something from `@localess/client` isn't re-exported yet, add it to the appropriate export surface's re-exports (`src/index.ts` for the SPA export, `src/ssr/index.ts` for server-only) rather than telling consumers to import `@localess/client` themselves.
 
 **`src/core/models/`, `src/core/utils/`, and `src/core/client.ts` are the only places allowed to import from `@localess/client` directly.** Each has one job:
-- `core/models/` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position via `catch`/`instanceof`, so it lives with the domain model). `core/models/sync.ts` re-exports the sync event types from `@localess/live-preview`, never from the client, whose re-exports of them are deprecated. `core/models/index.ts` also re-exports the domain-model types from `@localess/model` (`Content`, `ContentData`, `Assets`, `Links`, …) and the rich text model types from `@localess/richtext`. `core/models/options.ts` additionally defines the React-specific `LocalessOptions` type (extends `LocalessClientOptions` with `components`/`fallbackComponent`/`enableSync`) and `AnyLocalessComponent`; `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema components.
+- `core/models/` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position via `catch`/`instanceof`, so it lives with the domain model). `core/models/sync.ts` re-exports the sync event types from `@localess/live-preview`, never from the client, whose re-exports of them are deprecated. `core/models/index.ts` also re-exports the rich text model types from `@localess/richtext`. `@localess/model` types never pass through here: it holds types only, so every file imports them straight from `@localess/model`, and each public entry point (`src/index.ts`, `src/ssr/index.ts`) re-exports them all with `export type * from '@localess/model'`. `core/models/options.ts` additionally defines the React-specific `LocalessOptions` type (extends `LocalessClientOptions` with `components`/`fallbackComponent`/`enableSync`) and `AnyLocalessComponent`; `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema components.
 - `core/utils/` — every `@localess/client` plain **function** the package needs (`findLink`, `buildAssetQueryString`, `normalizeComponentKey`, `createComponentIndex`, `formatComponentKeyCollisions`). Not `localessClient` — see below. It is also the only boundary to the **functions** of `@localess/live-preview` (ADR 013): `isBrowser`, `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`.
 - `core/client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry + Visual Editor sync state) that the rest of the package reads through `localessInit()`/`getLocalessClient()`. `localessClient` is a callable factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `core/models` or `core/utils`.
 
@@ -69,7 +69,7 @@ Rules:
 export * from './my-component';
 ```
 
-**3. Update `packages/react/SKILL.md`** with the new component, its props, and a usage example.
+**3. Update the agent docs**: the new component, its props and a usage example in the topic file of `packages/react/docs/` it belongs to, its export in `docs/api-reference.md`, and `AGENTS.md` if it adds a rule or a doc file. `node scripts/verify-agent-docs.mjs react` (after `npm run build:react`) fails until every export is documented.
 
 ## Adding a New Hook
 
@@ -112,7 +112,7 @@ Rules:
 export * from './use-my-hook';
 ```
 
-**3. Update `packages/react/SKILL.md`** with the hook signature and usage example.
+**3. Update the agent docs**: the hook signature and a usage example in `packages/react/docs/components.md` (or the topic file it belongs to), and its export in `docs/api-reference.md`.
 
 ## Extending the Vite Plugin
 
@@ -170,5 +170,7 @@ npm run build
 ```
 
 Config: `vite.config.mts` (library mode, `preserveModules`, `rollup-preserve-directives` keeps `'use client'` / `'use server'` in the output). Externals: `react`, `react-dom`, `react/jsx-runtime`, `@localess/client`, `@localess/richtext`, `next/cache`, `vite`.
+
+The build runs `npm run typecheck` (`tsc --noEmit`, tests included: `tsconfig.json` covers `.ts` and `.tsx`) first: vitest strips types, so a type error in a test would otherwise pass unnoticed.
 
 Output (CJS `.js` + ESM `.mjs` + `.d.ts` for each): `dist/index`, `dist/ssr/index`, `dist/rsc/index`, `dist/vite/index`, `dist/vite/virtual-modules`, plus one chunk per source module under `dist/core/`, `dist/ssr/`, `dist/rsc/`, `dist/vite/`.

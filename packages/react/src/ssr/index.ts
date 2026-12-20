@@ -48,3 +48,4 @@ export * from '../core/utils';
 export * from './localess-component';
 export * from './localess-document';
 export { localessClient } from '@localess/client';
+export type * from '@localess/model';

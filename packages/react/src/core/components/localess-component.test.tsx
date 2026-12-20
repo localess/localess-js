@@ -10,6 +10,10 @@ function Hero({ data, ...rest }: any) {
   return <h1 {...rest}>{data.title}</h1>;
 }
 
+function DatedPage({ data, locale }: any) {
+  return <p>{`${data.title} (${locale})`}</p>;
+}
+
 describe('LocalessComponent', () => {
   afterEach(() => {
     cleanup();
@@ -21,6 +25,14 @@ describe('LocalessComponent', () => {
     render(<LocalessComponent data={{ _schema: 'hero', title: 'Welcome' } as any} />);
 
     expect(screen.getByText('Welcome')).toBeDefined();
+  });
+
+  it('passes the locale to the registered component', () => {
+    localessInit({ ...baseOptions, components: { page: DatedPage } });
+
+    render(<LocalessComponent data={{ _schema: 'page', title: 'Welcome' } as any} locale="de" />);
+
+    expect(screen.getByText('Welcome (de)')).toBeDefined();
   });
 
   it('spreads localessEditable data-ll-* attributes onto the rendered component', () => {

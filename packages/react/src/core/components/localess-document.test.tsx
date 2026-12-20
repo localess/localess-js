@@ -18,6 +18,10 @@ function Page({ data }: any) {
   return <p>{data.title}</p>;
 }
 
+function DatedPage({ data, locale }: any) {
+  return <p>{`${data.title} (${locale})`}</p>;
+}
+
 describe('LocalessDocument', () => {
   afterEach(() => {
     cleanup();
@@ -30,6 +34,14 @@ describe('LocalessDocument', () => {
     render(<LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
     expect(screen.getByText('Hello')).toBeDefined();
+  });
+
+  it('passes document.locale to the component', () => {
+    localessInit({ ...baseOptions, components: { page: DatedPage } });
+
+    render(<LocalessDocument document={{ id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any} />);
+
+    expect(screen.getByText('Hello (de)')).toBeDefined();
   });
 
   it('re-renders with the edits of its own document', () => {

@@ -17,6 +17,6 @@
     "sourceMap": true,
     "moduleResolution": "bundler"
   },
-  "include": ["src/*.ts", "src/**/*.ts"],
+  "include": ["src/*.ts", "src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules"]
 }

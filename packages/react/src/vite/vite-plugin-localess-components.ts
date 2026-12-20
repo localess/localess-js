@@ -1,6 +1,6 @@
-import type { ComponentNamingStrategy } from '@localess/client';
 import type { Plugin } from 'vite';
 
+import type { ComponentNamingStrategy } from '../core/models';
 import { normalizePath } from './utils/normalize-path';
 
 export const VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID = 'virtual:localess-components';

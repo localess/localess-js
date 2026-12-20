@@ -1,9 +1,9 @@
+import type { Content, ContentData } from '@localess/model';
 import { forwardRef, useEffect, useState } from 'react';
 
 import { FONT_BOLD, FONT_NORMAL } from '../../console';
 import { localessSyncOnDocument } from '../client';
 import { LocalessComponent } from '../components';
-import { Content, ContentData } from '../models';
 
 /**
  * Props for {@link LocalessDocument}.
@@ -73,6 +73,13 @@ export const LocalessDocument = forwardRef<HTMLElement, LocalessDocumentProps>((
   }
 
   return (
-    <LocalessComponent ref={ref} data={contentData} assets={document.assets} links={document.links} references={document.references} />
+    <LocalessComponent
+      ref={ref}
+      data={contentData}
+      assets={document.assets}
+      links={document.links}
+      references={document.references}
+      locale={document.locale}
+    />
   );
 });

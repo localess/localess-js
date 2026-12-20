@@ -1,6 +1,6 @@
-import type { ComponentNamingStrategy } from '@localess/client';
 import type { Plugin } from 'vite';
 
+import type { ComponentNamingStrategy } from '../core/models';
 import { vitePluginLocalessComponents } from './vite-plugin-localess-components';
 import { type LocalessInitOptions, vitePluginLocalessInit } from './vite-plugin-localess-init';
 

@@ -27,3 +27,4 @@ export { LocalessApiError } from './core/models';
 export * from './core/richtext';
 export { normalizeComponentKey } from './core/utils';
 export * from './core/utils';
+export type * from '@localess/model';

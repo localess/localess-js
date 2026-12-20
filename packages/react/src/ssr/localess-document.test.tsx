@@ -10,6 +10,10 @@ function Page({ data }: any) {
   return <p>{data.title}</p>;
 }
 
+function DatedPage({ data, locale }: any) {
+  return <p>{`${data.title} (${locale})`}</p>;
+}
+
 describe('LocalessServerDocument', () => {
   afterEach(() => {
     cleanup();
@@ -21,6 +25,14 @@ describe('LocalessServerDocument', () => {
     render(<LocalessServerDocument document={{ _id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
     expect(screen.getByText('Hello')).toBeDefined();
+  });
+
+  it('passes document.locale to the component', () => {
+    localessInit({ ...baseOptions, components: { page: DatedPage } });
+
+    render(<LocalessServerDocument document={{ id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any} />);
+
+    expect(screen.getByText('Hello (de)')).toBeDefined();
   });
 
   it('renders an inline error when document.data is missing', () => {

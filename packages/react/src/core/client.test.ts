@@ -44,7 +44,7 @@ describe('client', () => {
     const state = await import('./client');
     state.localessInit(baseOptions);
 
-    expect(state.resolveAsset({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
+    expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1'
     );
   });
@@ -53,7 +53,7 @@ describe('client', () => {
     const state = await import('./client');
     state.localessInit(baseOptions);
 
-    expect(state.resolveAsset({ kind: 'ASSET', uri: 'asset-1' } as any, { w: 800 })).toBe(
+    expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' } as any, { w: 800 })).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1?w=800'
     );
   });
@@ -62,7 +62,7 @@ describe('client', () => {
     const state = await import('./client');
     state.localessInit(baseOptions);
 
-    expect(state.resolveAssetOriginal({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
+    expect(state.resolveAssetOriginal({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original'
     );
   });
@@ -70,7 +70,7 @@ describe('client', () => {
   it('asset URLs match @localess/client: trailing slashes stripped, the asset id encoded', async () => {
     const state = await import('./client');
     state.localessInit({ ...baseOptions, origin: 'https://cms.example.com/' });
-    const asset = { kind: 'ASSET', uri: 'a/b' } as any;
+    const asset = { kind: 'asset', uri: 'a/b' } as any;
 
     expect(state.resolveAsset(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb');
     expect(state.resolveAssetOriginal(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb/original');
@@ -82,7 +82,7 @@ describe('client', () => {
     const state = await import('./client');
     state.localessInit(baseOptions);
 
-    expect(state.resolveAssetDownload({ kind: 'ASSET', uri: 'asset-1' } as any)).toBe(
+    expect(state.resolveAssetDownload({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download'
     );
   });

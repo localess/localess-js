@@ -1,16 +1,9 @@
 import { localessClient } from '@localess/client';
+import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 import type React from 'react';
 
 import { FONT_BOLD, FONT_NORMAL } from '../console';
-import {
-  type AssetTransformParams,
-  type ContentAsset,
-  type ContentData,
-  type EventToAppOf,
-  type EventToAppType,
-  type LocalessClient,
-  type LocalessOptions,
-} from './models';
+import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessOptions } from './models';
 import { buildAssetQueryString, createSyncController } from './utils';
 
 let _origin: string | undefined = undefined;
@@ -39,7 +32,7 @@ let _assetPathPrefix = '';
  * state a Client Component sees. Call `localessInit()` a **second time**, from inside that
  * Client Component boundary, using a **public token** (read-only, published content and
  * translations only — safe to expose client-side, unlike a secret token) to populate that
- * graph's state too. See `docs/react.md`'s "Client-Side Fallback for Static Export".
+ * graph's state too. See "Live editing on a static export" in the package's `docs/prerendering.md`.
  *
  * @param options - Initialization options. Extends {@link LocalessClientOptions} with
  *   `components`, `fallbackComponent`, and `enableSync`.

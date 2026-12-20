@@ -1,8 +1,8 @@
+import type { Assets, ContentData, Links, References } from '@localess/model';
 import { forwardRef } from 'react';
 
 import { FONT_BOLD, FONT_NORMAL } from '../../console';
 import { getComponent, getFallbackComponent } from '../client';
-import { Assets, ContentData, Links, References } from '../models';
 import { localessEditable } from '../utils';
 
 /**
@@ -35,6 +35,11 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
    * Pass through to child components that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested blocks with `links`, to format dates and numbers.
+   */
+  locale?: string;
 };
 
 /**
@@ -68,7 +73,7 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
  * ```
  */
 export const LocalessComponent = forwardRef<HTMLElement, LocalessComponentProps>(
-  ({ data, links, references, assets, ...restProps }, ref) => {
+  ({ data, links, references, assets, locale, ...restProps }, ref) => {
     if (!data) {
       console.error('LocalessComponent property %cdata%c is not provided.', FONT_BOLD, FONT_NORMAL);
       return (
@@ -81,13 +86,24 @@ export const LocalessComponent = forwardRef<HTMLElement, LocalessComponentProps>
     const Comp = getComponent(data._schema);
     if (Comp) {
       return (
-        <Comp ref={ref} data={data} assets={assets} links={links} references={references} {...localessEditable(data)} {...restProps} />
+        <Comp
+          ref={ref}
+          data={data}
+          assets={assets}
+          links={links}
+          references={references}
+          locale={locale}
+          {...localessEditable(data)}
+          {...restProps}
+        />
       );
     }
     // Try to use Fallback Component
     const FallbackComponent = getFallbackComponent();
     if (FallbackComponent) {
-      return <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} {...restProps} />;
+      return (
+        <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} locale={locale} {...restProps} />
+      );
     }
     // Missing Configuration case
     return (

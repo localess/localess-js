@@ -73,7 +73,7 @@ describe('useLocaless', () => {
 
   it('applies the edits of the fetched document', async () => {
     (fetch as any).mockImplementation(() => Promise.resolve(jsonResponse({ id: 'c1', _schema: 'page', data: { title: 'Hello' } })));
-    let subscription: { documentId: string; callback: (data: any) => void } | undefined;
+    let subscription: { documentId: string; callback: (data: any, event?: any) => void } | undefined;
     vi.spyOn(state, 'localessSyncOnDocument').mockImplementation((documentId, callback) => {
       subscription = { documentId, callback };
       return () => undefined;
