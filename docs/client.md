@@ -81,7 +81,18 @@ controller.abort();
 
 It is composed with the client's own timeout, so whichever fires first wins. Aborting through your
 signal is treated as **your decision and is never retried** — unlike a timeout, which is a transient
-failure and is.
+failure and is. The call rejects with a `LocalessNetworkError` whose `aborted` is `true`, prints no
+error box, and ends a wait between retries at once; an already-aborted signal sends no request. Tell
+a cancel from a failure with `aborted`:
+
+```typescript
+try {
+  return await client.getContentBySlug(slug, { signal });
+} catch (error) {
+  if (error instanceof LocalessNetworkError && error.aborted) return; // cancelled: nothing to report
+  throw error;
+}
+```
 
 ### Diagnosing failures
 
@@ -103,21 +114,35 @@ Two independent layers, and **only one applies to a given request**.
 
 ### The client's own cache
 
-In-memory, per client instance, 5-minute TTL by default. Configure with `cacheTTL` (seconds, or
-`false` to disable), or replace it entirely:
+In-memory, per client instance, 5-minute TTL by default, holding at most 1,000 entries: each new
+entry drops the expired ones and, over the cap, the oldest, so distinct requests (every locale or
+slug a visitor types) can't grow it without bound. Configure it with `cacheTTL` (seconds, or `false` to
+disable):
+
+```typescript
+localessClient({ ...options, cacheTTL: 60 })    // 1 min — frequently updated content
+localessClient({ ...options, cacheTTL: 3600 })  // 1 hour — rarely updated content
+localessClient({ ...options, cacheTTL: false }) // Disabled — always fresh (use in draft/preview mode)
+```
+
+For another cap, pass `cache: new TTLCache(ttlMs, maxEntries)`, or replace it entirely:
 
 ```typescript
 const client = localessClient({
   ...options,
   cache: {
     async has(key) { return (await redis.exists(key)) === 1; },
-    async get(key) { return JSON.parse(await redis.get(key)); },
+    async get(key) { const value = await redis.get(key); return value === null ? undefined : JSON.parse(value); },
     async set(key, value) { await redis.set(key, JSON.stringify(value), { EX: 300 }); },
   },
 });
 ```
 
-`ICache` methods may return promises. A supplied cache owns expiry, so `cacheTTL` is ignored.
+`ICache` methods may return promises. The client reads a cache with `get` alone: `undefined` or `null` is a
+miss. A supplied cache owns expiry, so `cacheTTL` is ignored. The implementations (`TTLCache`, `NoCache`,
+`Cache`) and the `ICache` interface are exported. → [ADR 003](decisions/003-ttl-cache-design.md)
+
+The cache key is the request URL with the `token` param removed and the remaining params sorted.
 
 **Cache keys exclude the token**, so a shared cache instance is shared across tokens. That is safe
 for tokens of the same type — the API returns the same bytes for a given key, and draft-ness is
@@ -187,7 +212,7 @@ const content = await client.getContentById<Article>('content-id-here', {
 
 ```typescript
 const links = await client.getLinks({
-  kind: 'DOCUMENT',          // 'DOCUMENT' | 'FOLDER'
+  kind: 'document',          // 'document' | 'folder'
   parentSlug: 'blog',        // Filter to children of a slug
   excludeChildren: false,    // Exclude nested sub-slugs
   version: 'draft',          // Every document, not only published ones (Preview token); default: the client's version
@@ -214,8 +239,8 @@ const url = client.assetLink(content.data.image);
 // With transform params
 const url = client.assetLink(content.data.image, { w: 800, h: 600, f: 'webp', q: 90 });
 
-// Accepts ContentAsset or raw URI string
-const url = client.assetLink('my-image.png', { w: 400 });
+// Accepts ContentAsset or an asset id (a UUID, not the file name)
+const url = client.assetLink('0193a5b2-7c1e-7d4a-9f3e-2b8c6d1e4f5a', { w: 400 });
 ```
 
 ### `assetOriginalLink(asset)` / `assetDownloadLink(asset)`
@@ -228,8 +253,8 @@ rather than a transform parameter — the response never enters the image pipeli
 const url = client.assetDownloadLink(content.data.file);
 // Returns: https://my-localess.web.app/api/cdn/v1/spaces/{spaceId}/assets/{uri}/download
 
-// Accepts a ContentAsset or a raw URI string
-const url = client.assetDownloadLink('brochure.pdf');
+// Accepts a ContentAsset or an asset id (a UUID, not the file name)
+const url = client.assetDownloadLink('0193a5b2-7c1e-7d4a-9f3e-2b8c6d1e4f5a');
 ```
 
 ```typescript
@@ -260,14 +285,14 @@ import { findLink } from "@localess/client";
 
 const href = findLink(content.links, data.cta);
 // type 'content' → '/' + links[uri].fullSlug ('/not-found' when missing or links is undefined)
-// type 'url'     → the raw uri
+// type 'url'     → the raw uri; '#' for a javascript:, data: or vbscript: URL, which would run script
 ```
 
 ## Content Fetch Parameters
 
 | Parameter          | Type                   | Default     | Description                               |
 |--------------------|------------------------|-------------|-------------------------------------------|
-| `version`          | `'draft' \| undefined` | `undefined` | `'draft'` for preview, omit for published |
+| `version`          | `'draft' \| 'published'` | client's | `'draft'` or `'published'`; overrides the client's `version` either way (omit for the client's) |
 | `locale`           | `string`               | —           | ISO 639-1 code: `'en'`, `'de'`, etc.      |
 | `resolveReference` | `boolean`              | `false`     | Populate `references` — **one level only** |
 | `resolveLink`      | `boolean`              | `false`     | Populate `links` with content metadata    |
@@ -283,8 +308,8 @@ none of its own `references`/`links`/`assets` — raw ids are an internal storag
 stripped, exactly as they are for the top-level document. `References` values are typed as `Content`
 (it is a shared type, reused elsewhere), so those three fields are simply always `undefined` here.
 
-Nothing is lost by that: the edges live in `data`. A `REFERENCE` field value is
-`{ kind: 'REFERENCE', uri }`, so you follow one by looking its `uri` up in the same map:
+Nothing is lost by that: the edges live in `data`. A `reference` field value is
+`{ kind: 'reference', uri }`, so you follow one by looking its `uri` up in the same map:
 
 ```typescript
 const authorId = content.data?.author?.uri;
@@ -299,22 +324,29 @@ deleted, it is omitted from the map and the request still succeeds. A missing ke
 "could not resolve", not "not used" — compare against the document's own id list if you need to
 tell the two apart.
 
+The `Links`, `References` and `Assets` types still say every lookup succeeds, so
+`references[uri].data` compiles and then throws on a missing key. Check the result
+(`references?.[uri]?.data`), or turn on `noUncheckedIndexedAccess` in your `tsconfig.json`: a lookup
+then types as `Content | undefined`, while `Object.values`/`Object.entries` stay non-optional. The
+option applies to every index lookup in your project, arrays included.
+
 All three params types also accept `fetchInit` (see [Framework caching](#framework-caching-and-the-bypass-rule)) and `signal` (see [Cancellation](#cancellation)).
 
 `getTranslations` takes `TranslationFetchParams` (`version`, plus `fetchInit`/`signal`). `getLinks` takes `LinksFetchParams`:
 
 | Parameter         | Type                     | Description                                                      |
 |-------------------|--------------------------|------------------------------------------------------------------|
-| `kind`            | `'DOCUMENT' \| 'FOLDER'` | Filter by content kind (all when omitted)                        |
+| `kind`            | `'document' \| 'folder'` | Filter by content kind (all when omitted)                        |
 | `parentSlug`      | `string`                 | Filter to content under this parent slug (e.g. `'legal/policy'`) |
 | `excludeChildren` | `boolean`                | `true` → exclude nested sub-slugs                                |
-| `version`         | `'draft'`                | Every document, published or not (Preview token); overrides the client's `version`. Default: published documents only |
+| `version`         | `'draft' \| 'published'` | `'draft'`: every document, published or not (Preview token); `'published'`: published documents only. Overrides the client's `version` either way |
 
 ## Error Handling
 
 `getLinks`, `getContentBySlug`, `getContentById`, and `getTranslations` throw instead of returning empty data on failure.
 
 - A non-2xx HTTP response rejects with a `LocalessApiError` — `status`, `statusText`, `url` (token redacted), `body` (the API's parsed response body, if any), and `hint` (a status-specific, human-readable explanation of the likely cause; 401/403 link to `{origin}/features/spaces/{spaceId}/settings/tokens`, and any `message`/`status`/`code`/`details` fields in the body are folded in).
+- A 2xx response whose body is not JSON (an `origin` pointing at a site or a proxy page) rejects with a `LocalessApiError` too, with `body` holding the text received and a `hint` saying so; it is not cached. A body that fails while it is read (a dropped connection, a timeout mid-stream) is retried like a failed request, then rejects with a `LocalessNetworkError`.
 - Every caller-supplied value is URL-encoded (slugs segment by segment, keeping `/`), so a slug taken from a visitor's URL can't add query parameters or drop the token. A slug with an empty, `.` or `..` segment — which no document can have, and which `URL` would otherwise resolve onto a different endpoint — is rejected with a `LocalessApiError` of status `404` without a request, so it reaches your not-found handling.
 - A failure to reach the API at all (DNS, connection refused, TLS, etc.) rejects with a `LocalessNetworkError` — `origin`, `url` (token redacted), `hint`, and `cause` (the underlying error).
 - Both are also logged via `console.error` as a boxed summary before being thrown (ANSI colour only in a TTY, and never when `NO_COLOR` or `NEXT_RUNTIME` is set).
@@ -333,16 +365,6 @@ try {
     throw error;
   }
 }
-```
-
-## Caching
-
-Default: in-memory TTL cache, **5 minutes** (300 seconds). Cache key = request URL with the `token` param removed and the remaining params sorted. Instance-bound — one cache per `localessClient()` call (unless you pass a shared `cache`). The implementations (`TTLCache`, `NoCache`, `Cache`) and the `ICache` interface are exported. → [ADR 003](decisions/003-ttl-cache-design.md)
-
-```typescript
-localessClient({ cacheTTL: 60 })    // 1 min — frequently updated content
-localessClient({ cacheTTL: 3600 })  // 1 hour — rarely updated content
-localessClient({ cacheTTL: false }) // Disabled — always fresh (use in draft/preview mode)
 ```
 
 ## Visual Editor Helpers
@@ -416,6 +438,7 @@ Framework SDKs filter for you: `localessSyncOnDocument(documentId, callback)` (R
 | `h`         | `number`                                | Height in px. With `w` → governed by `fit`. Without → proportional scale.       |
 | `q`         | `number` (1–100)                        | Output quality. Omit it and each encoder uses its own default (JPEG/WebP 80, AVIF 50); PNG ignores it. |
 | `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`  | Convert to this output format. **Nothing converts without it** — recommended for cutting transfer size. |
+| `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | Applied only when **both** `w` and `h` are set. API default `cover` (crops); see [`fit`](#fit--controlling-the-wh-crop). |
 | `thumbnail` | `boolean`                               | `true` → extract first frame from animated WebP/GIF or video (via FFmpeg).      |
 
 Omitting every parameter still re-encodes a still raster at its format's default quality. For the
@@ -461,46 +484,48 @@ All data-model types are defined in `@localess/model` and re-exported by `@local
 
 ```typescript
 // Content response wrapper
-interface Content<T extends ContentData> extends ContentMetadata {
+type Content<T extends ContentData> = ContentMetadata & {
+  kind: 'document'; // content endpoints serve documents only; folders appear only in Links
   locale: string; // locale actually served, after any fallback
   data?: T;
   links?: Links;
   references?: References;
   assets?: Assets; // Populated when resolveAsset: true
-}
+};
 
 // References reuses Content. What a value carries depends on the endpoint —
 // for resolveReference the three collections are always absent. See above.
 
-interface ContentMetadata {
-  id: string; name: string; kind: 'FOLDER' | 'DOCUMENT';
+type ContentMetadata = {
+  id: string; name: string; kind: 'folder' | 'document';
   slug: string; fullSlug: string; parentSlug: string;
   publishedAt?: string; createdAt: string; updatedAt: string;
-}
+};
 
-interface Assets { [id: string]: AssetMetadata }
-interface AssetMetadata {
+type Assets = { [id: string]: AssetMetadata } // a lookup can miss
+type AssetMetadata = {
   id: string; name: string; extension: string; type: string; alt?: string;
   width?: number; height?: number; size: number; duration?: number;
-}
+};
 
 // Base fields every content data object has
-interface ContentDataSchema {
+type ContentDataSchema = {
   _id: string;
   _schema: string;
-}
+};
 
-interface ContentAsset    { kind: 'ASSET'; uri: string }
-interface ContentLink     { kind: 'LINK'; type: 'url' | 'content'; target: '_blank' | '_self'; uri: string }
-interface ContentRichText { type?: string; content?: ContentRichText[] }  // Tiptap JSON
-interface ContentReference { kind: 'REFERENCE'; uri: string }
+type ContentAsset    = { kind: 'asset'; uri: string }
+type ContentLink     = { kind: 'link'; type: 'url' | 'content'; target: '_blank' | '_self'; uri: string }
+type ContentRichText = { type: string; content?: ContentRichText[]; text?: string; marks?: ContentRichTextMark[]; attrs?: Record<string, string | number | boolean | null | undefined>; kind?: never }  // Tiptap JSON
+type ContentRichTextMark = { type: string; attrs?: Record<string, string | number | boolean | null | undefined> }
+type ContentReference = { kind: 'reference'; uri: string }
 
-interface Links        { [contentId: string]: ContentMetadata }
-interface References   { [contentId: string]: Content }
-interface Translations { [key: string]: string }
+type Links      = { [contentId: string]: ContentMetadata } // a lookup can miss
+type References = { [contentId: string]: Content }         // a lookup can miss
+type Translations = { [key: string]: string }
 
-interface Locale { id: string; name: string }
-interface Space  { id: string; name: string; locales: Locale[]; defaultLocale: Locale; createdAt: string; updatedAt: string }
+type Locale = { id: string; name: string }
+type Space  = { id: string; name: string; locales: Locale[]; defaultLocale: Locale; createdAt: string; updatedAt: string }
 ```
 
 ## Exports Reference
@@ -519,7 +544,7 @@ export {
 } // ADR 012 — shared by the framework packages
 export type {
   LocalessClient, LocalessClientOptions, LocalessFetchInit, LocalessRetryOptions,
-  ContentFetchParams, LinksFetchParams, TranslationFetchParams,
+  ContentFetchParams, ContentVersion, LinksFetchParams, TranslationFetchParams,
   ICache, LocalessCacheTarget,
   ComponentNaming, ComponentNamingStrategy, ComponentIndex, ComponentKeyCollision,
 }
@@ -532,7 +557,7 @@ export type { LocalessSync, EventToApp, EventToAppOf, EventCallback, EventToAppT
 export type {
   Content, ContentData, ContentDataSchema, ContentDataField,
   ContentMetadata, ContentAsset, ContentLink,
-  ContentRichText, ContentReference,
+  ContentRichText, ContentRichTextMark, ContentReference,
   Links, References, Assets, AssetMetadata, AssetTransformParams,
   Translations, Locale, Space,
   SchemaType, SchemaFieldKind, AssetFileType, SchemaEnumValue,

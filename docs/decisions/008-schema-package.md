@@ -42,7 +42,7 @@ diffing/wire-mapping/push logic in the CLI and keep the definition package
 thin; this repo follows the same layering. `@localess/schema` never imports
 `@localess/client` or `@localess/cli` at runtime — CLAUDE.md rule 7's
 internal-reference-only-imports discipline applies here too, funneled through
-`packages/cli/src/commands/schema/schema-lib.ts`.
+`packages/cli/src/schema-lib.ts` (`src/commands/schema/schema-lib.ts` until `type generate` also needed it).
 
 ## Why the DSL mirrors the wire format almost 1:1
 
@@ -51,7 +51,7 @@ DSL→wire mapping layer in the CLI) and Sanity (whose nested array fields lose
 type safety unless each is wrapped in `defineField`), the Localess field
 model is already a flat object discriminated by `kind` (`{ name, kind, ... }`).
 `defineSchema`'s field objects are therefore near-identical to the backend's
-`SchemaExport` — same field-kind literal strings (`'TEXT'`, `'NUMBER'`, …),
+`SchemaExport` — same field-kind literal strings (`'text'`, `'number'`, …),
 same per-kind extra properties — so pull/push round-trips are close to
 lossless and there is no DSL→wire mapping table to keep in sync. The one
 transformation `defineSchema` performs is normalizing by-value references
@@ -78,8 +78,9 @@ both paths agree on the field-kind → TS-type mapping table.
 `ContentReference`/`ContentRichText` from `@localess/model` and re-exports
 them under those canonical names. The schema wire model itself
 (`SchemaField`, `SchemaExport`, …) also moved to `packages/model/src/schema.ts`
-in a follow-up; `packages/schema/src/models.ts` is now just
-`export * from '@localess/model'`. The original rationale is kept for history:
+in a follow-up; `packages/schema/src/index.ts` re-exports all of it with
+`export type * from '@localess/model'` (the intermediate `src/models.ts` was
+removed). The original rationale is kept for history:
 
 `SchemaContentAsset`/`SchemaContentLink`/`SchemaContentReference`/
 `SchemaContentRichText` are declared locally in `@localess/schema`, with the
@@ -93,12 +94,12 @@ never ships in `dist/`.
 ## Known TypeScript limitation: field-kind excess properties (mitigated by `defineField`)
 
 A bare field literal inside `defineSchema`'s `fields` array does not reject a
-stray property from the wrong field kind (e.g. `maxLength` on a `NUMBER`
+stray property from the wrong field kind (e.g. `maxLength` on a `number`
 field) at the call site. This is a fundamental TypeScript limitation, not a
 bug: excess-property ("object literal freshness") checks don't apply to
 object literals inside an array passed through a `const`-inferred generic
 parameter — only to literals checked directly against a declared type.
-Missing required properties (e.g. omitting `source` on `OPTION`) are still
+Missing required properties (e.g. omitting `source` on `option`) are still
 caught either way, since that is ordinary structural assignability, not a
 freshness check.
 
@@ -123,9 +124,15 @@ the same `fields` array. At runtime it is an identity function; by-value ref
 normalization (`source`, `schemas`) is deliberately left in `defineSchema`
 alone, so a field behaves identically whether or not it was wrapped (the
 CLI's `schema pull` emitter emits `defineField(...)` calls carrying by-value
-refs and relies on this). Fields authored as bare literals keep the original,
-unmitigated limitation. `validate()` and the Localess backend's own schema
-validation don't check for this class of mistake either.
+refs and relies on this). `validate()` and the Localess backend's own schema
+validation don't check for this class of mistake.
+
+**Update (2026-12):** bare literals are checked too. `defineSchema` types its
+`fields` as `TFields & StrictFields<TFields>`, where `StrictFields` maps every
+key of an element that its `kind` does not declare to `never`. Inference still
+runs on `TFields`, so literal types are kept, and the stray property fails as
+`Type 'number' is not assignable to type 'never'`. A field typed as the whole
+`SchemaFieldInput` union passes, since `keyof` a union keeps only common keys.
 
 ## Backend contract
 
@@ -150,7 +157,7 @@ document not checked into the repo):
   CLI/dev-tool write). Body `{ dryRun?, type: 'upsert' | 'sync', schemas }`;
   `sync` additionally deletes schemas absent from the payload, refusing
   (400) when a to-be-deleted schema is still referenced by a surviving
-  schema's `SCHEMA`/`SCHEMAS` refs or `OPTION`/`OPTIONS` source.
+  schema's `schema`/`schemas` refs or `option`/`options` source.
 
 ## Accepted limitation: schema identity
 

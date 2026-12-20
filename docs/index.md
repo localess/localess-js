@@ -33,7 +33,7 @@ This monorepo contains the official JavaScript/TypeScript SDKs for the Localess 
 
 4. **Upstream check.** When changing `@localess/client`'s public API (add/remove/rename methods or types), check whether `@localess/react`, `@localess/angular`, `@localess/astro`, `@localess/vue`, `@localess/svelte`, and `@localess/cli` consume the changed surface and update them (and `@localess/nuxt`, through `@localess/vue`).
 
-5. **SKILL.md sync.** When changing a package's public API, options, or behavior, update `packages/<name>/SKILL.md`. These files ship inside the npm packages for downstream AI agents.
+5. **Agent docs sync.** When changing a package's public API, options, or behavior, update the agent docs it ships. A package with an `AGENTS.md` (today `@localess/react`, `@localess/cli` and `@localess/schema`) keeps its reference in `packages/<name>/docs/*.md` and its rules and doc index in `packages/<name>/AGENTS.md`, whose part from the first `## ` heading stays under 4096 bytes because `localess agents-md` copies it into users' projects; `node scripts/verify-agent-docs.mjs` checks links, the index, the budget, and that every export is documented. Its `SKILL.md` is only a redirect until 6.0.0. Every other package keeps `packages/<name>/SKILL.md` until it migrates. See `docs/decisions/014-agent-docs-in-packages.md`.
 
 ## Build & Test
 
@@ -70,8 +70,8 @@ npx vitest run packages/cli/src/commands/login/login.test.ts  # single file
 ```
 
 Build tools per package:
-- `@localess/model`, `@localess/client`, `@localess/richtext`, `@localess/live-preview`, `@localess/schema`, `@localess/react`, `@localess/vue`, `@localess/astro`: **Vite library mode** (`vite.config.mts`) → CJS + ESM + types
-- `@localess/cli`: **Vite library mode** (`vite.config.mts`) → ESM-only (`dist/index.mjs`) + types — a CLI executable, not a library (ADR 004)
+- `@localess/model`, `@localess/client`, `@localess/richtext`, `@localess/live-preview`, `@localess/schema`, `@localess/react`, `@localess/vue`, `@localess/astro`: **Vite library mode** (`vite.config.mts`) → CJS + ESM + types. Each of them runs a typecheck (tests included; astro's tests import `.astro` files that `tsc` can't resolve, so it checks its source alone) before building, since vitest strips types
+- `@localess/cli`: **Vite library mode** (`vite.config.mts`) → ESM-only (`dist/index.mjs`) + types — a CLI executable, not a library (ADR 004); typechecked (tests included) before building
 - `@localess/svelte`: **`svelte-package`** (ESM-only) for the library surface, gated by a `svelte-check` typecheck step
 - `@localess/angular`: **ng-packagr via Angular CLI** (`ng-package.json`, single `entryFile: src/public-api.ts`) → `dist/` with a unified entry (`fesm2022/`, `types/`) — no `/browser` or `/server` split
 - `@localess/nuxt`: **`@nuxt/module-builder`** (`build.config.ts`) → `dist/module.mjs` plus an unbundled `dist/runtime/` shipped as-is — Nuxt modules need their own entry format, so Vite library mode does not apply (see ADR 011)
@@ -95,14 +95,14 @@ Tests use **vitest** everywhere, including `@localess/angular` (via the Angular 
 | [docs/model.md](model.md) | `@localess/model` — shared domain-model types |
 | [docs/richtext.md](richtext.md) | `@localess/richtext` — model, HTML renderer, overrides, fixtures, per-framework usage |
 | [docs/live-preview.md](live-preview.md) | `@localess/live-preview` — Visual Editor bridge, sync controller, editable attributes |
-| [docs/schema.md](schema.md) | `@localess/schema` — defineSchema/defineEnum/defineField/defineConfig, type inference, validate, export |
-| [docs/react.md](react.md) | `@localess/react` — export variants, components, hooks, Vite plugin, sync patterns |
+| [docs/schema.md](schema.md) | `@localess/schema` — contributor notes; the user-facing reference is `packages/schema/docs/` |
+| [docs/react.md](react.md) | `@localess/react` — contributor notes; the user-facing reference ships in `packages/react/docs/` |
 | [docs/angular.md](angular.md) | `@localess/angular` — providers, components, directives, pipes, services, sync |
 | [docs/vue.md](vue.md) | `@localess/vue` — plugin, components, composables, Vite plugin, SSR |
 | [docs/nuxt.md](nuxt.md) | `@localess/nuxt` — module setup, token split, component auto-registration, server client |
 | [docs/svelte.md](svelte.md) | `@localess/svelte` — context init, components, action, stores, SSR |
 | [docs/astro.md](astro.md) | `@localess/astro` — integration, components, live preview |
-| [docs/cli.md](cli.md) | `@localess/cli` — commands (`translation`, `type`, `schema`), credentials, CI/CD |
+| [docs/cli.md](cli.md) | `@localess/cli` — contributor notes; the user-facing reference ships in `packages/cli/docs/` |
 | [docs/decisions/](decisions/) | ADRs — the WHY behind hard constraints |
 
 ## Contributor Guide

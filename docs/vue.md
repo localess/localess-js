@@ -180,7 +180,7 @@ Nuxt's own payload transfer hydrates the server-fetched result to the client —
 | `localessClient(options)` | Function | Re-exported from `@localess/client` — raw client factory for server-only SSR use, outside the `Localess` plugin's singleton lifecycle |
 | `LocalessComponentProps`, `LocalessDocumentProps`, `LocalessSchemaProps`, `LocalessVueRichTextOptions`, `LocalessVueRichTextRenderers` | Types | Local prop/option types |
 | `LocalessClient`, `LocalessClientOptions`, `EventToAppOf`, `EventToAppType`, `ComponentNaming`, `ComponentNamingStrategy` | Types | Re-exported from `@localess/client` |
-| `Content`, `ContentData`, `ContentDataSchema`, `Assets`, `Links`, `References` | Types | Re-exported from `@localess/model` |
+| Every `@localess/model` type (`Content`, `ContentData`, `Assets`, `Links`, `References`, …) | Types | Re-exported unchanged from `@localess/model` |
 | `@localess/vue/vite`'s `localess(options)` | Vite plugin factory | Component auto-registration |
 | `@localess/vue/vite`'s `LocalessOptions` | Type | `localess()` options: `componentsDir?` (default `'src'`), `components?`, `componentNaming?` (default `'exact'`) |
 | `@localess/vue/vite`'s `VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID` | Constant | `'virtual:localess-vue-components'` |

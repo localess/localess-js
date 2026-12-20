@@ -228,11 +228,11 @@ const Size = defineEnum({
 
 const Page = defineSchema({
   id: 'Page',
-  type: 'ROOT',
+  type: 'root',
   displayName: 'Page',
   fields: [
-    { name: 'title', kind: 'TEXT', required: true },
-    { name: 'size', kind: 'OPTION', source: Size }, // by-value ref, normalized to 'Size'
+    { name: 'title', kind: 'text', required: true },
+    { name: 'size', kind: 'option', source: Size }, // by-value ref, normalized to 'Size'
   ],
 });
 
@@ -240,7 +240,7 @@ export const config = defineConfig({ schemas: [Size, Page] });
 export type Content = InferContentData<typeof config>;
 ```
 
-→ See the full [`@localess/schema` documentation](docs/schema.md)
+→ See the full [`@localess/schema` documentation](packages/schema/docs/defining.md)
 
 ---
 
@@ -358,50 +358,30 @@ Other playgrounds under `playgrounds/` are regular npm workspaces — run them w
 
 ## AI Coding Agents
 
-Each package ships a `SKILL.md` file that directs AI coding agents (GitHub Copilot, Claude Code, Cursor, and others) to accurate, up-to-date APIs, patterns, and best practices for that package — instead of relying on potentially outdated training data.
+Each package ships its documentation for AI coding agents inside the npm package, so an agent can read the docs of the version you installed instead of what it remembers. Packages are moving from one `SKILL.md` each to an `AGENTS.md` with a `docs/` folder ([ADR 014](docs/decisions/014-agent-docs-in-packages.md)); `@localess/react` and `@localess/cli` have moved, the others still ship `SKILL.md`.
 
-### SKILL files
+### Set up your project
 
-| Package               | SKILL file                                                    |
-|-----------------------|---------------------------------------------------------------|
-| `@localess/model`     | [`packages/model/SKILL.md`](packages/model/SKILL.md)         |
-| `@localess/client`    | [`packages/client/SKILL.md`](packages/client/SKILL.md)       |
-| `@localess/richtext`  | [`packages/richtext/SKILL.md`](packages/richtext/SKILL.md)   |
-| `@localess/live-preview` | [`packages/live-preview/SKILL.md`](packages/live-preview/SKILL.md) |
-| `@localess/schema`    | [`packages/schema/SKILL.md`](packages/schema/SKILL.md)       |
-| `@localess/react`     | [`packages/react/SKILL.md`](packages/react/SKILL.md)         |
-| `@localess/angular`   | [`packages/angular/SKILL.md`](packages/angular/SKILL.md)     |
-| `@localess/vue`       | [`packages/vue/SKILL.md`](packages/vue/SKILL.md)             |
-| `@localess/nuxt`      | [`packages/nuxt/SKILL.md`](packages/nuxt/SKILL.md)           |
-| `@localess/svelte`    | [`packages/svelte/SKILL.md`](packages/svelte/SKILL.md)       |
-| `@localess/astro`     | [`packages/astro/SKILL.md`](packages/astro/SKILL.md)         |
-| `@localess/cli`       | [`packages/cli/SKILL.md`](packages/cli/SKILL.md)             |
+Agents do not search `node_modules`, so tell them about the docs. In your app's folder, run:
 
-### Using SKILL files in your project
-
-`SKILL.md` is shipped inside each npm package, so it is available locally in `node_modules` after installation. Reference it from your project's `AGENTS.md` to ensure your agent reads accurate Localess documentation every session:
-
-```markdown
-## Localess
-
-Refer to the following SKILL files for accurate API usage, patterns, and best practices:
-
-- @node_modules/@localess/client/SKILL.md
-- @node_modules/@localess/react/SKILL.md
-- @node_modules/@localess/schema/SKILL.md
-- @node_modules/@localess/cli/SKILL.md
+```bash
+npx @localess/cli agents-md
 ```
 
-Include only the packages your project uses. The `@` prefix is the syntax used by most agent tools (GitHub Copilot, Claude Code, Cursor) to import file contents inline into the agent context.
+It writes a block between `<!-- BEGIN:localess-agent-rules -->` and `<!-- END:localess-agent-rules -->` into your `AGENTS.md`: for each `@localess/*` package in your `package.json`, its rules and an index of its doc files with paths into `node_modules` (or a pointer to its `SKILL.md`, for a package that has not moved yet). It creates `CLAUDE.md` with `@AGENTS.md`, or adds that line to yours, because Claude Code reads `CLAUDE.md`, not `AGENTS.md`; pass `--no-claude-md` to skip that.
 
-### Keeping SKILL files up to date
+Run it again after adding, removing or upgrading a `@localess/*` package, or add `npx @localess/cli agents-md --check` to CI to catch a stale block. If your `AGENTS.md` or `CLAUDE.md` has `@node_modules/@localess/<pkg>/SKILL.md` lines from earlier setup instructions, the command names the ones the block replaces.
 
-When you make changes to a package's public API, options, behaviour, or best practices, update the corresponding `SKILL.md` alongside your code change:
+### Agent docs in this repository
 
-- **New option or parameter** → add it to the relevant options table and usage example
-- **Changed behaviour** → update the description and any affected code snippets
-- **Deprecated API** → mark it clearly and point to the replacement
-- **New command or subcommand (CLI)** → add a full entry with all flags and examples
+| Package | Ships |
+|---|---|
+| `@localess/react` | [`AGENTS.md`](packages/react/AGENTS.md) and [`docs/`](packages/react/docs) |
+| `@localess/cli` | [`AGENTS.md`](packages/cli/AGENTS.md) and [`docs/`](packages/cli/docs) |
+| `@localess/schema` | [`AGENTS.md`](packages/schema/AGENTS.md) and [`docs/`](packages/schema/docs) |
+| `@localess/model`, `client`, `richtext`, `live-preview`, `angular`, `vue`, `nuxt`, `svelte`, `astro` | `packages/<name>/SKILL.md` |
+
+When you change a package's public API, options or behaviour, update the agent docs it ships alongside the code (rule 6 in [`CLAUDE.md`](CLAUDE.md)).
 
 ---
 

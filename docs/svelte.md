@@ -179,7 +179,7 @@ SvelteKit's own `data`-prop serialization hydrates the server-fetched result to 
 | `LocalessApiError` | Class | Re-exported from `@localess/client` |
 | `LocalessComponentProps`, `LocalessDocumentProps`, `LocalessSchemaProps`, `LocalessSvelteInitOptions` | Types | Local prop/option types |
 | `LocalessClient`, `LocalessClientOptions`, `EventToAppOf`, `EventToAppType` | Types | Re-exported from `@localess/client` |
-| `Content`, `ContentData`, `ContentDataSchema`, `Assets`, `Links`, `References` | Types | Re-exported from `@localess/model` |
+| Every `@localess/model` type (`Content`, `ContentData`, `Assets`, `Links`, `References`, …) | Types | Re-exported unchanged from `@localess/model` |
 | `LocalessRichTextDocument`, `LocalessRichTextInput`, `LocalessRichTextMark`, `LocalessRichTextNode` | Types | Re-exported from `@localess/richtext` |
 
 See `packages/svelte/SKILL.md` for the full usage guide (also shipped inside the npm package).
