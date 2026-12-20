@@ -40,6 +40,11 @@ jobs:
       - name: Pack smoke test
         run: node scripts/pack-smoke-test.mjs
 
+      # The agent docs packages ship (ADR 014): links, index, byte budget, every export documented.
+      # After the build, since it reads each entry point's .d.ts.
+      - name: Agent docs
+        run: node scripts/verify-agent-docs.mjs
+
       # Runs the same suites as `npm test` and additionally enforces the coverage thresholds.
       - name: Test all packages with coverage thresholds
         run: npm run test:coverage

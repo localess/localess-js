@@ -16,8 +16,8 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { resolvePublishDir } from './verify-publish-manifests.mjs';
@@ -26,7 +26,21 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const ENTRY_FIELDS = ['main', 'module', 'browser', 'svelte', 'types', 'typings'];
 
-const REQUIRED_FILES = ['SKILL.md'];
+/**
+ * The agent docs a tarball must hold (ADR 014): `AGENTS.md` and every `docs/*.md` for a package that has moved to
+ * them, with `SKILL.md` kept as a redirect until 6.0.0; `SKILL.md` alone for one that has not.
+ */
+export function requiredAgentFiles(packageDir) {
+  if (!existsSync(resolve(packageDir, 'AGENTS.md'))) return ['SKILL.md'];
+  const docsDir = resolve(packageDir, 'docs');
+  const docs = existsSync(docsDir)
+    ? readdirSync(docsDir, { recursive: true })
+        .map(name => String(name).split(sep).join('/'))
+        .filter(name => name.endsWith('.md'))
+        .map(name => `docs/${name}`)
+    : [];
+  return ['AGENTS.md', 'SKILL.md', ...docs.sort()];
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -178,7 +192,7 @@ export function packSmokeTest(root) {
       }
     }
 
-    for (const required of REQUIRED_FILES) {
+    for (const required of requiredAgentFiles(packageDir)) {
       if (!files.has(required)) {
         problems.push(`${name} — ${required} is not in the tarball. It ships to downstream AI agents.`);
       }
