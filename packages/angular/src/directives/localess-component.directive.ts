@@ -1,8 +1,26 @@
-import { ComponentRef, DestroyRef, Directive, effect, inject, input, untracked, ViewContainerRef } from '@angular/core';
+import {
+  ComponentRef,
+  DestroyRef,
+  Directive,
+  effect,
+  inject,
+  input,
+  reflectComponentType,
+  Type,
+  untracked,
+  ViewContainerRef,
+} from '@angular/core';
+import type { Assets, ContentData, Links, References } from '@localess/model';
 
 import type { SchemaComponent } from '../components/schema.component';
-import type { Assets, ContentData, Links, References } from '../models';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
+
+type PassedInputs = { links?: Links; references?: References; assets?: Assets; locale?: string };
+
+// A component written before `locale` was passed may not declare it, and setInput throws on an unknown input.
+function takesInput(componentType: Type<unknown>, name: string): boolean {
+  return reflectComponentType(componentType)?.inputs.some(it => it.templateName === name) ?? false;
+}
 
 /**
  * Dynamically renders the component registered (via `withLocalessComponents()`) for the given
@@ -11,7 +29,7 @@ import { LocalessComponentResolver } from '../services/component-resolver.servic
  * Resolves the schema key through `LocalessComponentResolver` (supporting both eager and
  * lazy-loaded registry entries), then imperatively creates the matched component with
  * `ViewContainerRef.createComponent`. Recreates the component only when `_schema` changes;
- * otherwise reuses the existing instance and updates its `data`/`links`/`references`/`assets`
+ * otherwise reuses the existing instance and updates its `data`/`links`/`references`/`assets`/`locale`
  * inputs, so unrelated content edits don't tear down component state.
  *
  * Renders directly at this directive's `ng-container` anchor — no wrapper element — so to
@@ -22,7 +40,7 @@ import { LocalessComponentResolver } from '../services/component-resolver.servic
  * <ng-container [llComponent]="content.data" [links]="content.links" [references]="content.references" [assets]="content.assets" />
  *
  * @for (item of data().body; track item._id) {
- *   <ng-container [llComponent]="item" [links]="links()" [references]="references()" [assets]="assets()" />
+ *   <ng-container [llComponent]="item" [links]="links()" [references]="references()" [assets]="assets()" [locale]="locale()" />
  * }
  * ```
  */
@@ -38,10 +56,13 @@ export class LocalessComponentDirective {
   readonly links = input<Links>();
   readonly references = input<References>();
   readonly assets = input<Assets>();
+  /** The content's locale (`Content.locale`), set on components that declare a `locale` input, as `SchemaComponent` does. */
+  readonly locale = input<string>();
 
   private componentRef: ComponentRef<SchemaComponent> | null = null;
   private currentSchema: string | null = null;
   private renderVersion = 0;
+  private takesLocale = false;
 
   constructor() {
     effect(() => {
@@ -49,7 +70,8 @@ export class LocalessComponentDirective {
       const links = this.links();
       const references = this.references();
       const assets = this.assets();
-      untracked(() => this.render(data, links, references, assets));
+      const locale = this.locale();
+      untracked(() => this.render(data, { links, references, assets, locale }));
     });
 
     this.destroyRef.onDestroy(() => this.componentRef?.destroy());
@@ -62,12 +84,7 @@ export class LocalessComponentDirective {
     this.viewContainerRef.clear();
   }
 
-  private async render(
-    data: ContentData | null | undefined,
-    links: Links | undefined,
-    references: References | undefined,
-    assets: Assets | undefined
-  ): Promise<void> {
+  private async render(data: ContentData | null | undefined, inputs: PassedInputs): Promise<void> {
     const myVersion = ++this.renderVersion;
 
     if (!data) {
@@ -90,17 +107,18 @@ export class LocalessComponentDirective {
     if (this.currentSchema !== schema) {
       this.clear();
       this.componentRef = this.viewContainerRef.createComponent(componentType);
+      this.takesLocale = takesInput(componentType, 'locale');
     }
 
     this.currentSchema = schema;
-    this.setInputs(data, links, references, assets);
+    this.setInputs(data, inputs);
   }
 
   /**
    * Sets the `data`/`links`/`references`/`assets` inputs every registered component declares
    * by extending {@link SchemaComponent}.
    */
-  private setInputs(data: ContentData, links: Links | undefined, references: References | undefined, assets: Assets | undefined): void {
+  private setInputs(data: ContentData, { links, references, assets, locale }: PassedInputs): void {
     if (!this.componentRef) {
       return;
     }
@@ -108,5 +126,8 @@ export class LocalessComponentDirective {
     this.componentRef.setInput('links', links);
     this.componentRef.setInput('references', references);
     this.componentRef.setInput('assets', assets);
+    if (this.takesLocale) {
+      this.componentRef.setInput('locale', locale);
+    }
   }
 }

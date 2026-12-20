@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import type { ContentAsset } from '@localess/model';
 import { vi } from 'vitest';
 
-import type { ContentAsset } from '../models';
 import { LocalessClientService } from '../services/client.service';
 import { AssetPipe } from './asset.pipe';
 
 describe('AssetPipe', () => {
-  const asset: ContentAsset = { kind: 'ASSET', uri: 'images/logo.png' } as ContentAsset;
+  const asset: ContentAsset = { kind: 'asset', uri: 'images/logo.png' } as ContentAsset;
 
   function createPipe(
     assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/images/logo.png')

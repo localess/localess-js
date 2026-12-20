@@ -1,18 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { localessClient } from '@localess/client';
+import type { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from '@localess/model';
 
 import { LOCALESS_CONFIG } from '../localess.config';
-import type {
-  AssetTransformParams,
-  Content,
-  ContentAsset,
-  ContentData,
-  ContentFetchParams,
-  Links,
-  LinksFetchParams,
-  TranslationFetchParams,
-  Translations,
-} from '../models';
+import type { ContentFetchParams, LinksFetchParams, TranslationFetchParams } from '../models';
 
 @Injectable()
 export class LocalessClientService {

@@ -23,6 +23,7 @@ export * from './services/sync.service';
 export * from './services/translation.service';
 export * from './utils';
 export * from '@localess/client';
+export type * from '@localess/model';
 /*
  * Named, so they take precedence over the deprecated re-exports of the same names that `export *` brings in.
  */

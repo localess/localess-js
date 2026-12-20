@@ -21,7 +21,7 @@ describe('LocalessAssetService', () => {
 
   it('accepts a ContentAsset object', () => {
     const service = createService();
-    expect(service.link({ kind: 'ASSET', uri: 'asset-1' } as never)).toBe(
+    expect(service.link({ kind: 'asset', uri: 'asset-1' } as never)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1'
     );
   });
@@ -45,7 +45,7 @@ describe('LocalessAssetService', () => {
 
   it('accepts a ContentAsset object on the download helper', () => {
     const service = createService();
-    const asset = { kind: 'ASSET', uri: 'asset-1' } as never;
+    const asset = { kind: 'asset', uri: 'asset-1' } as never;
 
     expect(service.downloadLink(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download');
   });

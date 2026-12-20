@@ -1,17 +1,24 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { Content, ContentData } from '@localess/model';
 import { vi } from 'vitest';
 
 import { LOCALESS_COMPONENTS } from '../localess.components';
-import type { Content, ContentData } from '../models';
 import { LocalessClientService } from '../services/client.service';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 import { LocalessSyncService } from '../services/sync.service';
 import { LocalessDocument } from './localess-document.component';
 import { SchemaComponent } from './schema.component';
 
-@Component({ selector: 'll-test-hero', template: "hero: {{ data()['title'] }}" })
-class HeroComponent extends SchemaComponent {}
+/** A generated-style block type: untyped `ContentData` has no `title`. */
+interface TestBlock {
+  _id: string;
+  _schema: string;
+  title?: string;
+}
+
+@Component({ selector: 'll-test-hero', template: 'hero: {{ data().title }} {{ locale() }}' })
+class HeroComponent extends SchemaComponent<TestBlock> {}
 
 @Component({
   standalone: true,
@@ -67,12 +74,21 @@ describe('LocalessDocument', () => {
     expect(fixture.nativeElement.textContent).toContain('hero: Hello');
   });
 
+  it('passes document.locale to the component', async () => {
+    setup();
+    fixture.componentRef.setInput('document', { id: 'doc-1', locale: 'de', data: { _id: '1', _schema: 'hero', title: 'Hello' } });
+    await flush();
+
+    expect(fixture.nativeElement.textContent).toContain('hero: Hello de');
+  });
+
   it('re-renders with the updated data when a Visual Editor sync change event fires', async () => {
     setup();
     fixture.componentRef.setInput('document', { id: 'doc-1', data: { _id: '1', _schema: 'hero', title: 'Hello' } });
     await flush();
 
-    subscriptions[0].callback({ _id: '1', _schema: 'hero', title: 'Updated live' });
+    const updated: TestBlock = { _id: '1', _schema: 'hero', title: 'Updated live' };
+    subscriptions[0].callback(updated);
     await flush();
 
     expect(fixture.nativeElement.textContent).toContain('hero: Updated live');

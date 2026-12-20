@@ -1,7 +1,8 @@
 import { assertInInjectionContext, DestroyRef, inject, Injectable, type Signal, signal } from '@angular/core';
+import type { ContentData } from '@localess/model';
 
 import { LOCALESS_CONFIG, LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY } from '../localess.config';
-import type { ContentData, EventToAppOf, EventToAppType } from '../models';
+import type { EventToAppOf, EventToAppType } from '../models';
 import { isBrowser, isIframe } from '../utils';
 
 /**

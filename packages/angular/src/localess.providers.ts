@@ -1,9 +1,10 @@
 import { IMAGE_LOADER, ImageLoaderConfig } from '@angular/common';
 import { ApplicationRef, EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
+import type { AssetTransformParams } from '@localess/model';
 
 import { LocalessFeature } from './localess.components';
 import { LOCALESS_CONFIG, LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY, LocalessConfig } from './localess.config';
-import type { AssetTransformParams, EventToAppOf } from './models';
+import type { EventToAppOf } from './models';
 import { LocalessAssetService } from './services/asset.service';
 import { LocalessClientService } from './services/client.service';
 import { LocalessComponentResolver } from './services/component-resolver.service';

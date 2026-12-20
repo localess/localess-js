@@ -1,29 +1,48 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { ContentData } from '@localess/model';
 
 import { SchemaComponent } from '../components/schema.component';
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT } from '../localess.components';
-import type { ContentData } from '../models';
 import { LocalessClientService } from '../services/client.service';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 import { LocalessComponentDirective } from './localess-component.directive';
 
-@Component({ selector: 'll-test-hero', template: "hero: {{ data()['title'] }}" })
-class HeroComponent extends SchemaComponent {}
+/** A generated-style block type: untyped `ContentData` has no `title`. */
+interface TestBlock {
+  _id: string;
+  _schema: string;
+  title?: string;
+}
+
+@Component({ selector: 'll-test-hero', template: 'hero: {{ data().title }}' })
+class HeroComponent extends SchemaComponent<TestBlock> {}
 
 @Component({ selector: 'll-test-teaser', template: 'teaser' })
-class TeaserComponent extends SchemaComponent {}
+class TeaserComponent extends SchemaComponent<TestBlock> {}
 
 @Component({ selector: 'll-test-fallback', template: 'fallback: {{ data()._schema }}' })
-class FallbackComponent extends SchemaComponent {}
+class FallbackComponent extends SchemaComponent<TestBlock> {}
+
+@Component({ selector: 'll-test-dated', template: 'dated: {{ data().title }} ({{ locale() }})' })
+class DatedComponent extends SchemaComponent<TestBlock> {}
+
+@Component({ selector: 'll-test-plain', template: 'plain: {{ data().title }}' })
+class PlainComponent {
+  data = input.required<TestBlock>();
+  links = input<unknown>();
+  references = input<unknown>();
+  assets = input<unknown>();
+}
 
 @Component({
   standalone: true,
   imports: [LocalessComponentDirective],
-  template: `<ng-container [llComponent]="data()" />`,
+  template: `<ng-container [llComponent]="data()" [locale]="locale()" />`,
 })
 class HostComponent {
   data = input<ContentData | null | undefined>();
+  locale = input<string>();
 }
 
 /**
@@ -59,6 +78,28 @@ describe('LocalessComponentDirective', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('hero: Hello');
+  });
+
+  it('passes the locale to a component that declares it', async () => {
+    setup({ dated: DatedComponent });
+    fixture.componentRef.setInput('data', { _id: '1', _schema: 'dated', title: 'Hello' });
+    fixture.componentRef.setInput('locale', 'de');
+    fixture.detectChanges();
+    await flushAsync();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('dated: Hello (de)');
+  });
+
+  it('renders a component that declares no locale input', async () => {
+    setup({ plain: PlainComponent });
+    fixture.componentRef.setInput('data', { _id: '1', _schema: 'plain', title: 'Hello' });
+    fixture.componentRef.setInput('locale', 'de');
+    fixture.detectChanges();
+    await flushAsync();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('plain: Hello');
   });
 
   it('renders a lazy-loaded component after its loader resolves', async () => {

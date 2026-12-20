@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, linkedSignal } from '@angular/core';
+import type { Content, ContentData } from '@localess/model';
 
 import { LocalessComponentDirective } from '../directives/localess-component.directive';
-import type { Content, ContentData } from '../models';
 import { LocalessSyncService } from '../services/sync.service';
 
 /**
@@ -25,7 +25,12 @@ import { LocalessSyncService } from '../services/sync.service';
   imports: [LocalessComponentDirective],
   template: `
     @if (contentData(); as data) {
-      <ng-container [llComponent]="data" [links]="document().links" [references]="document().references" [assets]="document().assets" />
+      <ng-container
+        [llComponent]="data"
+        [links]="document().links"
+        [references]="document().references"
+        [assets]="document().assets"
+        [locale]="document().locale" />
     } @else {
       <p><b>LocalessDocument</b> property <b>document.data</b> is not provided.</p>
     }

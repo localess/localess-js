@@ -1,3 +1,8 @@
+---
+name: localess-angular
+description: Angular SDK for the Localess headless CMS — provideLocaless(), content, translation and asset services, components, directives, pipes, rich text, and Visual Editor sync for CSR and SSR apps. Use when building or changing an Angular or AnalogJS app that renders Localess content.
+---
+
 # SKILL: @localess/angular
 
 Angular SDK for the [Localess](https://github.com/localess/localess) headless CMS. Ships as a **single unified package** — no `/browser` or `/server` split — providing content delivery, rich text rendering, asset management, and Visual Editor integration for both client-side and server-side rendered Angular applications.
@@ -154,7 +159,7 @@ provideLocaless(
 );
 ```
 
-Because every registered component extends `SchemaComponent`, `data`/`links`/`references`/`assets` are always set unconditionally — no need to conditionally declare inputs. The fallback commonly only reads `data()._schema` (e.g. to log or display the unmatched key) and ignores `links`/`references`/`assets`, but it still must extend `SchemaComponent` to be accepted by `withLocalessComponents()`:
+Because every registered component extends `SchemaComponent`, `data`/`links`/`references`/`assets`/`locale` are always set unconditionally — no need to conditionally declare inputs. The fallback commonly only reads `data()._schema` (e.g. to log or display the unmatched key) and ignores `links`/`references`/`assets`, but it still must extend `SchemaComponent` to be accepted by `withLocalessComponents()`:
 
 ```ts
 import { SchemaComponent } from '@localess/angular';
@@ -165,7 +170,7 @@ export class UnknownBlockComponent extends SchemaComponent {}
 
 ### `<ll-document>` — render a full `Content` response
 
-`LocalessDocument` is the top-level entry point for a fetched page. It renders `document().data` through `[llComponent]` (passing the document's `links`/`references`/`assets`) and keeps it live: it subscribes to `LocalessSyncService.onDocument` internally, so `input`/`change` events from the Visual Editor for its own `document().id` (matched against `event.documentId`) update the page without a full reload — no manual sync wiring needed. When `document().data` is missing it renders a placeholder message and logs a console error.
+`LocalessDocument` is the top-level entry point for a fetched page. It renders `document().data` through `[llComponent]` (passing the document's `links`/`references`/`assets`/`locale`) and keeps it live: it subscribes to `LocalessSyncService.onDocument` internally, so `input`/`change` events from the Visual Editor for its own `document().id` (matched against `event.documentId`) update the page without a full reload — no manual sync wiring needed. When `document().data` is missing it renders a placeholder message and logs a console error.
 
 ```ts
 import { Component, input } from '@angular/core';
@@ -183,7 +188,7 @@ export class SlugComponent {
 
 ### `[llComponent]` — render a single schema item
 
-`LocalessComponentDirective` is used by `<ll-document>` internally, and directly useful inside your own schema components to render a nested schema item. Apply it to a plain `ng-container`; inputs are `llComponent` (`ContentData | null | undefined`), `links`, `references`, and `assets`:
+`LocalessComponentDirective` is used by `<ll-document>` internally, and directly useful inside your own schema components to render a nested schema item. Apply it to a plain `ng-container`; inputs are `llComponent` (`ContentData | null | undefined`), `links`, `references`, `assets` and `locale` (the locale the content was fetched in, `content.locale`, as the API resolved it — use it to format dates and numbers):
 
 ```ts
 import { LocalessComponentDirective } from '@localess/angular';
@@ -193,18 +198,18 @@ import { LocalessComponentDirective } from '@localess/angular';
 
 ```html
 <!-- inside a schema component's own template -->
-<ng-container [llComponent]="data().hero" [links]="links()" [references]="references()" [assets]="assets()" />
+<ng-container [llComponent]="data().hero" [links]="links()" [references]="references()" [assets]="assets()" [locale]="locale()" />
 ```
 
 It resolves the item's `_schema` against the registry (via `LocalessComponentResolver`, which caches resolved components so a lazy loader runs once per key) and creates the matching component with `ViewContainerRef.createComponent`, directly at the `ng-container`'s position — no wrapper element is inserted, so the component renders as a direct sibling of whatever its parent's CSS (e.g. Grid/Flexbox) expects.
 
-Recreates the rendered component only when `_schema` changes; otherwise the existing instance is reused and just gets updated `data`/`links`/`references`/`assets` inputs, so unrelated content edits don't tear down component state. A `null`/`undefined` value clears the rendered component.
+Recreates the rendered component only when `_schema` changes; otherwise the existing instance is reused and just gets updated `data`/`links`/`references`/`assets`/`locale` inputs, so unrelated content edits don't tear down component state. A `null`/`undefined` value clears the rendered component.
 
 For an array field (e.g. a page's `body`), loop it yourself with `@for` — `@for` already handles keyed add/remove/reorder, and neither it nor `ng-container` produce a DOM element, so nesting stays wrapper-free at any depth:
 
 ```html
 @for (item of data().body; track item._id) {
-  <ng-container [llComponent]="item" [links]="links()" [references]="references()" [assets]="assets()" />
+  <ng-container [llComponent]="item" [links]="links()" [references]="references()" [assets]="assets()" [locale]="locale()" />
 }
 ```
 
@@ -248,7 +253,7 @@ content = await contentService.contentById<ArticlePage>('abc123', { locale: 'fr'
 ### `links(params?)`
 
 ```ts
-links = await contentService.links({ kind: 'DOCUMENT', parentSlug: 'blog', excludeChildren: false });
+links = await contentService.links({ kind: 'document', parentSlug: 'blog', excludeChildren: false });
 ```
 
 ### `ContentFetchParams`
@@ -263,14 +268,14 @@ links = await contentService.links({ kind: 'DOCUMENT', parentSlug: 'blog', exclu
 
 Resolution is all-or-nothing with no depth option. A resolved reference carries metadata, `locale`
 and `data`, with none of its own collections; follow a further reference via the `uri` on the
-`REFERENCE` field value in `data`. A deleted target is silently omitted from the map and the
+`reference` field value in `data`. A deleted target is silently omitted from the map and the
 request still succeeds. See `docs/client.md`.
 
 ### `LinksFetchParams`
 
 | Parameter | Type | Description |
 |---|---|---|
-| `kind` | `'DOCUMENT' \| 'FOLDER'` | Filter links by content kind; omit for all |
+| `kind` | `'document' \| 'folder'` | Filter links by content kind; omit for all |
 | `parentSlug` | `string` | Return only links under this parent slug |
 | `excludeChildren` | `boolean` | Exclude descendant slugs |
 
@@ -304,7 +309,7 @@ export class MyService {
 
   getUrl(asset: ContentAsset): string {
     return this.assetService.link(asset);
-    // or: this.assetService.link('path/to/asset.jpg')
+    // or, by asset id (a UUID, not the file name): this.assetService.link('0193a5b2-7c1e-7d4a-9f3e-2b8c6d1e4f5a')
   }
 }
 ```
@@ -341,8 +346,8 @@ assetService.link(asset, { w: 800, h: 600, q: 70, f: 'avif' });
 | Param | Type | Description |
 |---|---|---|
 | `w` | `number` | Target width in pixels |
-| `h` | `number` | Target height in pixels (combined with `w`, crops to cover the box) |
-| `q` | `number` | Output quality 1–100 (default 85; ignored for PNG) |
+| `h` | `number` | Target height in pixels (combined with `w`, governed by `fit`) |
+| `q` | `number` | Output quality 1–100; omitted, each encoder uses its own default (JPEG/WebP 80, AVIF 50); ignored for PNG |
 | `f` | `'webp' \| 'jpeg' \| 'png' \| 'avif'` | Converts the output format |
 | `fit` | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | Fit mode, applied only when **both** `w` and `h` are set. The API default is `cover`, which crops; `inside` shrinks to fit without cropping |
 | `thumbnail` | `boolean` | Extracts the first frame of an animated/video asset before resizing |
@@ -650,6 +655,6 @@ Everything below is exported from `@localess/angular` alongside the APIs above.
 | `isComponentLoader(entry)` | function | Type guard distinguishing a lazy loader from a component class. |
 | `findLink`, `buildAssetQueryString`, `isBrowser`, `isIframe`, `loadLocalessSync` | functions | Utilities re-exported from `@localess/client` (`findLink`, `buildAssetQueryString`) and `@localess/live-preview` (`isBrowser`, `isIframe`, `loadLocalessSync`). |
 | `escapeHtml`, `escapeAttr`, `sanitizeUrl` | functions | Escaping and link-href allowlist for custom rich text string renderers, re-exported from `@localess/richtext`. |
-| `Content`, `ContentData`, `ContentDataSchema`, `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `Translations`, `AssetTransformParams`, `ContentFetchParams`, `LinksFetchParams`, `TranslationFetchParams`, `EventToAppType`, `EventToAppOf`, `LocalessRichTextInput`, `LocalessRichTextDocument`, `LocalessRichTextNode`, `LocalessRichTextMark`, … | types | Domain-model types re-exported from `@localess/model`, `@localess/client`, `@localess/live-preview` (`EventToAppType`, `EventToAppOf`), and `@localess/richtext`. |
+| `Content`, `ContentData`, `ContentDataSchema`, `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `ContentRichTextMark`, `Links`, `References`, `Assets`, `Translations`, `AssetTransformParams`, `ContentFetchParams`, `LinksFetchParams`, `TranslationFetchParams`, `EventToAppType`, `EventToAppOf`, `LocalessRichTextInput`, `LocalessRichTextDocument`, `LocalessRichTextNode`, `LocalessRichTextMark`, … | types | Every `@localess/model` type, re-exported unchanged, plus types re-exported from `@localess/client`, `@localess/live-preview` (`EventToAppType`, `EventToAppOf`), and `@localess/richtext`. |
 
 The package also re-exports the full `@localess/client` surface (`export * from '@localess/client'`), so `LocalessApiError`, `localessClient`, and every client type are importable from `@localess/angular` without adding `@localess/client` as a direct dependency. The Visual Editor helpers and event types (`loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser`, `isServer`, `isIframe`, `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`) come from `@localess/live-preview` and are not deprecated here.

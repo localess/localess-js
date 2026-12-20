@@ -1,4 +1,5 @@
-import type { ContentLink, Links } from '../models';
+import type { ContentLink, Links } from '@localess/model';
+
 import { LinkPipe } from './link.pipe';
 
 describe('LinkPipe', () => {

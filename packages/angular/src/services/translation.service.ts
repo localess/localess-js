@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
+import type { Translations } from '@localess/model';
 
-import type { TranslationFetchParams, Translations } from '../models';
+import type { TranslationFetchParams } from '../models';
 import { LocalessClientService } from './client.service';
 
 @Injectable()

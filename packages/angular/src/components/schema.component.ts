@@ -1,6 +1,6 @@
 import { Component, inject, input } from '@angular/core';
+import type { Assets, AssetTransformParams, ContentAsset, ContentData, ContentLink, Links, References } from '@localess/model';
 
-import type { Assets, AssetTransformParams, ContentAsset, ContentData, ContentLink, Links, References } from '../models';
 import { LocalessClientService } from '../services/client.service';
 import { findLink } from '../utils';
 
@@ -24,6 +24,11 @@ export abstract class SchemaComponent<T extends ContentData = ContentData> {
   links = input<Links>();
   references = input<References>();
   assets = input<Assets>();
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `ll-document` passes
+   * `document.locale`. Pass it down to nested blocks with `links` (`[locale]="locale()"`), to format dates and numbers.
+   */
+  locale = input<string>();
 
   assetUrl(asset: ContentAsset, params?: AssetTransformParams): string {
     return this.client.assetLink(asset, params);
