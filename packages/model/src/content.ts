@@ -7,7 +7,13 @@ import { References } from './references';
 /**
  * Content defines a shared object for all possible Content Types.
  */
-export interface Content<T extends ContentData = ContentData> extends ContentMetadata {
+export type Content<T extends ContentData = ContentData> = ContentMetadata & {
+  /**
+   * Always `document`: the content endpoints (`getContentBySlug`, `getContentById`, resolved
+   * `references`) serve documents only. Folders appear only in {@link Links} and `getLinks()`, as
+   * {@link ContentMetadata}.
+   */
+  kind: 'document';
   /**
    * Locale this content was served at.
    *
@@ -35,4 +41,4 @@ export interface Content<T extends ContentData = ContentData> extends ContentMet
    * All assets used in the content.
    */
   assets?: Assets;
-}
+};

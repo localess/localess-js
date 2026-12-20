@@ -3,13 +3,13 @@ import { Locale } from './locale';
 /**
  * A Localess space — the top-level container for content, schemas, and translations.
  */
-export interface Space {
+export type Space = {
   /**
-   * Unique identifier for the object.
+   * Unique identifier for the Space.
    */
   id: string;
   /**
-   * Name of the Content
+   * Name of the Space.
    */
   name: string;
   /**
@@ -22,11 +22,11 @@ export interface Space {
    */
   defaultLocale: Locale;
   /**
-   * Date and Time at which the Content was created.
+   * Date and Time at which the Space was created.
    */
   createdAt: string;
   /**
-   * Date and Time at which the Content was updated.
+   * Date and Time at which the Space was updated.
    */
   updatedAt: string;
-}
+};

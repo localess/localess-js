@@ -44,7 +44,7 @@ const response: Content<PageContent> = {
   id: 'Sud2GFSZFjGhwAeje25H',
   name: 'Home',
   locale: 'en',
-  kind: 'DOCUMENT',
+  kind: 'document',
   slug: 'home',
   fullSlug: 'home',
   parentSlug: '',
@@ -73,19 +73,27 @@ To get `PageContent` inferred from your schema definitions instead of writing it
 
 | Type | Shape |
 |---|---|
-| `Content<T>` | The response envelope: `id`, `name`, `slug`, `fullSlug`, `parentSlug`, `kind`, `locale`, timestamps, `data?: T`, and optional `links`/`references`/`assets` maps |
-| `ContentData` | A content block — always has `_id` and `_schema`, plus your schema's fields |
+| `Content<T>` | The response envelope: `id`, `name`, `slug`, `fullSlug`, `parentSlug`, `kind` (always `'document'`), `locale`, timestamps, `data?: T`, and optional `links`/`references`/`assets` maps |
+| `ContentData` | A content block's base — `_id` and `_schema`; its fields come from your generated type (`Content<Page>`) |
 | `ContentDataSchema` | Just the `_id` / `_schema` pair every block carries |
-| `ContentAsset` | `{ kind: 'ASSET'; uri: string }` — a reference to an uploaded file |
-| `ContentLink` | `{ kind: 'LINK'; target: '_blank' \| '_self'; type: 'url' \| 'content'; uri: string }` |
-| `ContentReference` | `{ kind: 'REFERENCE'; uri: string }` |
-| `ContentRichText` | A loose placeholder for rich text — for the precise node/mark union use [`@localess/richtext`](../richtext) |
+| `ContentAsset` | `{ kind: 'asset'; uri: string }` — a reference to an uploaded file |
+| `ContentLink` | `{ kind: 'link'; target: '_blank' \| '_self'; type: 'url' \| 'content'; uri: string }` |
+| `ContentReference` | `{ kind: 'reference'; uri: string }` |
+| `ContentRichText` | A rich text node as stored (TipTap JSON): `type`, `content`, `text`, `marks`, `attrs` — for the exact node/mark union use [`@localess/richtext`](../richtext) |
+| `ContentRichTextMark` | A mark on a `text` node (`bold`, `link`, …) |
 | `Links` | `Record<string, ContentMetadata>` — resolved link targets |
 | `References` | `Record<string, Content>` — resolved references |
 | `Assets` | `Record<string, AssetMetadata>` — resolved asset metadata |
 | `Locale` | A space locale: `id`, `name` |
 | `Space` | Space metadata |
 | `Translations` | `Record<string, string>` |
+
+A lookup in `Links`, `References` or `Assets` can miss: the target was deleted, is not published,
+or was not resolved. The types still say every lookup succeeds, so
+`references[uri].data` compiles and then throws on a missing key. Check the result
+(`references?.[uri]?.data`), or turn on `noUncheckedIndexedAccess` in your `tsconfig.json`: a lookup
+then types as `Content | undefined`, while `Object.values`/`Object.entries` stay non-optional. The
+option applies to every index lookup in your project, arrays included.
 
 The schema wire model (`SchemaExport`, `SchemaField`, `SchemaFieldKind`, …) also lives here, so `@localess/schema` and `@localess/cli` agree on the format without depending on each other.
 

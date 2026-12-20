@@ -14,19 +14,21 @@ hold exactly one type named after the file; two group closely related
 shapes: `src/content-data.ts` (`ContentData`, `ContentDataSchema`,
 `ContentDataField`) and `src/schema.ts` (the whole schema wire model —
 `SchemaType`, `SchemaFieldKind`, `AssetFileType`, `SchemaEnumValue`,
-`SchemaFieldBase`, the 18 per-kind `SchemaField*` interfaces, `SchemaField`,
+`SchemaFieldBase`, the 18 per-kind `SchemaField*` types, `SchemaField`,
 `SchemaComponentExport`, `SchemaEnumExport`, `SchemaExport`). See
 `docs/model.md` for the full type list.
 
 ## Adding a new shared model
 
-1. Add `src/<kebab-case-name>.ts` with the interface/type and JSDoc on every
-   public field.
+1. Add `src/<kebab-case-name>.ts` with a `type` alias and JSDoc on every
+   public field. The package declares no `interface`: write `type X = A & { … }`
+   where an interface would extend `A`.
 2. Export it from `src/index.ts`.
 3. Add a construction smoke test to `src/index.test.ts` (one `it()` block
    constructing a valid value and asserting one field — these types have no
    runtime logic, so the test exists only as a regression trip-wire for the
-   shape itself). The schema wire model is the exception: its narrowing is
+   shape itself; it trips in `npm run typecheck`, which `npm run build` runs
+   first, since vitest strips types). The schema wire model is the exception: its narrowing is
    type-tested in `packages/schema/src/models.test-d.ts` instead.
 4. Add a row to the type tables in `docs/model.md` and `SKILL.md`.
 5. If the type is meant to replace a duplicate that exists elsewhere in the
@@ -39,7 +41,7 @@ shapes: `src/content-data.ts` (`ContentData`, `ContentDataSchema`,
 Every string literal in `SchemaType`, `SchemaFieldKind`, and `AssetFileType`
 must match the Localess backend's enum values exactly — definitions
 round-trip through `@localess/cli`'s `schema pull`/`push` without any
-mapping layer. Adding a field kind is a cross-package change (new interface
+mapping layer. Adding a field kind is a cross-package change (new type
 here, then inference/validation/normalization in `@localess/schema` and the
 CLI's type generator and pull emitter); follow the "Adding a field kind"
 checklist in `packages/schema/CONTRIBUTING.md`.
