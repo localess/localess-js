@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
 import Hero from '../__fixtures__/hero.svelte';
+import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import PropsProbe from '../__fixtures__/props-probe.svelte';
 import { localessInit } from '../client';
 import LocalessComponent from './LocalessComponent.svelte';
@@ -21,6 +22,13 @@ describe('LocalessComponent', () => {
     localessInit(baseOptions);
     render(LocalessComponent, { data: { _id: 'abc', _schema: 'missing' } });
     expect(screen.getByText(/could not find/)).toBeInTheDocument();
+  });
+
+  it('passes the locale to the registered component', () => {
+    localessInit({ ...baseOptions, components: { page: LocaleProbe as any } });
+    const page = { _id: 'abc', _schema: 'page', title: 'Hello' };
+    render(LocalessComponent, { data: page, locale: 'de' });
+    expect(screen.getByText('Hello (de)')).toBeInTheDocument();
   });
 
   it('forwards assets, links, and references to the registered component', () => {

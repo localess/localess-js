@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import TitleProbe from '../__fixtures__/title-probe.svelte';
 import * as state from '../client';
 import { localessInit } from '../client';
@@ -21,6 +22,14 @@ describe('LocalessDocument', () => {
     render(LocalessDocument, { document: { id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any });
 
     expect(screen.getByText('Hello')).toBeInTheDocument();
+  });
+
+  it('passes document.locale to the component', () => {
+    localessInit({ ...baseOptions, components: { page: LocaleProbe as any } });
+
+    render(LocalessDocument, { document: { id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any });
+
+    expect(screen.getByText('Hello (de)')).toBeInTheDocument();
   });
 
   it('re-renders with the edits of its own document', async () => {

@@ -4,7 +4,8 @@
   import { FONT_BOLD, FONT_NORMAL } from '../console';
   import { localessSyncOnDocument } from '../client';
   import LocalessComponent from './LocalessComponent.svelte';
-  import type { LocalessDocumentProps, ContentData } from '../models';
+  import type { LocalessDocumentProps } from '../models';
+  import type { ContentData } from '@localess/model';
 
   let { document }: LocalessDocumentProps<T> = $props();
 
@@ -32,7 +33,7 @@
 </script>
 
 {#if contentData}
-  <LocalessComponent data={contentData} assets={document.assets} links={document.links} references={document.references} />
+  <LocalessComponent data={contentData} assets={document.assets} links={document.links} references={document.references} locale={document.locale} />
 {:else}
   <p>LocalessDocument property <b>document.data</b> is not provided.</p>
 {/if}

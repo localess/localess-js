@@ -1,6 +1,6 @@
+import type { ContentDataSchema } from '@localess/model';
 import type { Action } from 'svelte/action';
 
-import type { ContentDataSchema } from '../models';
 import { localessEditable as buildAttrs } from '../utils';
 
 function apply(node: HTMLElement, content: ContentDataSchema): void {

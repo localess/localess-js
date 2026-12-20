@@ -3,7 +3,9 @@ import type { Component } from 'svelte';
 
 export { localessClient };
 
-import { type ContentData, type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessSvelteInitOptions } from './models';
+import type { ContentData } from '@localess/model';
+
+import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessSvelteInitOptions } from './models';
 import { createSyncController } from './utils';
 
 let _client: LocalessClient | undefined = undefined;

@@ -1,7 +1,7 @@
+import type { ContentDataSchema } from '@localess/model';
 import type { ActionReturn } from 'svelte/action';
 import { describe, expect, it } from 'vitest';
 
-import type { ContentDataSchema } from '../models';
 import { localessEditable } from './localess-editable';
 
 describe('localessEditable action', () => {

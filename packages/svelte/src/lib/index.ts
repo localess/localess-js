@@ -7,3 +7,4 @@ export * from './localess-context';
 export * from './models';
 export * from './stores/localess-sync';
 export { localessEditableField } from './utils';
+export type * from '@localess/model';
