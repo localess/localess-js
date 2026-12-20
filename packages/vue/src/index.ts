@@ -6,21 +6,15 @@ export * from './composables/use-localess';
 export * from './composables/use-localess-rich-text';
 export * from './composables/use-localess-sync';
 export type {
-  Assets,
   ComponentNaming,
   ComponentNamingStrategy,
-  Content,
-  ContentData,
-  ContentDataSchema,
   EventToAppOf,
   EventToAppType,
-  Links,
   LocalessClient,
   LocalessClientOptions,
   LocalessComponentProps,
   LocalessDocumentProps,
   LocalessSchemaProps,
-  References,
 } from './models';
 export { LocalessApiError } from './models';
 export * from './plugin/localess-plugin';
@@ -35,3 +29,4 @@ export {
   sanitizeUrl,
 } from './richtext';
 export { localessEditable, localessEditableField, normalizeComponentKey } from './utils';
+export type * from '@localess/model';

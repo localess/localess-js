@@ -14,7 +14,7 @@ const fallback = computed(() => getFallbackComponent());
 </script>
 
 <template>
-  <component :is="resolved" v-if="resolved" :data="data" :assets="assets" :links="links" :references="references" v-bind="localessEditable(data)" />
-  <component :is="fallback" v-else-if="fallback" :data="data" :assets="assets" :links="links" :references="references" />
+  <component :is="resolved" v-if="resolved" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" v-bind="localessEditable(data)" />
+  <component :is="fallback" v-else-if="fallback" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" />
   <p v-else>LocalessComponent could not find component with key <b>{{ data._schema }}</b>. Please check if your configuration is correct.</p>
 </template>

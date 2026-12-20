@@ -2,7 +2,8 @@
 import { onMounted, onScopeDispose, ref, watch, watchEffect } from 'vue';
 
 import { localessSyncOnDocument } from '../client';
-import { ContentData, LocalessDocumentProps} from '../models';
+import { LocalessDocumentProps } from '../models';
+import type { ContentData } from '@localess/model';
 import LocalessComponent from './localess-component.vue';
 
 defineOptions({ name: 'LocalessDocument' });
@@ -44,6 +45,6 @@ watchEffect(() => {
 </script>
 
 <template>
-  <LocalessComponent v-if="contentData" :data="contentData" :assets="document.assets" :links="document.links" :references="document.references" />
+  <LocalessComponent v-if="contentData" :data="contentData" :assets="document.assets" :links="document.links" :references="document.references" :locale="document.locale" />
   <p v-else>LocalessDocument property <b>document.data</b> is not provided.</p>
 </template>

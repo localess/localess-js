@@ -1,5 +1,6 @@
-import type { ComponentNamingStrategy } from '@localess/client';
 import type { Plugin } from 'vite';
+
+import type { ComponentNamingStrategy } from '../models';
 
 const VIRTUAL_MODULE_ID = 'virtual:localess-vue-components';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;

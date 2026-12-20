@@ -13,6 +13,13 @@ const TitleProbe = defineComponent({
   },
 });
 
+const LocaleProbe = defineComponent({
+  props: ['data', 'locale'],
+  render() {
+    return h('h1', `${this.data.title} (${this.locale})`);
+  },
+});
+
 describe('LocalessDocument', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -26,6 +33,16 @@ describe('LocalessDocument', () => {
     });
 
     expect(wrapper.text()).toContain('Hello');
+  });
+
+  it('passes document.locale to the component', () => {
+    setComponentsForTest({ page: LocaleProbe });
+
+    const wrapper = mount(LocalessDocument, {
+      props: { document: { id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any },
+    });
+
+    expect(wrapper.text()).toBe('Hello (de)');
   });
 
   it('re-renders with the new content when the document prop changes (e.g. client-side navigation to a new slug)', async () => {

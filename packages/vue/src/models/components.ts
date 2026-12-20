@@ -1,4 +1,4 @@
-import type { Assets, Content, ContentData, Links, References } from '../models';
+import type { Assets, Content, ContentData, Links, References } from '@localess/model';
 
 /**
  * Props for {@link LocalessDocument}.
@@ -53,6 +53,11 @@ export type LocalessSchemaProps<T extends ContentData = ContentData> = {
    * Pass through to child components that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested blocks with `links`, to format dates and numbers.
+   */
+  locale?: string;
 };
 
 /**
@@ -85,4 +90,9 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
    * Pass through to child components that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested blocks with `links`, to format dates and numbers.
+   */
+  locale?: string;
 };

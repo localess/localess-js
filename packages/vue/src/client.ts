@@ -3,7 +3,9 @@ import type { Component } from 'vue';
 
 export { localessClient };
 
-import { type ContentData, type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessClientOptions } from './models';
+import type { ContentData } from '@localess/model';
+
+import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessClientOptions } from './models';
 import { createSyncController } from './utils';
 
 export type LocalessVueInitOptions = LocalessClientOptions & {

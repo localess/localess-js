@@ -23,6 +23,13 @@ const PropsProbe = defineComponent({
   },
 });
 
+const LocaleProbe = defineComponent({
+  props: ['data', 'locale'],
+  render() {
+    return h('h1', `${this.data.title} (${this.locale})`);
+  },
+});
+
 describe('LocalessComponent', () => {
   it('renders the registered component for a schema and applies editable attrs', () => {
     setComponentsForTest({ hero: Hero });
@@ -32,6 +39,12 @@ describe('LocalessComponent', () => {
     expect(wrapper.find('.hero').exists()).toBe(true);
     expect(wrapper.find('.hero').attributes('data-ll-id')).toBe('abc');
     expect(wrapper.find('.hero').attributes('data-ll-schema')).toBe('hero');
+  });
+
+  it('passes the locale to the registered component', () => {
+    setComponentsForTest({ page: LocaleProbe });
+    const wrapper = mount(LocalessComponent, { props: { data: { _id: 'abc', _schema: 'page', title: 'Hello' }, locale: 'de' } });
+    expect(wrapper.text()).toBe('Hello (de)');
   });
 
   it('forwards assets, links, and references to the registered component', () => {
