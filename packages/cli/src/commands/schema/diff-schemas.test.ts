@@ -1,6 +1,7 @@
+import type { SchemaExport } from '@localess/model';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SchemaExport, SchemaPushResponse } from '../../models';
+import type { SchemaPushResponse } from '../../models';
 import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, type SchemaDiffEntry, stableStringify } from './diff-schemas';
 
 describe('stableStringify', () => {
@@ -17,15 +18,15 @@ describe('stableStringify', () => {
 
 describe('diffSchemas', () => {
   const remote: SchemaExport[] = [
-    { id: 'Same', type: 'NODE', fields: [{ name: 'label', kind: 'TEXT' }] },
-    { id: 'Changed', type: 'NODE', fields: [] },
-    { id: 'Stale', type: 'ENUM', values: [] },
+    { id: 'Same', type: 'node', fields: [{ name: 'label', kind: 'text' }] },
+    { id: 'Changed', type: 'node', fields: [] },
+    { id: 'Stale', type: 'enum', values: [] },
   ];
   const local: SchemaExport[] = [
     // identical to remote.Same but different key order — must be 'unchanged'
-    { type: 'NODE', id: 'Same', fields: [{ kind: 'TEXT', name: 'label' }] } as SchemaExport,
-    { id: 'Changed', type: 'NODE', fields: [{ name: 'extra', kind: 'TEXT' }] },
-    { id: 'Fresh', type: 'ROOT' },
+    { type: 'node', id: 'Same', fields: [{ kind: 'text', name: 'label' }] } as SchemaExport,
+    { id: 'Changed', type: 'node', fields: [{ name: 'extra', kind: 'text' }] },
+    { id: 'Fresh', type: 'root' },
   ];
 
   it('classifies create/update/unchanged/stale', () => {
@@ -46,9 +47,9 @@ describe('diffSchemas', () => {
   });
 
   it('decides "changed" as Localess does: labels in any order, only the properties Localess stores', () => {
-    const stored = [{ id: 'Card', type: 'NODE', labels: ['b', 'a'], fields: [{ name: 'label', kind: 'TEXT' }] }] as SchemaExport[];
+    const stored = [{ id: 'Card', type: 'node', labels: ['b', 'a'], fields: [{ name: 'label', kind: 'text' }] }] as SchemaExport[];
     const code = [
-      { id: 'Card', type: 'NODE', labels: ['a', 'b'], fields: [{ name: 'label', kind: 'TEXT' }], values: [] },
+      { id: 'Card', type: 'node', labels: ['a', 'b'], fields: [{ name: 'label', kind: 'text' }], values: [] },
     ] as unknown as SchemaExport[];
     expect(diffSchemas(code, stored).map(e => e.status)).toEqual(['unchanged']);
   });
@@ -56,16 +57,16 @@ describe('diffSchemas', () => {
   it('still sees a change in labels, fields, enum values, the preview and the texts', () => {
     const base = {
       id: 'Card',
-      type: 'NODE',
+      type: 'node',
       displayName: 'Card',
       labels: ['a'],
       previewField: 'label',
-      fields: [{ name: 'label', kind: 'TEXT' }],
+      fields: [{ name: 'label', kind: 'text' }],
     };
     const changes = [
       { labels: ['a', 'b'] },
       { labels: undefined },
-      { fields: [{ name: 'other', kind: 'TEXT' }] },
+      { fields: [{ name: 'other', kind: 'text' }] },
       { previewField: undefined },
       { displayName: 'Tile' },
       { description: 'New' },
@@ -77,7 +78,7 @@ describe('diffSchemas', () => {
         JSON.stringify(change)
       ).toEqual(['update']);
     }
-    const colors = { id: 'Colors', type: 'ENUM', values: [{ name: 'Red', value: 'red' }] } as SchemaExport;
+    const colors = { id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red' }] } as SchemaExport;
     expect(diffSchemas([{ ...colors, values: [{ name: 'Blue', value: 'blue' }] } as SchemaExport], [colors]).map(e => e.status)).toEqual([
       'update',
     ]);

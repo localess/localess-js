@@ -1,20 +1,22 @@
 import { confirm } from '@inquirer/prompts';
+import type { Translations } from '@localess/model';
 import { Command, Option } from 'commander';
 
 import { localessCliClient } from '../../../client';
 import { chalk } from '../../../color';
 import { reportError } from '../../../errors';
-import { type TranslationActionResponse, TranslationFileFormat, Translations, TranslationUpdateType } from '../../../models';
+import { type TranslationActionResponse, TranslationFileFormat, TranslationUpdateType } from '../../../models';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
-import { readTranslationsFile } from '../read-translations-file';
+import { flattenNested, readTranslationsFile } from '../read-translations-file';
 import {
   findLongValues,
   findValueProblems,
-  flattenNested,
   isTranslationKey,
+  keysWithoutValue,
   MAX_REQUEST_BYTES,
+  parentKeys,
   planPush,
   requestBytes,
   TRANSLATION_VALUE_MAX_LENGTH,
@@ -128,8 +130,8 @@ export const translationPushCommand = new Command('push')
         return;
       }
 
-      // Keys are space-wide: only the default locale's file holds them all; any other file lacks the keys
-      // nobody has translated into it yet, and they would be deleted in every locale.
+      // Keys are space-wide, so a delete reaches every locale: the default locale's file is the one to compare with, and
+      // only keys with a value in it count (`pull` leaves the others out, though other locales may have them).
       if (options.type === TranslationUpdateType.DELETE_MISSING_KEY) {
         const defaultLocale = space.defaultLocale?.id;
         if (!defaultLocale) {
@@ -149,11 +151,33 @@ export const translationPushCommand = new Command('push')
       }
 
       const keys = await client.getTranslationKeys();
-      const values = options.type === TranslationUpdateType.UPDATE_EXISTING ? await client.getTranslationValues(locale) : undefined;
-      const plan = planPush(options.type, translationValues, { keys, values });
+      const values = options.type === TranslationUpdateType.ADD_MISSING ? undefined : await client.getTranslationValues(locale);
+      let plan = planPush(options.type, translationValues, { keys, values });
+      if (options.type === TranslationUpdateType.DELETE_MISSING_KEY && options.format === TranslationFileFormat.NESTED) {
+        const parents = parentKeys(plan, translationValues);
+        if (parents.length > 0) {
+          const skip = new Set(parents);
+          plan = plan.filter(key => !skip.has(key));
+          console.log(
+            chalk.dim(
+              `Not deleting ${pluralize(parents.length, 'key')} that a nested file can't hold beside ${parents.length === 1 ? 'its' : 'their'} child keys: ${parents.join(', ')}`
+            )
+          );
+        }
+      }
       verbose(
         `planned ${options.type}: ${pluralize(plan.length, 'key')} to ${verb}, from ${Object.keys(translationValues).length} in the file and ${keys.length} in Localess`
       );
+      if (options.type === TranslationUpdateType.DELETE_MISSING_KEY && values) {
+        const kept = keysWithoutValue(translationValues, { keys, values });
+        if (kept.length > 0) {
+          console.log(
+            chalk.dim(
+              `Not deleting ${pluralize(kept.length, 'key')} with no "${locale}" value (a pulled "${locale}" file never has them; delete them in Localess if unused): ${kept.join(', ')}`
+            )
+          );
+        }
+      }
 
       if (options.type === TranslationUpdateType.ADD_MISSING) {
         const invalid = plan.filter(key => !isTranslationKey(key));

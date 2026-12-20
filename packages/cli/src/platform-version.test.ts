@@ -100,6 +100,25 @@ describe('fetchPlatformVersion', () => {
     await expect(fetchPlatformVersion('https://cms.example.com')).resolves.toBeNull();
   });
 
+  it.each([
+    ['5.0.0', '5.0.0'],
+    ['5.0.0-dev.20261220', '5.0.0-dev.20261220'],
+    ['v5.0.0', '5.0.0'],
+    ['5.0.0+build.7', '5.0.0'],
+    [' 5.1.2\n', '5.1.2'],
+    ['0.0.0-development', '0.0.0-development'],
+  ])('reads %j as %j', async (served, expected) => {
+    mockVersionAsset({ version: served });
+
+    await expect(fetchPlatformVersion('https://cms.example.com')).resolves.toBe(expected);
+  });
+
+  it.each(['main', 'custom', 'dev', 'v5', '5.0', 'latest-5.0.0'])('returns null for %j, which is not a version number', async served => {
+    mockVersionAsset({ version: served });
+
+    await expect(fetchPlatformVersion('https://cms.example.com')).resolves.toBeNull();
+  });
+
   it('returns null when the body is not JSON', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: true, json: () => Promise.reject(new Error('invalid json')) } as Response);
 
@@ -175,6 +194,19 @@ describe('checkPlatformCompatibility', () => {
 
     await expect(checkPlatformCompatibility('schema push', '4.0.0')).resolves.toBe('unknown');
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(['main', 'v5.0.0', '5.0.0+build.7'])('runs against a platform that calls its version %j', async served => {
+    mockVersionAsset({ version: served });
+
+    await expect(checkPlatformCompatibility('schema push', '5.0.0')).resolves.not.toBe('blocked');
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('still blocks a 0.x platform, which is a different major', async () => {
+    mockVersionAsset({ version: '0.0.0-development' });
+
+    await expect(checkPlatformCompatibility('schema push', '5.0.0')).resolves.toBe('blocked');
   });
 
   it('skips the commands that never talk to the platform', async () => {

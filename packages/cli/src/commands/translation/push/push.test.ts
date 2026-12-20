@@ -19,7 +19,7 @@ import { readFile } from '../../../file';
 import { getSession } from '../../../session';
 import { translationPushCommand } from './index';
 
-/** A space with the locales `en` (its default) and `de`, the keys `a.one` / `a.two` / `old.key`, and `de` values for `a.one` only. */
+/** A space with the locales `en` (its default) and `de`, the keys `a.one` / `a.two` / `old.key`, `en` values for all three and `de` values for `a.one` only. */
 function mockClient(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
   const answer = (verb: string) =>
     vi.fn().mockImplementation(async (...args: unknown[]) => {
@@ -36,7 +36,11 @@ function mockClient(overrides: Record<string, ReturnType<typeof vi.fn>> = {}) {
       defaultLocale: { id: 'en', name: 'English' },
     }),
     getTranslationKeys: vi.fn().mockResolvedValue(['a.one', 'a.two', 'old.key']),
-    getTranslationValues: vi.fn().mockResolvedValue({ 'a.one': 'Eins' }),
+    getTranslationValues: vi
+      .fn()
+      .mockImplementation(async (locale: string) =>
+        locale === 'en' ? { 'a.one': 'One', 'a.two': 'Two', 'old.key': 'Old' } : { 'a.one': 'Eins' }
+      ),
     createTranslationKeys: answer('created'),
     updateTranslationValues: answer('updated'),
     deleteTranslationKeys: answer('deleted'),
@@ -297,6 +301,64 @@ describe('translationPushCommand', () => {
 
       expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('every locale') }));
       expect(client.deleteTranslationKeys).toHaveBeenCalledWith(['old.key']);
+    });
+
+    // `push de` (add-missing) creates `de.only` with a `de` value alone, so `pull en` leaves it out of en.json.
+    it('keeps a key with no value in the default locale and says so', async () => {
+      loggedIn();
+      file({ 'a.one': 'One', 'a.two': 'Two' });
+      const client = mockClient({
+        getTranslationKeys: vi.fn().mockResolvedValue(['a.one', 'a.two', 'de.only', 'old.key']),
+      });
+
+      await push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes']);
+
+      expect(client.getTranslationValues).toHaveBeenCalledWith('en');
+      expect(client.deleteTranslationKeys).toHaveBeenCalledWith(['old.key']);
+      expect(logs()).toContain('Not deleting 1 key with no "en" value');
+      expect(logs()).toContain('de.only');
+    });
+
+    it('sends nothing when every missing key lacks a default-locale value', async () => {
+      loggedIn();
+      file({ 'a.one': 'One', 'a.two': 'Two', 'old.key': 'Old' });
+      const client = mockClient({
+        getTranslationKeys: vi.fn().mockResolvedValue(['a.one', 'a.two', 'old.key', 'de.only']),
+      });
+
+      await push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes']);
+
+      expect(logs()).toContain('de.only');
+      expect(logs()).toContain('No translations to delete');
+      expectNoWrite(client);
+    });
+
+    // `pull -f nested` drops `a` beside `a.one` (a value and an object at once), so the file never has it.
+    it('with a nested file, keeps a key that is the parent of a file key and says so', async () => {
+      loggedIn();
+      file({ a: { one: 'One', two: 'Two' } });
+      const client = mockClient({
+        getTranslationKeys: vi.fn().mockResolvedValue(['a', 'a.one', 'a.two', 'old.key']),
+        getTranslationValues: vi.fn().mockResolvedValue({ a: 'A', 'a.one': 'One', 'a.two': 'Two', 'old.key': 'Old' }),
+      });
+
+      await push(['en', '-p', 'en.json', '-f', 'nested', '-t', 'delete-missing-key', '--yes']);
+
+      expect(client.deleteTranslationKeys).toHaveBeenCalledWith(['old.key']);
+      expect(logs()).toContain("Not deleting 1 key that a nested file can't hold beside its child keys: a");
+    });
+
+    it('with a flat file, deletes a parent key the file left out', async () => {
+      loggedIn();
+      file({ 'a.one': 'One', 'a.two': 'Two', 'old.key': 'Old' });
+      const client = mockClient({
+        getTranslationKeys: vi.fn().mockResolvedValue(['a', 'a.one', 'a.two', 'old.key']),
+        getTranslationValues: vi.fn().mockResolvedValue({ a: 'A', 'a.one': 'One', 'a.two': 'Two', 'old.key': 'Old' }),
+      });
+
+      await push(['en', '-p', 'en.json', '-t', 'delete-missing-key', '--yes']);
+
+      expect(client.deleteTranslationKeys).toHaveBeenCalledWith(['a']);
     });
 
     it('with another locale, names the default locale and reads nothing else', async () => {

@@ -1,11 +1,13 @@
 import { Command } from 'commander';
 
 import { version } from '../package.json';
+import { agentsMdCommand } from './commands/agents-md';
 import { loginCommand } from './commands/login';
 import { logoutCommand } from './commands/logout';
 import { schemaCommand } from './commands/schema';
 import { translationCommand } from './commands/translation';
 import { typeCommand } from './commands/type';
+import { DIFF_FAILED_EXIT_CODE } from './diff-report';
 import { checkPlatformCompatibility } from './platform-version';
 import { setVerbose, verbose } from './verbose';
 import { checkForUpdate } from './version-check';
@@ -45,7 +47,7 @@ program.hook('preAction', async (_thisCommand, actionCommand) => {
 
   const result = await checkPlatformCompatibility(commandPath(actionCommand), version);
   if (result === 'blocked') {
-    process.exit(1);
+    process.exit(actionCommand.name() === 'diff' ? DIFF_FAILED_EXIT_CODE : 1);
   }
 });
 
@@ -60,3 +62,4 @@ program.addCommand(logoutCommand);
 program.addCommand(schemaCommand);
 program.addCommand(translationCommand);
 program.addCommand(typeCommand);
+program.addCommand(agentsMdCommand);

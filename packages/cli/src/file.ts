@@ -1,4 +1,14 @@
-import { access, appendFile, constants, mkdir, readdir, readFile as nodeReadFile, rm, writeFile as nodeWriteFile } from 'node:fs/promises';
+import {
+  access,
+  appendFile,
+  chmod,
+  constants,
+  mkdir,
+  readdir,
+  readFile as nodeReadFile,
+  rm,
+  writeFile as nodeWriteFile,
+} from 'node:fs/promises';
 import { join, parse } from 'node:path';
 
 import { verbose } from './verbose';
@@ -23,6 +33,10 @@ export async function createDir(path: string): Promise<void> {
   if (created) verbose(`created folder ${path}`);
 }
 
+/**
+ * Writes `data` to `filePath`, creating missing parent folders. With `mode`, the file ends up with exactly that mode,
+ * even when it already existed with another one (Node applies `mode` only when it creates the file, minus the umask).
+ */
 export async function writeFile(filePath: string, data: string, option?: { mode?: number }) {
   const resolvedPath = parse(filePath).dir;
   // A bare file name (`de.json`) has no directory part: it goes in the current directory, which exists.
@@ -30,6 +44,7 @@ export async function writeFile(filePath: string, data: string, option?: { mode?
     await createDir(resolvedPath);
   }
   await nodeWriteFile(filePath, data, option);
+  if (option?.mode !== undefined) await chmod(filePath, option.mode);
   verbose(`wrote ${filePath} (${size(data)})`);
 }
 

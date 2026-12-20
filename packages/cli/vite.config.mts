@@ -28,7 +28,7 @@ export default defineConfig({
     makeBinExecutable(),
   ],
   build: {
-    target: 'node20',
+    target: 'node24',
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),
       formats: ['es'],
@@ -37,7 +37,7 @@ export default defineConfig({
     rolldownOptions: {
       external: [
         ...builtinModules,
-        ...builtinModules.map((m) => `node:${m}`),
+        ...builtinModules.map(m => `node:${m}`),
         '@localess/client',
         '@localess/model',
         '@localess/schema',
@@ -45,7 +45,6 @@ export default defineConfig({
         'commander',
         'chalk',
         'jiti',
-        'orval',
         'zod',
       ],
     },

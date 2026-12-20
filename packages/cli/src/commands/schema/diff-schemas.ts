@@ -1,5 +1,7 @@
+import type { SchemaExport } from '@localess/model';
+
 import { chalk } from '../../color';
-import type { SchemaExport, SchemaPushIds, SchemaPushResponse } from '../../models';
+import type { SchemaPushIds, SchemaPushResponse } from '../../models';
 
 /** Section names of the schema report, the same words as `translation diff` uses ("code" for "file"). */
 export const SCHEMA_DIFF_LABELS = { create: 'Only in code', update: 'Different', stale: 'Only in Localess' };
@@ -46,11 +48,11 @@ export function isSchemaChanged(remote: SchemaExport, local: SchemaExport): bool
   if ((remote.displayName ?? undefined) !== (local.displayName ?? undefined)) return true;
   if ((remote.description ?? undefined) !== (local.description ?? undefined)) return true;
   if (!isLabelsEqual(remote.labels, local.labels)) return true;
-  if (remote.type !== 'ENUM' && local.type !== 'ENUM') {
+  if (remote.type !== 'enum' && local.type !== 'enum') {
     if ((remote.previewField ?? undefined) !== (local.previewField ?? undefined)) return true;
     return stableStringify(remote.fields ?? []) !== stableStringify(local.fields ?? []);
   }
-  if (remote.type === 'ENUM' && local.type === 'ENUM') {
+  if (remote.type === 'enum' && local.type === 'enum') {
     return stableStringify(remote.values ?? []) !== stableStringify(local.values ?? []);
   }
   return false;

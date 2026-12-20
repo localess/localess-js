@@ -17,7 +17,7 @@ function writeEntry(): string {
   const entry = join(dir, 'schemas.ts');
   writeFileSync(
     entry,
-    `export const config = { schemas: [{ id: 'Button', type: 'NODE' as const, fields: [{ name: 'label', kind: 'TEXT' as const }] }] };`
+    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
   );
   return entry;
 }
@@ -64,31 +64,31 @@ describe('schema push', () => {
   });
 
   it('sends nothing when every schema is unchanged', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Button', type: 'NODE', fields: [{ name: 'label', kind: 'TEXT' }] }]);
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(logs()).toContain('No schemas to create or update (1 unchanged).');
   });
 
   it('refuses a type change before sending', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Button', type: 'ROOT' }]);
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'root' }]);
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(errors()).toContain(
-      "Schema 'Button': its type is ROOT and can't change to NODE. Use a new name, or delete the schema in the app first."
+      "Schema 'Button': its type is root and can't change to node. Use a new name, or delete the schema in the app first."
     );
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
   it('refuses a type change in a dry run too', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Button', type: 'ROOT' }]);
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'root' }]);
     await schemaCommand.parseAsync(['push', writeEntry(), '--dry-run'], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
   it('keeps schemas only in Localess, with a warning', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'NODE' }]);
+    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
     const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
     expect(warnings).toContain('1 schema only in Localess is kept. Delete it in the app if you no longer need it.');
@@ -106,7 +106,7 @@ describe('schema push', () => {
   });
 
   it('prints unchanged schemas with --all', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Button', type: 'NODE', fields: [{ name: 'label', kind: 'TEXT' }] }]);
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
     await schemaCommand.parseAsync(['push', writeEntry(), '--all'], { from: 'user' });
 
     const logs = vi.mocked(console.log).mock.calls.map(call => call.join(' '));
@@ -136,7 +136,7 @@ describe('schema push', () => {
   it('aborts without pushing when validation fails', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'localess-push-'));
     const entry = join(dir, 'schemas.ts');
-    writeFileSync(entry, `export const config = { schemas: [{ id: '1bad', type: 'NODE' as const }] };`);
+    writeFileSync(entry, `export const config = { schemas: [{ id: '1bad', type: 'node' as const }] };`);
     await schemaCommand.parseAsync(['push', entry], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(1);

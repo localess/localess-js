@@ -15,3 +15,19 @@ export async function readTranslationsFile(path: string): Promise<Record<string,
   if (!isPlainObject(parsed)) throw new Error(`${path} must be a JSON object of key → value`);
   return parsed;
 }
+
+/**
+ * A nested file as dotted keys, leaves kept as they are (not turned into text), so the caller's string check can name
+ * a number, `null` or a list. An empty object leaves no key. Shared by `diff` and `push`, so both read a file alike.
+ */
+export function flattenNested(input: Record<string, unknown>): Record<string, unknown> {
+  // `Object.fromEntries` defines own properties, so a `__proto__` key stays a key (an assignment would set the prototype).
+  return Object.fromEntries(leaves(input, ''));
+}
+
+function leaves(input: Record<string, unknown>, prefix: string): [string, unknown][] {
+  return Object.entries(input).flatMap(([key, value]): [string, unknown][] => {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    return isPlainObject(value) ? leaves(value, fullKey) : [[fullKey, value]];
+  });
+}

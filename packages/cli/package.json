@@ -17,6 +17,8 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "AGENTS.md",
+    "docs",
     "SKILL.md"
   ],
   "exports": {
@@ -39,7 +41,7 @@
     "url": "https://github.com/localess/localess-js/issues"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -55,9 +57,6 @@
     "commander": "^15.1.0",
     "jiti": "^2.7.0",
     "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "openapi3-ts": "^4.6.0"
   },
   "engines": {
     "node": ">= 24.15.0"

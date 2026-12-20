@@ -15,6 +15,7 @@ const TOKEN = 'mgt_top-secret';
 const SECRET_TEXT = 'Translation text';
 
 const COMMANDS: Record<string, string[]> = {
+  'agents-md': ['agents-md'],
   login: ['login', '-o', ORIGIN, '-s', 'demo', '-t', TOKEN],
   logout: ['logout'],
   'schema validate': ['schema', 'validate', 'entry.mjs'],
@@ -31,7 +32,7 @@ function answer(url: string, method: string): unknown {
   if (url.startsWith('https://registry.npmjs.org/')) return { version: '0.0.1' };
   if (url.endsWith('/assets/version.json')) return { version: '5.0.0' };
   if (url.endsWith('/schemas')) {
-    if (method === 'GET') return [{ id: 'Hero', type: 'NODE', fields: [] }];
+    if (method === 'GET') return [{ id: 'Hero', type: 'node', fields: [] }];
     return { message: 'Created 1, updated 0 schemas (0 unchanged)', counts: {}, ids: { created: ['Card'], updated: [] } };
   }
   if (url.endsWith('/translations/keys')) return ['nav.home', 'nav.old'];
@@ -60,7 +61,16 @@ describe('--verbose rule', () => {
   beforeEach(() => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'localess-verbose-')));
     process.chdir(dir);
-    for (const name of ['LOCALESS_ORIGIN', 'LOCALESS_SPACE', 'LOCALESS_TOKEN', 'LOCALESS_SKIP_VERSION_CHECK']) vi.stubEnv(name, undefined);
+    for (const name of [
+      'LOCALESS_ORIGIN',
+      'LOCALESS_SPACE',
+      'LOCALESS_TOKEN',
+      'LOCALESS_SKIP_VERSION_CHECK',
+      'LOCALESS_SKIP_UPDATE_CHECK',
+      'NO_UPDATE_NOTIFIER',
+      'CI',
+    ])
+      vi.stubEnv(name, undefined);
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => new Response(JSON.stringify(answer(url, init?.method ?? 'GET'))))
@@ -84,8 +94,14 @@ describe('--verbose rule', () => {
   /** Runs one command in a fresh copy of the test folder, with the modules loaded anew (the CLI is one process per command). */
   async function run(args: string[]) {
     for (const entry of readdirSync(dir)) rmSync(join(dir, entry), { recursive: true });
-    writeFileSync('entry.mjs', `export default { schemas: [{ id: 'Card', type: 'NODE', fields: [] }] };`);
+    writeFileSync('entry.mjs', `export default { schemas: [{ id: 'Card', type: 'node', fields: [] }] };`);
     writeFileSync('en.json', JSON.stringify({ 'nav.home': SECRET_TEXT }));
+    if (args[0] === 'agents-md') {
+      writeFileSync('package.json', JSON.stringify({ dependencies: { '@localess/react': '5.0.0' } }));
+      mkdirSync('node_modules/@localess/react', { recursive: true });
+      writeFileSync('node_modules/@localess/react/package.json', JSON.stringify({ name: '@localess/react', version: '5.0.0' }));
+      writeFileSync('node_modules/@localess/react/AGENTS.md', '# Guide\n\n## Rules\n\n- Read `docs/setup.md`.\n');
+    }
     if (args[0] !== 'login') {
       mkdirSync('.localess');
       writeFileSync('.localess/credentials.json', JSON.stringify({ origin: ORIGIN, space: 'demo', token: TOKEN }));
@@ -115,8 +131,9 @@ describe('--verbose rule', () => {
     const logged = (line: RegExp) => log.flatMap(entry => line.exec(entry)?.[1] ?? []).sort();
     expect(logged(/\] → (\S+ \S+)/)).toEqual([...requests].sort());
     expect(logged(/\] ← 200 (\S+ \S+) \(\d+ ms\)/)).toEqual([...requests].sort());
+    const slashes = (text: string) => text.replaceAll('\\', '/');
     for (const path of changed) {
-      expect(log.filter(line => /\] (wrote|appended to) /.test(line) && line.includes(path))).toHaveLength(1);
+      expect(log.filter(line => /\] (wrote|appended to) /.test(line) && slashes(line).includes(slashes(path)))).toHaveLength(1);
     }
     expect(log.join('\n')).not.toContain(TOKEN);
     expect(log.join('\n')).not.toContain(SECRET_TEXT);

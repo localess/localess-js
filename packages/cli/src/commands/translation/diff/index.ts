@@ -1,14 +1,13 @@
 import { Command, Option } from 'commander';
 
 import { localessCliClient } from '../../../client';
-import { printDiffReport } from '../../../diff-report';
+import { DIFF_FAILED_EXIT_CODE, exitDiffUsageErrors, printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
 import { TranslationFileFormat, zLocaleTranslationsSchema } from '../../../models';
 import { getSession } from '../../../session';
-import { nestedObjectToFlat } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffTranslations } from '../diff-translations';
-import { readTranslationsFile } from '../read-translations-file';
+import { flattenNested, readTranslationsFile } from '../read-translations-file';
 
 export type TranslationsDiffOptions = {
   path: string;
@@ -21,19 +20,20 @@ const TRANSLATION_DIFF_LABELS = { create: 'Only in file', update: 'Different', s
 
 export const translationDiffCommand = new Command('diff')
   .argument('<locale>', 'Locale to diff')
-  .description('Compare a local translations file with the values stored in your Localess space (exit 1 on drift)')
+  .description('Compare a local translations file with the values stored in your Localess space (exit 1 on drift, 2 on failure)')
   .requiredOption('-p, --path <path>', 'Path to the translations file to compare')
   .addOption(
     new Option('-f, --format <format>', 'File format').choices(Object.values(TranslationFileFormat)).default(TranslationFileFormat.FLAT)
   )
   .option('-a, --all', 'Also print unchanged keys')
   .option(...VERBOSE_OPTION)
+  .exitOverride(exitDiffUsageErrors)
   .action(async (locale: string, options: TranslationsDiffOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
       console.error('Please log in first using "localess login" command');
-      process.exit(1);
+      process.exit(DIFF_FAILED_EXIT_CODE);
       return;
     }
     const client = localessCliClient({
@@ -44,12 +44,10 @@ export const translationDiffCommand = new Command('diff')
 
     try {
       const parsed = await readTranslationsFile(options.path);
-      const result = zLocaleTranslationsSchema.safeParse(
-        options.format === TranslationFileFormat.NESTED ? nestedObjectToFlat(parsed) : parsed
-      );
+      const result = zLocaleTranslationsSchema.safeParse(options.format === TranslationFileFormat.NESTED ? flattenNested(parsed) : parsed);
       if (!result.success) {
         console.error(`Values must be strings: ${result.error.issues.map(issue => issue.path.join('.')).join(', ')}`);
-        process.exit(1);
+        process.exit(DIFF_FAILED_EXIT_CODE);
         return;
       }
       const local = result.data;
@@ -67,6 +65,6 @@ export const translationDiffCommand = new Command('diff')
       }
     } catch (error) {
       reportError('Failed to diff translations', error);
-      process.exit(1);
+      process.exit(DIFF_FAILED_EXIT_CODE);
     }
   });

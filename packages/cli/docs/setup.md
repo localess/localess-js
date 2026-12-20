@@ -1,0 +1,147 @@
+# Setup: install, log in, credentials and output
+
+## Install
+
+```bash
+npm install --save-dev @localess/cli   # then: npx localess <command>
+npx @localess/cli <command>            # or without installing
+```
+
+Needs Node.js 24.15.0 or later and Localess 5.0.0 or later. For Localess 4.x use `@localess/cli@4`. The binary is `localess`.
+
+Command groups are singular: `localess translation …`, `localess type …`, `localess schema …`. The old plural names (`translations`, `types`) still work as aliases.
+
+## The Management token
+
+Every command that talks to Localess uses the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token** (`mgt_…`), sent as `Authorization: Bearer`. Create it in Space Settings → Tokens; it is shown once. It can change schemas and translations, so it is a secret: keep it in CI secrets or `.localess/credentials.json`, never in a website's code. Websites use Public and Preview tokens, which this CLI cannot use (`401`); tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file warn when the token does not start with `mgt_`. The token never appears in a URL, the verbose output or an error.
+
+## Log in and out
+
+### `localess login`
+
+Authenticate and persist credentials locally. Interactive prompts fill in any missing options.
+
+```bash
+localess login \
+  --origin https://my-localess.web.app \
+  --space YOUR_SPACE_ID \
+  --token YOUR_MANAGEMENT_TOKEN
+```
+
+`--token` puts the token in shell history and the process list, and CI logs often print the command: leave it out to
+type the token at the masked prompt. CI needs no `login`: it sets the `LOCALESS_*` environment variables from its
+secrets ([ci.md](ci.md)).
+
+**Options:**
+
+| Flag                   | Description                     |
+|------------------------|---------------------------------|
+| `-o, --origin <url>`   | Localess instance URL           |
+| `-s, --space <id>`     | Space ID (from Space settings)  |
+| `-t, --token <token>`  | Management token, `mgt_…` (masked input prompt) |
+| `-v, --verbose`        | Print every connection and file action to stderr |
+
+**Behavior:**
+1. Checks for existing credentials (env vars or file) — if found, prints the space and where the credentials come from, and exits `0` without checking them: an expired or revoked token still passes, so run `localess logout`, then `login`, to check a new one; with `--origin`, `--space` or `--token` values other than those in use it exits `1` (run `localess logout` first to switch)
+2. Prompts interactively for any missing options
+3. Validates credentials by calling the API (`GET /api/management/v1/spaces/{spaceId}` with the token in `Authorization: Bearer`); on failure prints `Login failed` with the reason and exits `1` without saving
+4. Saves credentials to `.localess/credentials.json` (mode `0o600`, set even when the file already exists; Windows has no mode bits, so the folder's permissions apply there)
+5. Automatically adds `.localess` to `.gitignore` (creates the file if absent; skips if the entry already exists)
+
+### `localess logout`
+
+```bash
+localess logout
+```
+
+- Clears `.localess/credentials.json` (writes `{}`)
+- If authenticated via environment variables, instructs you to unset them manually
+- Accepts `-v, --verbose`; exits `1` with the reason when the file can't be cleared
+
+## Where credentials come from
+
+Credentials are resolved in this priority order:
+
+1. **Environment variables** (highest priority) — used only when all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN` are set
+2. **`.localess/credentials.json`** (file-based, relative to the current working directory) — must contain all of `origin`, `space`, `token`; an empty `{}` (as written by `logout`) counts as logged out
+
+### Environment Variables
+
+```bash
+export LOCALESS_ORIGIN=https://my-localess.web.app
+export LOCALESS_SPACE=YOUR_SPACE_ID
+export LOCALESS_TOKEN=YOUR_MANAGEMENT_TOKEN
+```
+
+Recommended for **CI/CD pipelines** — no `localess login` step needed.
+
+### File-based Credentials
+
+```json
+// .localess/credentials.json
+{
+  "origin": "https://my-localess.web.app",
+  "space": "YOUR_SPACE_ID",
+  "token": "YOUR_MANAGEMENT_TOKEN"
+}
+```
+
+> `.localess` is automatically added to `.gitignore` by `localess login` to prevent credentials from being committed.
+
+## When a command fails to authenticate
+
+Add `-v` first: its `credentials:` line says which credentials the command used (environment
+variables or the file) and for which space and origin.
+
+| Output | Cause | Fix |
+|---|---|---|
+| `Not logged in` | Not all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN` are set, and there is no `.localess/credentials.json` in the current folder (the path is relative to it) | Run from the folder you logged in from, run `localess login`, or set all three variables |
+| A warning that the token does not look like a Management token | A Public or Preview token, or one from before Localess 5.0.0 | Create a Management token (`mgt_…`) in Space Settings → Tokens |
+| `401` | The token is invalid, revoked or replaced; or environment variables override a good credentials file | Check the `credentials:` line; `localess logout`, then `login` with an active token, or fix the variables |
+| `403` | The token has no access to this resource | Check the token in Space Settings → Tokens |
+| `404` | A wrong origin or space ID, or Localess older than 5.0.0 | Check both values; use `@localess/cli@4` for Localess 4.x |
+
+## Platform compatibility check
+
+The CLI and the platform are released in lockstep. Before each command that calls Localess, the CLI reads the platform's version from `<origin>/assets/version.json` and checks two rules: the majors match (a `5.x.x` CLI refuses a `4.x.x` or `6.x.x` platform), and the platform meets the command's minimum (`5.0.0` for every command that calls Localess). A confirmed mismatch stops the command with exit `1` before any API call.
+
+The check is skipped, never blocking, when the command makes no platform call (`login`, `logout`, `schema validate`, `agents-md`), no credentials are configured, the version cannot be read (non-2xx, unreachable, malformed, a version that is not `major.minor.patch` such as `main` from a self-built image, or a 3-second timeout; an API-only deployment does not serve the file; a leading `v` and `+build` metadata are ignored), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value.
+
+## Update check
+
+Every command also asks the npm registry for a newer `@localess/cli` (3-second timeout, failures ignored) and, after
+it finishes, prints an "Update available" box to stderr when there is one. It is skipped, with no request to npm,
+when `LOCALESS_SKIP_UPDATE_CHECK` or `NO_UPDATE_NOTIFIER` is set to any value, or `CI` is set to anything but `false`
+or `0` (GitHub Actions, GitLab CI and most CI systems set it). `--verbose` says which.
+
+## Output, `--verbose` and exit codes
+
+- stdout holds the command's result; warnings and errors go to stderr. Without `-v`, each is one line.
+- `-v, --verbose` works on every command and prints a `[verbose]` line to stderr for every connection and file action: the npm update check, the platform check, each request (`→` before, `←` with status and time, or `✗` with the reason) and retry, each file read, written or deleted, where the credentials came from, the stack trace of an error and the exit code. Never the token (shown as `***`) or translation text.
+- Commands exit `0` on success and `1` on an error. The two `diff` commands differ, as `diff(1)` does: `0` when nothing differs, `1` when something differs, `2` when the comparison failed (not logged in, a file that cannot be read, an API or network error), including a usage error and a blocked platform version.
+- Commands that need credentials exit `1` (`diff`: `2`) with `Not logged in` when there are none. An unknown `--format` or `--type` value is refused with the allowed choices.
+- After each command the CLI checks npm (3-second timeout, failures ignored) and prints an "Update available" box to stderr when a newer `@localess/cli` exists.
+- Colors are off when the stream is not a TTY, or when `NO_COLOR` is set.
+
+## API errors and retries
+
+- Network errors and `5xx` responses are retried 3 times with a 500 ms delay (each retry is a `--verbose` line) before the command fails, except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
+- Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL` (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed, point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there too. A bare `404` points at the origin, the space ID or a platform older than 5.0.0.
+- No connection after the retries: one line, `Can't reach <origin>: <reason>. Tried 4 times; check the origin and your network.`
+- Colors follow the stream they are printed to (stdout or stderr): off when it isn't a TTY, or when `NO_COLOR` is set.
+
+## Files the CLI writes
+
+| File                                | Created by               | Permissions          | Purpose                                              |
+|-------------------------------------|--------------------------|----------------------|------------------------------------------------------|
+| `.localess/credentials.json`        | `localess login`         | `0o600` (owner only) | Persisted auth credentials                           |
+| `.localess/localess.d.ts`           | `localess type generate` | Standard             | Generated TypeScript types (path via `-p, --path`)   |
+| `schemas/<kebab-case-id>.ts`, `schemas/index.ts` | `localess schema pull` | Standard       | Generated `@localess/schema` definitions (dir via `-p, --path`; each file starts with the pull marker comment) |
+| `AGENTS.md`, `CLAUDE.md`            | `localess agents-md`     | Standard             | The Localess block of agent docs; the `@AGENTS.md` import for Claude Code |
+| `.gitignore` (appends `.localess`)  | `localess login`         | Standard             | Keeps credentials out of version control             |
+
+## `.gitignore`
+
+`localess login` automatically appends `.localess` to `.gitignore` in the current working directory (creating the file if it doesn't exist). No manual step is required.
+
+To commit the generated types, add them once with `git add -f .localess/localess.d.ts`: git keeps tracking a file it already tracks, and the credentials stay ignored. Do not replace the `.localess` line with `.localess/credentials.json`: `login` appends `.localess` again whenever that exact line is missing. Or write the types outside `.localess` with `type generate --path`.

@@ -1,5 +1,6 @@
-import { type Translations, TranslationUpdateType } from '../../../models';
-import { isPlainObject } from '../../../utils';
+import type { Translations } from '@localess/model';
+
+import { TranslationUpdateType } from '../../../models';
 
 /** Mirrors `TRANSLATION_VALUE_MAX_LENGTH` of Localess (`@localess/shared`): the longest value of one locale. */
 export const TRANSLATION_VALUE_MAX_LENGTH = 10_000;
@@ -13,22 +14,6 @@ const TRANSLATION_KEY_MAX_LENGTH = 150;
 /** Whether Localess accepts `key` for a new translation (existing keys are updated and deleted whatever their form). */
 export function isTranslationKey(key: string): boolean {
   return key.length <= TRANSLATION_KEY_MAX_LENGTH && TRANSLATION_KEY_PATTERN.test(key);
-}
-
-/**
- * A nested file as dotted keys, leaves kept as they are (not turned into text), so `findValueProblems` can name a
- * number, `null` or a list. An empty object leaves no key.
- */
-export function flattenNested(input: Record<string, unknown>): Record<string, unknown> {
-  // `Object.fromEntries` defines own properties, so a `__proto__` key stays a key (an assignment would set the prototype).
-  return Object.fromEntries(leaves(input, ''));
-}
-
-function leaves(input: Record<string, unknown>, prefix: string): [string, unknown][] {
-  return Object.entries(input).flatMap(([key, value]): [string, unknown][] => {
-    const fullKey = prefix ? `${prefix}.${key}` : key;
-    return isPlainObject(value) ? leaves(value, fullKey) : [[fullKey, value]];
-  });
 }
 
 /**
@@ -53,8 +38,10 @@ export function requestBytes(body: unknown): number {
  * The keys a push of `type` sends, from the file and what Localess stores:
  * - `add-missing`: file keys the space lacks, in file order;
  * - `update-existing`: file keys the space has whose stored value differs or is missing, in file order;
- * - `delete-missing-key`: space keys absent from the file, in the space's order.
- * @param remote.keys every key of the space; `remote.values` this locale's stored values (needed for update-existing)
+ * - `delete-missing-key`: space keys absent from the file that have a stored value in this locale, in the space's order.
+ *   A key with no value here is never in a pulled file of this locale, so its absence says nothing (see `keysWithoutValue`).
+ * @param remote.keys every key of the space; `remote.values` this locale's stored values (needed for update-existing and
+ *   delete-missing-key, which plans nothing without them)
  */
 export function planPush(type: TranslationUpdateType, file: Translations, remote: { keys: string[]; values?: Translations }): string[] {
   const existing = new Set(remote.keys);
@@ -64,6 +51,26 @@ export function planPush(type: TranslationUpdateType, file: Translations, remote
     case TranslationUpdateType.UPDATE_EXISTING:
       return Object.keys(file).filter(key => existing.has(key) && remote.values?.[key] !== file[key]);
     case TranslationUpdateType.DELETE_MISSING_KEY:
-      return remote.keys.filter(key => !Object.prototype.hasOwnProperty.call(file, key));
+      return remote.keys.filter(key => !Object.hasOwn(file, key) && Object.hasOwn(remote.values ?? {}, key));
   }
+}
+
+/**
+ * The `keys` that are the parent of a file key (`button` of `button.save`), in their order. A nested file can't hold
+ * a parent's own value beside its children, so `pull -f nested` drops it: its absence from a nested file says nothing.
+ */
+export function parentKeys(keys: string[], file: Translations): string[] {
+  const parents = new Set<string>();
+  for (const key of Object.keys(file)) {
+    for (let dot = key.indexOf('.'); dot !== -1; dot = key.indexOf('.', dot + 1)) parents.add(key.slice(0, dot));
+  }
+  return keys.filter(key => parents.has(key));
+}
+
+/**
+ * Space keys absent from the file with no stored value in this locale, in the space's order: what delete-missing-key
+ * leaves alone, since `pull` leaves them out of this locale's file while other locales may hold their values.
+ */
+export function keysWithoutValue(file: Translations, remote: { keys: string[]; values: Translations }): string[] {
+  return remote.keys.filter(key => !Object.hasOwn(file, key) && !Object.hasOwn(remote.values, key));
 }

@@ -3,10 +3,10 @@ import process from 'node:process';
 import { Command, Option } from 'commander';
 
 import { reportError } from '../../../errors';
+import { validate } from '../../../schema-lib';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { loadSchemaConfig } from '../loader';
-import { validate } from '../schema-lib';
 
 type ValidateOptions = {
   format?: 'text' | 'json';

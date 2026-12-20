@@ -5,12 +5,12 @@ import { Command } from 'commander';
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
+import { toSchemaExport, validate } from '../../../schema-lib';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
-import { toSchemaExport, validate } from '../schema-lib';
 import { findPushProblems } from './check';
 
 type PushOptions = {

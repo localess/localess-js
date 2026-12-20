@@ -24,23 +24,32 @@ describe('schema validate', () => {
 
   it('exits 0 for a valid config', async () => {
     const entry = writeEntry(
-      `export const config = { schemas: [{ id: 'Button', type: 'NODE' as const, fields: [{ name: 'label', kind: 'TEXT' as const }] }] };`
+      `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
     );
     await schemaCommand.parseAsync(['validate', entry], { from: 'user' });
     expect(exitSpy).not.toHaveBeenCalledWith(1);
   });
 
   it('exits 1 and prints issues for an invalid config', async () => {
-    const entry = writeEntry(`export const config = { schemas: [{ id: '1bad', type: 'NODE' as const }] };`);
+    const entry = writeEntry(`export const config = { schemas: [{ id: '1bad', type: 'node' as const }] };`);
     await schemaCommand.parseAsync(['validate', entry], { from: 'user' });
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
   it('counts in words', async () => {
-    await schemaCommand.parseAsync(['validate', writeEntry(`export default { schemas: [{ id: 'Button', type: 'NODE' }] };`)], {
+    await schemaCommand.parseAsync(['validate', writeEntry(`export default { schemas: [{ id: 'Page', type: 'root' }] };`)], {
       from: 'user',
     });
     expect(console.log).toHaveBeenCalledWith('Valid: 1 schema, 0 issues');
+  });
+
+  it('prints a warning on stdout and stays valid', async () => {
+    await schemaCommand.parseAsync(['validate', writeEntry(`export default { schemas: [{ id: 'Button', type: 'node' }] };`)], {
+      from: 'user',
+    });
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^WARNING schema\/unused-node Button — /));
+    expect(console.log).toHaveBeenCalledWith('Valid: 1 schema, 1 issue');
+    expect(exitSpy).not.toHaveBeenCalled();
   });
 
   it('rejects an unknown --format', async () => {
@@ -54,7 +63,7 @@ describe('schema validate', () => {
 
   it('prints JSON with --format json', async () => {
     const logSpy = vi.mocked(console.log);
-    const entry = writeEntry(`export const config = { schemas: [{ id: '1bad', type: 'NODE' as const }] };`);
+    const entry = writeEntry(`export const config = { schemas: [{ id: '1bad', type: 'node' as const }] };`);
     await schemaCommand.parseAsync(['validate', entry, '--format', 'json'], { from: 'user' });
     const printed = logSpy.mock.calls.map(args => args.join(' ')).join('\n');
     expect(() => JSON.parse(printed)).not.toThrow();

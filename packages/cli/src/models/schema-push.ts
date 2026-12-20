@@ -1,4 +1,4 @@
-import type { SchemaExport } from './';
+import type { SchemaExport } from '@localess/model';
 
 /** Body of `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). */
 export interface SchemaPushRequest {

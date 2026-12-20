@@ -1,9 +1,9 @@
-import { OpenAPIObject } from 'openapi3-ts/oas30';
+import type { SchemaExport, Space, Translations } from '@localess/model';
 
 import { version } from '../package.json';
 import { chalkStderr } from './color';
 import { networkReason, request } from './http';
-import type { SchemaExport, SchemaPushRequest, SchemaPushResponse, Space, TranslationActionResponse, Translations } from './models';
+import type { SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
 import { verbose } from './verbose';
@@ -95,6 +95,57 @@ function extractErrorCode(body: unknown): string | undefined {
   return undefined;
 }
 
+const MAX_DETAIL_LINES = 10;
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+/** The issues of a zod error: its own `issues`, or the JSON text of them that `JSON.stringify` keeps of a zod 4 error. */
+function zodIssues(details: Record<string, unknown>): { path?: unknown; message?: unknown }[] | undefined {
+  if (Array.isArray(details.issues)) return details.issues as { path?: unknown; message?: unknown }[];
+  if (details.name !== 'ZodError' || typeof details.message !== 'string') return undefined;
+  try {
+    const parsed: unknown = JSON.parse(details.message);
+    return Array.isArray(parsed) ? (parsed as { path?: unknown; message?: unknown }[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The `details` of an error body as lines: what Localess explains beyond `message` — a text, the reasons a schema
+ * push was refused (`errors`), the refused translation keys (`keys`), or where a request body broke the API's rules.
+ * At most {@link MAX_DETAIL_LINES}, then a count of the rest.
+ */
+export function detailLines(body: unknown): string[] {
+  if (!body || typeof body !== 'object') return [];
+  const details = (body as Record<string, unknown>).details;
+  let lines: string[];
+  if (typeof details === 'string') {
+    lines = details.trim() ? [details.trim()] : [];
+  } else if (!details || typeof details !== 'object') {
+    lines = [];
+  } else {
+    const record = details as Record<string, unknown>;
+    const issues = zodIssues(record);
+    if (issues) {
+      lines = issues.map(issue => {
+        const path = Array.isArray(issue.path) && issue.path.length > 0 ? issue.path.join('.') : '(body)';
+        return `${path}: ${typeof issue.message === 'string' ? issue.message : 'invalid'}`;
+      });
+    } else if (isStringArray(record.errors)) {
+      lines = record.errors;
+    } else if (isStringArray(record.keys)) {
+      lines = [`Keys: ${record.keys.join(', ')}`];
+    } else {
+      lines = [JSON.stringify(details)];
+    }
+  }
+  if (lines.length <= MAX_DETAIL_LINES) return lines;
+  return [...lines.slice(0, MAX_DETAIL_LINES), `… and ${lines.length - MAX_DETAIL_LINES} more`];
+}
+
 /** A 503 that says when to come back (`Retry-After`): the space is being imported. Any other 503 is the server's or a proxy's. */
 function isImporting(response: Response): boolean {
   return response.status === 503 && Boolean(response.headers?.get('retry-after'));
@@ -175,7 +226,10 @@ function wrapText(text: string, prefixLength: number): string[] {
   return lines.length > 0 ? lines : [''];
 }
 
-function renderErrorBox(title: string, rows: [label: string, value: string][]): string {
+/** A row of the box: one value, or several that each start on a line of their own under the label. */
+type ErrorBoxRow = [label: string, value: string | string[]];
+
+function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
   const colorize = chalkStderr.red;
   const boldColorize = chalkStderr.red.bold;
 
@@ -183,10 +237,11 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
   const contentLines: string[] = [];
   for (const [label, value] of rows) {
     const prefix = `${label.padEnd(labelWidth)} : `;
-    const wrapped = wrapText(value, prefix.length);
+    const indent = ' '.repeat(prefix.length);
+    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(item, prefix.length));
     contentLines.push(`${prefix}${wrapped[0]}`);
     for (const line of wrapped.slice(1)) {
-      contentLines.push(' '.repeat(prefix.length) + line);
+      contentLines.push(indent + line);
     }
   }
 
@@ -211,11 +266,13 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
     const body = await response.json().catch(() => undefined);
     const hint = hintForResponse(response, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
+    const details = detailLines(body);
     if (!silent) {
       console.error(
         renderErrorBox(`Localess API Error — ${methodLabel}`, [
           ['Status', `${response.status} ${response.statusText}`],
-          ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
+          ...(bodyCode ? ([['Code', bodyCode]] as ErrorBoxRow[]) : []),
+          ...(details.length > 0 ? ([['Details', details]] as ErrorBoxRow[]) : []),
           ['URL', url],
           ['Hint', hint],
         ])
@@ -298,10 +355,6 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return schemas;
   }
 
-  function getOpenApi(): Promise<OpenAPIObject> {
-    return call<OpenAPIObject>('getOpenApi', '/open-api');
-  }
-
   /** Every translation key of the space, in byte order — keys with no value in any locale included. */
   async function getTranslationKeys(): Promise<string[]> {
     const keys = await call<string[]>('getTranslationKeys', '/translations/keys');
@@ -351,7 +404,6 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   return {
     getSpace,
     getSchemas,
-    getOpenApi,
     getTranslationKeys,
     getTranslationValues,
     createTranslationKeys,

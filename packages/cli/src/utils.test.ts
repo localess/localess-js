@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dotToNestedObject, isPlainObject, nestedObjectToFlat, pluralize, sortObjectKeys, toNestedTranslations } from './utils';
+import { dotToNestedObject, isPlainObject, pluralize, sortObjectKeys, toNestedTranslations } from './utils';
 
 describe('sortObjectKeys', () => {
   it('should sort top-level keys alphabetically', () => {
@@ -118,62 +118,6 @@ describe('sortObjectKeys + dotToNestedObject combined', () => {
   });
 });
 
-describe('nestedObjectToFlat', () => {
-  it('should convert a nested object to flat dot-notation', () => {
-    const input = { a: { b: '1', c: '2' } };
-    expect(nestedObjectToFlat(input)).toEqual({ 'a.b': '1', 'a.c': '2' });
-  });
-
-  it('should keep top-level string values as-is', () => {
-    const input = { hello: 'world', foo: 'bar' };
-    expect(nestedObjectToFlat(input)).toEqual({ hello: 'world', foo: 'bar' });
-  });
-
-  it('should handle deeply nested objects', () => {
-    const input = { a: { b: { c: { d: 'deep' } } } };
-    expect(nestedObjectToFlat(input)).toEqual({ 'a.b.c.d': 'deep' });
-  });
-
-  it('should handle mixed flat and nested keys', () => {
-    const input = { a: { b: '1' }, c: '2' };
-    expect(nestedObjectToFlat(input)).toEqual({ 'a.b': '1', c: '2' });
-  });
-
-  it('should handle an empty object', () => {
-    expect(nestedObjectToFlat({})).toEqual({});
-  });
-
-  it('should handle multiple branches at the same level', () => {
-    const input = { nav: { home: 'Home', about: 'About', contact: 'Contact' } };
-    expect(nestedObjectToFlat(input)).toEqual({
-      'nav.home': 'Home',
-      'nav.about': 'About',
-      'nav.contact': 'Contact',
-    });
-  });
-
-  it('should handle 4 levels deep', () => {
-    const input = { root: { z: { d: { beta: 'b', alpha: 'a' } }, a: { f: 'f' } } };
-    expect(nestedObjectToFlat(input)).toEqual({
-      'root.z.d.beta': 'b',
-      'root.z.d.alpha': 'a',
-      'root.a.f': 'f',
-    });
-  });
-});
-
-describe('nestedObjectToFlat + dotToNestedObject roundtrip', () => {
-  it('should roundtrip flat → nested → flat', () => {
-    const flat = { 'a.b': '1', 'a.c': '2', 'nav.home': 'Home', 'nav.about': 'About' };
-    expect(nestedObjectToFlat(dotToNestedObject(flat))).toEqual(flat);
-  });
-
-  it('should roundtrip nested → flat → nested', () => {
-    const nested = { a: { b: '1', c: '2' }, nav: { home: 'Home', about: 'About' } };
-    expect(dotToNestedObject(nestedObjectToFlat(nested))).toEqual(nested);
-  });
-});
-
 describe('toNestedTranslations', () => {
   it('nests keys without collisions and drops nothing', () => {
     expect(toNestedTranslations({ 'nav.home': 'Home', title: 'T' })).toEqual({
@@ -208,5 +152,30 @@ describe('isPlainObject', () => {
   it('accepts objects only', () => {
     expect(isPlainObject({})).toBe(true);
     expect([[], 'text', 1, null, undefined].some(isPlainObject)).toBe(false);
+  });
+});
+
+// Translation keys may be named like Object.prototype members (`toString.label`, `constructor.prototype.x`): they
+// must nest as plain keys, never reach the inherited ones (or Object.prototype itself).
+describe('keys named like Object.prototype members', () => {
+  it('dotToNestedObject nests them as own keys and leaves Object.prototype alone', () => {
+    const nested = dotToNestedObject({ 'toString.label': 'Label', 'constructor.prototype.polluted': 'yes', hasOwnProperty: 'Own' });
+    expect(JSON.parse(JSON.stringify(nested))).toEqual({
+      toString: { label: 'Label' },
+      constructor: { prototype: { polluted: 'yes' } },
+      hasOwnProperty: 'Own',
+    });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('dotToNestedObject and sortObjectKeys keep a "__proto__" key as a key', () => {
+    const nested = sortObjectKeys(dotToNestedObject({ '__proto__.x': 'X', a: 'A' }));
+    expect(JSON.stringify(nested)).toBe('{"__proto__":{"x":"X"},"a":"A"}');
+  });
+
+  it('toNestedTranslations keeps them, as `pull -f nested` writes them', () => {
+    const { nested, dropped } = toNestedTranslations(JSON.parse('{"__proto__":"P","toString.label":"L"}'));
+    expect(JSON.stringify(nested)).toBe('{"__proto__":"P","toString":{"label":"L"}}');
+    expect(dropped).toEqual([]);
   });
 });

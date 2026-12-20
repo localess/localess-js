@@ -1,17 +1,19 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { localessCliClient, normalizeSchemasResponse } from './client';
+import { detailLines, localessCliClient, normalizeSchemasResponse } from './client';
 import { LocalessApiError } from './models';
 
 describe('normalizeSchemasResponse', () => {
   it('passes arrays through', () => {
-    const arr = [{ id: 'Button', type: 'NODE' }];
+    const arr = [{ id: 'Button', type: 'node' }];
     expect(normalizeSchemasResponse(arr)).toEqual(arr);
   });
 
   it('folds legacy map responses and drops timestamps', () => {
-    const legacy = { Button: { type: 'NODE', createdAt: { _seconds: 1 }, updatedAt: { _seconds: 2 }, fields: [] } };
-    expect(normalizeSchemasResponse(legacy)).toEqual([{ id: 'Button', type: 'NODE', fields: [] }]);
+    const legacy = { Button: { type: 'node', createdAt: { _seconds: 1 }, updatedAt: { _seconds: 2 }, fields: [] } };
+    expect(normalizeSchemasResponse(legacy)).toEqual([{ id: 'Button', type: 'node', fields: [] }]);
   });
 
   it('folds an empty legacy map to an empty array', () => {
@@ -56,7 +58,6 @@ describe('localessCliClient', () => {
 
     await client.getSpace();
     await client.getSchemas().catch(() => undefined);
-    await client.getOpenApi();
     await client.getTranslationKeys();
     await client.getTranslationValues('en');
     await client.createTranslationKeys('en', {});
@@ -64,7 +65,7 @@ describe('localessCliClient', () => {
     await client.deleteTranslationKeys(['nav.home']);
     await client.pushSchemas([]);
 
-    expect(fetch).toHaveBeenCalledTimes(9);
+    expect(fetch).toHaveBeenCalledTimes(8);
     for (const [url, init] of vi.mocked(fetch).mock.calls) {
       expect(String(url)).not.toContain('token');
       expect(String(url).startsWith(base)).toBe(true);
@@ -109,22 +110,22 @@ describe('localessCliClient', () => {
   it('getSchemas retries on a 5xx response and succeeds once the server recovers', async () => {
     vi.mocked(fetch)
       .mockImplementationOnce(() => Promise.resolve(jsonResponse({}, { ok: false, status: 503 })))
-      .mockImplementationOnce(() => Promise.resolve(jsonResponse([{ id: 'Button', type: 'NODE' }])));
+      .mockImplementationOnce(() => Promise.resolve(jsonResponse([{ id: 'Button', type: 'node' }])));
     const client = localessCliClient({ ...baseOptions, retryCount: 2 });
 
     const schemas = await client.getSchemas();
 
-    expect(schemas).toEqual([{ id: 'Button', type: 'NODE' }]);
+    expect(schemas).toEqual([{ id: 'Button', type: 'node' }]);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('getSchemas normalizes a legacy Record<id, Schema> response into an array', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ Button: { type: 'NODE', fields: [] } })));
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ Button: { type: 'node', fields: [] } })));
     const client = localessCliClient(baseOptions);
 
     const schemas = await client.getSchemas();
 
-    expect(schemas).toEqual([{ id: 'Button', type: 'NODE', fields: [] }]);
+    expect(schemas).toEqual([{ id: 'Button', type: 'node', fields: [] }]);
   });
 
   it('getSchemas throws when the server keeps returning 5xx', async () => {
@@ -200,16 +201,6 @@ describe('localessCliClient', () => {
     });
   });
 
-  it('getOpenApi returns the parsed OpenAPI document on success', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ openapi: '3.0.0' })));
-    const client = localessCliClient(baseOptions);
-
-    const openApi = await client.getOpenApi();
-
-    expect(openApi).toEqual({ openapi: '3.0.0' });
-    expect(fetch).toHaveBeenCalledWith(`${base}/open-api`, bearer);
-  });
-
   it.each([
     [
       'createTranslationKeys',
@@ -272,7 +263,7 @@ describe('localessCliClient', () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(okResponse)));
     const client = localessCliClient(baseOptions);
 
-    const response = await client.pushSchemas([{ id: 'Button', type: 'NODE' }]);
+    const response = await client.pushSchemas([{ id: 'Button', type: 'node' }]);
 
     expect(response).toEqual(okResponse);
     expect(fetch).toHaveBeenCalledWith(
@@ -280,7 +271,7 @@ describe('localessCliClient', () => {
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: 'Bearer mgt_token-123' }),
-        body: JSON.stringify({ schemas: [{ id: 'Button', type: 'NODE' }] }),
+        body: JSON.stringify({ schemas: [{ id: 'Button', type: 'node' }] }),
       })
     );
   });
@@ -328,5 +319,76 @@ describe('localessCliClient', () => {
     expect(errorSpy).toHaveBeenCalled();
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('mgt_token-123');
     errorSpy.mockRestore();
+  });
+});
+
+// Error bodies as Localess sends them (`sendV1Error`): what goes wrong is in `details`, not in `message`.
+describe('the details of an API error', () => {
+  async function zodErrorBody(): Promise<unknown> {
+    const { z } = await import('zod');
+    const schema = z.object({ schemas: z.array(z.object({ id: z.string(), fields: z.array(z.object({ name: z.string() })) })) });
+    const error = schema.safeParse({ schemas: [{ id: 1, fields: [{}] }] }).error;
+    return JSON.parse(JSON.stringify({ details: error, message: 'Bad request body', status: 'INVALID_ARGUMENT' }));
+  }
+
+  it('reads a text', () => {
+    expect(detailLines({ details: 'Locale fr is not in space locales', message: 'Bad request', status: 'INVALID_ARGUMENT' })).toEqual([
+      'Locale fr is not in space locales',
+    ]);
+  });
+
+  it('reads the reasons a schema push was refused', () => {
+    const body = {
+      details: { errors: ["Page.hero: schema 'Hero' does not exist", "Card.kind: enum 'Size' is a node"] },
+      message: 'Referential integrity check failed',
+      status: 'FAILED_PRECONDITION',
+    };
+    expect(detailLines(body)).toEqual(["Page.hero: schema 'Hero' does not exist", "Card.kind: enum 'Size' is a node"]);
+  });
+
+  it('reads the refused translation keys', () => {
+    const body = { details: { keys: ['bad key', 'trailing.'] }, message: 'Invalid translation keys', status: 'INVALID_ARGUMENT' };
+    expect(detailLines(body)).toEqual(['Keys: bad key, trailing.']);
+  });
+
+  it('reads the issues of a zod error, as JSON.stringify leaves a zod 4 error', async () => {
+    expect(detailLines(await zodErrorBody())).toEqual([
+      'schemas.0.id: Invalid input: expected string, received number',
+      'schemas.0.fields.0.name: Invalid input: expected string, received undefined',
+    ]);
+  });
+
+  it('reads zod issues sent as an array, and any other object as JSON', () => {
+    expect(detailLines({ details: { issues: [{ path: [], message: 'Expected object' }] } })).toEqual(['(body): Expected object']);
+    expect(detailLines({ details: { limit: 5 } })).toEqual(['{"limit":5}']);
+  });
+
+  it('reads nothing when there are no details', () => {
+    expect(detailLines({ message: 'Not found', status: 'NOT_FOUND' })).toEqual([]);
+    expect(detailLines(undefined)).toEqual([]);
+    expect(detailLines({ details: '  ' })).toEqual([]);
+  });
+
+  it('shows at most 10 lines, then how many more', () => {
+    const errors = Array.from({ length: 13 }, (_, i) => `error ${i + 1}`);
+    expect(detailLines({ details: { errors } })).toEqual([...errors.slice(0, 10), '… and 3 more']);
+  });
+
+  it('prints them in the error box, one per line', async () => {
+    const body = {
+      details: { errors: ["Page.hero: schema 'Hero' does not exist", "Card.kind: enum 'Size' is a node"] },
+      message: 'Referential integrity check failed',
+      status: 'FAILED_PRECONDITION',
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(body, { ok: false, status: 400 })));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const client = localessCliClient({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'mgt_token-123', retryDelay: 0 });
+
+    await expect(client.pushSchemas([])).rejects.toThrow(LocalessApiError);
+
+    const box = stripVTControlCharacters(String(errorSpy.mock.calls[0][0]));
+    expect(box).toMatch(/Details : Page\.hero: schema 'Hero' does not exist\s+│\n│\s+Card\.kind: enum 'Size' is a node/);
+    errorSpy.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

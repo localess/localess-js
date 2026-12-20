@@ -62,9 +62,13 @@ If any option is omitted, the CLI will interactively prompt for the missing valu
 # Interactive login (prompts for any missing values)
 localess login
 
-# Non-interactive login (CI/CD)
+# Non-interactive login
 localess login --origin https://my-localess.web.app --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
 ```
+
+> A token given as `--token` lands in your shell history and in the process list, and CI logs often print the
+> command. Leave `--token` out to type it at the masked prompt. In CI, don't run `login`: set the environment
+> variables below from your CI secrets.
 
 #### Authentication via Environment Variables
 
@@ -139,7 +143,7 @@ localess translation push <locale> --path <file> [options]
 |-------------------|--------------------------------------------------------------------------------|----------------------------------------------------------|
 | `add-missing`     | Creates the keys of the file that Localess does not have, with their `<locale>` value. A key Localess has is left alone, even without a `<locale>` value (`update-existing` fills those) | Never — safe for unattended CI |
 | `update-existing` | Sets `<locale>`'s value of the keys Localess has, where it differs or is missing — **overwrites any edits made in Localess since your last pull**. A file pulled with CLI 4.x or from the CDN API holds the default locale's text where `<locale>` had none: pull it again before pushing it, or that text is saved as `<locale>` translations | Prompted (unless `-y`/`--dry-run`, or nothing differs) |
-| `delete-missing-key` | Deletes the keys Localess has that the file lacks, **in every locale**. Runs only with the space's default locale (its file is the one holding every key); any other locale is refused, naming the default | Prompted (unless `-y`/`--dry-run`, or nothing is stale) |
+| `delete-missing-key` | Deletes the keys Localess has that the file lacks, **in every locale**. Runs only with the space's default locale; any other locale is refused, naming the default. Keys a pulled file never has are listed and kept: those with no default-locale value and, with `-f nested`, a parent key such as `button` beside `button.save` | Prompted (unless `-y`/`--dry-run`, or nothing is stale) |
 
 **File Formats:**
 
@@ -219,7 +223,7 @@ localess translation pull de --path ./locales/de.json --format nested
 
 ### `localess translation diff <locale>`
 
-Read-only comparison between a local translations file and the values stored in your Localess space for the locale (what `push` acts on). Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols); unchanged keys collapse into a single count by default so drift stays visible even with thousands of translations. Exits `1` if anything differs (useful as a CI drift gate), `0` when everything is unchanged. Does not modify anything — use `push` to apply changes.
+Read-only comparison between a local translations file and the values stored in your Localess space for the locale (what `push` acts on). Groups keys into `Only in file`/`Different`/`Only in Localess` sections (color-coded, git-diff style `+`/`~`/`-` symbols); unchanged keys collapse into a single count by default so drift stays visible even with thousands of translations. Exits `1` if anything differs, `0` when everything is unchanged, and `2` when the comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for edits made in the app. On pull requests, use `push --dry-run`, which fails only on what Localess would refuse. Does not modify anything — use `push` to apply changes.
 
 ```bash
 localess translation diff <locale> --path <file> [options]
@@ -249,7 +253,7 @@ localess translation diff en --path ./locales/en.json
 # Also list unchanged keys
 localess translation diff en --path ./locales/en.json --all
 
-# CI drift gate
+# Scheduled drift check: changes made in the app (not a pull-request check)
 - run: localess translation diff en --path ./locales/en.json
 ```
 
@@ -270,7 +274,7 @@ compares against.
 
 Typical setups:
 
-- **Code owns everything:** `push --type add-missing` and `update-existing` per locale; `diff` as a CI gate.
+- **Code owns everything:** `push --type add-missing` and `update-existing` per locale; `push --dry-run` on pull requests, `diff` on a schedule.
 - **Localess owns everything:** `pull` per locale at build time; translators edit in Localess.
 - **Code owns keys and the source language, translators own the rest:** `push en --type add-missing` /
   `update-existing` / `delete-missing-key` from the source file; `pull <locale>` for the other locales.
@@ -281,7 +285,7 @@ Typical setups:
 
 ### `localess type generate`
 
-Fetch your space's schema definitions from Localess and generate TypeScript type definitions. The output file provides full type safety when working with Localess content in your TypeScript projects: one `interface` per `ROOT`/`NODE` schema (with `_id` and a literal `_schema` discriminator), a string-literal union per `ENUM` schema, the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText` helper types, and a `ContentData` union of all `ROOT` schemas.
+Fetch your space's schema definitions from Localess and generate TypeScript type definitions. The output file provides full type safety when working with Localess content in your TypeScript projects: one object `type` per `root`/`node` schema (with `_id` and a literal `_schema` discriminator), a string-literal union per `enum` schema, the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText` helper types, and a `ContentData` union of all `root` schemas.
 
 ```bash
 localess type generate [--path <output_path>] [--prefix <prefix>]
@@ -326,7 +330,7 @@ const content = await client.getContentBySlug<Page>('home', { locale: 'en' });
 
 ## Schema Commands
 
-Define Localess schemas in TypeScript with [`@localess/schema`](../schema/SKILL.md) (`defineSchema`/`defineEnum`/`defineConfig`) and sync them bidirectionally with your Localess space. Entry-file convention: a TS/JS file exporting the result of `defineConfig()` — by convention `schemas/index.ts`, but any path works.
+Define Localess schemas in TypeScript with [`@localess/schema`](https://github.com/localess/localess-js/blob/main/packages/schema/docs/defining.md) (`defineSchema`/`defineEnum`/`defineConfig`) and sync them bidirectionally with your Localess space. Entry-file convention: a TS/JS file exporting the result of `defineConfig()` — by convention `schemas/index.ts`, but any path works.
 
 > **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
@@ -349,14 +353,14 @@ localess schema pull --path src/schemas
 localess schema pull --print-width 100   # match your own .prettierrc printWidth
 ```
 
-- Every field is emitted wrapped in `defineField(...)` (imported from `@localess/schema` alongside `defineSchema`), not as a bare object literal, so hand-edits to a pulled file still get `defineField`'s excess-property checking. Schemas with no fields import only `defineSchema`; `ENUM` schemas use `defineEnum`.
-- Cross-schema references (`OPTION`/`OPTIONS` `source`, `SCHEMA`/`SCHEMAS` `schemas`) that point at another pulled schema become `import { X } from './x'` statements and by-value refs; ids not present in the pulled set stay plain strings.
-- A `defineField(...)` call wraps to one property per line once it would exceed `--print-width` columns (default `80`, Prettier's default) — set it to match your project's `printWidth`.
+- Every field is emitted wrapped in `defineField(...)` (imported from `@localess/schema` alongside `defineSchema`), not as a bare object literal, so hand-edits to a pulled file still get `defineField`'s excess-property checking. Schemas with no fields import only `defineSchema`; `enum` schemas use `defineEnum`.
+- Cross-schema references (`option`/`options` `source`, `schema`/`schemas` `schemas`) that point at another pulled schema become `import { X } from './x'` statements and by-value refs; ids not present in the pulled set stay plain strings.
+- A `defineField(...)` call wraps to one property per line once it would exceed `--print-width` columns (a positive whole number, default `80`, Prettier's default; anything else exits `1` before any request) — set it to match your project's `printWidth`.
 - Output is deterministic — the same server state (and `--print-width`) produces byte-identical files.
 
 ### `localess schema diff <entry>`
 
-Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). It also runs the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`. Exits `1` if anything differs or a push would be refused (CI drift gate), `0` when everything is unchanged.
+Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). It also runs the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`. Exits `1` if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2` when the comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the app. On pull requests, use `schema validate` and `schema push --dry-run`.
 
 ```bash
 localess schema diff ./schemas/index.ts
@@ -374,10 +378,37 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
 - Schemas in Localess but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many. Delete schemas in the app.
-- Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change (`Schema 'card': its type is NODE and can't change to ROOT. …`); in a created or updated schema, a field name used twice, a `previewField` that isn't one of its fields or can't be a preview (e.g. a `SCHEMAS` field), a block field naming a schema that isn't a NODE, or an option field whose source isn't an ENUM. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push and writes all or nothing.
+- Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change (`Schema 'card': its type is node and can't change to root. …`); in a created or updated schema, a field name used twice, a `previewField` that isn't one of its fields or can't be a preview (e.g. a `schemas` field), a block field naming a schema that isn't a `node`, or an option field whose source isn't an `enum`. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push and writes all or nothing.
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`
 - Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned ids and prints a `⚠ Prediction mismatch` warning (without failing) for any schema whose predicted status differs from the server's actual outcome — e.g. a concurrent change made between the preview and the push.
+
+---
+
+## Agent Docs
+
+### `localess agents-md`
+
+Writes the agent docs of the installed `@localess/*` packages into the project's `AGENTS.md`, so coding agents read the rules and doc index of the versions you installed in every session. Run it in your app's folder (no login needed; it reads local files only):
+
+```bash
+npx @localess/cli agents-md
+```
+
+It reads the `@localess/*` packages listed in `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`), finds each in `node_modules` (also hoisted, up to the repository root), and writes a block between `<!-- BEGIN:localess-agent-rules -->` and `<!-- END:localess-agent-rules -->` into `AGENTS.md`, creating the file if needed. For a package that ships `AGENTS.md`, the block holds its rules and doc index, with paths into `node_modules`; for one that ships only `SKILL.md`, a line pointing to it. Everything outside the markers is kept, and so are the file's line endings. A second run with nothing changed writes nothing.
+
+Claude Code reads `CLAUDE.md`, not `AGENTS.md`, so by default the command also creates `CLAUDE.md` containing `@AGENTS.md`, or adds that line to an existing `CLAUDE.md` or `.claude/CLAUDE.md` that lacks it. It warns about lines that still import the `SKILL.md` of a package the block now covers, without changing them.
+
+| Option | Description |
+|---|---|
+| `--dir <path>` | Folder of the project: its `package.json`, `AGENTS.md` and `CLAUDE.md` (default: the current folder) |
+| `--check` | Write nothing; exit `1` when the block does not match the installed packages (for CI) |
+| `--dry-run` | Print what would change and write nothing |
+| `--remove` | Remove the block from `AGENTS.md` (and the file, if nothing else is left) |
+| `--no-claude-md` | Leave `CLAUDE.md` alone |
+| `-v, --verbose` | Print every file action (to stderr) |
+
+Run it again after adding, removing or upgrading a `@localess/*` package: the block is a copy. A project that no longer lists any `@localess/*` package gets the block removed. It exits `1`, writing nothing, when a listed package is not installed (install first; Yarn Plug'n'Play needs `nodeLinker: node-modules`), when `package.json` is missing or invalid, or when `AGENTS.md` has a broken block (two BEGIN markers, or one with no END), naming the lines.
 
 ---
 
@@ -388,8 +419,9 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 | `.localess/credentials.json` | Stored login credentials (created by `localess login`, mode `0600`)         |
 | `.localess/localess.d.ts`    | Generated TypeScript definitions (created by `localess type generate`)      |
 | `schemas/*.ts`, `schemas/index.ts` | Generated schema definitions (created by `localess schema pull`; path via `--path`) |
+| `AGENTS.md`, `CLAUDE.md` | The Localess block of agent docs, and the `@AGENTS.md` import (created or updated by `localess agents-md`) |
 
-> `localess login` appends `.localess` to `.gitignore` automatically. If you want to commit generated types, refine that entry to `.localess/credentials.json` afterwards.
+> `localess login` appends `.localess` to `.gitignore` automatically. To commit the generated types, add them once with `git add -f .localess/localess.d.ts`: git keeps tracking a file it already tracks, and the credentials stay ignored. Do not replace the `.localess` line with `.localess/credentials.json`: `login` appends `.localess` again whenever that exact line is missing. Or write the types outside `.localess` with `type generate --path`.
 
 ---
 
@@ -421,11 +453,13 @@ Saved 4 translations for "en" to en.json
 
 ## Platform Compatibility Check
 
-The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API, which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped (said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, or a 3-second timeout). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
+The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API, which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped (said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, a version that isn't `major.minor.patch` such as `main`, or a 3-second timeout; a leading `v` is ignored). Set `LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
 
 ## Update Notifications
 
 Every command checks the npm registry for a newer `@localess/cli` version (3-second timeout, failures ignored silently) and, after the command finishes, prints an "Update available" box to stderr with the `npm install --save-dev @localess/cli@<tag>` command when one exists. Pre-release (`-dev.*`) installs also check the `dev` dist-tag; a newer stable release always wins over a newer dev build.
+
+The check is skipped, with no request to npm (said only with `--verbose`), when `LOCALESS_SKIP_UPDATE_CHECK` or `NO_UPDATE_NOTIFIER` is set to any value, or `CI` is set to anything but `false` or `0`, as GitHub Actions, GitLab CI and most CI systems do: CI installs from your lockfile, and a network without npm access would wait for the timeout on every command.
 
 ## API Errors
 
@@ -433,28 +467,20 @@ The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/�
 
 ---
 
+## Documentation
+
+| File | Covers |
+|---|---|
+| [setup.md](./docs/setup.md) | Install, the Management token, `login` / `logout`, credentials, the platform check, output and `--verbose`, API errors, files written |
+| [translations.md](./docs/translations.md) | `translation push`, `pull` and `diff`, update strategies, file formats, sync directions |
+| [types.md](./docs/types.md) | `type generate` and the generated file |
+| [schemas.md](./docs/schemas.md) | `schema validate`, `pull`, `diff` and `push` |
+| [ci.md](./docs/ci.md) | which check on pull requests, on merge, on a schedule; the local workflow |
+| [agents-md.md](./docs/agents-md.md) | `agents-md` and its options |
+
 ## AI Coding Agents
 
-This package ships a [`SKILL.md`](./SKILL.md) file that provides AI coding agents (GitHub Copilot, Claude Code, Cursor, and others) with accurate, up-to-date APIs, patterns, and best practices. Most agents automatically read `SKILL.md` when starting a session.
-
-### Using SKILL.md in your project
-
-`SKILL.md` is included in the npm package, so it is available locally after installation. Reference it from your project's `AGENTS.md` to ensure your agent reads accurate Localess documentation every session:
-
-```markdown
-## Localess
-
-@node_modules/@localess/cli/SKILL.md
-```
-
-The `@` prefix is the syntax used by most agent tools (GitHub Copilot, Claude Code, Cursor) to import file contents inline into the agent context.
-
-When you change the public API of this package, update `SKILL.md` alongside your code:
-
-- **New option or parameter** → add it to the relevant options table and usage example
-- **Changed behaviour** → update the description and any affected code snippets
-- **Deprecated API** → mark it clearly and point to the replacement
-- **New command or subcommand** → add a full entry with all flags and examples
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (which command for which job, rules, an index) and [`docs/`](./docs). Agents do not search `node_modules` on their own: run [`localess agents-md`](#localess-agents-md) in your project, which copies the rules and doc index of every installed `@localess/*` package, this one included, into your `AGENTS.md`. `SKILL.md` now only points to `AGENTS.md` and is removed in 6.0.0.
 
 ---
 

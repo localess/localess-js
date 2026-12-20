@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
 
 import { localessCliClient } from '../../../client';
 import { reportError } from '../../../errors';
@@ -18,13 +18,19 @@ type PullOptions = {
   printWidth: number;
 };
 
+/** `--print-width`: a positive whole number, or Commander refuses it (exit `1`) before any request. */
+export function parsePrintWidth(value: string): number {
+  if (!/^\d+$/.test(value.trim()) || Number(value) < 1) throw new InvalidArgumentError('Expected a positive whole number.');
+  return Number(value);
+}
+
 export const schemaPullCommand = new Command('pull')
   .description('Generate TypeScript schema definitions from your Localess space')
   .option('-p, --path <path>', 'Directory to write schema definition files into', 'schemas')
   .option(
     '--print-width <n>',
     'Column width before a defineField(...) call wraps to one property per line — match your own .prettierrc',
-    value => parseInt(value, 10),
+    parsePrintWidth,
     DEFAULT_PRINT_WIDTH
   )
   .option(...VERBOSE_OPTION)

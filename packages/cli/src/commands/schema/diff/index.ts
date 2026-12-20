@@ -3,31 +3,32 @@ import process from 'node:process';
 import { Command } from 'commander';
 
 import { localessCliClient } from '../../../client';
-import { printDiffReport } from '../../../diff-report';
+import { DIFF_FAILED_EXIT_CODE, exitDiffUsageErrors, printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
+import { toSchemaExport } from '../../../schema-lib';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from '../push/check';
-import { toSchemaExport } from '../schema-lib';
 
 type DiffOptions = {
   all?: boolean;
 };
 
 export const schemaDiffCommand = new Command('diff')
-  .description('Compare code-defined schemas with your Localess space (exit 1 on drift)')
+  .description('Compare code-defined schemas with your Localess space (exit 1 on drift, 2 on failure)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
   .option('-a, --all', 'Also print unchanged schemas')
   .option(...VERBOSE_OPTION)
+  .exitOverride(exitDiffUsageErrors)
   .action(async (entry: string, options: DiffOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
       console.error('Please log in first using "localess login" command');
-      process.exit(1);
+      process.exit(DIFF_FAILED_EXIT_CODE);
       return;
     }
     const client = localessCliClient({
@@ -57,6 +58,6 @@ export const schemaDiffCommand = new Command('diff')
       }
     } catch (error) {
       reportError('Failed to diff schemas', error);
-      process.exit(1);
+      process.exit(DIFF_FAILED_EXIT_CODE);
     }
   });

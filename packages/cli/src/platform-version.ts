@@ -35,6 +35,7 @@ const SKIP_ENV_VAR = 'LOCALESS_SKIP_VERSION_CHECK';
  * share a major version — see {@link checkPlatformCompatibility}.
  */
 export const COMMAND_REQUIREMENTS: Record<string, string | null> = {
+  'agents-md': null,
   login: null,
   logout: null,
   'schema validate': null,
@@ -59,10 +60,16 @@ export type IncompatibilityReason = 'major-mismatch' | 'below-minimum';
 export type CompatibilityResult = 'ok' | 'unknown' | 'skipped' | 'blocked';
 
 /**
+ * `major.minor.patch` with an optional pre-release; a leading `v` and `+build` metadata are dropped. The platform's
+ * `BUILD_VERSION` can be anything for a self-built image, and a value like `main` must read as unknown, not as major `NaN`.
+ */
+const SEMVER = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?$/;
+
+/**
  * Reads the platform's version from its published version asset.
  *
- * Never throws and never rejects: a missing file, non-2xx status, malformed body, unreachable
- * host or timeout all resolve to `null`, meaning "unknown". The compatibility check treats
+ * Never throws and never rejects: a missing file, non-2xx status, malformed body, a version that is
+ * not `major.minor.patch`, unreachable host or timeout all resolve to `null`, meaning "unknown". The compatibility check treats
  * unknown as "proceed", so a network problem can never stop a command from running.
  *
  * @param origin - Platform origin, with or without a trailing slash.
@@ -76,7 +83,10 @@ export async function fetchPlatformVersion(origin: string): Promise<string | nul
     const response = await request(url, { signal: controller.signal });
     if (!response.ok) return null;
     const data = (await response.json()) as { version?: unknown };
-    return typeof data?.version === 'string' && data.version !== '' ? data.version : null;
+    if (typeof data?.version !== 'string' || data.version === '') return null;
+    const version = SEMVER.exec(data.version.trim())?.[1];
+    if (!version) verbose(`version check: the platform calls its version "${data.version}", not major.minor.patch`);
+    return version ?? null;
   } catch {
     return null;
   } finally {

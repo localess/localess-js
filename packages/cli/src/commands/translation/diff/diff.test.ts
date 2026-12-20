@@ -59,14 +59,25 @@ describe('translations diff', () => {
     expect(process.exit).not.toHaveBeenCalledWith(1);
   });
 
-  it('exits 1 when the local translations file fails schema validation', async () => {
+  it('exits 2 when the local translations file fails schema validation', async () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 123 }));
     getTranslationValues.mockResolvedValue({});
 
     await translationCommand.parseAsync(['diff', 'en', '-p', 'translations.json'], { from: 'user' });
 
     expect(console.error).toHaveBeenCalledWith('Values must be strings: nav.home');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
+  });
+
+  it('refuses a number, null or list in a nested file as push does, instead of comparing it as text', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ cart: { count: 5, title: null, ok: 'OK' }, tags: ['a', 'b'] }));
+    getTranslationValues.mockResolvedValue({ 'cart.count': '5', 'cart.title': 'null', 'cart.ok': 'OK', tags: 'a,b' });
+
+    await translationCommand.parseAsync(['diff', 'en', '-p', 'en.json', '-f', 'nested'], { from: 'user' });
+
+    expect(console.error).toHaveBeenCalledWith('Values must be strings: cart.count, cart.title, tags');
+    expect(process.exit).toHaveBeenCalledWith(2);
+    expect(getTranslationValues).not.toHaveBeenCalled();
   });
 
   it.each(['--raw', '--draft'])('no longer knows %s: it always compares with the stored values', async option => {
@@ -77,7 +88,7 @@ describe('translations diff', () => {
 
     await expect(translationCommand.parseAsync(['diff', 'de', '-p', 'de.json', option], { from: 'user' })).rejects.toThrow('exit');
 
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
     expect(readFile).not.toHaveBeenCalled();
   });
 
@@ -91,7 +102,7 @@ describe('translations diff', () => {
     await translationCommand.parseAsync(['diff', 'en', '-p', 'en.json', '-f', format], { from: 'user' });
 
     expect(console.error).toHaveBeenCalledWith('Failed to diff translations: en.json must be a JSON object of key → value');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
   });
 
   it('names a file that is not valid JSON', async () => {
@@ -100,7 +111,7 @@ describe('translations diff', () => {
     await translationCommand.parseAsync(['diff', 'en', '-p', 'broken.json'], { from: 'user' });
 
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to diff translations: broken\.json is not valid JSON: /));
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
   });
 
   it('names a missing file', async () => {
@@ -109,17 +120,18 @@ describe('translations diff', () => {
     await translationCommand.parseAsync(['diff', 'en', '-p', 'gone.json'], { from: 'user' });
 
     expect(console.error).toHaveBeenCalledWith('Failed to diff translations: File not found: gone.json');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
   });
 
-  it('exits 1 when fetching remote translations fails', async () => {
+  it('exits 2 when fetching remote translations fails', async () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({ 'nav.home': 'Home' }));
     getTranslationValues.mockRejectedValue(new Error('network down'));
 
     await translationCommand.parseAsync(['diff', 'en', '-p', 'translations.json'], { from: 'user' });
 
     expect(console.error).toHaveBeenCalledWith('Failed to diff translations: network down');
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
+    expect(process.exit).not.toHaveBeenCalledWith(1);
   });
 
   it('groups output by status and omits unchanged keys by default', async () => {
@@ -197,7 +209,7 @@ describe('translations diff', () => {
     expect(logs.some(line => line.includes('Only in Localess (1)'))).toBe(true);
   });
 
-  it('exits 1 on an API error, leaving the explanation to the client error box', async () => {
+  it('exits 2 on an API error, leaving the explanation to the client error box', async () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({}));
     const { LocalessApiError } = await import('../../../models');
     getTranslationValues.mockRejectedValue(new LocalessApiError(400, 'Bad Request', 'url', undefined, 'hint'));
@@ -205,6 +217,17 @@ describe('translations diff', () => {
     await translationCommand.parseAsync(['diff', 'de', '-p', 'de.json'], { from: 'user' });
 
     expect(console.error).not.toHaveBeenCalled();
-    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(process.exit).toHaveBeenCalledWith(2);
+  });
+
+  it('exits 2 when the locale argument is missing', async () => {
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    vi.mocked(process.exit).mockImplementation((() => {
+      throw new Error('exit');
+    }) as never);
+
+    await expect(translationCommand.parseAsync(['diff', '-p', 'de.json'], { from: 'user' })).rejects.toThrow('exit');
+
+    expect(process.exit).toHaveBeenCalledWith(2);
   });
 });

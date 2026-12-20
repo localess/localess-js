@@ -1,4 +1,8 @@
-import { SchemaComponentExport, SchemaEnumExport, SchemaExport, SchemaField } from '../../../models';
+import type { SchemaComponentExport, SchemaEnumExport, SchemaExport, SchemaField } from '@localess/model';
+
+import { RESERVED_SCHEMA_NAMES } from '../../../schema-lib';
+import { toPascalCase, typeNamesOf } from '../../../type-names';
+import { toJsDocLines, toStringLiteral } from '../../../utils';
 
 function getPreamble(prefix: string): string {
   return `/**
@@ -9,92 +13,109 @@ function getPreamble(prefix: string): string {
 /**
  * Content Asset define reference to a Asset.
  */
-export interface ${prefix}ContentAsset {
+export type ${prefix}ContentAsset = {
   /** Define the type of Asset */
-  kind: 'ASSET';
+  kind: 'asset';
   /** Unique identifier for the asset. */
   uri: string;
-}
+};
 
 /**
  * Content Link define reference to a Link.
  */
-export interface ${prefix}ContentLink {
+export type ${prefix}ContentLink = {
   /** Define the type of Link */
-  kind: 'LINK';
+  kind: 'link';
   /** Define the target of the link. _blank for new tab and _self for same tab. */
   target: '_blank' | '_self';
   /** Define the type of Link. URL for external links and Content for internal links. */
   type: 'url' | 'content';
   /** If type is content, then it will be Content ID. Otherwise it will be URL. */
   uri: string;
-}
+};
 
 /**
  * Content Reference define reference to a Content.
  */
-export interface ${prefix}ContentReference {
+export type ${prefix}ContentReference = {
   /** Define the type of Reference */
-  kind: 'REFERENCE';
+  kind: 'reference';
   /** Unique identifier for the Content Document. */
   uri: string;
-}
+};
 
 /**
- * Content RichText define content as JSON Object.
+ * A rich text mark: inline formatting on a \`text\` node (\`bold\`, \`italic\`, \`link\` with \`attrs.href\`, …).
  */
-export interface ${prefix}ContentRichText {
-  /** Define the type of Content Node */
-  type?: string;
-  /** List of Content Nodes */
+export type ${prefix}ContentRichTextMark = {
+  /** The mark's name, e.g. \`bold\` or \`link\`. */
+  type: string;
+  /** The mark's attributes, e.g. \`href\` and \`target\` of a \`link\`. */
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+};
+
+/**
+ * A rich text field value as Localess stores it (TipTap JSON): a \`doc\` node whose \`content\` holds the block nodes.
+ */
+export type ${prefix}ContentRichText = {
+  /** The node's name: \`doc\` for a field value, then \`paragraph\`, \`heading\`, \`text\`, …. */
+  type: string;
+  /** The child nodes. */
   content?: ${prefix}ContentRichText[];
-}
+  /** The text of a \`text\` node. */
+  text?: string;
+  /** The formatting of a \`text\` node. */
+  marks?: ${prefix}ContentRichTextMark[];
+  /** The node's attributes, e.g. \`level\` of a \`heading\`. */
+  attrs?: Record<string, string | number | boolean | null | undefined>;
+  /** Never set: tells a rich text value apart from a link, asset or reference, which carry one. */
+  kind?: never;
+};
 `;
 }
 
-export function toPascalCase(str: string): string {
-  return str.replace(/[-_\s]+([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase()).replace(/^[a-z]/, c => c.toUpperCase());
-}
+// A `schema`/`schemas` field that allows no schema: any block, as `@localess/schema` infers it.
+const ANY_BLOCK = '{ _id: string; _schema: string }';
 
-function fieldToTsType(field: SchemaField, prefix: string): string {
+function fieldToTsType(field: SchemaField, prefix: string, nameOf: (id: string) => string): string {
   switch (field.kind) {
-    case 'TEXT':
-    case 'TEXTAREA':
-    case 'MARKDOWN':
-    case 'COLOR':
-    case 'DATE':
-    case 'DATETIME':
+    case 'text':
+    case 'textarea':
+    case 'markdown':
+    case 'color':
+    case 'date':
+    case 'datetime':
       return 'string';
-    case 'NUMBER':
+    case 'number':
       return 'number';
-    case 'BOOLEAN':
+    case 'boolean':
       return 'boolean';
-    case 'RICH_TEXT':
+    case 'richtext':
       return `${prefix}ContentRichText`;
-    case 'LINK':
+    case 'link':
       return `${prefix}ContentLink`;
-    case 'ASSET':
+    case 'asset':
       return `${prefix}ContentAsset`;
-    case 'ASSETS':
+    case 'assets':
       return `${prefix}ContentAsset[]`;
-    case 'REFERENCE':
+    case 'reference':
       return `${prefix}ContentReference`;
-    case 'REFERENCES':
+    case 'references':
       return `${prefix}ContentReference[]`;
-    case 'OPTION':
-      return field.source ? prefix + toPascalCase(field.source) : 'string';
-    case 'OPTIONS':
-      return field.source ? `${prefix + toPascalCase(field.source)}[]` : 'string[]';
-    case 'SCHEMA': {
+    case 'option':
+      return field.source ? nameOf(field.source) : 'string';
+    case 'options':
+      return field.source ? `${nameOf(field.source)}[]` : 'string[]';
+    case 'schema': {
       const refs = field.schemas;
-      if (!refs || refs.length === 0) return 'unknown';
-      const types = refs.map(s => prefix + toPascalCase(s));
+      if (!refs || refs.length === 0) return ANY_BLOCK;
+      const types = refs.map(nameOf);
       return types.length === 1 ? types[0] : types.join(' | ');
     }
-    case 'SCHEMAS': {
+    case 'schemas': {
       const refs = field.schemas;
-      if (!refs || refs.length === 0) return 'unknown[]';
-      const types = refs.map(s => prefix + toPascalCase(s));
+      if (!refs || refs.length === 0) return `${ANY_BLOCK}[]`;
+      const types = refs.map(nameOf);
       const union = types.length === 1 ? types[0] : `(${types.join(' | ')})`;
       return `${union}[]`;
     }
@@ -102,29 +123,40 @@ function fieldToTsType(field: SchemaField, prefix: string): string {
 }
 
 function toJsDoc(description: string, indent = ''): string {
-  return `${indent}/**\n${indent} * ${description}\n${indent} */`;
+  const lines = toJsDocLines(description).map(line => `${indent} * ${line}`.trimEnd());
+  return [`${indent}/**`, ...lines, `${indent} */`].join('\n');
+}
+
+function toFieldJsDoc(description: string): string {
+  const lines = toJsDocLines(description);
+  return lines.length === 1 ? `  /** ${lines[0]} */` : toJsDoc(description, '  ');
 }
 
 export function generateTypes(schemas: SchemaExport[], prefix = ''): string {
   const parts: string[] = [getPreamble(prefix)];
   const rootTypeNames: string[] = [];
+  const typeNames = typeNamesOf(
+    schemas.map(schema => schema.id),
+    RESERVED_SCHEMA_NAMES
+  );
+  const nameOf = (id: string) => prefix + (typeNames.get(id) ?? toPascalCase(id));
 
   for (const schema of schemas) {
-    const typeName = prefix + toPascalCase(schema.id);
+    const typeName = nameOf(schema.id);
     const typeDoc = schema.description ? `${toJsDoc(schema.description)}\n` : '';
 
-    if (schema.type === 'ENUM') {
+    if (schema.type === 'enum') {
       const enumSchema = schema as SchemaEnumExport;
       const values = enumSchema.values ?? [];
       if (values.length === 0) {
         parts.push(`${typeDoc}export type ${typeName} = string;\n`);
       } else {
-        const union = values.map(v => `'${v.value}'`).join(' | ');
+        const union = values.map(v => toStringLiteral(v.value)).join(' | ');
         parts.push(`${typeDoc}export type ${typeName} = ${union};\n`);
       }
     } else {
       const component = schema as SchemaComponentExport;
-      if (schema.type === 'ROOT') {
+      if (schema.type === 'root') {
         rootTypeNames.push(typeName);
       }
 
@@ -132,23 +164,23 @@ export function generateTypes(schemas: SchemaExport[], prefix = ''): string {
         `  /** Unique identifier of a component in a content. */`,
         `  _id: string;`,
         `  /** Unique identifier for the Schema object. */`,
-        `  _schema: '${schema.id}';`,
+        `  _schema: ${toStringLiteral(schema.id)};`,
         ...(component.fields ?? [])
           .slice()
-          .sort((a, b) => a.name.localeCompare(b.name))
+          .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
           .flatMap(field => {
-            const tsType = fieldToTsType(field, prefix);
+            const tsType = fieldToTsType(field, prefix, nameOf);
             const opt = field.required ? '' : '?';
             const lines: string[] = [];
             if (field.description) {
-              lines.push(`  /** ${field.description} */`);
+              lines.push(toFieldJsDoc(field.description));
             }
             lines.push(`  ${field.name}${opt}: ${tsType};`);
             return lines;
           }),
       ];
 
-      parts.push(`${typeDoc}export interface ${typeName} {\n${fieldLines.join('\n')}\n}\n`);
+      parts.push(`${typeDoc}export type ${typeName} = {\n${fieldLines.join('\n')}\n};\n`);
     }
   }
 

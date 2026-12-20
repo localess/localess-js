@@ -1,10 +1,10 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { LocalessSchemaConfig } from '../../schema-lib';
 import { verbose } from '../../verbose';
-import type { LocalessSchemaConfig } from './schema-lib';
 
-const SCHEMA_TYPES = ['ROOT', 'NODE', 'ENUM'];
+const SCHEMA_TYPES = ['root', 'node', 'enum'];
 
 /**
  * Structural check for a defineConfig() result — recognizes definitions by shape,

@@ -1,7 +1,20 @@
+import process from 'node:process';
+
 import { chalk } from './color';
 import { pluralize } from './utils';
 
 export type DiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
+
+/**
+ * Exit code of a `diff` command that could not compare, as with `diff(1)`: `1` means differences
+ * were found, so a failure needs a code of its own.
+ */
+export const DIFF_FAILED_EXIT_CODE = 2;
+
+/** Makes a `diff` command's usage errors (a missing argument, an unknown option) exit with {@link DIFF_FAILED_EXIT_CODE}. */
+export function exitDiffUsageErrors(error: { exitCode: number }): never {
+  process.exit(error.exitCode === 0 ? 0 : DIFF_FAILED_EXIT_CODE);
+}
 
 export interface DiffEntry {
   label: string;

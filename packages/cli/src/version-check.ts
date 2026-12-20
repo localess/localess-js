@@ -4,6 +4,7 @@ import { verbose } from './verbose';
 
 const PACKAGE_NAME = '@localess/cli';
 const REGISTRY_BASE = `https://registry.npmjs.org/${PACKAGE_NAME}`;
+const SKIP_UPDATE_CHECK_ENV_VAR = 'LOCALESS_SKIP_UPDATE_CHECK';
 
 type ParsedVersion = {
   major: number;
@@ -90,7 +91,27 @@ function buildUpdateMessage(currentVersion: string, latestVersion: string, tag: 
   ]);
 }
 
+/**
+ * Why the npm update check should not run, or `null` to run it: `LOCALESS_SKIP_UPDATE_CHECK` or `NO_UPDATE_NOTIFIER`
+ * set to any value, or `CI` set to anything but `false`/`0` (CI installs from the lockfile, so the notice is noise there).
+ */
+export function updateCheckSkipReason(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env[SKIP_UPDATE_CHECK_ENV_VAR]) return `${SKIP_UPDATE_CHECK_ENV_VAR} is set`;
+  if (env['NO_UPDATE_NOTIFIER']) return 'NO_UPDATE_NOTIFIER is set';
+  if (env['CI'] && env['CI'] !== 'false' && env['CI'] !== '0') return 'CI is set';
+  return null;
+}
+
+/**
+ * Asks the npm registry for a newer `@localess/cli`. Returns the notice to print, or `null` when there is none, the
+ * check is switched off ({@link updateCheckSkipReason}), or the registry can't be reached within 3 seconds.
+ */
 export async function checkForUpdate(currentVersion: string): Promise<string | null> {
+  const skip = updateCheckSkipReason();
+  if (skip) {
+    verbose(`update check: skipped, ${skip}`);
+    return null;
+  }
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3000);
