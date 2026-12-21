@@ -1,6 +1,6 @@
-import type { EventToAppOf, EventToAppType, LocalessSync, Unsubscribe } from './events';
-import { isBrowser, isIframe } from './platform';
-import { loadLocalessSync } from './sync';
+import type { EventToAppOf, EventToAppType, LocalessSync, Unsubscribe } from './events.js';
+import { isBrowser, isIframe } from './platform.js';
+import { loadLocalessSync } from './sync.js';
 
 /**
  * Per-module-graph Visual Editor sync state and subscription helpers.
@@ -17,6 +17,10 @@ export interface SyncController {
   /**
    * Records the `enableSync` flag and starts loading the script when enabled.
    * A load failure is logged, never thrown — the app works without live editing.
+   *
+   * Each call replaces the previous flags: a falsy `enableSync` turns sync off, removing the
+   * subscriptions made through this controller and the edits it kept. A script already loaded
+   * stays in the page, unused.
    */
   init(origin: string, enableSync: boolean | undefined, debug?: boolean): void;
   /**
@@ -54,8 +58,6 @@ export interface SyncController {
    * client-side navigation) still shows what the editor shows.
    */
   onDocument(documentId: string, callback: (data: any, event: EventToAppOf<'change' | 'input'>) => void): Unsubscribe;
-  /** @internal Resets state between test cases. */
-  reset(): void;
 }
 
 /** Creates an independent {@link SyncController}. */
@@ -63,9 +65,13 @@ export function createSyncController(sdk?: string): SyncController {
   let enabled = false;
   let debugEnabled = false;
   let promise: Promise<void> | undefined;
+  let generation = 0;
+  let stopTracking: Unsubscribe | undefined;
 
   /** The latest edit per document, so a late {@link SyncController.onDocument} subscriber catches up. */
   const latestEdits = new Map<string, EventToAppOf<'change' | 'input'>>();
+  /** The subscriptions made through this controller, removed when sync is turned off. */
+  const subscriptions = new Set<Unsubscribe>();
 
   const ready = (): Promise<void> => promise ?? Promise.resolve();
   const isEnabled = () => enabled && isBrowser() && isIframe();
@@ -75,22 +81,42 @@ export function createSyncController(sdk?: string): SyncController {
     if (!isEnabled()) return () => undefined;
     let cancelled = false;
     let detach: Unsubscribe | undefined;
+    const unsubscribe = () => {
+      cancelled = true;
+      subscriptions.delete(unsubscribe);
+      detach?.();
+      detach = undefined;
+    };
+    subscriptions.add(unsubscribe);
     ready().then(() => {
       if (cancelled || !window.localess) return;
       detach = attach(window.localess);
     });
-    return () => {
-      cancelled = true;
-      detach?.();
-      detach = undefined;
-    };
+    return unsubscribe;
+  };
+
+  const stop = () => {
+    generation++;
+    enabled = false;
+    debugEnabled = false;
+    promise = undefined;
+    stopTracking?.();
+    stopTracking = undefined;
+    latestEdits.clear();
+    for (const unsubscribe of [...subscriptions]) unsubscribe();
   };
 
   return {
     init(origin, enableSync, debug) {
-      if (!enableSync) return;
+      if (!enableSync) {
+        stop();
+        return;
+      }
+      const current = ++generation;
       enabled = true;
       debugEnabled = debug === true;
+      stopTracking?.();
+      stopTracking = undefined;
       promise = loadLocalessSync(origin, { debug: debugEnabled, sdk })
         .catch(error => {
           console.error('[Localess] Failed to load sync script.', error);
@@ -98,12 +124,16 @@ export function createSyncController(sdk?: string): SyncController {
         .then(() => {
           // Registered before any subscriber attaches (they all wait on this promise), so no edit is
           // missed. Same condition as `subscribe`: the script object is there, whatever the load reported.
-          if (!isEnabled() || !window.localess) return;
-          window.localess.onChange(event => {
+          if (current !== generation || !isEnabled() || !window.localess) return;
+          const offChange = window.localess.onChange(event => {
             if (event.documentId) latestEdits.set(event.documentId, event);
           });
           // A new connection is followed by the editor's current state, so earlier edits no longer apply.
-          window.localess.on('pong', () => latestEdits.clear());
+          const offPong = window.localess.on('pong', () => latestEdits.clear());
+          stopTracking = () => {
+            offChange?.();
+            offPong?.();
+          };
         });
     },
     isEnabled,
@@ -125,12 +155,6 @@ export function createSyncController(sdk?: string): SyncController {
         if (latest) callback(latest.data, latest);
         return unsubscribe;
       });
-    },
-    reset() {
-      enabled = false;
-      debugEnabled = false;
-      promise = undefined;
-      latestEdits.clear();
     },
   };
 }
