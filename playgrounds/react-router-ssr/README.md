@@ -1,0 +1,61 @@
+# Localess + React Router v7 (SSR)
+
+[React Router v7](https://reactrouter.com/) in framework mode (`ssr: true`), rendering [Localess](https://github.com/localess/localess)
+content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
+
+## What this demonstrates
+
+- `localess()` from `@localess/react/vite` in `vite.config.ts` — replaces a hand-written `localessInit()` call with a Vite plugin that wires
+  up initialization and component auto-registration for both the SSR and client module graphs
+- A catch-all route (`app/routes/catch-all.tsx`) resolving any CMS slug through a loader
+- An active-locale nav link indicator and light/dark theme toggle (`app/components/theme-toggle.tsx`) in `app/root.tsx` — UX patterns built
+  on the SDK, not part of its API
+- **Translations** for interface text: a `loader` on the root route (`app/root.tsx`) fetches `getTranslations()` for the URL's locale, read
+  from the route's `params["*"]` (the URL of a data request ends in `.data`, so `/fr` loads `/fr.data`), and `Layout` reads it with
+  `useRouteLoaderData('root')` to name each locale in the nav from the `locale.<id>` keys (`localeName()` in `app/shared/utils/locales.ts`).
+- **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` with `redirect()` in the catch-all loader
+  (`app/routes/catch-all.tsx`), a path outside every locale is a 404, and content links keep the page's locale (`localeHref()` in
+  `app/shared/utils/route.ts` prefixes what `findLink` returns), and `ContentLink` renders them through React Router's `Link`, so following
+  one navigates client-side; the header's locale links go through React Router's `Link` as well
+
+## Run it
+
+Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
+and checks every page it answers.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed in the terminal (Vite's default is `http://localhost:5173`).
+
+## Point it at your own Localess space
+
+Edit the `localess({...})` options in `vite.config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's
+values) with your own.
+
+> `localess()`'s `token` option is bundled into the client — there's no public/secret token split for this plugin yet. Treat it as a public
+> value (see the "Known gap" note in
+> [`@localess/react`'s AGENTS.md](https://github.com/localess/localess-js/blob/main/packages/react/AGENTS.md)).
+
+Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
+`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+
+## Key files
+
+| File                                     | Shows                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite.config.ts`                         | `localess()` plugin setup, `componentsDir`                                                                                                                                                                                                                                                                                                                    |
+| `app/components/localess/`               | Schema components registered by `componentsDir`; `teaser-card.tsx` serves the schema `teaser-card`; `fields.tsx`, `card.tsx`, `level.tsx` and `target.tsx` serve several schemas each through `components` entries in `vite.config.ts`, for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) |
+| `app/routes/catch-all.tsx`               | Loader-based slug resolution and rendering                                                                                                                                                                                                                                                                                                                    |
+| `app/shared/utils/route.ts`              | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                                                                       |
+| `app/shared/components/content-link.tsx` | `ContentLink`: a content link through React Router's `Link`, or a plain `<a>` for a URL outside the site                                                                                                                                                                                                                                                      |
+| `app/root.tsx`                           | Active-locale nav links + theme toggle                                                                                                                                                                                                                                                                                                                        |
+
+## Learn more
+
+- [Localess React docs — Vite Plugin for SSR Frameworks](https://github.com/localess/localess-js/blob/main/packages/react/docs/vite-plugin.md)
+- [React Router docs](https://reactrouter.com/)
