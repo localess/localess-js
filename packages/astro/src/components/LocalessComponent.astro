@@ -1,7 +1,7 @@
 ---
-import options from 'virtual:localess-options';
-import { localessComponents } from 'virtual:import-localess-components';
-import { localessEditable, normalizeComponentKey } from '../';
+import { localessComponents, localessFallbackComponent } from 'virtual:import-localess-components';
+import { localessEditable } from '../';
+import { missingComponent } from '../lib/missing-component.js';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import type { LocalessComponentProps } from '../models';
 
@@ -13,14 +13,9 @@ if (!data) {
   throw new Error('LocalessComponent property "data" is not provided.');
 }
 
-const key = normalizeComponentKey(data._schema, options.componentNaming ?? 'exact');
-const loader = localessComponents[key] || localessComponents['FallbackComponent'];
+const loader = localessComponents[data._schema] ?? localessFallbackComponent;
 
-if (!loader) {
-  console.warn(
-    `[Localess] No component found for schema "${data._schema}". Register it in astro.config.mjs, place it under "/${options.componentsDir}", or enable "enableFallbackComponent".`,
-  );
-}
+const missing = loader ? undefined : missingComponent(data._schema);
 const Component: AstroComponentFactory | undefined = loader ? await loader() : undefined;
 ---
 
@@ -28,8 +23,6 @@ const Component: AstroComponentFactory | undefined = loader ? await loader() : u
   Component ? (
     <Component data={data} links={links} references={references} assets={assets} locale={locale} {...localessEditable(data)} {...restProps} />
   ) : (
-    <p>
-      LocalessComponent could not find component with key <b>{data._schema}</b>. Please check if your configuration is correct.
-    </p>
+    missing && <p>No component for schema <b>{missing.schema}</b>. Add a <b>{missing.typeName}</b> component to <code>componentsDir</code>, or register one for <b>{missing.schema}</b> in <code>components</code>.</p>
   )
 }

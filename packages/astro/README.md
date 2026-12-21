@@ -4,11 +4,12 @@
 <br/>
 <br/>
 
-----
+---
 
 # @localess/astro
 
-The Astro integration for [Localess](https://github.com/localess/localess): one entry in `integrations`, and your `.astro` components become the renderers for your content schemas — with Visual Editor live preview on top.
+The Astro integration for [Localess](https://localess.app): one entry in `integrations`, and your `.astro` components become the renderers
+for your content schemas — with Visual Editor live preview on top.
 
 ## Requirements
 
@@ -32,7 +33,7 @@ pnpm add @localess/astro
 
 ## Setup
 
-Add the integration to `astro.config.mjs`. From the [Astro playground](../../playgrounds/astro):
+Add the integration to `astro.config.mjs`. From the [Astro playground](../../playgrounds/astro-ssr):
 
 ```js
 import { defineConfig } from 'astro/config';
@@ -48,7 +49,7 @@ export default defineConfig({
       spaceId: 'MmaT4DL0kJ6nXIILUcQF',
       token: 'Y4rvboPnyzVeC7LddEK5',
       componentsDir: 'src/components/localess',
-      enableFallbackComponent: true,
+      fallbackComponent: true,
       livePreview: true,
       debug: true,
     }),
@@ -56,18 +57,20 @@ export default defineConfig({
 });
 ```
 
-Every `.astro` file under `componentsDir` is registered automatically, keyed by filename — no manual registry to keep in sync. `componentNaming` controls how filenames map to schema ids, and `components` overrides individual keys.
+Every `.astro` file under `componentsDir` is registered for the schema its file name gives (`hero-section.astro` serves `HeroSection`) — no
+manual registry to keep in sync. `components` registers individual components by path, and always wins over a file of the same name.
 
-> **Security:** treat the `token` here as **secret**. `@localess/astro` has not been reworked for Localess public tokens yet, so keep it server-side — which `output: 'server'` gives you. See [ADR 001](../../docs/decisions/001-server-side-only.md).
+> **Security:** the integration keeps the `token` on the server, under static and server output alike: never pass it to browser code
+> yourself. Read it from an environment variable, with Vite's `loadEnv` in `astro.config.mjs` — see [setup.md](./docs/setup.md#tokens).
 
-| Option | Default | Purpose |
-|---|---|---|
-| `componentsDir` | `'src'` | Directory scanned for schema components |
-| `componentNaming` | `'exact'` | How filenames map to schema ids |
-| `enableFallbackComponent` | `false` | Render a placeholder component for unregistered schemas; without it, an inline message and a console warning |
-| `customFallbackComponent` | — | Your own placeholder component |
-| `enableSync` | `false` | Visual Editor sync: click-to-select, reload after save/publish |
-| `livePreview` | `false` | Draft payload delivery via `getLivePayload` |
+| Option              | Default | Purpose                                                                                                                                   |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `componentsDir`     | none    | Folder of schema components; unset, no folder is read                                                                                     |
+| `fallbackComponent` | —       | `true` for a placeholder component for unregistered schemas, or the path of your own; without it, an inline message and a console warning |
+| `enableSync`        | `false` | Visual Editor sync: click-to-select, reload after save/publish                                                                            |
+| `livePreview`       | `false` | Visual Editor: each edit shown as it is typed, via `getLivePayload` (needs `output: 'server'`)                                            |
+
+Every option is in [setup.md](./docs/setup.md#options).
 
 ---
 
@@ -82,7 +85,7 @@ import Layout from '../../layouts/Layout.astro';
 
 let document;
 try {
-  document = await getLocalessClient().getContentBySlug('home', { locale: 'en' });
+  document = await getLocalessClient().getContentBySlug('home', { locale: 'en', resolveLink: true });
 } catch (error) {
   if (error instanceof LocalessApiError && error.status === 404) {
     Astro.response.status = 404;
@@ -97,15 +100,18 @@ try {
 </Layout>
 ```
 
-`getLocalessClient()` returns the client the integration configured — there's no second initialization step. `LocalessApiError.status` is how you tell a missing slug from a real failure.
+`getLocalessClient()` returns the client the integration configured — there's no second initialization step. `LocalessApiError.status` is
+how you tell a missing slug from a real failure.
 
-Note that components are imported from their own paths (`@localess/astro/LocalessDocument.astro`), while functions and types come from the package root.
+Note that components are imported from their own paths (`@localess/astro/LocalessDocument.astro`), while functions and types come from the
+package root.
 
 ---
 
 ## A schema component
 
-Each component receives its block as `data`, plus the resolved `links`, `references` and `assets` maps and the `locale` the content was fetched in:
+Each component receives its block as `data`, plus the resolved `links`, `references` and `assets` maps and the `locale` the content was
+fetched in:
 
 ```astro
 ---
@@ -138,13 +144,15 @@ const { data, links, references, assets, locale } = Astro.props;
 </main>
 ```
 
-Nested blocks go back through `<LocalessComponent>`, which looks each one up by its `_schema` — so `Page` never needs to know what a `Button` is. Pass `links`, `references`, `assets` and `locale` down so they stay available at any depth.
+Nested blocks go back through `<LocalessComponent>`, which looks each one up by its `_schema` — so `Page` never needs to know what a
+`Button` is. Pass `links`, `references`, `assets` and `locale` down so they stay available at any depth.
 
 ---
 
 ## Live preview
 
-With `livePreview: true`, `getLivePayload(Astro, documentId)` returns the draft of the document being edited — only when the preview request was for that document — so pass the rendered document's `id` and overlay the draft on the published content:
+With `livePreview: true`, `getLivePayload(Astro, documentId)` returns the draft of a document the editor has edited since the page loaded,
+so pass the rendered document's `id` and overlay the draft on the published content:
 
 ```astro
 ---
@@ -167,27 +175,47 @@ const data = preview.data ?? content.data;
 import { resolveAsset, resolveAssetDownload, resolveAssetOriginal } from '@localess/astro';
 
 resolveAsset(data.heroImage, { w: 800, f: 'webp' }); // a transformed rendition
-resolveAssetOriginal(data.heroImage);                // the uploaded bytes, inline
-resolveAssetDownload(data.brochure);                 // the uploaded bytes, as an attachment
+resolveAssetOriginal(data.heroImage); // the uploaded bytes, inline
+resolveAssetDownload(data.brochure); // the uploaded bytes, as an attachment
 ```
 
-`resolveAsset` always returns a rendition — a still raster is re-encoded even with no parameters. `resolveAssetOriginal` is the only way to get the original file back.
+`resolveAsset` always returns a rendition — a still raster is re-encoded even with no parameters. `resolveAssetOriginal` is the only way to
+get the original file back.
 
 ---
 
-## Import boundary
+## Documentation
 
-`@localess/astro` ships a guard test that fails the build if a new file imports `@localess/client` directly, or imports a model type through the client's re-export rather than from `@localess/model`. If you're contributing, see [CONTRIBUTING.md](./CONTRIBUTING.md) for the sanctioned files.
+| File                                            | Covers                                                                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | Tokens, `localess()` and its options, `getLocalessClient()`, generated types                                                             |
+| [fetching.md](./docs/fetching.md)               | Pages rendered on request or built ahead of time, locales, translations, missing pages, drafts and caching                               |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, the component registry and which schema a file serves, writing a schema component, the fallback |
+| [visual-editor.md](./docs/visual-editor.md)     | `livePreview` and `enableSync`, `getLivePayload`, a preview deployment, letting the editor frame your site                               |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers                                                     |
+| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                                                             |
 
----
+Guide on the Localess website: [Astro](https://localess.app/docs/frameworks/astro).
+
+## AI coding agents
+
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file
+per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+
+```bash
+npx @localess/cli agents-md
+```
+
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import
+it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. It replaces the `SKILL.md` of 4.x, which is no longer
+shipped: remove an `@node_modules/@localess/astro/SKILL.md` line from your agent instructions.
 
 ## Related
 
 - [`@localess/client`](../client) — the underlying server-side SDK
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- [docs/astro.md](../../docs/astro.md) — full reference
-- [Astro playground](../../playgrounds/astro) — the source of the examples above
+- [Astro playground](../../playgrounds/astro-ssr) — the source of the examples above
 
 ## License
 
-See the [Localess](https://github.com/localess/localess) repository.
+[MIT](./LICENSE) © [Lessify](https://github.com/Lessify)

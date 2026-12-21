@@ -1,10 +1,18 @@
-export { getLivePayload, getLocalessClient, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './lib/helpers';
-export { localess, localessIntegration } from './lib/localess-integration';
-export { handleLocalessMessage } from './live-preview/handle-localess-message';
-export * from './models';
-export { escapeAttr, escapeHtml, renderLocalessRichTextToHtml, renderRichTextToHtml, sanitizeUrl } from './richtext';
-export { toCamelCase } from './utils/to-camel-case';
+export { getLivePayload, getLocalessClient, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './lib/helpers.js';
+export { localess, localessIntegration } from './lib/localess-integration.js';
+export { handleLocalessMessage } from './live-preview/handle-localess-message.js';
+export * from './models/index.js';
+export {
+  escapeAttr,
+  escapeHtml,
+  type LocalessRichTextHtmlOptions,
+  type LocalessRichTextRenderers,
+  renderLocalessRichTextToHtml,
+  renderRichTextToHtml,
+  sanitizeUrl,
+} from './richtext.js';
 export type * from '@localess/model';
+export { findAsset, findLink, findReference, schemaTypeName } from '@localess/model';
 // Documented pass-through: consumers import everything from '@localess/astro'.
 export { LocalessApiError, localessClient } from '@localess/client';
 export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';

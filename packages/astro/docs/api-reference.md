@@ -1,0 +1,68 @@
+# Exports
+
+## `@localess/astro`
+
+Functions and types, for `astro.config.mjs`, frontmatter, `<script>` tags and `.ts` files.
+
+```typescript
+// Setup and fetching (docs/setup.md, docs/fetching.md)
+export { localess, localessIntegration }; // (options: LocalessOptions) => AstroIntegration; in astro.config.mjs
+export { getLocalessClient }; // () => LocalessClient: the integration's client, on the server; throws without the integration
+export { LocalessApiError }; // status, statusText, url, body, hint, attempts
+export { localessClient }; // used by the integration's generated code; call getLocalessClient() instead
+export type { LocalessOptions }; // the client options without fetch and cache + the Astro options
+export type { LocalessClient, LocalessClientOptions }; // from @localess/client
+
+// Rendering (docs/components.md)
+export { localessEditable }; // (block) => { 'data-ll-id', 'data-ll-schema' }: spread onto a schema component's root
+export { localessEditableField }; // <T>(name) => { 'data-ll-field': name }: spread onto an element
+export { schemaTypeName }; // (id) => string: 'hero-section' -> 'HeroSection', how files and _schema are matched
+export type { LocalessSchemaProps }; // { data: T, links?, references?, assets?, locale? }: your schema components' props
+export type { LocalessComponentProps }; // LocalessComponent's own props
+
+// Links, references, assets, rich text (docs/content-helpers.md)
+export { findLink }; // (links, link) => string; from @localess/model
+export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
+export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
+export { resolveAsset }; // (asset, params?) => string: a rendition URL, on the server
+export { resolveAssetOriginal }; // (asset) => string: the uploaded bytes, inline
+export { resolveAssetDownload }; // (asset) => string: the uploaded bytes, as a download
+export { renderRichTextToHtml }; // (content, { renderers? }) => string
+export { renderLocalessRichTextToHtml }; // the same function, older name
+export { escapeHtml, escapeAttr, sanitizeUrl }; // for custom renderers; from @localess/richtext
+export type { LocalessRichTextRenderers }; // LocalessRichTextRenderers<string>: the renderers prop; from @localess/richtext
+export type { LocalessRichTextHtmlOptions }; // { renderers? }: renderRichTextToHtml's second argument; from @localess/richtext
+export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
+
+// Visual Editor (docs/visual-editor.md)
+export { getLivePayload }; // <T>(Astro, documentId) => Promise<{ data?: T }>: the draft being edited, with livePreview
+export { handleLocalessMessage }; // (event) => Promise<void>: livePreview's browser side; the integration calls it
+export { loadLocalessSync }; // (origin, { debug?, sdk? }?) => Promise<void>: in the browser, inside an iframe
+export { isBrowser, isIframe }; // () => boolean
+export type { LocalessSync }; // window.localess: on(events, callback), …
+export type { EventToApp, EventToAppType, EventToAppOf, EventCallback }; // editor events; from @localess/live-preview
+```
+
+It also exports every type of `@localess/model`, unchanged: `Content`, `ContentData`, `ContentDataSchema`, `ContentMetadata`,
+`ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
+`AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
+
+The client `getLocalessClient()` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
+`assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are those of `@localess/client`,
+whose own docs ship in its package.
+
+## The components
+
+`.astro` files, each a default export from its own path (`docs/components.md`):
+
+| Path                                      | Props                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@localess/astro/LocalessDocument.astro`  | `document: Content`                                                                        |
+| `@localess/astro/LocalessComponent.astro` | `LocalessComponentProps`: `data`, `links?`, `references?`, `assets?`, `locale?`, any other |
+| `@localess/astro/LocalessRichText.astro`  | `content: LocalessRichTextInput`, `renderers?`                                             |
+| `@localess/astro/FallbackComponent.astro` | `LocalessSchemaProps`                                                                      |
+
+## The integration's entry points
+
+`@localess/astro/middleware` (the `livePreview` middleware, exporting `onRequest`) and `@localess/astro/toolbarApp` (the dev toolbar app, a
+default export) are added by `localess()` itself, by name. Do not import them.

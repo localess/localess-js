@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FONT_BOLD, FONT_NORMAL } from './console';
+import { FONT_BOLD, FONT_NORMAL } from './console.js';
 
 describe('console', () => {
   it('exports FONT_BOLD and FONT_NORMAL as CSS font-weight strings', () => {

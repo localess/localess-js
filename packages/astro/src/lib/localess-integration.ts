@@ -1,11 +1,11 @@
 import type { AstroIntegration } from 'astro';
 
-import { localessLogo } from '../dev-toolbar/localess-logo';
-import type { LocalessClientOptions } from '../models';
-import type { LocalessOptions } from '../models';
-import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components';
-import { vitePluginLocalessInit } from '../vite-plugins/vite-plugin-localess-init';
-import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options';
+import { localessLogo } from '../dev-toolbar/localess-logo.js';
+import type { LocalessClientOptions } from '../models/index.js';
+import type { LocalessOptions } from '../models/index.js';
+import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components.js';
+import { vitePluginLocalessInit } from '../vite-plugins/vite-plugin-localess-init.js';
+import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options.js';
 
 const RELOAD_DEBOUNCE_MS = 500;
 
@@ -30,13 +30,7 @@ const RELOAD_DEBOUNCE_MS = 500;
  * ```
  */
 export function localessIntegration(options: LocalessOptions): AstroIntegration {
-  const resolvedOptions: Required<
-    Pick<LocalessOptions, 'componentsDir' | 'componentNaming' | 'enableFallbackComponent' | 'enableSync' | 'livePreview'>
-  > &
-    LocalessOptions = {
-    componentsDir: 'src',
-    componentNaming: 'exact',
-    enableFallbackComponent: false,
+  const resolvedOptions: Required<Pick<LocalessOptions, 'enableSync' | 'livePreview'>> & LocalessOptions = {
     enableSync: false,
     livePreview: false,
     ...options,
@@ -54,9 +48,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
     fetchInit,
     componentsDir,
     components,
-    enableFallbackComponent,
-    customFallbackComponent,
-    componentNaming,
+    fallbackComponent,
     enableSync,
     livePreview,
   } = resolvedOptions;
@@ -74,18 +66,11 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
             plugins: [
               vitePluginLocalessInit(clientOptions),
               // Narrow object, not the full resolvedOptions, so `token` never ends up inside
-              // virtual:localess-options. componentsDir is read by LocalessComponent.astro's
-              // error message; spaceId (not a secret) is read by the live-preview middleware,
+              // virtual:localess-options. spaceId (not a secret) is read by the live-preview middleware,
               // which can't use import.meta.env — that gets inlined at this package's own
               // build time, not the consumer's, since @localess/astro ships pre-built code.
-              vitePluginLocalessOptions({ componentsDir, spaceId, componentNaming }),
-              vitePluginImportLocalessComponents(
-                components || {},
-                componentsDir,
-                enableFallbackComponent,
-                customFallbackComponent,
-                componentNaming
-              ),
+              vitePluginLocalessOptions({ spaceId }),
+              vitePluginImportLocalessComponents({ componentsDir, components, fallbackComponent }),
             ],
           },
         });
@@ -112,7 +97,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
               window.__localessSpaceId = ${JSON.stringify(spaceId)};
               loadLocalessSync(${JSON.stringify(origin)}, { debug: ${JSON.stringify(debug === true)}, sdk: '@localess/astro' }).then(() => {
                 window.localess?.on(['save', 'publish', 'unpublish', 'input', 'change'], handleLocalessMessage);
-              });
+              }).catch(error => console.error('[Localess] Failed to load sync script.', error));
             `
           );
           addMiddleware({ entrypoint: '@localess/astro/middleware', order: 'pre' });
@@ -127,7 +112,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
                   clearTimeout(reloadTimeout);
                   reloadTimeout = setTimeout(() => window.location.reload(), ${RELOAD_DEBOUNCE_MS});
                 });
-              });
+              }).catch(error => console.error('[Localess] Failed to load sync script.', error));
             `
           );
         }

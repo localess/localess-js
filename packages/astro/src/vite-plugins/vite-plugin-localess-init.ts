@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-import type { LocalessClientOptions } from '../models';
+import type { LocalessClientOptions } from '../models/index.js';
 
 const VIRTUAL_MODULE_ID = 'virtual:localess-init';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;

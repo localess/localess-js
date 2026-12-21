@@ -1,16 +1,16 @@
 ---
 import type { LocalessSchemaProps } from '../models';
+import { missingComponent } from '../lib/missing-component.js';
 
 export type Props = LocalessSchemaProps;
 
 const { data } = Astro.props;
+const missing = missingComponent(data._schema, false);
 ---
 
 <section>
   <div>
-    <p>
-      Component could not be found for schema <span class="schema">{data._schema}</span>! Is it configured correctly?
-    </p>
+    <p>No component for schema <b>{missing.schema}</b>. Add a <b>{missing.typeName}</b> component to <code>componentsDir</code>, or register one for <b>{missing.schema}</b> in <code>components</code>.</p>
   </div>
 </section>
 
@@ -27,7 +27,7 @@ const { data } = Astro.props;
     padding: 15px 30px;
     border-radius: 5px;
   }
-  span.schema {
+  b {
     color: #00b3b0;
     font-weight: bold;
   }

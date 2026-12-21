@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { vitePluginLocalessOptions } from './vite-plugin-localess-options';
+import { vitePluginLocalessOptions } from './vite-plugin-localess-options.js';
 
 describe('vitePluginLocalessOptions', () => {
   it('resolves the virtual module id', async () => {

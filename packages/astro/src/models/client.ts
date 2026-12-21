@@ -1,5 +1,4 @@
-import { ComponentNamingStrategy, LocalessClientOptions } from '@localess/client';
-import { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import type { LocalessClientOptions } from '@localess/client';
 
 /**
  * Configuration for the `localess()` Astro integration.
@@ -15,43 +14,37 @@ import { AstroComponentFactory } from 'astro/runtime/server/index.js';
  */
 export type LocalessOptions = Omit<LocalessClientOptions, 'fetch' | 'cache'> & {
   /**
-   * Map of schema keys to Astro components, merged with components auto-discovered from
-   * `<componentsDir>/**\/*.astro`. Both this map's keys and `_schema` values are
-   * compared through {@link LocalessOptions.componentNaming}.
-   */
-  components?: Record<string, AstroComponentFactory>;
-  /**
-   * How a content `_schema` key is matched to a registered component. Applied to both the
-   * registry keys (auto-discovered filenames and this map's keys) and the incoming `_schema`,
-   * so the schema `HeroSection` can resolve `hero-section.astro`.
+   * Folder, from the project root, whose `.astro` files are registered as schema components,
+   * subfolders included, e.g. `"src/components/localess"`. A file serves the schema whose name
+   * (`schemaTypeName`) its file name gives: `hero-banner.astro` and `HeroBanner.astro` both serve
+   * `hero-banner` and `HeroBanner`. Framework components (React, Vue, …) are not read: wrap one in an
+   * `.astro` file to give it a `client:*` directive.
    *
-   * Unlike the other framework packages this accepts the built-in strategy names only, not a
-   * custom function: these options are serialized with `JSON.stringify` into the generated
-   * virtual module, which a function cannot survive.
-   *
-   * **Changed in v4:** the default is now `'exact'`. Earlier versions always matched through
-   * camelCase; set `componentNaming: 'camelCase'` to keep that behaviour.
-   *
-   * @default 'exact'
-   */
-  componentNaming?: ComponentNamingStrategy;
-  /**
-   * The directory Astro components live under. Defaults to `"src"`.
-   * Auto-discovery globs `<componentsDir>/**\/*.astro`.
+   * Unset, no folder is read: only {@link LocalessOptions.components} registers components.
    */
   componentsDir?: string;
   /**
-   * Renders a fallback component in your frontend when a schema key has no registry match,
-   * instead of throwing.
-   * @default false
+   * Schema id to the path of its component, relative to `componentsDir`, or to the project root
+   * without one (the `.astro` extension is optional). An entry always wins over a file found in
+   * `componentsDir`, and a path that does not resolve fails the build.
+   *
+   * Paths, not imported components: these options are serialized with `JSON.stringify` into the
+   * generated virtual module.
+   *
+   * @example
+   * ```js
+   * localess({ componentsDir: 'src/components/localess', components: { HeroSection: 'sections/Hero' } });
+   * ```
    */
-  enableFallbackComponent?: boolean;
+  components?: Record<string, string>;
   /**
-   * Path (relative to `componentsDir`) to a custom fallback component, e.g. `"localess/CustomFallback"`.
-   * When omitted and `enableFallbackComponent` is `true`, the package's built-in
-   * `FallbackComponent.astro` is used.
+   * What `LocalessComponent` renders for a block whose schema has no component, instead of the
+   * "No component for schema" message: `true` for the package's `FallbackComponent.astro`, or the
+   * path of your own, as in {@link LocalessOptions.components}. It receives the same props as a schema
+   * component, and is never registered for a schema. A path that does not resolve fails the build.
+   * Either way the page renders: a schema added in Localess after the build never fails it.
    */
-  customFallbackComponent?: string;
+  fallbackComponent?: boolean | string;
   /**
    * Enables the default Visual Editor sync tier: on `save`/`publish`/`unpublish`, debounce (~500ms)
    * then reload the page. Unsaved `input`/`change` edits are not shown — use `livePreview` for that.

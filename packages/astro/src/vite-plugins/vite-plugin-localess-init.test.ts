@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { vitePluginLocalessInit } from './vite-plugin-localess-init';
+import { vitePluginLocalessInit } from './vite-plugin-localess-init.js';
 
-const clientOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'secret-token' };
+const clientOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'prv_secrettoken' };
 
 describe('vitePluginLocalessInit', () => {
   it('resolves the virtual module id', async () => {

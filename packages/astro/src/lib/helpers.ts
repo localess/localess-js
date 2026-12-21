@@ -1,6 +1,6 @@
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 
-import type { LocalessClient } from '../models';
+import type { LocalessClient } from '../models/index.js';
 
 /**
  * Returns the `LocalessClient` instance built by the `localess()` integration
@@ -21,8 +21,9 @@ export function getLocalessClient(): LocalessClient {
  * (only present when `livePreview: true` and the current request is a validated
  * Visual Editor preview POST — see `live-preview/middleware.ts`).
  *
- * Returns the draft only for the document being edited, so a page rendering several
- * documents (e.g. a shared header plus the page) keeps the others as fetched.
+ * Returns the draft of `documentId` when the editor has edited it since the page loaded, so a page
+ * rendering several documents (e.g. a shared header plus the page) shows the edits of each and
+ * keeps the others as fetched.
  *
  * @param documentId The rendered document's `Content.id`.
  *
@@ -34,23 +35,25 @@ export function getLocalessClient(): LocalessClient {
  * ```
  */
 export async function getLivePayload<T extends ContentData = ContentData>(
-  { locals }: { locals: { _localess_preview_data?: { documentId?: string; data?: T } } },
+  { locals }: { locals: { _localess_preview_edits?: Record<string, T> } },
   documentId: string
 ): Promise<{ data?: T }> {
-  const { documentId: editedId, data } = locals._localess_preview_data ?? {};
-  return data && editedId === documentId ? { data } : {};
+  const edits = locals._localess_preview_edits;
+  return edits && Object.hasOwn(edits, documentId) ? { data: edits[documentId] } : {};
 }
 
 /**
  * Resolves a {@link ContentAsset} to its full URL, delegating to the initialized
- * client's `assetLink` method.
+ * client's `assetLink` method. `''` for an empty field: left out (`undefined`), or stored with no `uri`.
  *
  * @example
  * ```astro
- * <img src={resolveAsset(data.heroImage, { w: 800 })} alt={data.heroImage.alt} />
+ * {data.heroImage?.uri && (
+ *   <img src={resolveAsset(data.heroImage, { w: 800 })} alt={findAsset(assets, data.heroImage)?.alt ?? ''} />
+ * )}
  * ```
  */
-export function resolveAsset(asset: ContentAsset, params?: AssetTransformParams): string {
+export function resolveAsset(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
   return getLocalessClient().assetLink(asset, params);
 }
 
@@ -60,13 +63,14 @@ export function resolveAsset(asset: ContentAsset, params?: AssetTransformParams)
  *
  * `resolveAsset` does **not** return these — a still raster is re-encoded at its format's default
  * quality even with no parameters, so a bare asset URL is a rendition. Takes no transform params.
+ * `''` for an empty field.
  *
  * @example
  * ```astro
  * <a href={resolveAssetOriginal(data.heroImage)}>View the original file</a>
  * ```
  */
-export function resolveAssetOriginal(asset: ContentAsset): string {
+export function resolveAssetOriginal(asset: ContentAsset | undefined): string {
   return getLocalessClient().assetOriginalLink(asset);
 }
 
@@ -74,14 +78,14 @@ export function resolveAssetOriginal(asset: ContentAsset): string {
  * Resolves a {@link ContentAsset} to the URL for its stored bytes, served as an attachment,
  * delegating to the initialized client's `assetDownloadLink` method.
  *
- * Replaces `resolveAsset(asset, { download: true })`, removed in v4.
+ * Replaces `resolveAsset(asset, { download: true })`, removed in v4. `''` for an empty field.
  *
  * @example
  * ```astro
  * <a href={resolveAssetDownload(data.brochure)} download>Download</a>
  * ```
  */
-export function resolveAssetDownload(asset: ContentAsset): string {
+export function resolveAssetDownload(asset: ContentAsset | undefined): string {
   return getLocalessClient().assetDownloadLink(asset);
 }
 
