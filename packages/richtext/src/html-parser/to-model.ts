@@ -1,7 +1,7 @@
-import { sanitizeUrl } from '../escape';
-import type { LocalessRichTextMark, LocalessRichTextNode } from '../model';
-import { type UnsupportedTracker } from '../parse-common';
-import { type HtmlToken } from './tokenizer';
+import { sanitizeUrl } from '../escape.js';
+import type { LocalessRichTextMark, LocalessRichTextNode } from '../model.js';
+import { type UnsupportedTracker } from '../parse-common.js';
+import { type HtmlToken } from './tokenizer.js';
 
 /** Tag → mark, the inverse of `MARK_RENDER_MAP`. `b`/`i`/`del`/`s` are accepted as aliases. */
 const MARK_TAGS: Record<string, LocalessRichTextMark['type']> = {
@@ -30,6 +30,42 @@ const BLOCK_CONTAINERS = new Set<LocalessRichTextNode['type']>(['listItem', 'blo
 
 /** Tags that carry no meaning of their own — their children are simply kept. */
 const TRANSPARENT_TAGS = new Set(['html', 'body', 'head', 'div', 'section', 'article', 'main', 'span', 'font', 'tbody', 'thead']);
+
+/**
+ * Tags whose content a browser lays out as a block of its own. When one is unwrapped outside an
+ * inline-only node, its loose text becomes a paragraph of its own, so `<div>a</div><div>b</div>`
+ * gives two paragraphs, not `ab`.
+ */
+const BLOCK_LEVEL_TAGS = new Set([
+  'html',
+  'body',
+  'div',
+  'section',
+  'article',
+  'main',
+  'header',
+  'footer',
+  'nav',
+  'aside',
+  'address',
+  'figure',
+  'figcaption',
+  'table',
+  'caption',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'td',
+  'th',
+  'dl',
+  'dt',
+  'dd',
+  'form',
+  'fieldset',
+  'details',
+  'summary',
+]);
 
 /** Tags dropped entirely, content and all, regardless of policy. */
 const DROPPED_TAGS = new Set(['script', 'style', 'title', 'meta', 'link', 'base', 'noscript']);
@@ -72,16 +108,47 @@ function collapseWhitespace(text: string): string {
   return text.replace(/[\t\n\r ]+/g, ' ');
 }
 
-function isBlockNode(node: LocalessRichTextNode): boolean {
-  return node.type !== 'text';
+function isWhitespaceText(node: LocalessRichTextNode): boolean {
+  return node.type === 'text' && node.text.trim() === '';
+}
+
+/**
+ * Wraps each run of adjacent text nodes in a paragraph, for a node that holds blocks. Whitespace at
+ * either end of a run is layout, not content: it is trimmed, and a run of only whitespace goes.
+ */
+function wrapTextRuns(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let run: LocalessRichTextNode[] = [];
+  const flush = () => {
+    let start = 0;
+    let end = run.length;
+    while (start < end && isWhitespaceText(run[start])) start++;
+    while (end > start && isWhitespaceText(run[end - 1])) end--;
+    if (end > start) {
+      const content = run.slice(start, end).map(node => ({ ...node }) as LocalessRichTextNode & { type: 'text' });
+      content[0].text = content[0].text.trimStart();
+      content[content.length - 1].text = content[content.length - 1].text.trimEnd();
+      out.push({ type: 'paragraph', content });
+    }
+    run = [];
+  };
+  for (const node of nodes) {
+    if (node.type === 'text') run.push(node);
+    else {
+      flush();
+      out.push(node);
+    }
+  }
+  flush();
+  return out;
 }
 
 /**
  * Folds a token stream into model nodes.
  *
- * Text is only kept where the model can hold it — inside a block node. Text
- * found at the top level is wrapped in a paragraph, matching what the editor
- * would produce.
+ * Text is only kept where the model can hold it — inside a block node. Loose
+ * text where blocks belong (the top level, a list item, a blockquote) is
+ * wrapped in a paragraph, matching what the editor would produce.
  */
 export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker): LocalessRichTextNode[] {
   const root: Frame = { tag: '', node: null, children: [], marks: [], preformatted: false };
@@ -95,15 +162,7 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
   const appendText = (text: string) => {
     const frame = top();
     if (text === '') return;
-    const node: LocalessRichTextNode = { type: 'text', text, ...(frame.marks.length ? { marks: [...frame.marks] } : {}) };
-    // Loose text at the root has nowhere to live; give it a paragraph.
-    if (frame === root) {
-      const last = root.children[root.children.length - 1];
-      if (last && last.type === 'paragraph') (last.content ??= []).push(node);
-      else root.children.push({ type: 'paragraph', content: [node] });
-      return;
-    }
-    frame.children.push(node);
+    frame.children.push({ type: 'text', text, ...(frame.marks.length ? { marks: [...frame.marks] } : {}) });
   };
 
   const closeFrame = () => {
@@ -112,6 +171,8 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     if (frame.node) {
       if (frame.children.length) (frame.node as any).content = frame.children;
       parent.children.push(frame.node);
+    } else if (BLOCK_LEVEL_TAGS.has(frame.tag) && !stack.some(open => open.node && INLINE_CONTAINERS.has(open.node.type))) {
+      parent.children.push(...wrapTextRuns(frame.children));
     } else {
       parent.children.push(...frame.children);
     }
@@ -127,8 +188,9 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     if (token.kind === 'text') {
       const frame = top();
       const text = frame.preformatted ? token.text : collapseWhitespace(token.text);
-      // Whitespace between block tags is layout, not content.
-      if (!frame.preformatted && text.trim() === '' && (frame === root || frame.children.every(isBlockNode))) continue;
+      // Whitespace at the start of a node or after a block is layout, not content.
+      const last = frame.children[frame.children.length - 1];
+      if (!frame.preformatted && text.trim() === '' && (!last || last.type !== 'text')) continue;
       appendText(text);
       continue;
     }
@@ -228,7 +290,7 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
   }
 
   while (stack.length > 1) closeFrame();
-  return finalize(root.children);
+  return wrapTextRuns(finalize(root.children));
 }
 
 /**
@@ -257,20 +319,7 @@ function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
     const finalized = finalize(content);
     if (BLOCK_CONTAINERS.has(node.type) && finalized.some(child => child.type === 'text')) {
       // A bare `<li>text</li>` or `<blockquote>text</blockquote>` gets its text wrapped in a paragraph.
-      const wrapped: LocalessRichTextNode[] = [];
-      let run: LocalessRichTextNode[] = [];
-      for (const child of finalized) {
-        if (child.type === 'text') run.push(child);
-        else {
-          if (run.length) {
-            wrapped.push({ type: 'paragraph', content: run });
-            run = [];
-          }
-          wrapped.push(child);
-        }
-      }
-      if (run.length) wrapped.push({ type: 'paragraph', content: run });
-      return { ...(node as any), content: wrapped };
+      return { ...(node as any), content: wrapTextRuns(finalized) };
     }
 
     return { ...(node as any), content: finalized };

@@ -1,5 +1,5 @@
-import { sanitizeUrl } from '../escape';
-import type { LocalessRichTextMark, LocalessRichTextNode } from '../model';
+import { sanitizeUrl } from '../escape.js';
+import type { LocalessRichTextMark, LocalessRichTextNode } from '../model.js';
 
 /**
  * Parses Markdown inline content into text nodes with marks.
@@ -45,6 +45,15 @@ export function parseInline(source: string, marks: LocalessRichTextMark[] = []):
         flush();
         nodes.push({ type: 'text', text: code, marks: [...marks, { type: 'code' }] });
         index = close + fence.length;
+        continue;
+      }
+    }
+
+    if (char === '!' && source[index + 1] === '[') {
+      const image = matchLink(source, index + 1);
+      if (image) {
+        text += source.slice(index, image.end);
+        index = image.end;
         continue;
       }
     }

@@ -1,8 +1,8 @@
-import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common';
-import { parseBlocks } from './block';
+import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common.js';
+import { parseBlocks } from './block.js';
 
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common';
-export { RichTextParseError } from '../parse-common';
+export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common.js';
+export { RichTextParseError } from '../parse-common.js';
 
 /**
  * Parses a Markdown string into a Localess rich text document.

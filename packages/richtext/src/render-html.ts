@@ -1,9 +1,9 @@
-import { processAttrs, sanitizeElement } from './attrs';
-import { escapeAttr, escapeHtml } from './escape';
-import { buildMarkTree, type MarkTreeSegment } from './marks';
-import type { LocalessRichTextInput, LocalessRichTextNode, LocalessRichTextRenderers } from './model';
-import { normalizeInput } from './normalize';
-import { MARK_RENDER_MAP, NODE_RENDER_MAP } from './render-map';
+import { processAttrs, sanitizeElement } from './attrs.js';
+import { escapeAttr, escapeHtml } from './escape.js';
+import { buildMarkTree, type MarkTreeSegment } from './marks.js';
+import type { LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode, LocalessRichTextRenderers } from './model.js';
+import { normalizeInput } from './normalize.js';
+import { MARK_RENDER_MAP, NODE_RENDER_MAP } from './render-map.js';
 
 export interface LocalessRichTextHtmlOptions {
   /** Per-type overrides. A custom renderer receives pre-rendered `children` and a loop-safe `context`. */
@@ -24,13 +24,14 @@ export function renderRichTextToHtml(input: LocalessRichTextInput, options: Loca
   return renderNodes(normalizeInput(input), { renderers: options.renderers, warned: new Set() });
 }
 
-function renderNodes(nodes: LocalessRichTextNode[], ctx: Ctx): string {
+function renderNodes(input: unknown, ctx: Ctx): string {
+  const nodes = Array.isArray(input) ? input.filter(isNode) : [];
   let result = '';
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
     if (node.type === 'text' && !ctx.renderers?.text) {
-      const run: Array<{ text: string; marks?: any[] }> = [];
+      const run: Array<{ text: string; marks?: LocalessRichTextMark[] }> = [];
       while (i < nodes.length && nodes[i].type === 'text') {
         run.push(nodes[i] as any);
         i++;
@@ -49,7 +50,7 @@ function renderNode(node: LocalessRichTextNode, ctx: Ctx): string {
   if (custom) {
     const childRenderers = { ...ctx.renderers, [node.type]: undefined };
     const childCtx: Ctx = { renderers: childRenderers, warned: ctx.warned };
-    const children = node.type === 'text' ? escapeHtml((node as any).text ?? '') : renderNodes((node as any).content ?? [], childCtx);
+    const children = node.type === 'text' ? escapeHtml(textOf(node)) : renderNodes((node as any).content, childCtx);
     return custom({ ...sanitizeElement(node as any), children, context: { renderers: childRenderers } });
   }
   if (node.type === 'text') {
@@ -61,13 +62,13 @@ function renderNode(node: LocalessRichTextNode, ctx: Ctx): string {
     return '';
   }
   if (spec === null) {
-    return renderNodes((node as any).content ?? [], ctx);
+    return renderNodes((node as any).content, ctx);
   }
   const attrs = processAttrs(node.type, (node as any).attrs);
   if (spec.void) {
     return openTag(spec.tag!, attrs);
   }
-  const children = renderNodes((node as any).content ?? [], ctx);
+  const children = renderNodes((node as any).content, ctx);
   if (spec.children) {
     let inner = children;
     for (let i = spec.children.length - 1; i >= 0; i--) {
@@ -102,6 +103,15 @@ function renderSegments(segments: MarkTreeSegment[], ctx: Ctx): string {
     out += wrapTag(spec.tag!, processAttrs(segment.mark.type, (segment.mark as any).attrs), children);
   }
   return out;
+}
+
+function isNode(value: unknown): value is LocalessRichTextNode {
+  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string';
+}
+
+function textOf(node: LocalessRichTextNode): string {
+  const { text } = node as { text?: unknown };
+  return typeof text === 'string' ? text : '';
 }
 
 function openTag(tag: string, attrs: Record<string, any>): string {

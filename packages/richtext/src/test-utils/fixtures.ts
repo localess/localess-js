@@ -1,4 +1,4 @@
-import type { LocalessRichTextInput } from '../model';
+import type { LocalessRichTextInput } from '../model.js';
 
 export interface RichTextFixture {
   title: string;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderRichTextToHtml } from './render-html';
-import { richTextFixtures } from './test-utils/fixtures';
+import { renderRichTextToHtml } from './render-html.js';
+import { richTextFixtures } from './test-utils/fixtures.js';
 
 describe('renderRichTextToHtml against the fixture corpus', () => {
   for (const fixture of richTextFixtures) {

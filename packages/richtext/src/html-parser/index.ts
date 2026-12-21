@@ -1,9 +1,9 @@
-import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common';
-import { tokensToNodes } from './to-model';
-import { tokenizeHtml } from './tokenizer';
+import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common.js';
+import { tokensToNodes } from './to-model.js';
+import { tokenizeHtml } from './tokenizer.js';
 
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common';
-export { RichTextParseError } from '../parse-common';
+export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common.js';
+export { RichTextParseError } from '../parse-common.js';
 
 /**
  * Parses an HTML string into a Localess rich text document.

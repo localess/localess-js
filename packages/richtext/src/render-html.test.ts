@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderRichTextToHtml } from './render-html';
+import { renderRichTextToHtml } from './render-html.js';
 
 const doc = (...content: any[]) => ({ type: 'doc', content });
 const p = (...content: any[]) => ({ type: 'paragraph', content });
@@ -13,6 +13,27 @@ describe('renderRichTextToHtml', () => {
     expect(renderRichTextToHtml(null)).toBe('');
     expect(renderRichTextToHtml(undefined)).toBe('');
     expect(renderRichTextToHtml({ type: 'doc' })).toBe('');
+  });
+
+  it('skips what is not a node instead of throwing', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(renderRichTextToHtml([null, p(t('a'))] as any)).toBe('<p>a</p>');
+    expect(renderRichTextToHtml(doc(p(null, t('a'), undefined, 'x', 1, t('b'))))).toBe('<p>ab</p>');
+    expect(renderRichTextToHtml(doc({ type: 'paragraph', content: 'x' }))).toBe('<p></p>');
+    expect(renderRichTextToHtml(doc({ type: 'paragraph', content: { type: 'text', text: 'a' } }))).toBe('<p></p>');
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('renders a text node without text as empty, and drops marks that are not marks', () => {
+    expect(renderRichTextToHtml(doc(p({ type: 'text' }, t('a'))))).toBe('<p>a</p>');
+    expect(renderRichTextToHtml(doc(p({ type: 'text', text: 42 }, t('a'))))).toBe('<p>a</p>');
+    expect(renderRichTextToHtml(doc(p(t('a', [null, { type: 'bold' }] as any))))).toBe('<p><strong>a</strong></p>');
+    expect(renderRichTextToHtml(doc(p({ type: 'text', text: 'a', marks: 'bold' })))).toBe('<p>a</p>');
+  });
+
+  it('applies the same guards when a custom text renderer is set', () => {
+    const renderers = { text: ({ children }: { children: string }) => `[${children}]` };
+    expect(renderRichTextToHtml(doc(p(null, { type: 'text' }, t('a'))), { renderers })).toBe('<p>[][a]</p>');
   });
 
   it('renders paragraphs and escaped text', () => {

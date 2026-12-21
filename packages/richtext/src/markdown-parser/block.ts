@@ -1,6 +1,6 @@
-import type { LocalessRichTextNode } from '../model';
-import { type UnsupportedTracker } from '../parse-common';
-import { parseInline } from './inline';
+import type { LocalessRichTextNode } from '../model.js';
+import { type UnsupportedTracker } from '../parse-common.js';
+import { parseInline } from './inline.js';
 
 const ATX_HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)\s*$/;

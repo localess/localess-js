@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContentRichText, LocalessRichTextDocument, LocalessRichTextNode } from './model';
+import type { ContentRichText, LocalessRichTextDocument, LocalessRichTextNode } from './model.js';
 
 describe('LocalessRichText types and ContentRichText', () => {
   // A field typed with the exact editor types must still go wherever the model's `ContentRichText` is expected.

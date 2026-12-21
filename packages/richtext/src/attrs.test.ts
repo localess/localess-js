@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { processAttrs, sanitizeElement } from './attrs';
+import { processAttrs, sanitizeElement } from './attrs.js';
 
 describe('processAttrs', () => {
   it('returns {} for undefined attrs and for heading (level is consumed by the tag)', () => {

@@ -4,17 +4,22 @@
 <br/>
 <br/>
 
-----
+---
 
 # @localess/richtext
 
-The framework-neutral rich text layer for [Localess](https://github.com/localess/localess): a precise node/mark model for the JSON the Localess Studio editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing content back into that model.
+The framework-neutral rich text layer for [Localess](https://localess.app): a precise node/mark model for the JSON the Localess Studio
+editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing content back into that model.
 
-Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) renders rich text through this package and ships its own `<LocalessRichText>` component on top of it. Use `@localess/richtext` directly when you need HTML on the server, are integrating a framework we don't ship, or are importing content from elsewhere.
+Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) renders rich text
+through this package and ships its own `<LocalessRichText>` component on top of it. Use `@localess/richtext` directly when you need HTML on
+the server, are integrating a framework we don't ship, or are importing content from elsewhere.
 
-**No TipTap at runtime.** The editor's JSON format is modelled here as plain types; TipTap appears only as a `devDependency`, used by a parity test that proves this renderer agrees with the editor. Your bundle never sees it.
+**No TipTap at runtime.** The editor's JSON format is modelled here as plain types; TipTap appears only as a `devDependency`, used by a
+parity test that proves this renderer agrees with the editor. Your bundle never sees it.
 
-**Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See [ADR 007](../../docs/decisions/007-shared-richtext-package.md).
+**Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See
+[ADR 007](../../docs/decisions/007-shared-richtext-package.md).
 
 ## Requirements
 
@@ -43,13 +48,18 @@ import { renderRichTextToHtml } from '@localess/richtext';
 const html = renderRichTextToHtml(content.data.content);
 ```
 
-`renderRichTextToHtml(input, options?)` accepts a whole document, a single node, an array of nodes, or the loose `ContentRichText` from `@localess/model` — and returns `''` for `null`/`undefined`, so you don't need to guard an empty field.
+`renderRichTextToHtml(input, options?)` accepts a whole document, a single node, an array of nodes, or the loose `ContentRichText` from
+`@localess/model` — and returns `''` for `null`/`undefined`, so you don't need to guard an empty field.
 
-**Supported:** headings (h1–h6), paragraphs, bold, italic, strikethrough, underline, code, code blocks, blockquotes, horizontal rules, ordered and unordered lists, and links. Link `href`s pass a protocol allowlist — `javascript:` and `data:` are stripped. Unknown node types are skipped rather than throwing.
+**Supported:** headings (h1–h6), paragraphs, bold, italic, strikethrough, underline, code, code blocks, blockquotes, horizontal rules,
+ordered and unordered lists, and links. Link `href`s pass a protocol allowlist — `javascript:` and `data:` are stripped. Unknown node types
+are skipped rather than throwing.
 
 ### Overriding a node type
 
-Pass `renderers` to replace how one type is rendered — node types and mark types alike. A renderer receives the node's own `attrs`, `text` and `marks` plus its already-rendered `children`, so you only describe the wrapper. A custom `link` renderer receives an already-sanitized `href`; the returned string is trusted HTML, so escape what you interpolate (`escapeAttr` / `escapeHtml`):
+Pass `renderers` to replace how one type is rendered — node types and mark types alike. A renderer receives the node's own `attrs`, `text`
+and `marks` plus its already-rendered `children`, so you only describe the wrapper. A custom `link` renderer receives an already-sanitized
+`href`; the returned string is trusted HTML, so escape what you interpolate (`escapeAttr` / `escapeHtml`):
 
 ```ts
 import { escapeAttr, renderRichTextToHtml } from '@localess/richtext';
@@ -66,7 +76,8 @@ const html = renderRichTextToHtml(content.data.content, {
 
 ## The document model
 
-`LocalessRichTextDocument` is the exact shape the Studio editor emits. Typing a field with it — rather than `@localess/model`'s deliberately loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
+`LocalessRichTextDocument` is the exact shape the Studio editor emits. Typing a field with it — rather than `@localess/model`'s deliberately
+loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
 
 ```ts
 import type { LocalessRichTextDocument } from '@localess/richtext';
@@ -90,15 +101,16 @@ const doc: LocalessRichTextDocument = {
 };
 ```
 
-| Type | Purpose |
-|---|---|
-| `LocalessRichTextDocument` | A whole document — `{ type: 'doc'; content: [...] }` |
-| `LocalessRichTextNode` | The node union: heading, paragraph, text, lists, code block, … |
-| `LocalessRichTextMark` | The mark union: bold, italic, strike, underline, code, link |
-| `LocalessRichTextInput` | What the renderer accepts — document, node, node array, `ContentRichText`, `null` or `undefined` |
-| `LocalessRichTextRenderers<TOut>` | The `renderers` override map, generic over the output type |
+| Type                              | Purpose                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `LocalessRichTextDocument`        | A whole document — `{ type: 'doc'; content: [...] }`                                             |
+| `LocalessRichTextNode`            | The node union: heading, paragraph, text, lists, code block, …                                   |
+| `LocalessRichTextMark`            | The mark union: bold, italic, strike, underline, code, link                                      |
+| `LocalessRichTextInput`           | What the renderer accepts — document, node, node array, `ContentRichText`, `null` or `undefined` |
+| `LocalessRichTextRenderers<TOut>` | The `renderers` override map, generic over the output type                                       |
 
-`LocalessRichTextRenderers<TOut>` is generic because the framework packages reuse it: React renders to `ReactNode`, Vue to `VNode`, this package to `string`.
+`LocalessRichTextRenderers<TOut>` is generic because the framework packages reuse it: React renders to `ReactNode`, Vue to `VNode`, this
+package to `string`.
 
 ---
 
@@ -114,25 +126,53 @@ const { doc } = parseHtmlToRichText('<h1>Title</h1><p>Body</p>');
 const { doc: fromMarkdown } = parseMarkdownToRichText('# Title\n\nBody');
 ```
 
-Both return `{ doc, unsupported }`. The model is closed — it matches the Studio editor exactly — so a construct with nowhere to go, like a `<table>` or an `<img>`, is **reported** rather than silently lost:
+Both return `{ doc, unsupported }`. The model is closed — it matches the Studio editor exactly — so a construct with nowhere to go, like a
+`<table>` or an `<img>`, is **reported** rather than silently lost:
 
 ```ts
 const { doc, unsupported } = parseHtmlToRichText(legacyHtml);
 // unsupported → [{ element: 'table', action: 'unwrapped', count: 347 }]
 ```
 
-The `unsupported` option chooses the handling: `'unwrap'` keeps the inner text and drops the wrapper (the default), `'skip'` drops the element and its contents, and `'throw'` raises `RichTextParseError` naming the element. Getting a counted report back rather than only a console warning is what lets a migration surface "347 tables were unwrapped" and decide whether to proceed *before* committing a write.
+The `unsupported` option chooses the handling: `'unwrap'` keeps the inner text and drops the wrapper (the default), `'skip'` drops the
+element and its contents, and `'throw'` raises `RichTextParseError` naming the element. Getting a counted report back rather than only a
+console warning is what lets a migration surface "347 tables were unwrapped" and decide whether to proceed _before_ committing a write.
 
-`@localess/richtext/test-utils` exports `richTextFixtures`, the same fixture set this package tests against, for asserting your own renderers.
+`@localess/richtext/test-utils` exports `richTextFixtures`, the same fixture set this package tests against, for asserting your own
+renderers.
 
 ---
+
+## Documentation
+
+| File                                        | Covers                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [rendering.md](./docs/rendering.md)         | `renderRichTextToHtml`, what each node becomes, link checking and escaping, custom renderers |
+| [model.md](./docs/model.md)                 | The node and mark types, and which type to use for fetched or built content                  |
+| [parsing.md](./docs/parsing.md)             | The HTML and Markdown parsers, their supported subsets, the `unsupported` report             |
+| [walkers.md](./docs/walkers.md)             | Building a renderer for another framework, the shared fixtures                               |
+| [api-reference.md](./docs/api-reference.md) | Every export of every entry point                                                            |
+
+Guide on the Localess website: [Rich Text field](https://localess.app/docs/schemas/rich-text).
+
+## AI coding agents
+
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file
+per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+
+```bash
+npx @localess/cli agents-md
+```
+
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import
+it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. It replaces the `SKILL.md` of 4.x, which is no longer
+shipped: remove an `@node_modules/@localess/richtext/SKILL.md` line from your agent instructions.
 
 ## Related
 
 - [`@localess/model`](../model) — where `ContentRichText` and the content types live
-- [docs/richtext.md](../../docs/richtext.md) — full reference, overrides, and per-framework usage
 - Framework components: [react](../react), [angular](../angular), [vue](../vue), [svelte](../svelte), [astro](../astro)
 
 ## License
 
-See the [Localess](https://github.com/localess/localess) repository.
+[MIT](./LICENSE) © [Lessify](https://github.com/Lessify)

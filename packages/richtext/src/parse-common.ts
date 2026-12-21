@@ -1,4 +1,4 @@
-import type { LocalessRichTextDocument } from './model';
+import type { LocalessRichTextDocument } from './model.js';
 
 /**
  * What to do with input that has no representation in the Localess rich text

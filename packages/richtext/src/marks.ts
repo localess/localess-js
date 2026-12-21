@@ -1,4 +1,4 @@
-import type { LocalessRichTextMark } from './model';
+import type { LocalessRichTextMark } from './model.js';
 
 export interface MarkTreeText {
   kind: 'text';
@@ -22,13 +22,17 @@ export function marksEqual(a: LocalessRichTextMark, b: LocalessRichTextMark): bo
  * ProseMirror's DOM serializer performs, so output matches TipTap's
  * `generateHTML` (one `<a>` per link span, `<strong>a<em>b</em></strong>`
  * instead of sibling `<strong>` wrappers).
+ *
+ * A `text` that is not a string is read as `''`; entries of `marks` that are not
+ * marks are dropped, and a `marks` that is not an array is ignored.
  */
 export function buildMarkTree(nodes: Array<{ text: string; marks?: LocalessRichTextMark[] }>): MarkTreeSegment[] {
   const root: MarkTreeSegment[] = [];
   const stack: MarkTreeMark[] = [];
 
   for (const node of nodes) {
-    const marks = node.marks ?? [];
+    const marks = Array.isArray(node.marks) ? node.marks.filter(isMark) : [];
+    const text = typeof node.text === 'string' ? node.text : '';
     let depth = 0;
     while (depth < stack.length && depth < marks.length && marksEqual(stack[depth].mark, marks[depth])) {
       depth++;
@@ -39,7 +43,11 @@ export function buildMarkTree(nodes: Array<{ text: string; marks?: LocalessRichT
       (stack.length > 0 ? stack[stack.length - 1].children : root).push(segment);
       stack.push(segment);
     }
-    (stack.length > 0 ? stack[stack.length - 1].children : root).push({ kind: 'text', text: node.text });
+    (stack.length > 0 ? stack[stack.length - 1].children : root).push({ kind: 'text', text });
   }
   return root;
+}
+
+function isMark(value: unknown): value is LocalessRichTextMark {
+  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string';
 }

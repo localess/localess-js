@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RichTextParseError } from '../parse-common';
-import { renderRichTextToHtml } from '../render-html';
-import { parseMarkdownToRichText } from './index';
+import { RichTextParseError } from '../parse-common.js';
+import { renderRichTextToHtml } from '../render-html.js';
+import { parseMarkdownToRichText } from './index.js';
 
 const parse = (markdown: string, options?: Parameters<typeof parseMarkdownToRichText>[1]) => parseMarkdownToRichText(markdown, options);
 const html = (markdown: string) => renderRichTextToHtml(parse(markdown).doc);
@@ -164,7 +164,17 @@ describe('inline marks', () => {
   });
 
   it('keeps an image as literal text rather than dropping it', () => {
-    expect(html('![alt](/img.png)')).toContain('alt');
+    expect(html('![alt](/img.png)')).toBe('<p>![alt](/img.png)</p>');
+    expect(html('See ![a **b**](/i.png "T") here')).toBe('<p>See ![a **b**](/i.png "T") here</p>');
+  });
+
+  it('keeps an image inside a link label literal, and the link', () => {
+    expect(html('[![badge](/b.svg)](https://x.com)')).toBe('<p><a href="https://x.com">![badge](/b.svg)</a></p>');
+  });
+
+  it('treats a lone ! before a link as text, and an escaped one as text before the link', () => {
+    expect(html('Wow! [x](/x)')).toBe('<p>Wow! <a href="/x">x</a></p>');
+    expect(html('\\![x](/x)')).toBe('<p>!<a href="/x">x</a></p>');
   });
 });
 

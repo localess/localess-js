@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RichTextParseError } from '../parse-common';
-import { renderRichTextToHtml } from '../render-html';
-import { parseHtmlToRichText } from './index';
+import { RichTextParseError } from '../parse-common.js';
+import { renderRichTextToHtml } from '../render-html.js';
+import { parseHtmlToRichText } from './index.js';
 
 const parse = (html: string, options?: Parameters<typeof parseHtmlToRichText>[1]) => parseHtmlToRichText(html, options);
 const content = (html: string) => parse(html).doc.content ?? [];
@@ -132,6 +132,40 @@ describe('block nodes', () => {
 
   it('drops whitespace between block tags', () => {
     expect(content('<p>a</p>\n  <p>b</p>')).toHaveLength(2);
+  });
+});
+
+describe('loose text', () => {
+  const roundTrip = (html: string) => renderRichTextToHtml(parse(html).doc);
+  const noBareText = (html: string) => content(html).every(node => node.type !== 'text');
+
+  it.each([
+    ['inline content at the top level', 'hello <b>x</b>', '<p>hello <strong>x</strong></p>'],
+    ['inline elements with a space between them', '<b>a</b> <i>b</i>', '<p><strong>a</strong> <em>b</em></p>'],
+    ['text after a paragraph', '<p>a</p>b', '<p>a</p><p>b</p>'],
+    ['text around a paragraph', 'a<p>b</p>c', '<p>a</p><p>b</p><p>c</p>'],
+    ['text in sibling divs', '<div>a</div><div>b</div>', '<p>a</p><p>b</p>'],
+    ['text and a heading in a section', '<section>\n  <h2>T</h2>\n  text\n</section>', '<h2>T</h2><p>text</p>'],
+    ['text in divs in a list item', '<ul><li><div>a</div><div>b</div></li></ul>', '<ul><li><p>a</p><p>b</p></li></ul>'],
+    ['whitespace at the ends of loose text', ' <b>a</b> b ', '<p><strong>a</strong> b</p>'],
+  ])('wraps %s in paragraphs', (_label, html, expected) => {
+    expect(roundTrip(html)).toBe(expected);
+    expect(noBareText(html)).toBe(true);
+  });
+
+  it('gives each cell of an unwrapped table a paragraph', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(roundTrip('<table><tr><td>a</td><td>b</td></tr></table>')).toBe('<p>a</p><p>b</p>');
+    expect(noBareText('<table><tr><td>a</td><td>b</td></tr></table>')).toBe(true);
+  });
+
+  it('does not wrap a block-level wrapper inside a paragraph', () => {
+    expect(roundTrip('<p>a<div>b</div>c</p>')).toBe('<p>abc</p>');
+  });
+
+  it('drops whitespace between blocks', () => {
+    expect(content('<p>a</p>\n  <p>b</p>\n')).toHaveLength(2);
+    expect(content('<b>a</b>\n')).toEqual([{ type: 'paragraph', content: [{ type: 'text', text: 'a', marks: [{ type: 'bold' }] }] }]);
   });
 });
 

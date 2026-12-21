@@ -18,8 +18,8 @@ import { Underline } from '@tiptap/extension-underline';
 import { generateHTML } from '@tiptap/html';
 import { describe, expect, it } from 'vitest';
 
-import { renderRichTextToHtml } from './render-html';
-import { richTextFixtures } from './test-utils';
+import { renderRichTextToHtml } from './render-html.js';
+import { richTextFixtures } from './test-utils/index.js';
 
 /** Mirrors the Localess Studio editor's extension list exactly. */
 const CMS_EXTENSIONS = [

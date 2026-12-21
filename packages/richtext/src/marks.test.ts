@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMarkTree } from './marks';
+import { buildMarkTree } from './marks.js';
 
 const bold = { type: 'bold' } as const;
 const italic = { type: 'italic' } as const;
@@ -8,6 +8,14 @@ const link = { type: 'link', attrs: { href: 'https://x.com' } } as const;
 const otherLink = { type: 'link', attrs: { href: 'https://y.com' } } as const;
 
 describe('buildMarkTree', () => {
+  it('reads a text that is not a string as empty, and drops marks that are not marks', () => {
+    expect(buildMarkTree([{ text: undefined as any }])).toEqual([{ kind: 'text', text: '' }]);
+    expect(buildMarkTree([{ text: 'a', marks: [null, { type: 'bold' }] as any }])).toEqual([
+      { kind: 'mark', mark: { type: 'bold' }, children: [{ kind: 'text', text: 'a' }] },
+    ]);
+    expect(buildMarkTree([{ text: 'a', marks: 'bold' as any }])).toEqual([{ kind: 'text', text: 'a' }]);
+  });
+
   it('returns bare text segments for unmarked text', () => {
     expect(buildMarkTree([{ text: 'a' }, { text: 'b' }])).toEqual([
       { kind: 'text', text: 'a' },

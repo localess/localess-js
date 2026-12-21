@@ -1,4 +1,4 @@
-import { sanitizeUrl } from './escape';
+import { sanitizeUrl } from './escape.js';
 
 export interface ProcessAttrsOptions {
   /** Per-framework attribute renames, e.g. `{ class: 'className' }` for React. */

@@ -1,8 +1,8 @@
 import MarkdownIt from 'markdown-it';
 import { describe, expect, it } from 'vitest';
 
-import { renderRichTextToHtml } from '../render-html';
-import { parseMarkdownToRichText } from './index';
+import { renderRichTextToHtml } from '../render-html.js';
+import { parseMarkdownToRichText } from './index.js';
 
 /**
  * Differential test against `markdown-it`, on the supported subset only.
