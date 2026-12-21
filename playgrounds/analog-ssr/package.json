@@ -1,0 +1,63 @@
+{
+  "name": "playground-analog-ssr",
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "scripts": {
+    "ng": "ng",
+    "dev": "vite",
+    "start": "npm run dev",
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "test": "vitest",
+    "preview": "node dist/analog/server/index.mjs",
+    "localess:types": "localess types generate --path ./src/app/shared/models/localess.d.ts",
+    "localess:login": "localess login"
+  },
+  "private": true,
+  "dependencies": {
+    "@analogjs/content": "^3.2.0",
+    "@analogjs/router": "^3.2.0",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "front-matter": "^4.0.2",
+    "marked": "^18.4.2",
+    "marked-gfm-heading-id": "^4.1.5",
+    "marked-highlight": "^2.2.4",
+    "marked-mangle": "^1.1.14",
+    "postcss": "^8.5.35",
+    "prismjs": "^1.30.0",
+    "rxjs": "~7.8.2",
+    "tailwindcss": "^4.3.5",
+    "tslib": "^2.9.1",
+    "@localess/angular": "*"
+  },
+  "devDependencies": {
+    "@analogjs/platform": "^3.2.0",
+    "@analogjs/vite-plugin-angular": "^3.2.0",
+    "@analogjs/vite-plugin-nitro": "^3.2.0",
+    "@analogjs/vitest-angular": "^3.2.0",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "jsdom": "^22.1.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "vite-tsconfig-paths": "^4.3.2",
+    "vitest": "5.1.2",
+    "@localess/cli": "*",
+    "@tailwindcss/typography": "^0.5.20"
+  },
+  "overrides": {
+    "vite": "$vite",
+    "vitest": "$vitest"
+  }
+}
