@@ -1,5 +1,3 @@
-import type { ComponentNamingStrategy } from '@localess/vue';
-
 /**
  * Options for the `@localess/nuxt` module, set under the `localess` key in
  * `nuxt.config.ts`.
@@ -23,6 +21,15 @@ export interface ModuleOptions {
    */
   token?: string;
   /**
+   * Lets a Preview token be `token` instead of failing the build, with a warning in the build
+   * output and in the browser console. The token is then in every page: every visitor can read
+   * it and use it to read every draft of the space. Set it only on a deployment that is not
+   * public, such as one behind a login or a VPN.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+  /**
    * **Secret** token. Read by `useLocalessServerClient()` only.
    *
    * Placed in `runtimeConfig.localess`, which Nuxt never exposes to the client.
@@ -30,32 +37,38 @@ export interface ModuleOptions {
    */
   serverToken?: string;
   /**
-   * Directory scanned for components rendered by `LocalessComponent`, relative
-   * to the Nuxt app directory.
+   * Content version `useLocalessServerClient()` reads: leave empty for published content, or
+   * `'draft'` for the latest draft, which needs a Preview token as `serverToken`. A call's own
+   * `version` overrides it. Applies to the server client only: the browser client's Public
+   * token cannot read drafts.
+   */
+  version?: 'draft';
+  /**
+   * Folder whose `.vue` files are registered as schema components, subfolders included: a Nuxt alias
+   * (`~/components/localess`, where `~` is the app folder), a path from the project root, or an
+   * absolute path. Files Nuxt ignores and Histoire stories (`*.story.vue`) are skipped.
    *
-   * Each file is registered under its filename verbatim (`Page.vue` -> `Page`)
-   * and a kebab-cased alias (`page`). Lookup is by `data._schema`.
+   * A file serves the schema whose name (`schemaTypeName`) its file name gives, without Nuxt's
+   * `.client` and `.global` suffixes: `hero-banner.vue` and `HeroBanner.vue` both serve `hero-banner`
+   * and `HeroBanner`. A `.client.vue` file renders on the client only; a `.server.vue` file is not
+   * registered. The folder's files are left out of Nuxt's own component auto-imports.
    *
-   * @default '~/components/localess'
+   * Unset, no folder is read: only {@link ModuleOptions.components} registers components.
    */
   componentsDir?: string;
   /**
-   * How a content `_schema` key is matched to a registered component. Applied to both the
-   * registry keys (discovered filenames and `components` keys) and the incoming `_schema`,
-   * so a schema named `hero-banner` can resolve `HeroBanner.vue`.
-   *
-   * Applied when the component registry is generated at build time, so nothing is added to
-   * the Vue plugin's runtime options. Strategy names only, not a custom function.
-   *
-   * @default 'exact'
-   */
-  componentNaming?: ComponentNamingStrategy;
-  /**
-   * Explicit schema-key to component-path overrides, relative to
-   * `componentsDir`. Suffix a path with `#ExportName` for a named export.
-   * These win over auto-discovered entries on key collision.
+   * Schema id to the path of its component, relative to `componentsDir`, or to the project root
+   * without one. Suffix a path with `#ExportName` for a named export. An entry always wins over a
+   * file found in `componentsDir`, and the build fails when a path does not exist.
    */
   components?: Record<string, string>;
+  /**
+   * Component rendered for a block whose schema has no component, instead of the "No component
+   * for schema" message: a path as in {@link ModuleOptions.components}, with `#ExportName` for a
+   * named export. It receives the same props as a schema component. The file is not registered under
+   * its own name, and the build fails when it does not exist.
+   */
+  fallbackComponent?: string;
   /**
    * Loads the Visual Editor sync script so edits in Localess Studio update the
    * running app. Only has an effect inside the Studio iframe.
@@ -91,6 +104,7 @@ export interface PublicModuleOptions {
   origin: string;
   spaceId: string;
   token?: string;
+  dangerouslyAllowPreviewTokenInBrowser: boolean;
   enableSync: boolean;
   debug: boolean;
 }
@@ -98,5 +112,6 @@ export interface PublicModuleOptions {
 /** The subset of {@link ModuleOptions} written to `runtimeConfig.localess`. */
 export interface PrivateModuleOptions {
   serverToken?: string;
+  version?: 'draft';
   cacheTTL?: number | false;
 }

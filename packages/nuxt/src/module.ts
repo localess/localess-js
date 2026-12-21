@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import type { ComponentNamingStrategy } from '@localess/vue';
+import { localessTokenProblem, localessTokenWarning } from '@localess/vue';
 import {
   addComponent,
   addDevServerHandler,
@@ -10,11 +11,15 @@ import {
   addTemplate,
   createResolver,
   defineNuxtModule,
+  isIgnored,
+  resolveAlias,
   updateTemplates,
 } from '@nuxt/kit';
 import { defineEventHandler } from 'h3';
 
 import { buildDevtoolsPayload, renderDevtoolsPage } from './devtools';
+import type { ComponentOverride } from './registry';
+import { componentModeOf, formatCollisionWarning, formatServerFileWarning, resolveComponentRegistry } from './registry';
 import type { ModuleOptions, PrivateModuleOptions, PublicModuleOptions } from './types';
 
 export type { ModuleOptions, PrivateModuleOptions, PublicModuleOptions } from './types';
@@ -22,9 +27,13 @@ export type { ModuleOptions, PrivateModuleOptions, PublicModuleOptions } from '.
 const COMPONENTS_TEMPLATE = 'localess-components.mjs';
 const DEVTOOLS_ROUTE = '/__localess';
 
-/** Composables re-exported from `@localess/vue` so Nuxt auto-imports them. */
+/** Composables and helpers re-exported from `@localess/vue` so Nuxt auto-imports them. */
 const AUTO_IMPORTED_COMPOSABLES = [
+  'findAsset',
+  'findLink',
+  'findReference',
   'useLocaless',
+  'useLocalessAssets',
   'useLocalessSync',
   'useLocalessRichText',
   'useLocalessRichTextHtml',
@@ -38,17 +47,35 @@ const AUTO_IMPORTED_COMPOSABLES = [
 const AUTO_REGISTERED_COMPONENTS = ['LocalessDocument', 'LocalessComponent', 'LocalessRichText'];
 
 /**
- * Expands a leading `~/` to Nuxt's app directory.
- *
- * The `~` alias may or may not carry a trailing separator depending on Nuxt
- * version, so it is trimmed before joining — otherwise the resolved path picks
- * up a double slash, which still reads from disk but shows up in error messages
- * and the DevTools panel.
+ * Resolves `componentsDir` to an absolute path: Nuxt's aliases first (`~` and `@` for the app folder,
+ * `~~` and `@@` for the project root), then a relative path from `rootDir`. Unset, it stays unset: no
+ * folder is read.
  */
-export function resolveComponentsDir(componentsDir: string | undefined, appAlias: string | undefined): string {
-  const dir = componentsDir ?? '~/components/localess';
-  if (!appAlias || !dir.startsWith('~/')) return dir;
-  return `${appAlias.replace(/[/\\]+$/, '')}/${dir.slice(2)}`;
+export function resolveComponentsDir(
+  componentsDir: string | undefined,
+  rootDir: string,
+  alias: Record<string, string>
+): string | undefined {
+  if (!componentsDir) return undefined;
+  return resolve(rootDir, resolveAlias(componentsDir, alias));
+}
+
+/**
+ * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `baseDir`,
+ * failing the build when the file does not exist, rather than leaving Vite to report an unresolved import.
+ */
+export function resolveComponentPath(option: string, rawPath: string, baseDir: string): { importPath: string; exportName?: string } {
+  const [relativePath, exportName] = rawPath.split('#');
+  const importPath = resolve(baseDir, relativePath);
+  if (!existsSync(importPath)) {
+    throw new Error(`[@localess/nuxt] ${option}: "${rawPath}" does not exist: no file at "${importPath}".`);
+  }
+  return { importPath, exportName: exportName || undefined };
+}
+
+function isWithin(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
 async function findVueFiles(dir: string): Promise<string[]> {
@@ -70,74 +97,67 @@ function toModuleSpecifier(path: string): string {
 }
 
 /**
- * Builds the registry module source: one static import per discovered component,
- * keyed by its filename verbatim, then explicit overrides last so they win on
- * collision. Matching that key to `data._schema` is `componentNaming`'s job at
- * lookup time, not this function's.
+ * Builds the registry module source: one static import per registered component, keyed by schema type
+ * name. Which components are registered is `resolveComponentRegistry`'s decision: a `components` entry
+ * always wins over a file with its name, and of two files with one name the first is kept. A
+ * `.client.vue` component is wrapped with Nuxt's `createClientOnly`, as Nuxt's own loader does.
  *
- * Static imports rather than `import.meta.glob` because the glob pattern the
- * `@localess/vue/vite` plugin emits is resolved relative to the Vite root, which
- * differs between Nuxt's client and Nitro builds and cannot express a Windows
- * absolute path.
+ * The exported registry looks every key up through `schemaTypeName`, so `data._schema` finds its
+ * component however the schema id is spelled, and the Vue plugin's `Object.hasOwn` probe still works.
+ *
+ * Static imports rather than `import.meta.glob` because the glob pattern the `@localess/vue/vite` plugin
+ * emits is resolved relative to the Vite root, which differs between Nuxt's client and Nitro builds and
+ * cannot express a Windows absolute path.
  */
 export function generateComponentsTemplate(
   files: string[],
-  overrides: Array<{ key: string; importPath: string; exportName?: string }>,
-  componentNaming: ComponentNamingStrategy = 'exact'
+  overrides: ComponentOverride[],
+  fallback?: { importPath: string; exportName?: string }
 ): string {
-  const lines: string[] = [];
-  const assignments: string[] = [];
+  const { components } = resolveComponentRegistry(files, overrides);
+  const clientOnly = components.some(component => component.clientOnly) || (fallback && componentModeOf(fallback.importPath) === 'client');
+  const lines: string[] = [`import { schemaTypeName } from '@localess/vue';`];
+  if (clientOnly) lines.push(`import { createClientOnly } from '#app/components/client-only';`);
 
-  files.forEach((file, index) => {
-    const baseName = file
-      .split(/[\\/]/)
-      .pop()!
-      .replace(/\.vue$/, '');
-    const specifier = toModuleSpecifier(file);
-    lines.push(`import __component_${index}__ from ${JSON.stringify(specifier)};`);
-    assignments.push(
-      `if (!Object.hasOwn(__localessRegistry__, ${JSON.stringify(baseName)})) __localessRegistry__[${JSON.stringify(baseName)}] = __component_${index}__;`
-    );
+  const importOf = (local: string, importPath: string, exportName?: string) => {
+    const specifier = JSON.stringify(toModuleSpecifier(importPath));
+    return exportName ? `import { ${exportName} as ${local} } from ${specifier};` : `import ${local} from ${specifier};`;
+  };
+  const valueOf = (local: string, importPath: string) => (componentModeOf(importPath) === 'client' ? `createClientOnly(${local})` : local);
+
+  const entries = components.map((component, index) => {
+    const local = `__component_${index}__`;
+    lines.push(importOf(local, component.importPath, component.exportName));
+    return `  [${JSON.stringify(component.name)}, ${valueOf(local, component.importPath)}],`;
   });
 
-  overrides.forEach((override, index) => {
-    const specifier = toModuleSpecifier(override.importPath);
-    lines.push(
-      override.exportName
-        ? `import { ${override.exportName} as __override_${index}__ } from ${JSON.stringify(specifier)};`
-        : `import __override_${index}__ from ${JSON.stringify(specifier)};`
-    );
-    assignments.push(`__localessRegistry__[${JSON.stringify(override.key)}] = __override_${index}__;`);
-  });
-
-  if (componentNaming !== 'exact') {
-    lines.unshift(`import { normalizeComponentKey } from '@localess/vue';`);
+  let fallbackValue = 'undefined';
+  if (fallback) {
+    lines.push(importOf('__fallback_component__', fallback.importPath, fallback.exportName));
+    fallbackValue = valueOf('__fallback_component__', fallback.importPath);
   }
 
-  const resolver =
-    componentNaming === 'exact'
-      ? ['const localessComponents = __localessRegistry__;']
-      : [
-          `const __naming__ = ${JSON.stringify(componentNaming)};`,
-          'const __index__ = new Map(',
-          '  Object.entries(__localessRegistry__).map(([key, component]) => [normalizeComponentKey(key, __naming__), component])',
-          ');',
-          'const localessComponents = new Proxy(__localessRegistry__, {',
-          '  get: (target, key) => (typeof key === "string" ? __index__.get(normalizeComponentKey(key, __naming__)) : target[key]),',
-          '  has: (target, key) => (typeof key === "string" ? __index__.has(normalizeComponentKey(key, __naming__)) : key in target),',
-          '  ownKeys: () => Array.from(__index__.keys()),',
-          // Key-aware because `Object.hasOwn` — how the registry is probed — consults this trap.
-          '  getOwnPropertyDescriptor: (target, key) => {',
-          '    if (typeof key !== "string") return Object.getOwnPropertyDescriptor(target, key);',
-          '    const normalized = normalizeComponentKey(key, __naming__);',
-          '    return __index__.has(normalized) ? { value: __index__.get(normalized), enumerable: true, configurable: true, writable: true } : undefined;',
-          '  },',
-          '});',
-        ];
-
-  return [...lines, '', 'const __localessRegistry__ = {};', ...assignments, '', ...resolver, '', 'export { localessComponents };', ''].join(
-    '\n'
-  );
+  return [
+    ...lines,
+    '',
+    'const __registry__ = new Map([',
+    ...entries,
+    ']);',
+    "const __lookup__ = key => (typeof key === 'string' ? schemaTypeName(key) : undefined);",
+    'const localessComponents = new Proxy({}, {',
+    '  get: (_target, key) => __registry__.get(__lookup__(key)),',
+    '  has: (_target, key) => __registry__.has(__lookup__(key)),',
+    '  ownKeys: () => Array.from(__registry__.keys()),',
+    '  getOwnPropertyDescriptor: (_target, key) => {',
+    '    const name = __lookup__(key);',
+    '    return __registry__.has(name) ? { value: __registry__.get(name), enumerable: true, configurable: true, writable: false } : undefined;',
+    '  },',
+    '});',
+    `const localessFallbackComponent = ${fallbackValue};`,
+    '',
+    'export { localessComponents, localessFallbackComponent };',
+    '',
+  ].join('\n');
 }
 
 export default defineNuxtModule<ModuleOptions>({
@@ -149,8 +169,6 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: {
     origin: '',
     spaceId: '',
-    componentsDir: '~/components/localess',
-    componentNaming: 'exact',
     components: {},
     enableSync: false,
     debug: false,
@@ -161,12 +179,25 @@ export default defineNuxtModule<ModuleOptions>({
     if (!options.origin || !options.spaceId) {
       throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
     }
-    if (!options.token && !options.serverToken) {
-      throw new Error('[@localess/nuxt] Set at least one of `token` (public, client-side) or `serverToken` (secret, server-side).');
+    if (options.token) {
+      const tokenCheck = {
+        runtime: 'browser',
+        dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser,
+      } as const;
+      const problem = localessTokenProblem(options.token, tokenCheck);
+      if (problem) {
+        throw new Error(`[@localess/nuxt] \`token\` goes to \`runtimeConfig.public\`, which every visitor's browser reads: ${problem}`);
+      }
+      const warning = localessTokenWarning(options.token, tokenCheck);
+      if (warning) console.warn(`[@localess/nuxt] ⚠ \`token\`: ${warning}`);
     }
-    if (!options.token) {
+    if (options.serverToken) {
+      const problem = localessTokenProblem(options.serverToken, { runtime: 'server', version: options.version });
+      if (problem) throw new Error(`[@localess/nuxt] \`serverToken\`: ${problem}`);
+    }
+    if (!options.token && !options.serverToken) {
       console.warn(
-        '[@localess/nuxt] No `token` set, so client-side fetching is disabled — `useLocaless()` will throw in the browser. Content must be fetched server-side with `useLocalessServerClient()`.'
+        '[@localess/nuxt] Neither `token` nor `serverToken` is set at build time. Set `NUXT_LOCALESS_SERVER_TOKEN` where the server runs (or `NUXT_PUBLIC_LOCALESS_TOKEN` for `useLocaless()`): without a token, `useLocalessServerClient()` throws when it is called.'
       );
     }
 
@@ -174,11 +205,13 @@ export default defineNuxtModule<ModuleOptions>({
       origin: options.origin,
       spaceId: options.spaceId,
       token: options.token,
+      dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser ?? false,
       enableSync: options.enableSync ?? false,
       debug: options.debug ?? false,
     };
     const privateOptions: PrivateModuleOptions = {
       serverToken: options.serverToken,
+      version: options.version,
       cacheTTL: options.cacheTTL,
     };
 
@@ -190,27 +223,44 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.vite.optimizeDeps.include ||= [];
     nuxt.options.vite.optimizeDeps.include.push('@localess/vue');
 
-    const componentsDir = resolveComponentsDir(options.componentsDir, nuxt.options.alias['~']);
+    const componentsDir = resolveComponentsDir(options.componentsDir, nuxt.options.rootDir, nuxt.options.alias);
+    const baseDir = componentsDir ?? nuxt.options.rootDir;
+    const fallback = options.fallbackComponent ? resolveComponentPath('fallbackComponent', options.fallbackComponent, baseDir) : undefined;
+    const overrides: ComponentOverride[] = Object.entries(options.components ?? {}).map(([key, rawPath]) => ({
+      key,
+      ...resolveComponentPath(`components.${key}`, rawPath, baseDir),
+    }));
+    const findComponentFiles = async () =>
+      componentsDir
+        ? (await findVueFiles(componentsDir))
+            .filter(file => file !== fallback?.importPath && !file.endsWith('.story.vue') && !isIgnored(file, undefined, nuxt))
+            .sort()
+        : [];
+    const shortPath = (source: string) => (source.startsWith('components.') || !componentsDir ? source : relative(componentsDir, source));
 
     addTemplate({
       filename: COMPONENTS_TEMPLATE,
       write: true,
       getContents: async () => {
-        const files = (await findVueFiles(componentsDir)).sort();
-        const overrides = Object.entries(options.components ?? {}).map(([key, rawPath]) => {
-          const [relativePath, exportName] = rawPath.split('#');
-          return { key, importPath: join(componentsDir, relativePath), exportName };
-        });
-        return generateComponentsTemplate(files, overrides, options.componentNaming ?? 'exact');
+        const files = await findComponentFiles();
+        const { collisions, serverFiles } = resolveComponentRegistry(files, overrides);
+        if (collisions.length > 0) console.warn(formatCollisionWarning(collisions, shortPath));
+        if (serverFiles.length > 0) console.warn(formatServerFileWarning(serverFiles, shortPath));
+        return generateComponentsTemplate(files, overrides, fallback);
       },
     });
 
-    nuxt.hook('builder:watch', async (_event, path) => {
-      if (!path.endsWith('.vue')) return;
-      const absolute = join(nuxt.options.rootDir, path);
-      if (relative(componentsDir, absolute).startsWith('..')) return;
-      await updateTemplates({ filter: template => template.filename === COMPONENTS_TEMPLATE });
-    });
+    if (componentsDir) {
+      nuxt.hook('components:extend', components => {
+        for (let index = components.length - 1; index >= 0; index--) {
+          if (isWithin(componentsDir, components[index].filePath)) components.splice(index, 1);
+        }
+      });
+      nuxt.hook('builder:watch', async (_event, path) => {
+        if (!path.endsWith('.vue') || !isWithin(componentsDir, resolve(nuxt.options.srcDir, path))) return;
+        await updateTemplates({ filter: template => template.filename === COMPONENTS_TEMPLATE });
+      });
+    }
 
     addPlugin(resolver.resolve('./runtime/plugin'));
 
@@ -249,9 +299,8 @@ export default defineNuxtModule<ModuleOptions>({
               spaceId: options.spaceId,
               token: options.token,
               serverToken: options.serverToken,
-              componentNaming: options.componentNaming ?? 'exact',
               componentsDir,
-              files: (await findVueFiles(componentsDir)).sort(),
+              files: await findComponentFiles(),
               overrides: options.components ?? {},
             })
           )

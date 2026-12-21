@@ -1,0 +1,128 @@
+# Fetching content
+
+## On the server: `useLocalessServerClient()`
+
+Returns a Localess client with `serverToken`, for server code: routes and utilities in `server/`. Import it from `#localess/server` (the
+same function is `@localess/nuxt/server`).
+
+```typescript
+// server/api/localess/page.get.ts
+import { LocalessApiError } from '@localess/vue';
+import { useLocalessServerClient } from '#localess/server';
+
+export default defineEventHandler(async event => {
+  const { slug, locale } = getQuery(event) as { slug: string; locale?: string };
+  try {
+    return await useLocalessServerClient().getContentBySlug(slug, { locale, resolveLink: true });
+  } catch (error) {
+    if (error instanceof LocalessApiError && error.status === 404) {
+      throw createError({ statusCode: 404, statusMessage: `No page at "${slug}"` });
+    }
+    throw error;
+  }
+});
+```
+
+- **One client per server process.** It is created on first use and kept, so its cache serves every request. That is safe because every
+  caller uses the same token.
+- **It reads the module's `version`:** published content by default, the latest drafts with `version: 'draft'` in `nuxt.config.ts`, which
+  needs a Preview token as `serverToken`. A call's own `version` overrides it.
+- **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Build the
+  preview deployment with `cacheTTL: false`.
+- **It throws** when called in the browser, or when `serverToken` is not set, with a message naming the cause.
+
+Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
+`assetOriginalLink`, `assetDownloadLink`. Each throws on failure: `LocalessApiError` for an HTTP error, `LocalessNetworkError` when the API
+cannot be reached.
+
+## A catch-all page
+
+```vue
+<!-- app/pages/[...slug].vue -->
+<script setup lang="ts">
+import type { Content } from '@localess/vue';
+import type { Page } from '~~/.localess/localess';
+
+const route = useRoute();
+const slug = computed(() => ([] as string[]).concat(route.params.slug ?? []).join('/') || 'home');
+
+const { data: content, error } = await useFetch<Content<Page>>('/api/localess/page', { query: { slug } });
+if (error.value) {
+  throw createError({ statusCode: error.value.statusCode ?? 500, statusMessage: error.value.statusMessage, fatal: true });
+}
+</script>
+
+<template>
+  <LocalessDocument v-if="content" :document="content" />
+</template>
+```
+
+- **Slug:** the document's full slug, with no leading or trailing `/` and no locale prefix: the route `/blog/hello` is `blog/hello`. The
+  start page is whatever your space calls it (`home` here). A slug with an empty segment throws a `404` without a request.
+- **Locale:** pass it as a query parameter and on to `getContentBySlug`; `content.locale` is the locale actually served. With
+  `@nuxtjs/i18n`, take it from `useI18n().locale`.
+- **404:** the route turns `LocalessApiError` with `status === 404` into a `404` response, and the page turns that into Nuxt's error page.
+  `fatal: true` shows it after a client-side navigation too. (Nuxt 4 names these `statusCode` and `statusMessage`.)
+- Nuxt sends the fetched content to the browser in its payload; nothing more is needed to hydrate.
+
+## Links, translations, a sitemap
+
+The same client serves them, from other server routes:
+
+```typescript
+// server/api/localess/translations.get.ts
+import { useLocalessServerClient } from '#localess/server';
+
+export default defineEventHandler(event => {
+  const { locale } = getQuery(event) as { locale: string };
+  return useLocalessServerClient().getTranslations(locale);
+});
+```
+
+`getLinks({ kind: 'document' })` lists every published document, with its `fullSlug`, for a sitemap or the routes to prerender.
+
+### Static sites: `nuxt generate`
+
+`nuxt generate` calls your server routes while it prerenders and stores their answers in each page's payload, so `serverToken` is read
+during the build only. A catch-all page has no fixed paths and the crawler finds only linked pages, so list the documents in the
+`prerender:routes` hook. `nuxt.config.ts` runs before `#localess/server` exists: use `localessClient` from `@localess/vue` there, with the
+same values.
+
+```typescript
+// nuxt.config.ts
+import { localessClient } from '@localess/vue';
+
+const LOCALESS = {
+  origin: process.env.LOCALESS_ORIGIN!,
+  spaceId: process.env.LOCALESS_SPACE_ID!,
+  serverToken: process.env.LOCALESS_TOKEN!, // read by the build only
+};
+
+export default defineNuxtConfig({
+  modules: ['@localess/nuxt'],
+  localess: { ...LOCALESS, componentsDir: '~/components/localess' },
+  hooks: {
+    async 'prerender:routes'({ routes }) {
+      const client = localessClient({ origin: LOCALESS.origin, spaceId: LOCALESS.spaceId, token: LOCALESS.serverToken });
+      const links = await client.getLinks({ kind: 'document' });
+      routes.add('/');
+      for (const link of Object.values(links)) routes.add(`/${link.fullSlug}`);
+    },
+  },
+});
+```
+
+A static page shows published content only: leave `enableSync` off, since there is no server to fetch the Visual Editor's drafts.
+
+## In the browser: `useLocaless()`
+
+Auto-imported. Returns the Vue plugin's client, which has the Public `token`: published content and translations only. It throws when
+`token` is not set, and that is the recommended setup: setting `token` writes it into the page (`docs/setup.md`).
+
+```typescript
+const client = useLocaless();
+const t = await client.getTranslations('en');
+```
+
+Prefer the server route for page content: the Public token cannot read drafts, the page is rendered on the server anyway, and no token
+reaches the browser. The browser client fits data fetched after the page loads that cannot go through a server route of your own.

@@ -4,13 +4,15 @@
 <br/>
 <br/>
 
-----
+---
 
 # @localess/nuxt
 
-The Nuxt module for [Localess](https://github.com/localess/localess). Add one entry to `modules`, configure your space, and you get auto-registered schema components, a server-side client that keeps your secret token on the server, and Visual Editor live sync.
+The Nuxt module for [Localess](https://localess.app). Add one entry to `modules`, configure your space, and you get auto-registered schema
+components, a server-side client that keeps your secret token on the server, and Visual Editor live sync.
 
-It wraps [`@localess/vue`](../vue) — Nuxt is Vue, so the components, composables and helpers are that package's, and you import them from `@localess/vue`. This module is the wiring. See [ADR 011](../../docs/decisions/011-nuxt-module-depends-on-vue.md).
+It wraps [`@localess/vue`](../vue) — Nuxt is Vue, so the components, composables and helpers are that package's, and you import them from
+`@localess/vue`. This module is the wiring. See [ADR 011](../../docs/decisions/011-nuxt-module-depends-on-vue.md).
 
 ## Requirements
 
@@ -34,7 +36,7 @@ pnpm add @localess/nuxt @localess/vue
 
 ## Setup
 
-From the [Nuxt playground](../../playgrounds/nuxt):
+From the [Nuxt playground](../../playgrounds/nuxt-ssr):
 
 ```ts
 // nuxt.config.ts
@@ -45,13 +47,10 @@ export default defineNuxtConfig({
     origin: 'https://demo.localess.org',
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
 
-    // Public token — reaches the client bundle. Only ever put a token marked public in Localess here.
-    token: process.env.LOCALESS_PUBLIC_TOKEN,
-
-    // Secret token — stays on the server, read only by useLocalessServerClient().
+    // Stays on the server, read only by useLocalessServerClient().
     serverToken: process.env.LOCALESS_TOKEN,
 
-    // Components under this directory are registered automatically — no manual registry.
+    // Components are registered from this folder: Page.vue serves the schema Page.
     componentsDir: '~/components/localess',
 
     enableSync: true,
@@ -60,27 +59,34 @@ export default defineNuxtConfig({
 });
 ```
 
-| Option | Default | Purpose |
-|---|---|---|
-| `origin` | — | Your Localess instance URL |
-| `spaceId` | — | The space to read from |
-| `token` | — | **Public** token, exposed to the browser |
-| `serverToken` | — | **Secret** token, server-only |
-| `componentsDir` | `'~/components/localess'` | Directory scanned for schema components |
-| `enableSync` | `false` | Visual Editor live sync |
+| Option          | Default   | Purpose                                                                                 |
+| --------------- | --------- | --------------------------------------------------------------------------------------- |
+| `origin`        | —         | Your Localess instance URL                                                              |
+| `spaceId`       | —         | The space to read from                                                                  |
+| `token`         | —         | **Public** token, exposed to the browser; only for `useLocaless()`                      |
+| `serverToken`   | —         | **Secret** token, server-only                                                           |
+| `version`       | published | `'draft'` makes `useLocalessServerClient()` read drafts (needs a Preview `serverToken`) |
+| `componentsDir` | none      | Folder of schema components; unset, no folder is read                                   |
+| `enableSync`    | `false`   | Visual Editor live sync                                                                 |
 
 ---
 
 ## The two-token split
 
-This is the part worth understanding, because it's what keeps a secret token out of your client bundle.
+This is the part worth understanding, because it's what keeps your tokens out of the browser.
 
-- **`token`** is public and **reaches the browser**. It's read-only and limited to published content and translations. `useLocaless()` uses it for client-side fetching.
 - **`serverToken`** is secret and **never leaves the server**. Only `useLocalessServerClient()` can read it.
+- **`token`** is public and **reaches the browser**. It's read-only and limited to published content and translations. `useLocaless()` uses
+  it for client-side fetching.
 
-At least one is required. Set only `serverToken` and client-side fetching is disabled — the module warns at build time, and `useLocaless()` throws in the browser, so the failure is loud rather than a token quietly leaking.
+**Set only `serverToken`** unless code in the browser fetches from Localess: fetch in server routes, and no token reaches the browser.
+`<LocalessComponent>` renders your components either way; without `token`, only `useLocaless()` throws, and `useLocalessAssets()` still
+builds asset URLs. Add `token` when you do need client-side fetching, and remember that anyone can read it.
 
-> Never put a secret token in `token`. Everything in `token` ends up in the client bundle by design.
+Either token can also arrive when the server starts, from `NUXT_LOCALESS_SERVER_TOKEN` or `NUXT_PUBLIC_LOCALESS_TOKEN`, so the build never
+has to see it: with neither set at build time, the module only warns.
+
+> Never put a Preview token in `token`. Everything in `token` ends up in the page by design.
 
 ---
 
@@ -119,9 +125,7 @@ import type { Page } from '#shared/models/localess';
 const route = useRoute();
 const slug = Array.isArray(route.params.slug) ? route.params.slug.join('/') : route.params.slug || '';
 
-const { data: content, error } = await useAsyncData(`content-${slug}`, () =>
-  $fetch<Content<Page>>('/api/content', { query: { slug } })
-);
+const { data: content, error } = await useAsyncData(`content-${slug}`, () => $fetch<Content<Page>>('/api/content', { query: { slug } }));
 
 if (error.value) {
   throw createError({ statusCode: error.value.statusCode ?? 500, fatal: true });
@@ -137,7 +141,8 @@ if (error.value) {
 
 ## Schema components
 
-Every `.vue` file under `componentsDir` is registered automatically, keyed by filename — there is no registry to keep in sync. A component receives its block as `data`:
+Every `.vue` file under `componentsDir` is registered for the schema its file name gives (`hero-banner.vue` serves `HeroBanner`): there is
+no registry to keep in sync. A component receives its block as `data`:
 
 ```vue
 <!-- app/components/localess/Page.vue -->
@@ -153,7 +158,14 @@ const props = defineProps<LocalessSchemaProps<Page>>();
     <h1 v-bind="localessEditableField<Page>('title')">{{ props.data.title }}</h1>
 
     <div v-if="props.data.buttons?.length" class="flex gap-2">
-      <LocalessComponent v-for="button in props.data.buttons" :key="button._id" :data="button" />
+      <LocalessComponent
+        v-for="button in props.data.buttons"
+        :key="button._id"
+        :data="button"
+        :links="props.links"
+        :references="props.references"
+        :assets="props.assets"
+        :locale="props.locale" />
     </div>
 
     <div v-if="props.data.content" v-bind="localessEditableField<Page>('content')" class="prose">
@@ -163,13 +175,17 @@ const props = defineProps<LocalessSchemaProps<Page>>();
 </template>
 ```
 
-Note the imports come from `@localess/vue`, not from this package. Nested blocks go back through `<LocalessComponent>`, which resolves each one by its `_schema`.
+Note the imports come from `@localess/vue`, not from this package (the components, composables, `findLink`, `findReference` and `findAsset`
+are also auto-imported). Nested blocks go back through `<LocalessComponent>`, which resolves each one by its `_schema`; pass `links`,
+`references`, `assets` and `locale` down with them, so a nested block can resolve its links with `findLink`.
 
 ---
 
 ## Visual Editor sync
 
-With `enableSync: true` and the page running inside the Visual Editor iframe, `<LocalessDocument>` re-renders on every keystroke for its own document (matched by `document.id`). `localessEditable` / `localessEditableField` supply the attributes that let an author click a block in the preview and land on the right field.
+With `enableSync: true` and the page running inside the Visual Editor iframe, `<LocalessDocument>` re-renders on every keystroke for its own
+document (matched by `document.id`). `localessEditable` / `localessEditableField` supply the attributes that let an author click a block in
+the preview and land on the right field.
 
 ---
 
@@ -177,9 +193,35 @@ With `enableSync: true` and the page running inside the Visual Editor iframe, `<
 
 - [`@localess/vue`](../vue) — the components, composables and helpers this module registers
 - [`@localess/client`](../client) — the underlying server-side SDK
-- [docs/nuxt.md](../../docs/nuxt.md) — full reference
-- [Nuxt playground](../../playgrounds/nuxt) — the source of the examples above
+- [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
+- [Nuxt static playground](../../playgrounds/nuxt-ssg) — the same app prerendered with `nuxt generate`
+
+## Documentation
+
+| File                                            | Covers                                                                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | Install, every module option, the token split, runtime config and environment variables                                                |
+| [fetching.md](./docs/fetching.md)               | `useLocalessServerClient()` in server routes, a catch-all page, locales, 404s, caching, fetching in the browser                        |
+| [components.md](./docs/components.md)           | Component registration and which schema a file serves, overrides, `fallbackComponent`, DevTools, `LocalessDocument`, schema components |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers                                                   |
+| [visual-editor.md](./docs/visual-editor.md)     | A preview deployment, drafts, letting the editor frame your site, sync events                                                          |
+| [api-reference.md](./docs/api-reference.md)     | Every export, auto-import and option                                                                                                   |
+
+Guide on the Localess website: [Nuxt](https://localess.app/docs/frameworks/nuxt).
+
+## AI coding agents
+
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file
+per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+
+```bash
+npx @localess/cli agents-md
+```
+
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import
+it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. It replaces the `SKILL.md` of 4.x, which is no longer
+shipped: remove an `@node_modules/@localess/nuxt/SKILL.md` line from your agent instructions.
 
 ## License
 
-See the [Localess](https://github.com/localess/localess) repository.
+[MIT](./LICENSE) © [Lessify](https://github.com/Lessify)

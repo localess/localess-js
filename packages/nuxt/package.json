@@ -1,19 +1,19 @@
 {
   "name": "@localess/nuxt",
   "version": "5.0.0",
-  "description": "Nuxt module for Localess's API.",
+  "description": "Nuxt module for the Localess headless CMS, wrapping @localess/vue: config-driven setup, component auto-registration, public and secret token split, and a server client.",
   "keywords": [
     "localess",
-    "sdk",
-    "api",
-    "client",
+    "cms",
+    "headless-cms",
     "nuxt",
+    "nuxt-module",
     "vue",
-    "javascript",
+    "visual-editor",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/localess/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/nuxt#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/localess/localess-js.git",
@@ -24,7 +24,8 @@
   },
   "files": [
     "dist",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
   "type": "module",
   "main": "./dist/module.mjs",
@@ -54,13 +55,13 @@
   },
   "dependencies": {
     "@localess/vue": "*",
-    "@nuxt/kit": "^4.0.0"
+    "@nuxt/kit": "^4.7.1"
   },
   "devDependencies": {
-    "@nuxt/module-builder": "^1.0.1",
-    "@nuxt/schema": "^4.0.0",
-    "h3": "^1.15.0",
-    "nuxt": "^4.0.0"
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.1",
+    "h3": "^1.15.11",
+    "nuxt": "^4.7.1"
   },
   "engines": {
     "node": ">= 24.0.0"

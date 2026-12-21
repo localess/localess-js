@@ -1,0 +1,58 @@
+# `@localess/nuxt`: guide for coding agents
+
+Nuxt 4 module for the Localess headless CMS: configured from `nuxt.config.ts`, it registers your
+schema components from a folder, gives server code a client with a secret token, and turns on live
+editing in the Localess Visual Editor. The components and composables it registers are
+`@localess/vue`'s. This guide and the `docs/` folder next to it ship with the package, so they
+describe the installed version. Prefer them to what you remember. Paths in this file, such as
+`docs/setup.md`, are relative to the folder that holds it: the installed package.
+
+This guide is for code that uses the package. To work on the package itself, in the localess-js
+repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instead.
+
+## Pick the import first
+
+| You need | Import from |
+|---|---|
+| The module | `modules: ['@localess/nuxt']` and the `localess` key in `nuxt.config.ts` |
+| `LocalessDocument`, `LocalessComponent`, `LocalessRichText`, `useLocaless`, `useLocalessSync`, `localessEditable`, `localessEditableField`, `findLink`, `findReference`, `findAsset`, rich text composables | nothing: auto-imported |
+| The secret-token client in `server/` code | `useLocalessServerClient` from `#localess/server` |
+| `localessSyncOnDocument`, `LocalessApiError`, `LocalessSchemaProps`, `Content` and other types | `@localess/vue`, installed next to this module |
+
+## Rules
+
+- **Set `serverToken` only, and fetch on the server.** It stays on the server and is read only by
+  `useLocalessServerClient()`. Add `token`, a Public token, only for code that fetches in the
+  browser through `useLocaless()`: it is written into the page. The build fails for a `token`
+  that is not Public (`pub_…`); `serverToken` is Public or Preview (`prv_…`). Management tokens
+  (`mgt_…`) are for `@localess/cli`. Never set `dangerouslyAllowPreviewTokenInBrowser` unasked.
+- **Do not write a Nuxt plugin calling `Localess` from `@localess/vue`:** the module does it.
+- **Fetch in a server route with `useLocalessServerClient()`**, then `useFetch` or `useAsyncData` in
+  the page. Never call it in components that run in the browser: it throws there.
+- **A schema component is a `.vue` file in `componentsDir`** (set it: no default), matched by type
+  name: `hero-banner.vue` serves `HeroBanner`. Render them with `LocalessComponent`, not by name.
+- **Type schema components with `defineProps<LocalessSchemaProps<T>>()`, and pass `links`,
+  `references`, `assets` and `locale` to every nested `LocalessComponent`.** Fetch with
+  `resolveLink: true` (and `resolveReference`, `resolveAsset` as needed), or `findLink` returns
+  `/not-found`. Its paths have no locale prefix.
+- **A missing slug throws `LocalessApiError` with `status === 404`:** turn it into
+  `createError({ statusCode: 404 })` and rethrow every other error. A slug starts and ends without `/`.
+- **The preview deployment** (the one the Visual Editor opens) sets `version: 'draft'`,
+  `enableSync: true` and `cacheTTL: false` in `nuxt.config.ts`; server routes pass no `version`.
+  Switch on a variable of your own, not `NODE_ENV`.
+- **Build asset URLs with `useLocalessAssets().assetLink(...)`** in components, never by hand: it needs no token.
+- **Type content from one source:** `npx @localess/cli type generate` writes
+  `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
+
+## Docs
+
+Open only the file the task needs.
+
+| File | Read it to |
+|---|---|
+| `docs/setup.md` | install; every module option; the token split; runtime config and environment variables |
+| `docs/fetching.md` | fetch with `useLocalessServerClient()` in a server route; pages, locales, 404s, caching; fetching in the browser |
+| `docs/components.md` | register schema components and which schema a file serves, overrides, a fallback; render with `LocalessDocument`; write a schema component; DevTools |
+| `docs/content-helpers.md` | resolve links with `findLink`; `findReference`; asset URLs and `findAsset`; rich text |
+| `docs/visual-editor.md` | turn on live editing; a preview deployment; drafts; let the editor frame your site; sync events |
+| `docs/api-reference.md` | look up every export, auto-import and option |

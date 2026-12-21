@@ -31,21 +31,39 @@ export function useLocalessServerClient(): LocalessClient {
   if (client) return client;
 
   const config = useRuntimeConfig();
-  const { serverToken, cacheTTL } = (config.localess ?? {}) as PrivateModuleOptions;
+  const { serverToken, version, cacheTTL } = (config.localess ?? {}) as PrivateModuleOptions;
   const { origin, spaceId, debug } = (config.public.localess ?? {}) as PublicModuleOptions;
 
   if (!serverToken) {
     throw new Error(
-      '[@localess/nuxt] No `serverToken` configured. Set `localess.serverToken` in nuxt.config.ts (typically from process.env.LOCALESS_TOKEN) to use useLocalessServerClient().'
+      '[@localess/nuxt] No `serverToken` configured. Set `localess.serverToken` in nuxt.config.ts (typically from process.env.LOCALESS_TOKEN), or `NUXT_LOCALESS_SERVER_TOKEN` where the server runs, to use useLocalessServerClient().'
     );
   }
 
-  // Nuxt replaces `undefined` in runtimeConfig with `''` so the value stays
-  // overridable by an env var, so an unset cacheTTL arrives as an empty string.
-  const ttl = typeof cacheTTL === 'number' || cacheTTL === false ? cacheTTL : undefined;
-
-  client = localessClient({ origin, spaceId, token: serverToken, debug, cacheTTL: ttl });
+  client = localessClient({
+    origin,
+    spaceId,
+    token: serverToken,
+    version: version === 'draft' ? 'draft' : undefined,
+    debug,
+    cacheTTL: resolveCacheTTL(cacheTTL),
+  });
   return client;
+}
+
+/**
+ * Reads `cacheTTL` from runtime config: seconds (`0` or more) or `false`. Unset arrives as `''`,
+ * which Nuxt keeps so a `NUXT_LOCALESS_CACHE_TTL` variable can fill it, and means the default.
+ * Anything else is ignored with a warning, rather than silently caching for the default 5 minutes.
+ */
+function resolveCacheTTL(value: unknown): number | false | undefined {
+  if (value === false) return false;
+  if (value === undefined || value === '') return undefined;
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+  console.warn(
+    `[@localess/nuxt] Ignoring cacheTTL ${JSON.stringify(value)}: it must be a number of seconds (0 or more) or false. The server client caches for the default 300 seconds.`
+  );
+  return undefined;
 }
 
 /** @internal test-only helper to reset the memoised client between test cases. */

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDevtoolsPayload, findDevtoolsCollisions, renderDevtoolsPage } from './devtools';
+import { buildDevtoolsPayload, renderDevtoolsPage } from './devtools';
 
 const base = {
   origin: 'https://cms.example.com',
   spaceId: 'space-1',
-  componentNaming: 'exact' as const,
   componentsDir: '/app/components/localess',
   files: [] as string[],
   overrides: {} as Record<string, string>,
@@ -28,27 +27,31 @@ describe('buildDevtoolsPayload', () => {
     expect(payload.hasServerToken).toBe(true);
   });
 
-  it('derives the registry key from the file name', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/app/components/localess/Page.vue'] });
+  it('derives the schema name from the file name', () => {
+    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/app/components/localess/hero-banner.vue'] });
 
-    expect(payload.components).toEqual([{ file: '/app/components/localess/Page.vue', key: 'Page', resolvesAs: 'Page' }]);
+    expect(payload.components).toEqual([
+      { file: '/app/components/localess/hero-banner.vue', key: 'hero-banner', resolvesAs: 'HeroBanner', ignored: false },
+    ]);
   });
 
-  it('shows what a schema must resolve to under a non-exact strategy', () => {
-    const payload = buildDevtoolsPayload({
-      ...base,
-      token: 't',
-      componentNaming: 'camelCase',
-      files: ['/app/components/localess/page.vue'],
-    });
+  it('drops mode suffixes, and marks a server component not registered', () => {
+    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/Map.client.vue', '/c/Chart.server.vue'] });
 
-    expect(payload.components[0].resolvesAs).toBe('page');
+    expect(payload.components.map(c => [c.key, c.ignored])).toEqual([
+      ['Map', false],
+      ['Chart', true],
+    ]);
   });
 
   it('marks entries that came from the components override map', () => {
     const payload = buildDevtoolsPayload({ ...base, token: 't', overrides: { Hero: 'blocks/Hero.vue' } });
 
-    expect(payload.components).toEqual([{ file: 'blocks/Hero.vue', key: 'Hero', resolvesAs: 'Hero', override: true }]);
+    expect(payload.components).toEqual([{ file: 'blocks/Hero.vue', key: 'Hero', resolvesAs: 'Hero', override: true, ignored: false }]);
+  });
+
+  it('carries no componentsDir when it is not set', () => {
+    expect(buildDevtoolsPayload({ ...base, componentsDir: undefined }).componentsDir).toBeUndefined();
   });
 
   it('handles Windows paths', () => {
@@ -58,19 +61,20 @@ describe('buildDevtoolsPayload', () => {
   });
 });
 
-describe('findDevtoolsCollisions', () => {
-  it('finds keys that resolve to the same value', () => {
-    const collisions = findDevtoolsCollisions([
-      { file: 'a', key: 'HeroBanner', resolvesAs: 'heroBanner' },
-      { file: 'b', key: 'hero-banner', resolvesAs: 'heroBanner' },
-      { file: 'c', key: 'Page', resolvesAs: 'page' },
-    ]);
+describe('collisions in the payload', () => {
+  it('reports two files with one schema name, and marks the second not registered', () => {
+    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] });
 
-    expect(collisions).toEqual([{ resolvesAs: 'heroBanner', keys: ['HeroBanner', 'hero-banner'] }]);
+    expect(payload.collisions).toEqual([{ key: 'HeroBanner', kept: '/c/HeroBanner.vue', ignored: '/c/hero-banner.vue' }]);
+    expect(payload.components.map(c => c.ignored)).toEqual([false, true]);
   });
 
-  it('finds none when every key is distinct', () => {
-    expect(findDevtoolsCollisions([{ file: 'a', key: 'Page', resolvesAs: 'Page' }])).toEqual([]);
+  it('does not report an override replacing a file', () => {
+    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/Page.vue'], overrides: { Page: 'blocks/Custom.vue' } });
+
+    expect(payload.collisions).toEqual([]);
+    expect(payload.components.find(c => c.override)?.ignored).toBe(false);
+    expect(payload.components.find(c => !c.override)?.ignored).toBe(true);
   });
 });
 
@@ -79,7 +83,6 @@ describe('renderDevtoolsPage', () => {
     ...base,
     token: 'public-secret-value',
     serverToken: 'server-secret-value',
-    componentNaming: 'camelCase',
     files: ['/app/components/localess/page.vue', '/app/components/localess/button.vue'],
   });
 
@@ -91,19 +94,27 @@ describe('renderDevtoolsPage', () => {
     expect(html).toContain('configured');
   });
 
-  it('shows the origin, space, and naming strategy', () => {
+  it('shows the origin, space, and folder', () => {
     const html = renderDevtoolsPage(payload);
 
     expect(html).toContain('https://cms.example.com');
     expect(html).toContain('space-1');
-    expect(html).toContain('camelCase');
+    expect(html).toContain('<code>/app/components/localess</code>');
   });
 
-  it('lists each component and the key it resolves as', () => {
+  it('lists each component and the schema name it serves', () => {
     const html = renderDevtoolsPage(payload);
 
     expect(html).toContain('<code>page</code>');
-    expect(html).toContain('<code>button</code>');
+    expect(html).toContain('<code>Page</code>');
+    expect(html).toContain('<code>Button</code>');
+  });
+
+  it('says so when componentsDir is not set', () => {
+    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, componentsDir: undefined }));
+
+    expect(html).toContain('not set');
+    expect(html).toContain('set <code>componentsDir</code> or <code>components</code>');
   });
 
   it('says so when the directory yielded nothing', () => {
@@ -113,17 +124,10 @@ describe('renderDevtoolsPage', () => {
   });
 
   it('warns about a collision, naming both keys', () => {
-    const html = renderDevtoolsPage(
-      buildDevtoolsPayload({
-        ...base,
-        token: 't',
-        componentNaming: 'camelCase',
-        files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'],
-      })
-    );
+    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, token: 't', files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] }));
 
     expect(html).toContain('Naming collision');
-    expect(html).toContain('HeroBanner, hero-banner');
+    expect(html).toContain('<code>/c/HeroBanner.vue</code> is used, <code>/c/hero-banner.vue</code> is ignored');
   });
 
   it('does not warn when there is no collision', () => {
