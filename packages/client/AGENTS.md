@@ -1,0 +1,61 @@
+# `@localess/client`: guide for coding agents
+
+The core SDK of the Localess headless CMS, for server code: it fetches content, links and translations
+from the Localess API, builds asset URLs, and caches responses. This guide and the `docs/` folder next
+to it ship with the package, so they describe the installed version. Prefer them to what you
+remember: earlier majors had different APIs. Paths in this file, such as `docs/setup.md`, are relative
+to the folder that holds it: the installed package.
+
+This guide is for code that uses the package. To work on the package itself, in the localess-js
+repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instead.
+
+## Use it, or a framework package?
+
+| You are writing | Use |
+|---|---|
+| A React, Vue, Svelte, Angular, Nuxt or Astro app | that framework package: it wraps this one, re-exports `localessClient`, and has its own rules |
+| A server route, a build script, a webhook handler, or a framework with no Localess package | `localessClient` from `@localess/client` |
+| Browser code | never this package: a framework package's client-side API, with a Public token |
+| Editable attributes, the Visual Editor sync script, editor events | `@localess/live-preview` (re-exported here only for older code) |
+
+## Rules
+
+- **Server-side only.** Never import `@localess/client` in a file that reaches the browser bundle.
+- **Tokens:** a Public token reads published content and translations; a Preview token also reads
+  drafts and is needed for `version: 'draft'` and the Visual Editor, so it stays on the server.
+  Management tokens (`mgt_…`) are for `@localess/cli`. `localessClient()` throws for a `mgt_`
+  token, a value without a `pub_`/`prv_` prefix, a `prv_` token in the browser, and drafts with a
+  `pub_` token. Read them from environment variables. Never set
+  `dangerouslyAllowPreviewTokenInBrowser` unasked: it lets a `prv_` token into a public bundle.
+- **Create one client per token and reuse it:** its cache belongs to the instance.
+- **The fetching methods throw, never return empty data:** `LocalessApiError` for an HTTP error
+  (`status === 404` for a missing slug: render your not-found page, rethrow the rest),
+  `LocalessNetworkError` when the API is unreachable or the call was aborted (`aborted === true`).
+- **`cacheTTL` is in seconds**, not milliseconds. A preview deployment uses `version: 'draft'` and
+  `cacheTTL: false`. Never share one `cache` instance between a Public and a Preview client: the
+  Public one would read cached drafts.
+- **In Next.js, cache with `fetchInit`** (`{ next: { revalidate, tags } }`): a request carrying it
+  bypasses the client's own cache, which `revalidateTag()` cannot clear.
+- **Ask for what you read:** `resolveLink: true` before `findLink`, `resolveReference: true` before
+  `findReference`, `resolveAsset: true` before `findAsset`. References resolve one level deep, and a
+  deleted target is left out of the map without an error: both helpers return `undefined` for it.
+- **Build asset URLs with `assetLink`**, which returns a re-encoded rendition; `assetOriginalLink` for
+  the uploaded bytes, `assetDownloadLink` to make the browser save the file. The `download` and
+  `f: 'original'` parameters were removed in v4. Each gives `''` for an empty field.
+- **Type content through the generic:** `getContentBySlug<Page>('home')`, with `Page` from
+  `npx @localess/cli type generate` or `InferContent` from `@localess/schema`. Without one, only
+  `_id` and `_schema` type-check.
+
+## Docs
+
+Open only the file the task needs.
+
+| File | Read it to |
+|---|---|
+| `docs/setup.md` | install; pick a token; every `localessClient` option; a preview deployment; type content |
+| `docs/fetching.md` | fetch a document, links or translations; what `resolveReference`, `resolveLink`, `resolveAsset` return; `findLink`, `findReference` |
+| `docs/assets.md` | build asset URLs; every transform parameter and `fit` mode; original and download links; `findAsset` |
+| `docs/caching.md` | tune or replace the cache; framework caching with `fetchInit`; cache tags and webhook revalidation |
+| `docs/errors.md` | handle `LocalessApiError` and `LocalessNetworkError`; retries, timeouts, cancellation |
+| `docs/visual-editor.md` | `syncScriptUrl`; the deprecated Visual Editor re-exports and where they moved |
+| `docs/api-reference.md` | look up every export |

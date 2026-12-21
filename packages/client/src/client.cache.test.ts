@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ICache } from './cache';
-import { localessClient } from './client';
+import { ICache } from './cache.js';
+import { localessClient } from './client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -53,7 +53,7 @@ describe('localessClient caching', () => {
   const baseOptions = {
     origin: 'https://cms.example.com',
     spaceId: 'space-1',
-    token: 'token-123',
+    token: 'prv_token123',
   };
 
   beforeEach(() => {
@@ -172,14 +172,14 @@ describe('localessClient caching', () => {
       await client.getLinks();
 
       expect(cache.keys.length).toBeGreaterThan(0);
-      expect(cache.keys.every(key => !key.includes('token-123'))).toBe(true);
-      expect([...cache.store.keys()].every(key => !key.includes('token-123'))).toBe(true);
+      expect(cache.keys.every(key => !key.includes('prv_token123'))).toBe(true);
+      expect([...cache.store.keys()].every(key => !key.includes('prv_token123'))).toBe(true);
     });
 
     it('is shared between two clients that differ only by token', async () => {
       const cache = recordingCache();
-      const a = localessClient({ ...baseOptions, cache, token: 'token-aaa' });
-      const b = localessClient({ ...baseOptions, cache, token: 'token-bbb' });
+      const a = localessClient({ ...baseOptions, cache, token: 'pub_tokenaaa' });
+      const b = localessClient({ ...baseOptions, cache, token: 'pub_tokenbbb' });
 
       await a.getLinks();
       await b.getLinks();

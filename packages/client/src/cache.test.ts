@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Cache, NoCache, TTLCache } from './cache';
+import { Cache, NoCache, TTLCache } from './cache.js';
 
 describe('Cache', () => {
   it('stores and retrieves values', () => {

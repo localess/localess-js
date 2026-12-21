@@ -13,9 +13,9 @@ function built(file: string): string {
 // A copy of @localess/live-preview inside the client would make the deprecated re-exports other functions than the
 // installed package's, with their own sync-script state, drifting from its version.
 describe('@localess/client build', () => {
-  it.each(['index.mjs', 'index.js'])('%s imports @localess/live-preview instead of bundling a copy', file => {
-    const code = built(file);
-    expect(code).toMatch(/from\s*["']@localess\/live-preview["']|require\(["']@localess\/live-preview["']\)/);
+  it('imports @localess/live-preview instead of bundling a copy', () => {
+    const code = built('index.js');
+    expect(code).toMatch(/from\s*["']@localess\/live-preview["']/);
     expect(code).not.toMatch(/live-preview\/dist|data-ll-id/);
   });
 });

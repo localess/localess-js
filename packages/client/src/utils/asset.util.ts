@@ -1,4 +1,4 @@
-import type { AssetTransformParams } from '@localess/model';
+import type { AssetTransformParams, ContentAsset } from '@localess/model';
 
 /**
  * Largest `w`/`h` the API accepts, in pixels.
@@ -82,4 +82,84 @@ export function buildAssetQueryString(params?: AssetTransformParams): string {
   // is the canonical form the Localess UI itself links to. Do not "fix" these to `=true`.
   if (params.thumbnail) parts.push('thumbnail');
   return parts.join('&');
+}
+
+function assetUri(asset: ContentAsset | string | undefined): string | undefined {
+  const uri: unknown = typeof asset === 'string' ? asset : asset?.uri;
+  return typeof uri === 'string' && uri !== '' ? uri : undefined;
+}
+
+/** Where {@link localessAssets} builds its URLs: the same `origin` and `spaceId` as the client. No token. */
+export type LocalessAssetsOptions = {
+  /** A fully qualified domain name with protocol (http/https) and port, e.g. `https://my-localess.web.app`. */
+  origin: string;
+  /** Localess space ID, from the Localess Space settings. */
+  spaceId: string;
+};
+
+/**
+ * Asset URL builders. They fetch nothing and need no token, so they are safe to call while rendering, in the browser too.
+ * Each returns a string: `''` for an empty asset field, whether left out (`undefined`) or stored with no `uri`.
+ */
+export interface LocalessAssets {
+  /**
+   * URL of a re-encoded rendition of an asset.
+   *
+   * A still raster is re-encoded at its format's default quality even with no parameters; use
+   * {@link LocalessAssets.assetOriginalLink} for the uploaded bytes.
+   * @param asset{ContentAsset | string | undefined} - Asset object or its uri; `''` is returned for an empty field
+   * @param params{AssetTransformParams} - Transform parameters
+   * @throws {TypeError} When `w`, `h` or `q` is not a whole number in range, for an empty field too.
+   */
+  assetLink(asset: ContentAsset | string | undefined, params?: AssetTransformParams): string;
+
+  /**
+   * URL for the stored bytes of an asset exactly as uploaded, served inline.
+   *
+   * {@link LocalessAssets.assetLink} does **not** return these: a still raster is re-encoded at
+   * its format's default quality even with no transform parameters, so a bare asset URL is a
+   * rendition. This is the only way to retrieve the original file — archival, print, downstream
+   * processing.
+   *
+   * Takes no transform parameters; passing one is rejected by the API with a `400`.
+   * @param asset{ContentAsset | string | undefined} - Asset object or its uri; `''` is returned for an empty field
+   */
+  assetOriginalLink(asset: ContentAsset | string | undefined): string;
+
+  /**
+   * URL for the stored bytes of an asset, served as an attachment so the browser saves
+   * rather than displays them.
+   *
+   * A non-ASCII asset name is carried in an RFC 5987 `filename*` parameter with an
+   * ASCII-safe fallback, so an asset named in Cyrillic or CJK downloads under its real name.
+   *
+   * Replaces `assetLink(asset, { download: true })`, removed in v4.
+   * @param asset{ContentAsset | string | undefined} - Asset object or its uri; `''` is returned for an empty field
+   */
+  assetDownloadLink(asset: ContentAsset | string | undefined): string;
+}
+
+/**
+ * Asset URL builders for a space, without a client or a token: asset URLs carry no token.
+ * The client's `assetLink`, `assetOriginalLink` and `assetDownloadLink` are these.
+ * @param options{LocalessAssetsOptions} - `origin` and `spaceId`
+ */
+export function localessAssets(options: LocalessAssetsOptions): LocalessAssets {
+  const base = `${options.origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${options.spaceId}/assets/`;
+  const url = (asset: ContentAsset | string | undefined, suffix: string) => {
+    const uri = assetUri(asset);
+    return uri ? `${base}${encodeURIComponent(uri)}${suffix}` : '';
+  };
+  return {
+    assetLink(asset, params) {
+      const qs = buildAssetQueryString(params);
+      return url(asset, qs ? `?${qs}` : '');
+    },
+    assetOriginalLink(asset) {
+      return url(asset, '/original');
+    },
+    assetDownloadLink(asset) {
+      return url(asset, '/download');
+    },
+  };
 }

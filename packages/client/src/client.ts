@@ -1,9 +1,9 @@
-import type { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from '@localess/model';
+import type { Content, ContentData, Links, Translations } from '@localess/model';
 
-import { version } from '../package.json';
-import { ICache, NoCache, TTLCache } from './cache';
-import { localessCacheTags, LocalessCacheTarget } from './cache-tags';
-import { buildAssetQueryString } from './utils';
+import { ICache, NoCache, TTLCache } from './cache.js';
+import { localessCacheTags, LocalessCacheTarget } from './cache-tags.js';
+import { localessTokenProblem, localessTokenWarning } from './token.js';
+import { type LocalessAssets, localessAssets } from './utils/index.js';
 
 const RESET = '\x1b[0m';
 const FG_BLUE = '\x1b[34m';
@@ -20,11 +20,20 @@ export type LocalessClientOptions = {
    */
   spaceId: string;
   /**
-   * Localess API token can be found in the Localess Space settings
+   * Localess API token, from Space Settings → Tokens: a Public token (`pub_…`) anywhere, or a Preview token (`prv_…`) on a server
+   * only. `localessClient()` throws for a Preview token in the browser, a Management token (`mgt_…`), or a value without a prefix
+   * (see {@link localessTokenProblem}).
    */
   token: string;
   /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
+   * Lets a Preview token run in the browser instead of throwing, and logs a warning once. Every visitor can read the token and use it
+   * to read every draft of the space: set it only on a deployment that is not public, such as one behind a login or a VPN.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+  /**
+   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft, which needs a Preview token
    */
   version?: 'draft';
   /**
@@ -285,7 +294,7 @@ export type ContentFetchParams = {
   signal?: AbortSignal;
 };
 
-export interface LocalessClient {
+export interface LocalessClient extends LocalessAssets {
   /**
    * Get all links
    * @param params{LinksFetchParams} - Fetch parameters
@@ -321,33 +330,6 @@ export interface LocalessClient {
   getTranslations(locale: string, params?: TranslationFetchParams): Promise<Translations>;
 
   syncScriptUrl(): string;
-
-  assetLink(asset: ContentAsset | string, params?: AssetTransformParams): string;
-
-  /**
-   * URL for the stored bytes of an asset exactly as uploaded, served inline.
-   *
-   * {@link LocalessClient.assetLink} does **not** return these: a still raster is re-encoded at
-   * its format's default quality even with no transform parameters, so a bare asset URL is a
-   * rendition. This is the only way to retrieve the original file — archival, print, downstream
-   * processing.
-   *
-   * Takes no transform parameters; passing one is rejected by the API with a `400`.
-   * @param asset{ContentAsset | string} - Asset object or its uri
-   */
-  assetOriginalLink(asset: ContentAsset | string): string;
-
-  /**
-   * URL for the stored bytes of an asset, served as an attachment so the browser saves
-   * rather than displays them.
-   *
-   * A non-ASCII asset name is carried in an RFC 5987 `filename*` parameter with an
-   * ASCII-safe fallback, so an asset named in Cyrillic or CJK downloads under its real name.
-   *
-   * Replaces `assetLink(asset, { download: true })`, removed in v4.
-   * @param asset{ContentAsset | string} - Asset object or its uri
-   */
-  assetDownloadLink(asset: ContentAsset | string): string;
 }
 
 const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
@@ -573,12 +555,12 @@ function tokensSettingsUrl(origin: string, spaceId: string): string {
   return `${origin}/features/spaces/${spaceId}/settings/tokens`;
 }
 
-function staticHintForStatus(status: number, tokensUrl: string): string {
+function staticHintForStatus(status: number): string {
   switch (status) {
     case 401:
-      return `Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check \`token\` in \`localessInit\`/\`localessClient\`: ${tokensUrl}`;
+      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check `token` in `localessInit`/`localessClient`.";
     case 403:
-      return `The token is valid but its type doesn't allow this request. Draft content (\`version=draft\`) needs a Preview token; published content works with a Public or Preview token. Also check that \`spaceId\` matches the token's space: ${tokensUrl}`;
+      return "The token is valid but its type doesn't allow this request. Draft content (`version=draft`) needs a Preview token; published content works with a Public or Preview token. Also check that `spaceId` matches the token's space.";
     case 404:
       return 'Resource not found. Check that `origin`, `spaceId`, and the slug/id are correct and that the content exists in this space.';
     case 429:
@@ -592,7 +574,7 @@ function staticHintForStatus(status: number, tokensUrl: string): string {
 }
 
 function hintForStatus(status: number, body: unknown, tokensUrl: string): string {
-  const staticHint = staticHintForStatus(status, tokensUrl);
+  const staticHint = staticHintForStatus(status);
   const bodyMessage = extractBodyMessage(body);
   const bodyCode = extractBodyCode(body);
   const details = extractBodyDetails(body);
@@ -612,6 +594,9 @@ function hintForStatus(status: number, body: unknown, tokensUrl: string): string
   }
   if (details?.hint) {
     segments.push(details.hint);
+  }
+  if (status === 401 || status === 403) {
+    segments.push(`Manage this space's tokens: ${tokensUrl}`);
   }
   return segments.join(' ');
 }
@@ -729,11 +714,29 @@ function logErrorBox(methodLabel: string, title: string, rows: [label: string, v
   }
 }
 
+let previewTokenWarned = false;
+
 /**
  * Create a Localess API Client
+ *
+ * Throws when the token cannot be used where the client runs (see {@link localessTokenProblem}): a Preview token in the browser
+ * (unless `dangerouslyAllowPreviewTokenInBrowser` is set, which logs a warning once instead), a Management token, a value without a
+ * `pub_`/`prv_` prefix, or a Public token with `version: 'draft'`.
  * @param {LocalessClientOptions} options connection details
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
+  const tokenCheck = {
+    runtime: typeof window === 'undefined' ? 'server' : 'browser',
+    version: options.version,
+    dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser,
+  } as const;
+  const tokenProblem = localessTokenProblem(options.token, tokenCheck);
+  if (tokenProblem) throw new Error(`[Localess] ${tokenProblem}`);
+  const tokenWarning = localessTokenWarning(options.token, tokenCheck);
+  if (tokenWarning && !previewTokenWarned) {
+    previewTokenWarned = true;
+    console.warn(`[Localess] ⚠ ${tokenWarning}`);
+  }
   if (options.debug) {
     console.log(LOG_GROUP, 'Client Options : ', { ...options, token: '***' });
   }
@@ -745,7 +748,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-Localess-Agent': 'Localess-JS-Client',
-      'X-Localess-Agent-Version': version,
+      'X-Localess-Agent-Version': __LOCALESS_VERSION__,
     },
   };
 
@@ -1020,21 +1023,6 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       return `${normalizedOrigin}/scripts/sync-v1.js`;
     },
 
-    assetLink(asset: ContentAsset | string, params?: AssetTransformParams): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      const base = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}`;
-      const qs = buildAssetQueryString(params);
-      return qs ? `${base}?${qs}` : base;
-    },
-
-    assetOriginalLink(asset: ContentAsset | string): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}/original`;
-    },
-
-    assetDownloadLink(asset: ContentAsset | string): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets/${encode(uri)}/download`;
-    },
+    ...localessAssets(options),
   };
 }

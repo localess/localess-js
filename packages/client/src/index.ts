@@ -1,8 +1,8 @@
-export * from './cache';
-export * from './cache-tags';
-export * from './client';
-export * from './component-naming';
-export * from './utils';
+export * from './cache.js';
+export * from './cache-tags.js';
+export * from './client.js';
+export * from './token.js';
+export * from './utils/index.js';
 export type * from '@localess/model';
 
 /*

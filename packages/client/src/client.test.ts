@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { version } from '../package.json';
-import { LocalessApiError, localessClient, LocalessNetworkError } from './client';
+import packageJson from '../package.json' with { type: 'json' };
+import { LocalessApiError, localessClient, LocalessNetworkError } from './client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -14,7 +14,7 @@ describe('localessClient', () => {
   const baseOptions = {
     origin: 'https://cms.example.com/',
     spaceId: 'space-1',
-    token: 'token-123',
+    token: 'prv_token123',
   };
 
   beforeEach(() => {
@@ -26,6 +26,35 @@ describe('localessClient', () => {
     vi.restoreAllMocks();
   });
 
+  describe('token check', () => {
+    it('throws when created with a token that has no place there, before any request', () => {
+      expect(() => localessClient({ ...baseOptions, token: 'flXVeAzOYCarsy3pYZt8' })).toThrow(
+        /^\[Localess\] The token is not a Localess API token/
+      );
+      expect(() => localessClient({ ...baseOptions, token: 'mgt_token123' })).toThrow(/Management token/);
+      expect(() => localessClient({ ...baseOptions, token: 'pub_token123', version: 'draft' })).toThrow(/needs a Preview token/);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('takes a Preview token on a server, and refuses it in a browser', () => {
+      expect(() => localessClient({ ...baseOptions, version: 'draft' })).not.toThrow();
+      vi.stubGlobal('window', {});
+      expect(() => localessClient(baseOptions)).toThrow(/Preview token \(`prv_…`\) reads drafts/);
+      expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
+    });
+
+    it('takes a Preview token in a browser with dangerouslyAllowPreviewTokenInBrowser, warning once', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.stubGlobal('window', {});
+
+      expect(() => localessClient({ ...baseOptions, version: 'draft', dangerouslyAllowPreviewTokenInBrowser: true })).not.toThrow();
+      localessClient({ ...baseOptions, dangerouslyAllowPreviewTokenInBrowser: true });
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(/^\[Localess\] ⚠ A Preview token \(`prv_…`\) is in browser code/);
+    });
+  });
+
   it('sends the current package version in the X-Localess-Agent-Version header', async () => {
     (fetch as any).mockResolvedValue(jsonResponse({}));
     const client = localessClient(baseOptions);
@@ -33,7 +62,7 @@ describe('localessClient', () => {
     await client.getLinks();
 
     const requestInit = (fetch as any).mock.calls[0][1] as RequestInit;
-    expect((requestInit.headers as Record<string, string>)['X-Localess-Agent-Version']).toBe(version);
+    expect((requestInit.headers as Record<string, string>)['X-Localess-Agent-Version']).toBe(packageJson.version);
   });
 
   it('normalizes a trailing slash in the origin', async () => {
@@ -54,7 +83,7 @@ describe('localessClient', () => {
       const result = await client.getLinks({ kind: 'document', parentSlug: 'legal/policy', excludeChildren: true });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=document&parentSlug=legal%2Fpolicy&excludeChildren=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=prv_token123&kind=document&parentSlug=legal%2Fpolicy&excludeChildren=true',
         expect.any(Object)
       );
       expect(result).toEqual({ items: [] });
@@ -63,14 +92,14 @@ describe('localessClient', () => {
     it('asks for the published list by default: no version param', async () => {
       (fetch as any).mockResolvedValue(jsonResponse({}));
       await localessClient(baseOptions).getLinks();
-      expect((fetch as any).mock.calls[0][0]).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123');
+      expect((fetch as any).mock.calls[0][0]).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=prv_token123');
     });
 
     it('asks for the draft list (every document) when the client is set to version draft', async () => {
       (fetch as any).mockResolvedValue(jsonResponse({}));
       await localessClient({ ...baseOptions, version: 'draft' }).getLinks({ kind: 'document' });
       expect((fetch as any).mock.calls[0][0]).toBe(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&kind=document&version=draft'
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=prv_token123&kind=document&version=draft'
       );
     });
 
@@ -80,8 +109,8 @@ describe('localessClient', () => {
       expect(await client.getLinks({ version: 'draft' })).toEqual({ draft: true });
       expect(await client.getLinks()).toEqual({ draft: false });
       expect((fetch as any).mock.calls.map((call: unknown[]) => call[0])).toEqual([
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123&version=draft',
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=token-123',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=prv_token123&version=draft',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/links?token=prv_token123',
       ]);
     });
 
@@ -121,7 +150,7 @@ describe('localessClient', () => {
       expect(error.cause).toBe(originalError);
       expect(error.origin).toBe('https://cms.example.com');
       expect(error.hint).toContain('firewall');
-      expect(error.url).not.toContain('token-123');
+      expect(error.url).not.toContain('prv_token123');
       expect(errorSpy).toHaveBeenCalled();
     });
 
@@ -136,7 +165,7 @@ describe('localessClient', () => {
       expect(error.status).toBe(401);
       expect(error.hint).toContain('Missing or invalid API token');
       expect(error.hint).toContain('https://cms.example.com/features/spaces/space-1/settings/tokens');
-      expect(error.url).not.toContain('token-123');
+      expect(error.url).not.toContain('prv_token123');
       expect(error.url).toContain('token=***');
       expect(errorSpy).toHaveBeenCalled();
     });
@@ -230,6 +259,20 @@ describe('localessClient', () => {
       expect(error.hint).toContain('Missing or invalid API token');
       expect(error.hint).toContain('Management tokens go in the Authorization header on /api/management/v1.');
       expect(error.hint).toContain('https://cms.example.com/features/spaces/space-1/settings/tokens');
+    });
+
+    it.each([401, 403])('ends the hint with the tokens URL on a %i, after the API response', async status => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      (fetch as any).mockResolvedValue(
+        new Response(JSON.stringify({ message: 'Missing or invalid API token', status: 'UNAUTHENTICATED' }), { status })
+      );
+      const client = localessClient(baseOptions);
+
+      const error = await client.getLinks().catch(e => e);
+
+      expect(error.hint).toMatch(/localessClient`\.|token's space\./);
+      expect(error.hint).toContain('API response: "Missing or invalid API token" (UNAUTHENTICATED). ');
+      expect(error.hint.endsWith("Manage this space's tokens: https://cms.example.com/features/spaces/space-1/settings/tokens")).toBe(true);
     });
 
     it('computes a rate-limit hint on a 429', async () => {
@@ -422,7 +465,7 @@ describe('localessClient', () => {
       (fetch as any).mockResolvedValue(jsonResponse({}));
       await localessClient(baseOptions).getContentBySlug('blog/café & co');
 
-      expect(requested()).toBe(`${base}/contents/slugs/blog/caf%C3%A9%20%26%20co?token=token-123`);
+      expect(requested()).toBe(`${base}/contents/slugs/blog/caf%C3%A9%20%26%20co?token=prv_token123`);
     });
 
     // A visitor-controlled catch-all route must not be able to add query parameters or cut off
@@ -432,7 +475,7 @@ describe('localessClient', () => {
       await localessClient(baseOptions).getContentBySlug(slug);
 
       const url = new URL(requested());
-      expect(url.searchParams.get('token')).toBe('token-123');
+      expect(url.searchParams.get('token')).toBe('prv_token123');
       expect(url.searchParams.get('version')).toBeNull();
       expect(url.hash).toBe('');
     });
@@ -456,8 +499,8 @@ describe('localessClient', () => {
       await client.getContentById('a/b', { locale: 'en&x=1' });
       await client.getTranslations('de/../x');
 
-      expect((fetch as any).mock.calls[0][0]).toBe(`${base}/contents/a%2Fb?token=token-123&locale=en%26x%3D1`);
-      expect((fetch as any).mock.calls[1][0]).toBe(`${base}/translations/de%2F..%2Fx?token=token-123`);
+      expect((fetch as any).mock.calls[0][0]).toBe(`${base}/contents/a%2Fb?token=prv_token123&locale=en%26x%3D1`);
+      expect((fetch as any).mock.calls[1][0]).toBe(`${base}/translations/de%2F..%2Fx?token=prv_token123`);
       expect(client.assetLink('a/b')).toBe(`${base}/assets/a%2Fb`);
       expect(client.assetOriginalLink('a/b')).toBe(`${base}/assets/a%2Fb/original`);
       expect(client.assetDownloadLink('a/b')).toBe(`${base}/assets/a%2Fb/download`);
@@ -478,7 +521,7 @@ describe('localessClient', () => {
       });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/slugs/home?token=token-123&version=draft&locale=en&resolveReference=true&resolveLink=true&resolveAsset=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/slugs/home?token=prv_token123&version=draft&locale=en&resolveReference=true&resolveLink=true&resolveAsset=true',
         expect.any(Object)
       );
     });
@@ -525,7 +568,7 @@ describe('localessClient', () => {
       expect(error).toBeInstanceOf(LocalessApiError);
       expect(error.status).toBe(404);
       expect(error.hint).toContain('Resource not found');
-      expect(error.url).not.toContain('token-123');
+      expect(error.url).not.toContain('prv_token123');
     });
   });
 
@@ -537,7 +580,7 @@ describe('localessClient', () => {
       await client.getContentById('c1', { locale: 'de' });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=token-123&locale=de',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=prv_token123&locale=de',
         expect.any(Object)
       );
     });
@@ -549,7 +592,7 @@ describe('localessClient', () => {
       await client.getContentById('c1', { resolveAsset: true });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=token-123&resolveAsset=true',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/contents/c1?token=prv_token123&resolveAsset=true',
         expect.any(Object)
       );
     });
@@ -586,7 +629,7 @@ describe('localessClient', () => {
       await client.getTranslations('en', { version: 'draft' });
 
       expect(fetch).toHaveBeenCalledWith(
-        'https://cms.example.com/api/cdn/v1/spaces/space-1/translations/en?token=token-123&version=draft',
+        'https://cms.example.com/api/cdn/v1/spaces/space-1/translations/en?token=prv_token123&version=draft',
         expect.any(Object)
       );
     });
@@ -599,7 +642,7 @@ describe('localessClient', () => {
       const error = await client.getTranslations('en').catch(e => e);
 
       expect(error).toBeInstanceOf(LocalessNetworkError);
-      expect(error.url).not.toContain('token-123');
+      expect(error.url).not.toContain('prv_token123');
       expect(errorSpy).toHaveBeenCalled();
     });
   });

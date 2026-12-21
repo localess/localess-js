@@ -1,7 +1,8 @@
-import type { AssetTransformParams } from '@localess/model';
+import type { AssetTransformParams, ContentAsset } from '@localess/model';
 import { describe, expect, it } from 'vitest';
 
-import { buildAssetQueryString } from './asset.util';
+import { localessClient } from '../client.js';
+import { buildAssetQueryString, localessAssets } from './asset.util.js';
 
 describe('buildAssetQueryString', () => {
   it('returns empty string when params is undefined', () => {
@@ -214,5 +215,65 @@ describe('buildAssetQueryString — the dimension ceiling', () => {
     // The ceiling bounds the decoded bitmap, not the source image. 3840 from a 500px original
     // is a legitimate upscale request, not something to silently reduce.
     expect(buildAssetQueryString({ w: 3840 })).toBe('w=3840');
+  });
+});
+
+describe('localessAssets', () => {
+  const assets = localessAssets({ origin: 'https://cms.example.com/', spaceId: 'space-1' });
+  const base = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets';
+
+  it('builds a rendition URL from an asset or its uri, with transform parameters', () => {
+    expect(assets.assetLink({ kind: 'asset', uri: 'img.png' })).toBe(`${base}/img.png`);
+    expect(assets.assetLink('img.png', { w: 800, f: 'webp' })).toBe(`${base}/img.png?w=800&f=webp`);
+  });
+
+  it('builds the original and download URLs', () => {
+    expect(assets.assetOriginalLink('img.png')).toBe(`${base}/img.png/original`);
+    expect(assets.assetDownloadLink({ kind: 'asset', uri: 'img.png' })).toBe(`${base}/img.png/download`);
+  });
+
+  it('encodes the uri', () => {
+    expect(assets.assetLink('a b/c')).toBe(`${base}/a%20b%2Fc`);
+  });
+
+  it('works destructured, without `this`', () => {
+    const { assetLink } = assets;
+    expect(assetLink('img.png')).toBe(`${base}/img.png`);
+  });
+
+  it('rejects an invalid transform parameter', () => {
+    expect(() => assets.assetLink('img.png', { w: Number.NaN })).toThrow(TypeError);
+  });
+
+  it('builds the same URLs as the client', () => {
+    const client = localessClient({ origin: 'https://cms.example.com/', spaceId: 'space-1', token: 'pub_token123', cacheTTL: false });
+    expect(client.assetLink('img.png', { w: 800 })).toBe(assets.assetLink('img.png', { w: 800 }));
+    expect(client.assetOriginalLink('img.png')).toBe(assets.assetOriginalLink('img.png'));
+    expect(client.assetDownloadLink('img.png')).toBe(assets.assetDownloadLink('img.png'));
+  });
+});
+
+describe('localessAssets — an empty asset field', () => {
+  const assets = localessAssets({ origin: 'https://cms.example.com/', spaceId: 'space-1' });
+  const empty = [undefined, '', { kind: 'asset', uri: null }, { kind: 'asset' }, { kind: 'asset', uri: '' }] as unknown as ContentAsset[];
+
+  it('builds no URL, an empty string, for a field left out or stored with no uri', () => {
+    for (const asset of empty) {
+      expect(assets.assetLink(asset)).toBe('');
+      expect(assets.assetLink(asset, { w: 800 })).toBe('');
+      expect(assets.assetOriginalLink(asset)).toBe('');
+      expect(assets.assetDownloadLink(asset)).toBe('');
+    }
+  });
+
+  it('still rejects an invalid transform parameter', () => {
+    expect(() => assets.assetLink(undefined, { w: 0 })).toThrow(TypeError);
+  });
+
+  it('builds the URL of an asset with a uri', () => {
+    expect(assets.assetLink({ kind: 'asset', uri: 'a/b' }, { w: 800 })).toBe(
+      'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb?w=800'
+    );
+    expect(assets.assetDownloadLink('a')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a/download');
   });
 });

@@ -2,7 +2,10 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
+import packageJson from './package.json' with { type: 'json' };
+
 export default defineConfig({
+  define: { __LOCALESS_VERSION__: JSON.stringify(packageJson.version) },
   plugins: [
     dts({
       include: ['src'],
@@ -12,8 +15,8 @@ export default defineConfig({
   build: {
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),
-      formats: ['es', 'cjs'],
-      fileName: format => `index.${format === 'es' ? 'mjs' : 'js'}`,
+      formats: ['es'],
+      fileName: () => 'index.js',
     },
     rolldownOptions: { external: ['@localess/model', '@localess/live-preview'] },
   },

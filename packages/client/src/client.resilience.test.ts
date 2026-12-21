@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LocalessApiError, localessClient, LocalessNetworkError } from './client';
+import { LocalessApiError, localessClient, LocalessNetworkError } from './client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -30,7 +30,7 @@ describe('localessClient resilience', () => {
   const baseOptions = {
     origin: 'https://cms.example.com',
     spaceId: 'space-1',
-    token: 'token-123',
+    token: 'prv_token123',
   };
 
   beforeEach(() => {
@@ -366,7 +366,7 @@ describe('localessClient resilience', () => {
 });
 
 describe('localessClient response body', () => {
-  const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+  const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'prv_token123' };
 
   /** A 200 whose body fails while it is read, as a connection dropped or a timeout mid-stream does. */
   function brokenBody(): Response {
@@ -401,7 +401,7 @@ describe('localessClient response body', () => {
     expect(error.status).toBe(200);
     expect(error.body).toBe('<!doctype html><title>My site</title>');
     expect(error.hint).toContain('not JSON');
-    expect(error.url).not.toContain('token-123');
+    expect(error.url).not.toContain('prv_token123');
     await client.getContentBySlug('home').catch(() => undefined);
     expect((fetch as any).mock.calls).toHaveLength(2);
   });

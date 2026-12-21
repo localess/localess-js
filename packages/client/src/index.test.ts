@@ -44,3 +44,14 @@ describe('@localess/client entry point', () => {
     });
   });
 });
+
+describe('@localess/client content helpers', () => {
+  it("re-exports @localess/model's findLink, findReference and findAsset, so existing imports keep working", async () => {
+    const client = await import('./index.js');
+    const model = await import('@localess/model');
+
+    expect(client.findLink).toBe(model.findLink);
+    expect(client.findReference).toBe(model.findReference);
+    expect(client.findAsset).toBe(model.findAsset);
+  });
+});
