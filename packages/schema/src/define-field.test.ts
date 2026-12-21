@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineField, defineSchema } from './define';
+import { defineField, defineSchema } from './define.js';
 
 describe('defineField', () => {
   it('returns the field unchanged (identity function)', () => {

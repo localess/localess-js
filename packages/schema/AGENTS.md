@@ -6,6 +6,9 @@ to a space. This guide and the `docs/` folder next to it ship with the package, 
 installed version. Prefer them to what you remember. Paths in this file, such as `docs/defining.md`,
 are relative to the folder that holds it: the installed package.
 
+This guide is for code that uses the package. To work on the package itself, in the localess-js
+repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instead.
+
 ## Pick the export
 
 | To | Use |

@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { SchemaFieldInput } from './define';
-import { defineEnum, defineField, defineSchema } from './define';
+import type { SchemaFieldInput } from './define.js';
+import { defineEnum, defineField, defineSchema } from './define.js';
 
 describe('defineField type-level behavior', () => {
   it('preserves literal types for name/kind/numeric extras', () => {

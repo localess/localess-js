@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
 
 const ButtonType = defineEnum({
   id: 'ButtonType',

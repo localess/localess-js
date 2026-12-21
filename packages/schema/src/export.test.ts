@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
-import { toSchemaExport } from './export';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
+import { toSchemaExport } from './export.js';
 
 describe('toSchemaExport', () => {
   it('emits wire-shaped exports and preserves order', () => {

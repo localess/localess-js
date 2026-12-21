@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import { defineEnum, defineField, defineSchema } from './define';
+import { defineEnum, defineField, defineSchema } from './define.js';
 
 describe('define type-level behavior', () => {
   it('preserves literals and normalizes refs to id literals', () => {
@@ -129,12 +129,12 @@ describe('define type-level behavior', () => {
   });
 
   it('accepts a field typed as SchemaFieldInput', () => {
-    const field: import('./define').SchemaFieldInput = { name: 'title', kind: 'text', maxLength: 5 };
+    const field: import('./define.js').SchemaFieldInput = { name: 'title', kind: 'text', maxLength: 5 };
     defineSchema({ id: 'Typed', type: 'node', fields: [field] });
   });
 
   it('rejects a mismatched kind extra when the field is checked directly against SchemaFieldInput', () => {
-    const badField: import('./define').SchemaFieldInput = {
+    const badField: import('./define.js').SchemaFieldInput = {
       name: 'num',
       kind: 'number',
       // @ts-expect-error maxLength is not valid on a `number` field

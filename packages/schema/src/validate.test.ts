@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
-import { RESERVED_SCHEMA_NAMES, validate } from './validate';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
+import { RESERVED_SCHEMA_NAMES, validate } from './validate.js';
 
 function issuesOf(config: Parameters<typeof validate>[0]) {
   return validate(config)

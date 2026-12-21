@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { build, type Rolldown } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const DIST = resolve(import.meta.dirname, '../dist/index.mjs');
+const DIST = resolve(import.meta.dirname, '../dist/index.js');
 const MARKER = 'tree-shaking-marker';
 
 // An app that imports its schemas as values but uses them only in types. `verbatimModuleSyntax` keeps those imports,

@@ -2,9 +2,9 @@ import type { ContentAsset, ContentLink, ContentReference, ContentRichText } fro
 import type { AssetFileType, SchemaFieldKind } from '@localess/model';
 import { describe, expectTypeOf, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema, type SchemaFieldInput } from './define';
-import type { FIELD_KINDS } from './field-kinds.test';
-import type { InferContent } from './infer';
+import { defineConfig, defineEnum, defineSchema, type SchemaFieldInput } from './define.js';
+import type { FIELD_KINDS } from './field-kinds.test.js';
+import type { InferContent } from './infer.js';
 
 type Flat<T> = { [K in keyof T]: T[K] } & {};
 type Table = typeof FIELD_KINDS;

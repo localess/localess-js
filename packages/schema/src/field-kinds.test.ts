@@ -1,9 +1,9 @@
 import type { SchemaFieldKind } from '@localess/model';
 import { describe, expect, it } from 'vitest';
 
-import type { LocalessSchemaConfig } from './define';
-import { toSchemaExport } from './export';
-import { validate } from './validate';
+import type { LocalessSchemaConfig } from './define.js';
+import { toSchemaExport } from './export.js';
+import { validate } from './validate.js';
 
 interface KindRow {
   translatable: boolean;

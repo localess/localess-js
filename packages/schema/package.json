@@ -1,32 +1,32 @@
 {
   "name": "@localess/schema",
   "version": "5.0.0",
-  "description": "Programmatic schema definitions for Localess with TypeScript content type inference.",
+  "description": "Programmatic schema definitions for Localess with TypeScript content type inference and validation.",
   "keywords": [
     "localess",
-    "sdk",
-    "schema",
     "cms",
-    "javascript",
+    "headless-cms",
+    "schema",
+    "content-types",
+    "type-inference",
+    "validation",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/localess/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/schema#readme",
   "sideEffects": false,
   "files": [
     "dist",
     "AGENTS.md",
-    "docs",
-    "SKILL.md"
+    "docs"
   ],
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "default": "./dist/index.js"
     }
   },
   "repository": {

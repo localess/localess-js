@@ -1,8 +1,8 @@
 import type { ContentAsset, ContentLink, ContentReference, ContentRichText } from '@localess/model';
 import { describe, expectTypeOf, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
-import type { InferContent, InferContentData, InferEnum } from './infer';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
+import type { InferContent, InferContentData, InferEnum } from './infer.js';
 
 const ButtonType = defineEnum({
   id: 'ButtonType',

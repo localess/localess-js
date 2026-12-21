@@ -1,59 +1,54 @@
 # Field kinds
 
-Every field has `name` and `kind`, and optionally `displayName`, `description` and `required`.
-Every kind except `reference`, `references`, `schema` and `schemas` also takes
-`translatable`; on those four it is a compile error and a `validate()` error, because the editor never
+Every field has `name` and `kind`, and optionally `displayName`, `description` and `required`. Every kind except `reference`, `references`,
+`schema` and `schemas` also takes `translatable`; on those four it is a compile error and a `validate()` error, because the editor never
 translates them.
 
-A translatable field fetched in a locale with no value of its own returns the default locale's value (an
-empty string is a value). A field that is not translatable has one value for every locale.
+A translatable field fetched in a locale with no value of its own returns the default locale's value (an empty string is a value). A field
+that is not translatable has one value for every locale.
 
-A `required: true` field is a non-optional key of the inferred content type; every other field is
-optional. The editor checks `required` in the default locale only: in another locale a translatable
-field may stay empty, and is served the default locale's value.
+A `required: true` field is a non-optional key of the inferred content type; every other field is optional. The editor checks `required` in
+the default locale only: in another locale a translatable field may stay empty, and is served the default locale's value.
 
-`minLength` and `maxLength` check a value, not its absence: an empty field that is not `required`
-passes a `minLength`. In another locale they check that locale's own value. On `richtext` they count the
-text's characters, not the stored document. A `richtext` field an editor emptied holds no value,
-so in another locale it falls back to the default locale's value, as an emptied `text` translation does. On `markdown` they count the
-markdown source, syntax included (`**bold**` is 8 characters), and the editor's visual mode does not
-stop typing at `maxLength`: Save refuses the value.
+`minLength` and `maxLength` check a value, not its absence: an empty field that is not `required` passes a `minLength`. In another locale
+they check that locale's own value. On `richtext` they count the text's characters, not the stored document. A `richtext` field an editor
+emptied holds no value, so in another locale it falls back to the default locale's value, as an emptied `text` translation does. On
+`markdown` they count the markdown source, syntax included (`**bold**` is 8 characters), and the editor's visual mode does not stop typing
+at `maxLength`: Save refuses the value.
 
-| Kind | Extra properties | Inferred type |
-|---|---|---|
-| `text`, `textarea`, `markdown` | `minLength?`, `maxLength?` | `string` |
-| `richtext` | `minLength?`, `maxLength?` | `ContentRichText` |
-| `number` | `minValue?`, `maxValue?` | `number` |
-| `color`, `date`, `datetime` | none | `string` |
-| `boolean` | none | `boolean` |
-| `option` | `source` (required): an enum definition or its id | the enum's values as a literal union |
-| `options` | `source` (required), `minValues?`, `maxValues?` | an array of that union |
-| `link` | none | `ContentLink` |
-| `reference` | `path?`: limits what an editor can pick to the documents under that folder, at any depth, given as its full slug (`'venues'`, `'blog/authors'`); the picker opens there. A path that names no folder limits nothing | `ContentReference` |
-| `references` | `path?`, as above. Each document once, in the order the editor drags them into | `ContentReference[]` |
-| `asset` | `fileType?: AssetFileType`: the one file type the editor's picker offers; absent, any file | `ContentAsset` |
-| `assets` | `fileType?`, as above. Each file once, in the order the editor drags them into | `ContentAsset[]` |
-| `schema` | `schemas` (required): `node` definitions or their ids, at least one | the content type of the listed schemas |
-| `schemas` | `schemas` (required), as above | an array of it |
+| Kind                           | Extra properties                                                                                                                                                                                                    | Inferred type                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `text`, `textarea`, `markdown` | `minLength?`, `maxLength?`                                                                                                                                                                                          | `string`                               |
+| `richtext`                     | `minLength?`, `maxLength?`                                                                                                                                                                                          | `ContentRichText`                      |
+| `number`                       | `minValue?`, `maxValue?`                                                                                                                                                                                            | `number`                               |
+| `color`, `date`, `datetime`    | none                                                                                                                                                                                                                | `string`                               |
+| `boolean`                      | none                                                                                                                                                                                                                | `boolean`                              |
+| `option`                       | `source` (required): an enum definition or its id                                                                                                                                                                   | the enum's values as a literal union   |
+| `options`                      | `source` (required), `minValues?`, `maxValues?`                                                                                                                                                                     | an array of that union                 |
+| `link`                         | none                                                                                                                                                                                                                | `ContentLink`                          |
+| `reference`                    | `path?`: limits what an editor can pick to the documents under that folder, at any depth, given as its full slug (`'venues'`, `'blog/authors'`); the picker opens there. A path that names no folder limits nothing | `ContentReference`                     |
+| `references`                   | `path?`, as above. Each document once, in the order the editor drags them into                                                                                                                                      | `ContentReference[]`                   |
+| `asset`                        | `fileType?: AssetFileType`: the one file type the editor's picker offers; absent, any file                                                                                                                          | `ContentAsset`                         |
+| `assets`                       | `fileType?`, as above. Each file once, in the order the editor drags them into                                                                                                                                      | `ContentAsset[]`                       |
+| `schema`                       | `schemas` (required): `node` definitions or their ids, at least one                                                                                                                                                 | the content type of the listed schemas |
+| `schemas`                      | `schemas` (required), as above                                                                                                                                                                                      | an array of it                         |
 
-`AssetFileType` is `'any' | 'image' | 'video' | 'text' | 'audio' | 'application'`. `fileType` limits the picker;
-a file picked before it was set or changed stays (the editor flags it), so check `type` on the resolved asset
-before rendering an `image` field as `<img>`. A file can be deleted while documents still point at it: the
-`assets` a fetch with `resolveAsset` returns then has no `assets[uri]`, and a URL built from its id returns 404.
+`AssetFileType` is `'any' | 'image' | 'video' | 'text' | 'audio' | 'application'`. `fileType` limits the picker; a file picked before it was
+set or changed stays (the editor flags it), so check `type` on the resolved asset before rendering an `image` field as `<img>`. A file can
+be deleted while documents still point at it: the `assets` a fetch with `resolveAsset` returns then has no `assets[uri]`, and a URL built
+from its id returns 404.
 
-A `textarea` value keeps the editor's line breaks as `\n`. HTML collapses them, so render it with
-`white-space: pre-line`, or split it on `\n` into paragraphs.
+A `textarea` value keeps the editor's line breaks as `\n`. HTML collapses them, so render it with `white-space: pre-line`, or split it on
+`\n` into paragraphs.
 
-A `color` value is `#rrggbb`: lowercase hex, without alpha. A field nobody set has no value, not
-`#000000`, so give it your own fallback.
+A `color` value is `#rrggbb`: lowercase hex, without alpha. A field nobody set has no value, not `#000000`, so give it your own fallback.
 
-`date` holds `YYYY-MM-DD` (`'2026-12-18'`), a calendar day. `datetime` holds the time the editor
-typed, `YYYY-MM-DDTHH:mm` (`'2026-12-18T19:30'`), with no time zone: "19:30" means 19:30 wherever it is
-read. A cleared one has no value, never `''`. `new Date(value)` reads a `datetime` in the time zone of the
-code that runs it (a server's, usually UTC, or each visitor's browser's), so one value can show different
-times, and a server render can disagree with the browser that hydrates it; it reads a `date` as midnight
-UTC, so the day before shows west of UTC. To show either as the editor typed it, read it as UTC and format
-in UTC, in the `locale` your schema component receives:
+`date` holds `YYYY-MM-DD` (`'2026-12-18'`), a calendar day. `datetime` holds the time the editor typed, `YYYY-MM-DDTHH:mm`
+(`'2026-12-18T19:30'`), with no time zone: "19:30" means 19:30 wherever it is read. A cleared one has no value, never `''`.
+`new Date(value)` reads a `datetime` in the time zone of the code that runs it (a server's, usually UTC, or each visitor's browser's), so
+one value can show different times, and a server render can disagree with the browser that hydrates it; it reads a `date` as midnight UTC,
+so the day before shows west of UTC. To show either as the editor typed it, read it as UTC and format in UTC, in the `locale` your schema
+component receives:
 
 ```ts
 const formatDateTime = (value: string, locale?: string) =>
@@ -65,20 +60,17 @@ const formatDate = (value: string, locale?: string) =>
 formatDate('2026-12-18', 'en-US'); // 'Dec 18, 2026', in New York too
 ```
 
-When you need the instant (a countdown, a calendar file, an online event's start), keep the place's time
-zone in a field of its own, such as an `option` or a `text` holding `Europe/Berlin`, and combine the two
-with a zone-aware library (Temporal, Luxon, date-fns-tz).
+When you need the instant (a countdown, a calendar file, an online event's start), keep the place's time zone in a field of its own, such as
+an `option` or a `text` holding `Europe/Berlin`, and combine the two with a zone-aware library (Temporal, Luxon, date-fns-tz).
 
-A `boolean` switch nobody touched is off, and the editor stores `false` the next time the document is
-edited. A document not edited since the field was added has no value at all, even with `required: true`, so read
-an absent `boolean` as `false` (`content.featured === true`).
+A `boolean` switch nobody touched is off, and the editor stores `false` the next time the document is edited. A document not edited since
+the field was added has no value at all, even with `required: true`, so read an absent `boolean` as `false` (`content.featured === true`).
 
 ### Rendering `markdown`
 
-A `markdown` value is the markdown the editor wrote; render it with a markdown library. The editor's
-source mode accepts raw HTML, so whoever can edit content can put `<script>` or `<img onerror>` into
-your page if the library passes HTML through. markdown-it escapes it by default (`html: false`), and
-checks link URLs:
+A `markdown` value is the markdown the editor wrote; render it with a markdown library. The editor's source mode accepts raw HTML, so
+whoever can edit content can put `<script>` or `<img onerror>` into your page if the library passes HTML through. markdown-it escapes it by
+default (`html: false`), and checks link URLs:
 
 ```ts
 import MarkdownIt from 'markdown-it';
@@ -88,28 +80,24 @@ const markdown = new MarkdownIt(); // html: false, the default: raw HTML is show
 export const renderMarkdown = (value: string | undefined): string => (value ? markdown.render(value) : '');
 ```
 
-To render the HTML editors write (`html: true`), or with a library that passes HTML through (`marked`
-does by default), sanitize the output first, with DOMPurify for example. `@localess/richtext`'s
-`parseMarkdownToRichText` converts into rich text instead, and drops what rich text can't hold
-(tables, images, footnotes).
+To render the HTML editors write (`html: true`), or with a library that passes HTML through (`marked` does by default), sanitize the output
+first, with DOMPurify for example. `@localess/richtext`'s `parseMarkdownToRichText` converts into rich text instead, and drops what rich
+text can't hold (tables, images, footnotes).
 
-An `options` list holds its values in the enum's order, whatever order an editor picked them in.
-`required` on `options` means at least one value; `minValues` and `maxValues` apply only once one is
-picked, so set `required` too if an empty selection is wrong. `schemas`, `assets` and `references` have no
-count limit: `required` means at least one; enforce any other count where you render it. The editor checks
-all of this when a document is saved; the API checks nothing, and a document saved before a rule changed
-keeps what it holds.
+An `options` list holds its values in the enum's order, whatever order an editor picked them in. `required` on `options` means at least one
+value; `minValues` and `maxValues` apply only once one is picked, so set `required` too if an empty selection is wrong. `schemas`, `assets`
+and `references` have no count limit: `required` means at least one; enforce any other count where you render it. The editor checks all of
+this when a document is saved; the API checks nothing, and a document saved before a rule changed keeps what it holds.
 
-A reference cannot be limited to one schema, only to a folder with `path`: keep each schema's documents
-in their own folder, and check `_schema` where you read the reference.
+A reference cannot be limited to one schema, only to a folder with `path`: keep each schema's documents in their own folder, and check
+`_schema` where you read the reference.
 
-A reference infers `ContentReference` (`{ kind: 'reference', uri }`) whatever it points at: the
-type says nothing about the referenced schema. The document it points to can be missing from the
-`references` a fetch with `resolveReference` returns, when it was deleted or is not published: handle
-`references[uri]` being `undefined`. Type the resolved document where you read it: with `@localess/react`, see
-`node_modules/@localess/react/docs/content-helpers.md`, "References"
-([on GitHub](https://github.com/localess/localess-js/blob/main/packages/react/docs/content-helpers.md#references-the-references-map)).
+A reference infers `ContentReference` (`{ kind: 'reference', uri }`) whatever it points at: the type says nothing about the referenced
+schema. The document it points to can be missing from the `references` a fetch with `resolveReference` returns, when it was deleted or is
+not published: handle a missing entry: `findReference` (every framework package, and `@localess/model`) returns `undefined` for it. Type the
+resolved document where you read it: with `@localess/react`, see `node_modules/@localess/react/docs/content-helpers.md`, "References"
+([on GitHub](https://github.com/localess/localess-js/blob/main/packages/react/docs/content-helpers.md#references-findreferencereferences-reference)).
 
-`ContentRichText`, `ContentLink`, `ContentReference` and `ContentAsset` are the shapes Localess stores
-for those fields; this package re-exports them from `@localess/model`. Framework packages render them:
-`LocalessRichText` for rich text, `findLink` for links, `resolveAsset` for assets.
+`ContentRichText`, `ContentLink`, `ContentReference` and `ContentAsset` are the shapes Localess stores for those fields; this package
+re-exports them from `@localess/model`. Framework packages render them: `LocalessRichText` for rich text, `findLink` for links,
+`resolveAsset` for assets.

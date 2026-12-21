@@ -1,6 +1,6 @@
 import type { SchemaFieldKind, TranslatableSchemaFieldKind } from '@localess/model';
 
-import type { LocalessSchemaConfig, SchemaDefinition } from './define';
+import type { LocalessSchemaConfig, SchemaDefinition } from './define.js';
 
 const SCHEMA_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]*[a-zA-Z0-9]$/;
 const FIELD_NAME_PATTERN = /^[a-z][a-zA-Z0-9_]*[a-zA-Z0-9]$/;

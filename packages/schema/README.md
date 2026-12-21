@@ -4,15 +4,19 @@
 <br/>
 <br/>
 
-----
+---
 
 # @localess/schema
 
-Define your [Localess](https://github.com/localess/localess) content schemas **in TypeScript**, keep them in version control, and get the content types of every schema inferred for free.
+Define your [Localess](https://localess.app) content schemas **in TypeScript**, keep them in version control, and get the content types of
+every schema inferred for free.
 
-Instead of clicking a content model together in the Studio UI and then hand-writing matching interfaces that drift, you write the schema once. `@localess/cli` pushes it to your space, and `InferContent` derives the exact shape `getContentBySlug()` will return — including nested blocks and enum unions.
+Instead of clicking a content model together in the Studio UI and then hand-writing matching interfaces that drift, you write the schema
+once. `@localess/cli` pushes it to your space, and `InferContent` derives the exact shape `getContentBySlug()` will return — including
+nested blocks and enum unions.
 
-**Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See [ADR 008](../../docs/decisions/008-schema-package.md).
+**Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See
+[ADR 008](../../docs/decisions/008-schema-package.md).
 
 ## Requirements
 
@@ -31,9 +35,8 @@ yarn add -D @localess/schema @localess/cli
 pnpm add -D @localess/schema @localess/cli
 ```
 
-A dev dependency is enough when the app imports the schemas with `import type` only, as for
-[inferred types](./docs/inference.md). Install it as a dependency if app code calls `validate()` or
-another function at runtime.
+A dev dependency is enough when the app imports the schemas with `import type` only, as for [inferred types](./docs/inference.md). Install
+it as a dependency if app code calls `validate()` or another function at runtime.
 
 ---
 
@@ -133,7 +136,9 @@ export type ContentData = InferContentData<typeof config>;
 export type PageContent = InferContent<typeof Page, typeof config>;
 ```
 
-`PageContent` now has `title?: string`, `buttons?: ButtonContent[]`, and `type: 'primary' | 'secondary'` on each button — the enum narrowed to a literal union, resolved through the nesting. Change `minLength` in the schema and nothing breaks; rename a field and every call site fails to compile.
+`PageContent` now has `title?: string`, `buttons?: ButtonContent[]`, and `type: 'primary' | 'secondary'` on each button — the enum narrowed
+to a literal union, resolved through the nesting. Change `minLength` in the schema and nothing breaks; rename a field and every call site
+fails to compile.
 
 Use it with the client:
 
@@ -164,7 +169,8 @@ if (!result.ok) {
 }
 ```
 
-Each issue carries `severity` (`'error' | 'warning'`), a stable `code` such as `schema/invalid-id`, the `path` to the offending schema or field, and a human-readable `message`.
+Each issue carries `severity` (`'error' | 'warning'`), a stable `code` such as `schema/invalid-id`, the `path` to the offending schema or
+field, and a human-readable `message`.
 
 `toSchemaExport(config)` produces the wire format the API accepts, if you'd rather push it yourself than use the CLI.
 
@@ -178,23 +184,26 @@ Each issue carries `severity` (`'error' | 'warning'`), a stable `code` such as `
 {
   "scripts": {
     "schema:validate": "localess schema validate ./src/schemas/index.ts",
-    "schema:diff":     "localess schema diff ./src/schemas/index.ts",
-    "schema:push":     "localess schema push ./src/schemas/index.ts",
-    "schema:pull":     "localess schema pull --path ./src/schemas/pulled",
-    "localess:types":  "localess type generate --path ./src/localess.types.ts"
-  }
+    "schema:diff": "localess schema diff ./src/schemas/index.ts",
+    "schema:push": "localess schema push ./src/schemas/index.ts",
+    "schema:pull": "localess schema pull --path ./src/schemas/pulled",
+    "localess:types": "localess type generate --path ./src/localess.types.ts",
+  },
 }
 ```
 
-`diff` shows what a push would change before it changes it. `pull` goes the other way, generating these definitions from a space you already modelled in the UI — useful for adopting schemas-as-code on an existing project.
+`diff` shows what a push would change before it changes it. `pull` goes the other way, generating these definitions from a space you already
+modelled in the UI — useful for adopting schemas-as-code on an existing project.
 
 ---
 
 ## Field kinds
 
-`text`, `textarea`, `markdown`, `richtext`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options`, `link`, `reference`, `references`, `asset`, `assets`, `schema`, `schemas`.
+`text`, `textarea`, `markdown`, `richtext`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options`, `link`, `reference`,
+`references`, `asset`, `assets`, `schema`, `schemas`.
 
-Each kind accepts its own options — `minLength`/`maxLength` on text, `source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on assets — and `defineField` is typed per kind, so an option that doesn't belong is a compile error rather than a runtime surprise.
+Each kind accepts its own options — `minLength`/`maxLength` on text, `source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on
+assets — and `defineField` is typed per kind, so an option that doesn't belong is a compile error rather than a runtime surprise.
 
 ---
 
@@ -206,24 +215,29 @@ Each kind accepts its own options — `minLength`/`maxLength` on text, `source` 
 
 ## Documentation
 
-| File | Covers |
-|---|---|
-| [defining.md](./docs/defining.md) | `defineSchema`, `defineEnum`, `defineField`, `defineConfig`, ids and names, by-value references |
-| [field-kinds.md](./docs/field-kinds.md) | Every field kind, its options and the type it infers |
-| [inference.md](./docs/inference.md) | `InferContent`, `InferContentData`, `InferEnum`, and using them with a framework package |
-| [validation.md](./docs/validation.md) | Every `validate()` rule and issue code; `toSchemaExport` |
-| [api-reference.md](./docs/api-reference.md) | Every export |
+| File                                        | Covers                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [defining.md](./docs/defining.md)           | `defineSchema`, `defineEnum`, `defineField`, `defineConfig`, ids and names, by-value references |
+| [field-kinds.md](./docs/field-kinds.md)     | Every field kind, its options and the type it infers                                            |
+| [inference.md](./docs/inference.md)         | `InferContent`, `InferContentData`, `InferEnum`, and using them with a framework package        |
+| [validation.md](./docs/validation.md)       | Every `validate()` rule and issue code; `toSchemaExport`                                        |
+| [api-reference.md](./docs/api-reference.md) | Every export                                                                                    |
+
+Guide on the Localess website: [Schema as Code](https://localess.app/docs/frameworks/schema-as-code).
 
 ## AI coding agents
 
-This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file
+per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
 
 ```bash
 npx @localess/cli agents-md
 ```
 
-It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. `SKILL.md` now only points to `AGENTS.md` and is removed in 6.0.0: replace an `@node_modules/@localess/schema/SKILL.md` line with the command above.
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import
+it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. It replaces the `SKILL.md` of 4.x, which is no longer
+shipped: remove an `@node_modules/@localess/schema/SKILL.md` line from your agent instructions.
 
 ## License
 
-See the [Localess](https://github.com/localess/localess) repository.
+[MIT](./LICENSE) © [Lessify](https://github.com/Lessify)
