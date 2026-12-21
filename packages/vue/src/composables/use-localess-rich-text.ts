@@ -6,7 +6,7 @@ import {
   type LocalessVueRichTextOptions,
   renderRichText,
   renderRichTextToHtml,
-} from '../richtext';
+} from '../richtext.js';
 
 /**
  * Reactive rich text → VNodes. Re-renders when the doc (or a ref/getter it

@@ -1,113 +1,186 @@
-import { normalizeComponentKey } from '@localess/client';
-import { describe, expect, it, vi } from 'vitest';
+import { schemaTypeName } from '@localess/model';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { generateComponentsModuleCode, vitePluginLocalessComponents } from './vite-plugin-localess-components';
+import {
+  componentPath,
+  componentsGlob,
+  generateComponentsModuleCode,
+  type ManualComponentRegistration,
+  VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID,
+  vitePluginLocalessComponents,
+} from './vite-plugin-localess-components.js';
 
 /**
- * Runs the generated module body with `import.meta.glob` stubbed out, so key
- * derivation is asserted on the registry it actually produces rather than on
- * the source text. Only valid for code generated without manual registrations,
- * which emit real `import` statements.
+ * Runs the generated module with its imports stubbed: `schemaTypeName` is the real one, `import.meta.glob` returns
+ * `modules`, and each manual import is the value given for it.
  */
-function evaluateRegistry(code: string, modules: Record<string, unknown>): Record<string, unknown> {
+function evaluate(code: string, modules: Record<string, unknown> = {}, imports: Record<string, unknown> = {}): Record<string, unknown> {
   const body = code
-    .replace(/import\.meta\.glob\([^)]*\)/, '__modules__')
+    .replace(/^\s*import .*;$/gm, '')
+    .replace(/import\.meta\.glob\(.*\{ eager: true \}\)/, '__globbed__')
     .replace(/export \{ localessComponents \};?/, 'return localessComponents;');
-  return new Function('__modules__', body)(modules) as Record<string, unknown>;
+  const names = Object.keys(imports);
+  return new Function('schemaTypeName', '__globbed__', ...names, body)(schemaTypeName, modules, ...names.map(name => imports[name]));
 }
 
+const manual = (key: string, importPath: string, exportName?: string): ManualComponentRegistration => ({ key, importPath, exportName });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('componentsGlob', () => {
+  it('finds .vue files in subfolders, without Histoire stories', () => {
+    expect(componentsGlob('src/components/localess/')).toEqual([
+      '/src/components/localess/**/*.vue',
+      '!/src/components/localess/**/*.story.vue',
+    ]);
+  });
+});
+
+describe('componentPath', () => {
+  it('resolves a path against componentsDir', () => {
+    expect(componentPath('src/components/localess', 'sections/Hero.vue')).toEqual({
+      importPath: '/src/components/localess/sections/Hero.vue',
+      exportName: undefined,
+    });
+  });
+
+  it('resolves a path against the project root without componentsDir', () => {
+    expect(componentPath(undefined, 'app/blocks/Hero.vue')).toEqual({ importPath: '/app/blocks/Hero.vue', exportName: undefined });
+  });
+
+  it('splits off a #ExportName suffix', () => {
+    expect(componentPath('src', 'blocks.ts#HeroBlock')).toEqual({ importPath: '/src/blocks.ts', exportName: 'HeroBlock' });
+  });
+});
+
 describe('generateComponentsModuleCode', () => {
-  it('globs the components dir and exports the registry', () => {
-    const code = generateComponentsModuleCode('/src/components', []);
-    expect(code).toContain("import.meta.glob('/src/components/**/*.vue'");
-    expect(code).toContain('export { localessComponents }');
+  it('reads no folder without componentsDir', () => {
+    const code = generateComponentsModuleCode(undefined, []);
+
+    expect(code).not.toContain('import.meta.glob');
+    expect(Object.keys(evaluate(code))).toEqual([]);
   });
 
-  it('registers each component under its filename verbatim', () => {
-    const registry = evaluateRegistry(generateComponentsModuleCode('/src/components', []), {
-      '/src/components/Page.vue': { default: 'PageComponent' },
+  it('globs componentsDir eagerly with the excluding pattern', () => {
+    const code = generateComponentsModuleCode('src/components/localess', []);
+
+    expect(code).toContain(`import.meta.glob(${JSON.stringify(componentsGlob('src/components/localess'))}, { eager: true })`);
+    expect(code).toContain(`import { schemaTypeName } from '@localess/vue';`);
+  });
+
+  it('serves a file to the schema its name gives, however either is spelled', () => {
+    const registry = evaluate(generateComponentsModuleCode('src', []), {
+      '/src/hero-banner.vue': { default: 'HeroBannerComponent' },
+      '/src/Page.vue': { default: 'PageComponent' },
     });
 
-    expect(registry).toEqual({ Page: 'PageComponent' });
+    for (const id of ['hero-banner', 'hero_banner', 'heroBanner', 'HeroBanner']) {
+      expect(registry[id]).toBe('HeroBannerComponent');
+      expect(Object.hasOwn(registry, id)).toBe(true);
+    }
+    expect(registry['page']).toBe('PageComponent');
+    expect(Object.keys(registry)).toEqual(['Page', 'HeroBanner']);
   });
 
-  it('keeps a kebab-case filename as-is', () => {
-    const registry = evaluateRegistry(generateComponentsModuleCode('/src/components', []), {
-      '/src/components/hero-banner.vue': { default: 'HeroBanner' },
+  it('reports a schema with no component as absent', () => {
+    const registry = evaluate(generateComponentsModuleCode('src', []), { '/src/Page.vue': { default: 'PageComponent' } });
+
+    expect(registry['Footer']).toBeUndefined();
+    expect(Object.hasOwn(registry, 'Footer')).toBe(false);
+    expect('Footer' in registry).toBe(false);
+  });
+
+  it('fails when a file has no default export', () => {
+    expect(() => evaluate(generateComponentsModuleCode('src', []), { '/src/page.vue': { Page: 'PageComponent' } })).toThrow(
+      "[@localess/vue/vite] /src/page.vue has no default export: a .vue file's component is its default export."
+    );
+  });
+
+  it('lets a components entry win over a file with its name, without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const code = generateComponentsModuleCode('src', [manual('hero-banner', '/src/custom/Hero.vue')]);
+
+    const registry = evaluate(code, { '/src/HeroBanner.vue': { default: 'FileHero' } }, { __manual_component_0__: 'ManualHero' });
+
+    expect(registry['HeroBanner']).toBe('ManualHero');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps the first of two files with one name, in path order, and warns', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const registry = evaluate(generateComponentsModuleCode('src', []), {
+      '/src/sections/Hero.vue': { default: 'SectionsHero' },
+      '/src/blocks/hero.vue': { default: 'BlocksHero' },
     });
 
-    expect(registry).toEqual({ 'hero-banner': 'HeroBanner' });
+    expect(registry['Hero']).toBe('BlocksHero');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"Hero": /src/blocks/hero.vue is used, /src/sections/Hero.vue is ignored'));
   });
 
-  it('keeps differently-cased filenames as distinct keys', () => {
-    const registry = evaluateRegistry(generateComponentsModuleCode('/src/components', []), {
-      '/src/components/page.vue': { default: 'LowercasePage' },
-      '/src/components/Page.vue': { default: 'PascalPage' },
-    });
+  it('warns when two components entries take one name', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const code = generateComponentsModuleCode(undefined, [manual('hero', '/a.vue'), manual('Hero', '/b.vue')]);
 
-    expect(registry).toEqual({ page: 'LowercasePage', Page: 'PascalPage' });
+    const registry = evaluate(code, {}, { __manual_component_0__: 'A', __manual_component_1__: 'B' });
+
+    expect(registry['Hero']).toBe('A');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"Hero": components.hero is used, components.Hero is ignored'));
   });
 
-  it('appends manual registrations after the glob, so they win on collision', () => {
-    const code = generateComponentsModuleCode('/src/components', [{ key: 'hero', importPath: '/src/components/Hero.vue' }]);
-    expect(code).toContain("import __manual_component_0__ from '/src/components/Hero.vue';");
-    expect(code).toContain('__localessRegistry__["hero"] = __manual_component_0__;');
+  it('does not warn when every name is distinct', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    evaluate(generateComponentsModuleCode('src', []), { '/src/Page.vue': { default: 'P' }, '/src/Hero.vue': { default: 'H' } });
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('imports components entries by default or named export', () => {
+    const code = generateComponentsModuleCode(undefined, [manual('hero', '/src/Hero.vue'), manual('page', '/src/blocks.ts', 'PageBlock')]);
+
+    expect(code).toContain(`import __manual_component_0__ from "/src/Hero.vue";`);
+    expect(code).toContain(`import { PageBlock as __manual_component_1__ } from "/src/blocks.ts";`);
+  });
+
+  it('escapes paths, so a quote in one does not break the module', () => {
+    const code = generateComponentsModuleCode("src/it's", [manual("it's", "/src/it's/Hero.vue")]);
+
+    expect(() => evaluate(code, {}, { __manual_component_0__: 'Hero' })).not.toThrow();
   });
 });
 
 describe('vitePluginLocalessComponents', () => {
-  it('resolves the virtual module id', async () => {
-    const plugin = vitePluginLocalessComponents('/src', {});
-    const resolved = await (plugin.resolveId as any)('virtual:localess-vue-components');
-    expect(resolved).toBe('\0virtual:localess-vue-components');
-  });
-
-  it('throws when a manual component path cannot be resolved', async () => {
-    const plugin = vitePluginLocalessComponents('/src', { hero: '/Hero.vue' });
-    const ctx = { resolve: vi.fn().mockResolvedValue(null) };
-    await expect((plugin.load as any).call(ctx, '\0virtual:localess-vue-components')).rejects.toThrow(
-      'Component could not be found for schema "hero"'
+  const load = (options: Parameters<typeof vitePluginLocalessComponents>[0], resolve: (id: string) => unknown) =>
+    (vitePluginLocalessComponents(options).load as any).call(
+      { resolve: async (id: string) => resolve(id) },
+      `\0${VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID}`
     );
-  });
-});
 
-describe('componentNaming in the generated registry', () => {
-  function evaluateWithNaming(code: string, modules: Record<string, unknown>) {
-    const body = code
-      .replace(/import \{ normalizeComponentKey \} from '@localess\/vue';/, '')
-      .replace(/import\.meta\.glob\([^)]*\)/, '__modules__')
-      .replace(/export \{ localessComponents \};?/, 'return localessComponents;');
-    return new Function('__modules__', 'normalizeComponentKey', body)(modules, normalizeComponentKey) as Record<string, unknown>;
-  }
+  it('resolves the virtual module id', async () => {
+    const resolved = await (vitePluginLocalessComponents().resolveId as any)(VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID);
 
-  const modules = { '/src/HeroBanner.vue': { default: 'C' } };
-
-  it('emits a plain object with no Proxy under the default exact strategy', () => {
-    const code = generateComponentsModuleCode('/src', []);
-
-    expect(code).not.toContain('Proxy');
-    expect(code).not.toContain('normalizeComponentKey');
+    expect(resolved).toBe(`\0${VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID}`);
   });
 
-  it('matches only the identical spelling under exact', () => {
-    const registry = evaluateWithNaming(generateComponentsModuleCode('/src', [], 'exact'), modules);
+  it('resolves components entries against componentsDir', async () => {
+    const loaded = await load({ componentsDir: 'src/components', components: { hero: 'sections/Hero.vue' } }, id => ({ id }));
 
-    expect(registry['HeroBanner']).toBe('C');
-    expect(registry['hero-banner']).toBeUndefined();
+    expect(loaded.code).toContain(`import __manual_component_0__ from "/src/components/sections/Hero.vue";`);
   });
 
-  it('resolves any spelling under camelCase, with no involvement from localessInit', () => {
-    const registry = evaluateWithNaming(generateComponentsModuleCode('/src', [], 'camelCase'), modules);
+  it('resolves components entries against the project root without componentsDir', async () => {
+    const loaded = await load({ components: { hero: 'app/blocks/Hero.vue' } }, id => ({ id }));
 
-    for (const schema of ['HeroBanner', 'heroBanner', 'hero-banner', 'hero_banner']) {
-      expect(registry[schema]).toBe('C');
-    }
+    expect(loaded.code).toContain(`import __manual_component_0__ from "/app/blocks/Hero.vue";`);
+    expect(loaded.code).not.toContain('import.meta.glob');
   });
 
-  it('answers Object.hasOwn, which is how getComponent probes the registry', () => {
-    const registry = evaluateWithNaming(generateComponentsModuleCode('/src', [], 'kebab-case'), modules);
-
-    expect(Object.hasOwn(registry, 'hero_banner')).toBe(true);
-    expect(Object.hasOwn(registry, 'Missing')).toBe(false);
+  it('fails the build when a components entry does not resolve', async () => {
+    await expect(load({ componentsDir: 'src', components: { hero: 'Missing.vue' } }, () => null)).rejects.toThrow(
+      '[@localess/vue/vite] components.hero: "/src/Missing.vue" does not exist.'
+    );
   });
 });

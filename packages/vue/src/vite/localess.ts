@@ -1,31 +1,29 @@
 import type { Plugin } from 'vite';
 
-import type { ComponentNamingStrategy } from '../models';
-import { vitePluginLocalessComponents } from './vite-plugin-localess-components';
+import { vitePluginLocalessComponents } from './vite-plugin-localess-components.js';
 
 export interface LocalessOptions {
-  /** Directory globbed for `.vue` components, each keyed by its filename verbatim. */
+  /**
+   * Folder, from the project root, whose `.vue` files are registered as schema components, subfolders included;
+   * Histoire stories (`*.story.vue`) are skipped. A file serves the schema whose name (`schemaTypeName`) its file name
+   * gives: `hero-banner.vue` and `HeroBanner.vue` both serve `hero-banner` and `HeroBanner`.
+   *
+   * Unset, no folder is read: only {@link LocalessOptions.components} registers components.
+   */
   componentsDir?: string;
   /**
-   * Explicit schema-key to path overrides, relative to `componentsDir`. Suffix a
-   * path with `#ExportName` for a named export. These win on key collision.
+   * Schema id to the path of its component, relative to `componentsDir`, or to the project root without one. Suffix a
+   * path with `#ExportName` for a named export. An entry always wins over a file found in `componentsDir`, and a path
+   * that does not resolve fails the build.
    */
   components?: Record<string, string>;
-  /**
-   * How a content `_schema` key is matched to a component discovered under
-   * `componentsDir`.
-   *
-   * A discovery concern, so it lives here rather than on the `Localess` plugin:
-   * filenames follow a Vue convention while schema names are chosen in Localess,
-   * and only auto-discovery has to reconcile the two. The generated registry
-   * resolves keys itself, so nothing is added to `localessInit()`.
-   *
-   * @default 'exact'
-   */
-  componentNaming?: ComponentNamingStrategy;
 }
 
-export function localess(options: LocalessOptions): Plugin[] {
-  const { componentsDir = 'src', components = {}, componentNaming = 'exact' } = options;
-  return [vitePluginLocalessComponents(componentsDir, components, componentNaming)];
+/**
+ * The `@localess/vue/vite` plugin: builds `virtual:localess-vue-components`, the registry to pass as the `Localess`
+ * plugin's `components`, from `componentsDir` and `components`.
+ */
+export function localess(options: LocalessOptions = {}): Plugin[] {
+  const { componentsDir, components } = options;
+  return [vitePluginLocalessComponents({ componentsDir, components })];
 }

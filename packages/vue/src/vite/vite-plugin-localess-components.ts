@@ -1,14 +1,20 @@
 import type { Plugin } from 'vite';
 
-import type { ComponentNamingStrategy } from '../models';
-
 const VIRTUAL_MODULE_ID = 'virtual:localess-vue-components';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
+const COLLISION_HEADER = '[@localess/vue] Two components resolve to one schema name, so only the first is registered:';
+const COLLISION_FOOTER = '\nRename or remove the ignored one: a schema has one component.';
+const EXCLUDED_FILES = ['**/*.story.vue'];
 
 export interface ManualComponentRegistration {
   key: string;
   importPath: string;
   exportName?: string;
+}
+
+export interface ComponentsPluginOptions {
+  componentsDir?: string;
+  components?: Record<string, string>;
 }
 
 function normalizePath(p: string): string {
@@ -19,89 +25,110 @@ function normalizePath(p: string): string {
     .replace(/\/{2,}/g, '/')}`;
 }
 
+/** The `import.meta.glob` patterns for `componentsDir`: every `.vue` file, subfolders included, without Histoire stories. */
+export function componentsGlob(componentsDir: string): string[] {
+  const dir = normalizePath(componentsDir);
+  return [`${dir}/**/*.vue`, ...EXCLUDED_FILES.map(pattern => `!${dir}/${pattern}`)];
+}
+
+/** Resolves a `components` path, `#ExportName` split off, against `componentsDir`, or the project root without one. */
+export function componentPath(componentsDir: string | undefined, rawPath: string): Omit<ManualComponentRegistration, 'key'> {
+  const [relativePath, exportName] = rawPath.split('#');
+  const base = componentsDir ? normalizePath(componentsDir) : '';
+  return { importPath: `${base}${normalizePath(relativePath)}`, exportName: exportName || undefined };
+}
+
 /**
- * Generates the virtual module source: a glob-based auto-registry of every
- * `.vue` file under `componentsDir`, keyed by filename verbatim
- * (`Page.vue` -> `Page`), followed by manual registrations which win on
- * collision.
+ * Generates the virtual module source: the `components` entries, then every file `componentsGlob` finds, registered
+ * under the name `schemaTypeName` gives the schema id or the file name, with the file's default export.
  *
- * When `componentNaming` is anything other than `'exact'`, the exported registry
- * resolves keys through that strategy itself. Naming is a *discovery* concern —
- * it exists to reconcile filenames with schema names — so it belongs to this
- * plugin, next to `componentsDir`, rather than to `localessInit()`, which
- * receives a registry whose keys the consumer already chose. `getComponent`
- * stays a plain property access either way.
+ * A `components` entry always wins: a file whose name it holds is skipped, silently. Of two files with one name
+ * (`blocks/Hero.vue` and `sections/Hero.vue`, or `HeroBanner.vue` and `hero-banner.vue`) the first in path order is
+ * kept, and a warning names both.
  *
- * Under the default `'exact'` no wrapper is emitted at all.
+ * The exported registry looks a key up through `schemaTypeName` too, so `data._schema` finds its component however
+ * the schema id is spelled, and `getComponent` stays a plain `Object.hasOwn` lookup.
  */
 export function generateComponentsModuleCode(
-  componentsDir: string,
-  manualRegistrations: ManualComponentRegistration[],
-  componentNaming: ComponentNamingStrategy = 'exact'
+  componentsDir: string | undefined,
+  manualRegistrations: ManualComponentRegistration[]
 ): string {
-  const globPattern = `${normalizePath(componentsDir)}/**/*.vue`;
-
-  const importStatements = manualRegistrations.map((r, i) =>
-    r.exportName
-      ? `import { ${r.exportName} as __manual_component_${i}__ } from '${r.importPath}';`
-      : `import __manual_component_${i}__ from '${r.importPath}';`
+  const imports = [
+    `import { schemaTypeName } from '@localess/vue';`,
+    ...manualRegistrations.map((registration, index) => {
+      const specifier = JSON.stringify(registration.importPath);
+      return registration.exportName
+        ? `import { ${registration.exportName} as __manual_component_${index}__ } from ${specifier};`
+        : `import __manual_component_${index}__ from ${specifier};`;
+    }),
+  ];
+  const manualCalls = manualRegistrations.map(
+    (registration, index) =>
+      `__registerManual__(${JSON.stringify(registration.key)}, __manual_component_${index}__, ${JSON.stringify(`components.${registration.key}`)});`
   );
-  const manualAssignments = manualRegistrations.map(
-    (r, i) => `__localessRegistry__[${JSON.stringify(r.key)}] = __manual_component_${i}__;`
-  );
-
-  const namingImport = componentNaming === 'exact' ? '' : `import { normalizeComponentKey } from '@localess/vue';`;
-
-  const exportStatement =
-    componentNaming === 'exact'
-      ? `const localessComponents = __localessRegistry__;`
-      : `
-    const __naming__ = ${JSON.stringify(componentNaming)};
-    const __index__ = new Map(
-      Object.entries(__localessRegistry__).map(([key, component]) => [normalizeComponentKey(key, __naming__), component])
-    );
-    const localessComponents = new Proxy(__localessRegistry__, {
-      get: (target, key) => (typeof key === 'string' ? __index__.get(normalizeComponentKey(key, __naming__)) : target[key]),
-      has: (target, key) => (typeof key === 'string' ? __index__.has(normalizeComponentKey(key, __naming__)) : key in target),
-      ownKeys: () => Array.from(__index__.keys()),
-      // Key-aware because \`Object.hasOwn\` — how the registry is probed — consults
-      // this trap rather than \`has\`.
-      getOwnPropertyDescriptor: (target, key) => {
-        if (typeof key !== 'string') return Object.getOwnPropertyDescriptor(target, key);
-        const normalized = normalizeComponentKey(key, __naming__);
-        return __index__.has(normalized) ? { value: __index__.get(normalized), enumerable: true, configurable: true, writable: true } : undefined;
-      },
-    });`.trim();
+  const modules = componentsDir ? `import.meta.glob(${JSON.stringify(componentsGlob(componentsDir))}, { eager: true })` : '{}';
 
   return `
-    ${namingImport}
-    ${importStatements.join('\n    ')}
+    ${imports.join('\n    ')}
 
-    const modules = import.meta.glob('${globPattern}', { eager: true });
+    const __modules__ = ${modules};
 
-    const __localessRegistry__ = {};
-    for (const filePath in modules) {
-      const fileName = filePath.split('/').pop();
-      const baseName = (fileName || '').replace(/\\.[^/.]+$/, '');
-      if (baseName) {
-        const mod = modules[filePath];
-        __localessRegistry__[baseName] = mod?.default ?? mod;
+    const __registry__ = new Map();
+    const __sources__ = new Map();
+    const __collisions__ = [];
+    const __registerManual__ = (key, component, source) => {
+      const name = schemaTypeName(key);
+      if (__sources__.has(name)) {
+        __collisions__.push([name, __sources__.get(name), source]);
+        return;
       }
+      __registry__.set(name, component);
+      __sources__.set(name, source);
+    };
+    ${manualCalls.join('\n    ')}
+    const __manualNames__ = new Set(__registry__.keys());
+
+    for (const filePath of Object.keys(__modules__).sort()) {
+      const name = schemaTypeName((filePath.split('/').pop() || '').replace(/\\.[^/.]+$/, ''));
+      if (!name || __manualNames__.has(name)) continue;
+      if (__sources__.has(name)) {
+        __collisions__.push([name, __sources__.get(name), filePath]);
+        continue;
+      }
+      const component = __modules__[filePath]?.default;
+      if (component === undefined) {
+        throw new Error(\`[@localess/vue/vite] \${filePath} has no default export: a .vue file's component is its default export.\`);
+      }
+      __registry__.set(name, component);
+      __sources__.set(name, filePath);
     }
 
-    ${manualAssignments.join('\n    ')}
+    if (__collisions__.length > 0) {
+      console.warn(${JSON.stringify(COLLISION_HEADER)} + __collisions__.map(([name, kept, ignored]) => \`\\n  "\${name}": \${kept} is used, \${ignored} is ignored\`).join('') + ${JSON.stringify(COLLISION_FOOTER)});
+    }
 
-    ${exportStatement}
+    const __lookup__ = key => (typeof key === 'string' ? schemaTypeName(key) : undefined);
+    const localessComponents = new Proxy({}, {
+      get: (_target, key) => __registry__.get(__lookup__(key)),
+      has: (_target, key) => __registry__.has(__lookup__(key)),
+      ownKeys: () => Array.from(__registry__.keys()),
+      getOwnPropertyDescriptor: (_target, key) => {
+        const name = __lookup__(key);
+        return __registry__.has(name) ? { value: __registry__.get(name), enumerable: true, configurable: true, writable: false } : undefined;
+      },
+    });
 
     export { localessComponents };
   `.trim();
 }
 
-export function vitePluginLocalessComponents(
-  componentsDir: string,
-  components: Record<string, string>,
-  componentNaming: ComponentNamingStrategy = 'exact'
-): Plugin {
+/**
+ * Vite plugin exposing `virtual:localess-vue-components`: the `components` entries and the components found in
+ * `componentsDir` when it is set. Paths are relative to `componentsDir`, or to the project root without one, with
+ * `#ExportName` for a named export; one that does not resolve fails the build.
+ */
+export function vitePluginLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
+  const { componentsDir, components = {} } = options;
   return {
     name: 'vite-plugin-localess-vue-components',
     async resolveId(id: string) {
@@ -116,16 +143,15 @@ export function vitePluginLocalessComponents(
 
       const manualRegistrations: ManualComponentRegistration[] = [];
       for (const [key, rawPath] of Object.entries(components)) {
-        const [relativePath, exportName] = rawPath.split('#');
-        const fullPath = `${normalizePath(componentsDir)}${normalizePath(relativePath)}`;
-        const resolved = await this.resolve(fullPath);
+        const component = componentPath(componentsDir, rawPath);
+        const resolved = await this.resolve(component.importPath);
         if (!resolved) {
-          throw new Error(`Component could not be found for schema "${key}"! Does "${fullPath}" exist?`);
+          throw new Error(`[@localess/vue/vite] components.${key}: "${component.importPath}" does not exist.`);
         }
-        manualRegistrations.push({ key, importPath: resolved.id, exportName });
+        manualRegistrations.push({ key, importPath: resolved.id, exportName: component.exportName });
       }
 
-      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, componentNaming), moduleType: 'js' };
+      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations), moduleType: 'js' };
     },
   };
 }

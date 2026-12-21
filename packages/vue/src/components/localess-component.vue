@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { getComponent, getFallbackComponent } from '../client';
-import { LocalessComponentProps } from '../models';
-import { localessEditable } from '../utils';
+import { getComponent, getFallbackComponent } from '../client.js';
+import { LocalessComponentProps } from '../models/index.js';
+import { localessEditable } from '../utils/index.js';
+import { missingComponent } from './missing-component.js';
 
 defineOptions({ name: 'LocalessComponent' });
 
@@ -11,10 +12,11 @@ const props = defineProps<LocalessComponentProps>();
 
 const resolved = computed(() => getComponent(props.data._schema));
 const fallback = computed(() => getFallbackComponent());
+const missing = computed(() => (resolved.value || fallback.value ? undefined : missingComponent(props.data._schema)));
 </script>
 
 <template>
   <component :is="resolved" v-if="resolved" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" v-bind="localessEditable(data)" />
   <component :is="fallback" v-else-if="fallback" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" />
-  <p v-else>LocalessComponent could not find component with key <b>{{ data._schema }}</b>. Please check if your configuration is correct.</p>
+  <p v-else-if="missing">No component for schema <b>{{ missing.schema }}</b>. Add a <b>{{ missing.typeName }}</b> component to <code>componentsDir</code>, or register one for <b>{{ missing.schema }}</b> in <code>components</code>.</p>
 </template>

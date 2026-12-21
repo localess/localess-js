@@ -9,6 +9,11 @@ export default defineConfig({
     dts({
       include: ['src'],
       exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      copyDtsFiles: true,
+      beforeWriteFile: (filePath, content) => ({
+        filePath,
+        content: content.replace(/((?:from|import)\s*\(?\s*['"]\.{1,2}\/[^'"]+\.vue)(['"])/g, '$1.js$2'),
+      }),
     }),
   ],
   build: {
@@ -17,27 +22,18 @@ export default defineConfig({
         index: resolve(import.meta.dirname, 'src/index.ts'),
         'vite/index': resolve(import.meta.dirname, 'src/vite/index.ts'),
       },
+      formats: ['es'],
     },
     rolldownOptions: {
-      external: ['vue', '@localess/client', '@localess/live-preview', '@localess/richtext', 'vite'],
-      output: [
-        {
-          format: 'es',
-          dir: 'dist',
-          preserveModules: true,
-          preserveModulesRoot: 'src',
-          entryFileNames: '[name].mjs',
-          chunkFileNames: '[name].mjs',
-        },
-        {
-          format: 'cjs',
-          dir: 'dist',
-          preserveModules: true,
-          preserveModulesRoot: 'src',
-          entryFileNames: '[name].js',
-          chunkFileNames: '[name].js',
-        },
-      ],
+      external: ['vue', '@localess/client', '@localess/live-preview', '@localess/model', '@localess/richtext', 'vite'],
+      output: {
+        format: 'es',
+        dir: 'dist',
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name].js',
+      },
     },
   },
 });

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onScopeDispose, ref, watch, watchEffect } from 'vue';
 
-import { localessSyncOnDocument } from '../client';
-import { LocalessDocumentProps } from '../models';
+import { localessSyncOnDocument } from '../client.js';
+import { LocalessDocumentProps } from '../models/index.js';
 import type { ContentData } from '@localess/model';
 import LocalessComponent from './localess-component.vue';
 

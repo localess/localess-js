@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h, ref } from 'vue';
 
-import { useLocalessRichText, useLocalessRichTextHtml } from './use-localess-rich-text';
+import { useLocalessRichText, useLocalessRichTextHtml } from './use-localess-rich-text.js';
 
 const docOf = (text: string): any => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 

@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import { setComponentsForTest } from '../client';
+import { setComponentsForTest } from '../client.js';
 import LocalessComponent from './localess-component.vue';
 
 const Hero = defineComponent({
@@ -62,11 +62,19 @@ describe('LocalessComponent', () => {
     expect(wrapper.find('.references-keys').text()).toBe('r1');
   });
 
-  it('renders nothing and warns when the schema is unregistered and there is no fallback', () => {
+  it('names the missing component, and warns once per schema, when the schema is unregistered and there is no fallback', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setComponentsForTest({});
-    const wrapper = mount(LocalessComponent, {
-      props: { data: { _id: 'abc', _schema: 'missing' } },
-    });
-    expect(wrapper.html()).toContain('could not find');
+    const props = { data: { _id: 'abc', _schema: 'teaser-card' } };
+    const wrapper = mount(LocalessComponent, { props });
+    mount(LocalessComponent, { props });
+    expect(wrapper.find('p').html()).toBe(
+      '<p>No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.</p>'
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Localess] No component for schema "teaser-card". Add a TeaserCard component to componentsDir, or register one for "teaser-card" in components.'
+    );
+    warnSpy.mockRestore();
   });
 });

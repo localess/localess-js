@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import * as client from '../client';
-import { setComponentsForTest } from '../client';
+import * as client from '../client.js';
+import { setComponentsForTest } from '../client.js';
 import LocalessDocument from './localess-document.vue';
 
 const TitleProbe = defineComponent({

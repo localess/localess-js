@@ -1,6 +1,6 @@
 import { defineComponent, type PropType } from 'vue';
 
-import { type LocalessRichTextInput, type LocalessVueRichTextRenderers, renderRichText } from '../richtext';
+import { type LocalessRichTextInput, type LocalessVueRichTextRenderers, renderRichText } from '../richtext.js';
 
 /**
  * Renders a Localess rich text field.

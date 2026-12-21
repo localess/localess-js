@@ -1,0 +1,99 @@
+# Visual Editor: live editing
+
+The Localess Visual Editor shows your site in an iframe and sends edits to it as the editor types. Live editing works only inside that
+iframe.
+
+## Turning it on
+
+Pass `enableSync: true` to the `Localess` plugin. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor
+apart), it loads the Localess sync script into `<head>`, and `LocalessDocument`, `useLocalessSync` and `localessSyncOnDocument` start
+receiving editor events. Outside an iframe, or on the server, nothing loads and they do nothing.
+
+Turn it on only on the deployment editors use, with a variable of your own: `enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true'`.
+Not `import.meta.env.PROD`: a deployed preview is a production build too.
+
+The editor attributes (`localessEditable`, `localessEditableField`, and the ones `LocalessComponent` adds) are emitted whether or not sync
+is on, and do nothing outside the editor.
+
+## Drafts
+
+The plugin's token is a Public token, which reads published content only. What that means for the page the editor opens:
+
+- **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
+  connects, and `LocalessDocument` shows the draft.
+- **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
+
+To render drafts from the first byte, fetch on the server with a Preview token and `version: 'draft'`, on the preview deployment only
+(`docs/ssr.md`).
+
+## Letting the editor load your site
+
+The Visual Editor is the Localess app, at your Localess `origin`. It shows the preview deployment in an iframe, and the SDK loads
+`<origin>/scripts/sync-v1.js` into the page. A response header that forbids either leaves the editor blank:
+
+- **`X-Frame-Options`**: do not send it from the preview deployment. Its values allow no other origin.
+- **`Content-Security-Policy`**, if you send one, needs the Localess origin in:
+  - `frame-ancestors`, so the editor may frame the site;
+  - `script-src`, for the sync script;
+  - `connect-src`, for content the browser fetches through `useLocaless()`;
+  - `img-src` (and `media-src` for video), if you render assets from it.
+
+Set these on the preview deployment only, in your host's or server's configuration, merged into any policy you already send.
+
+## `LocalessDocument` does it for you
+
+`LocalessDocument` applies `input` and `change` events whose `documentId` is its `document.id`, and re-renders with the edited data. A page
+that renders several documents (a page and a shared header) gets each document's own edits. Most apps need nothing more.
+
+## Your own handling
+
+### `localessSyncOnDocument(documentId, callback)`
+
+Calls `callback(data, event)` with the edited data of one document, on `input` and `change`. Returns a function that removes the
+subscription. A subscriber that attaches after the document was already edited (behind a fetch, a lazy route, a client-side navigation) is
+called once at once with the latest edit, so it shows what the editor shows.
+
+```vue
+<script setup lang="ts">
+import { localessSyncOnDocument, type Content } from '@localess/vue';
+import { onMounted, onScopeDispose, ref } from 'vue';
+import type { Header } from '../.localess/localess';
+
+const props = defineProps<{ document: Content<Header> }>();
+const data = ref(props.document.data);
+
+let unsubscribe: (() => void) | undefined;
+onMounted(() => {
+  unsubscribe = localessSyncOnDocument<Header>(props.document.id, edited => (data.value = edited));
+});
+onScopeDispose(() => unsubscribe?.());
+</script>
+```
+
+Subscribe in `onMounted`: on the server it would never be removed.
+
+### `useLocalessSync(events)`
+
+A `Ref` holding the latest event of the given type or types, `undefined` until one arrives. It does not filter by document. Subscribes when
+the component mounts and unsubscribes with it.
+
+```typescript
+import { useLocalessSync } from '@localess/vue';
+import { watch } from 'vue';
+
+const published = useLocalessSync(['save', 'publish']);
+watch(published, event => {
+  if (event?.documentId === props.document.id) refetch();
+});
+```
+
+| Event                          | Carries                  | When                                                                   |
+| ------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`     | while a field is being typed in                                        |
+| `change`                       | `documentId`, `data`     | a field's value is confirmed; also the editor's state when it connects |
+| `save`, `publish`, `unpublish` | `documentId`             | the document is saved, published, unpublished                          |
+| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?` | the editor's cursor enters or hovers a block                           |
+| `leaveSchema`                  |                          | the cursor leaves a block                                              |
+| `pong`                         |                          | the editor's heartbeat                                                 |
+
+The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names).

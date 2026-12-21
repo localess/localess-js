@@ -3,8 +3,8 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';
 
-import { LocalessRichText } from './components/localess-rich-text';
-import { renderRichText } from './richtext';
+import { LocalessRichText } from './components/localess-rich-text.js';
+import { renderRichText } from './richtext.js';
 
 function renderedHtml(input: any, renderers?: any): string {
   const nodes = renderRichText(input, { renderers });
@@ -24,6 +24,21 @@ describe('renderRichText (vue) fixture parity', () => {
       expect(renderedHtml(fixture.input)).toBe(domNormalize(fixture.expected));
     });
   }
+});
+
+describe('renderRichText (vue) malformed content', () => {
+  it('skips entries that are not nodes, and renders a text node without text as empty', () => {
+    const input = {
+      type: 'doc',
+      content: [
+        null,
+        { type: 'paragraph', content: [null, { type: 'text' }, { type: 'text', text: 'a', marks: [null, { type: 'bold' }] }] },
+        { type: 'paragraph', content: 'x' },
+      ],
+    };
+    expect(renderedHtml(input)).toBe('<p><strong>a</strong></p><p></p>');
+    expect(renderedHtml([null])).toBe('');
+  });
 });
 
 describe('vue overrides', () => {

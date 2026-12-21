@@ -4,8 +4,15 @@
  * `./models` or `../models`) instead of importing `@localess/client` directly; `@localess/model`
  * types are imported from it straight — see `packages/vue/CONTRIBUTING.md`.
  */
-export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components';
-export type { ComponentNaming, ComponentNamingStrategy, LocalessClient, LocalessClientOptions } from '@localess/client';
+export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components.js';
+export type {
+  LocalessAssets,
+  LocalessClient,
+  LocalessClientOptions,
+  LocalessRuntime,
+  LocalessTokenCheckOptions,
+  LocalessTokenType,
+} from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType } from '@localess/live-preview';
 export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';

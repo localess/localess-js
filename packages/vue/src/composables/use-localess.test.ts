@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import { Localess } from '../plugin/localess-plugin';
-import { useLocaless } from './use-localess';
+import { Localess } from '../plugin/localess-plugin.js';
+import { useLocaless } from './use-localess.js';
 
 describe('useLocaless', () => {
   it('returns the injected client', () => {
@@ -16,7 +16,7 @@ describe('useLocaless', () => {
     });
     mount(Comp, {
       global: {
-        plugins: [[Localess, { origin: 'https://example.com', spaceId: 'space-1', token: 'public-token' }]],
+        plugins: [[Localess, { origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' }]],
       },
     });
     expect(client).toBeDefined();
