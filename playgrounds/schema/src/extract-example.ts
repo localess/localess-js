@@ -25,7 +25,7 @@ export type CardContent = InferContent<typeof Card, typeof config>;
 /**
  * `Page.content`'s real shape, precisely typed against `@localess/richtext`'s node/mark union —
  * not `@localess/model`'s `ContentRichText`, which is intentionally a loose placeholder (see
- * docs/richtext.md). Every node and mark below is exactly what the Localess Studio TipTap editor
+ * packages/richtext/docs/model.md). Every node and mark below is exactly what the Localess Studio TipTap editor
  * produces, and is a real response body from `GET /content/{slug}`.
  */
 const richContent: LocalessRichTextDocument = {
