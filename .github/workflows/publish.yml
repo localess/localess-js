@@ -46,6 +46,37 @@ jobs:
       - name: Build all packages
         run: npm run build
 
+      # The packages against a mock of the Localess API (e2e/): no real space, no token, no network.
+      # After the build, since the tests import each package's dist.
+      - name: E2E against the mock Localess API
+        run: npm run test:e2e
+
+      # Builds every playground, the way a user's app builds the packages, against the same mock:
+      # checks each build, the pages the static ones prerender, and that no file a browser loads
+      # holds the mock's Preview token. After the build, since the playgrounds use each package's dist.
+      - name: Playgrounds against the mock Localess API
+        run: npm run test:playgrounds -- --faults
+
+      # Playwright's advice is to install the browser on each run rather than cache it: restoring takes about as long, and
+      # the system libraries it needs on Linux are not cacheable. Only Chromium's headless shell, the one the tests run.
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Opens the playgrounds the previous step built in Chromium (e2e/browser/), each served the way it is deployed:
+      # hydration with no second read of Localess, client-side navigation, images, Localess failing in the browser,
+      # and the Visual Editor's live edits in an iframe. No request may carry the mock's Preview token.
+      - name: Playgrounds in a browser
+        run: npm run test:browser
+
+      - name: Upload the browser tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results-${{ github.job }}
+          path: e2e/browser/.results/
+          retention-days: 7
+          if-no-files-found: ignore
+
       # test:coverage, not test: it runs the same suites and additionally enforces the per-package
       # coverage thresholds, so this one step subsumes everything build.yml checked on push.
       - name: Test all packages with coverage thresholds
@@ -174,6 +205,37 @@ jobs:
 
       - name: Build all packages
         run: npm run build
+
+      # The packages against a mock of the Localess API (e2e/): no real space, no token, no network.
+      # After the build, since the tests import each package's dist.
+      - name: E2E against the mock Localess API
+        run: npm run test:e2e
+
+      # Builds every playground, the way a user's app builds the packages, against the same mock:
+      # checks each build, the pages the static ones prerender, and that no file a browser loads
+      # holds the mock's Preview token. After the build, since the playgrounds use each package's dist.
+      - name: Playgrounds against the mock Localess API
+        run: npm run test:playgrounds -- --faults
+
+      # Playwright's advice is to install the browser on each run rather than cache it: restoring takes about as long, and
+      # the system libraries it needs on Linux are not cacheable. Only Chromium's headless shell, the one the tests run.
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Opens the playgrounds the previous step built in Chromium (e2e/browser/), each served the way it is deployed:
+      # hydration with no second read of Localess, client-side navigation, images, Localess failing in the browser,
+      # and the Visual Editor's live edits in an iframe. No request may carry the mock's Preview token.
+      - name: Playgrounds in a browser
+        run: npm run test:browser
+
+      - name: Upload the browser tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results-${{ github.job }}
+          path: e2e/browser/.results/
+          retention-days: 7
+          if-no-files-found: ignore
 
       # test:coverage, not test: it runs the same suites and additionally enforces the per-package
       # coverage thresholds, so this one step subsumes everything build.yml checked on push.
