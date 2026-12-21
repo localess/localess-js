@@ -171,3 +171,7 @@ dist
 
 #Claude
 .claude/worktrees
+
+# Playwright traces and screenshots of failed browser checks
+e2e/browser/.results/
+playwright-report/

@@ -124,8 +124,9 @@ function owningPackage(file) {
 }
 
 /**
- * The names a `.d.ts` exports, read with the TypeScript compiler, without the ones it re-exports from a package in
- * `DOCUMENTED_ELSEWHERE`.
+ * The names a `.d.ts` exports, read with the TypeScript compiler, and the packages it re-exports whole
+ * (`export * from '<package>'`; a relative module is the package's own). Names declared in one of those packages, or in a package in `DOCUMENTED_ELSEWHERE`, are left out:
+ * that package documents them.
  */
 async function exportedNames(dtsPath) {
   const { default: ts } = await import('typescript');
@@ -133,16 +134,42 @@ async function exportedNames(dtsPath) {
   const source = program.getSourceFile(dtsPath);
   const checker = program.getTypeChecker();
   const symbol = source && checker.getSymbolAtLocation(source);
-  if (!symbol) return [];
+  if (!symbol) return { names: [], wholeReexports: [] };
+  const wholeReexports = source.statements
+    .filter(statement => ts.isExportDeclaration(statement) && !statement.exportClause && statement.moduleSpecifier)
+    .map(statement => statement.moduleSpecifier.text)
+    .filter(specifier => !specifier.startsWith('.') && !specifier.startsWith('/'));
+  const documentedElsewhere = new Set([...DOCUMENTED_ELSEWHERE, ...wholeReexports]);
   const declaredElsewhere = exported => {
     const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
     const files = (target.declarations ?? []).map(declaration => declaration.getSourceFile().fileName);
-    return files.length > 0 && files.every(file => DOCUMENTED_ELSEWHERE.has(owningPackage(file)));
+    return files.length > 0 && files.every(file => documentedElsewhere.has(owningPackage(file)));
   };
-  return checker
+  const names = checker
     .getExportsOfModule(symbol)
     .filter(exported => exported.getName() !== 'default' && !declaredElsewhere(exported))
     .map(exported => exported.getName());
+  return { names, wholeReexports: wholeReexports.filter(name => !DOCUMENTED_ELSEWHERE.has(name)) };
+}
+
+/**
+ * Where a package is published from, and what it publishes. An Angular library is built by ng-packagr into the
+ * `dest` of its `ng-package.json`, which holds the published `package.json`; the agent docs reach it as `assets`.
+ */
+function publication(packageDir) {
+  const ngPackagePath = join(packageDir, 'ng-package.json');
+  if (!existsSync(ngPackagePath)) {
+    const manifest = readJson(join(packageDir, 'package.json'));
+    return { publishDir: packageDir, manifest, published: manifest.files ?? [], publishedFrom: 'package.json "files"' };
+  }
+  const ngPackage = readJson(ngPackagePath);
+  const publishDir = join(packageDir, ngPackage.dest ?? 'dist');
+  const builtManifest = join(publishDir, 'package.json');
+  const manifest = existsSync(builtManifest) ? readJson(builtManifest) : undefined;
+  const published = (ngPackage.assets ?? [])
+    .map(asset => (typeof asset === 'string' ? asset : (asset.output ?? asset.input ?? '')))
+    .map(path => path.replace(/^\.\//, '').split('/')[0]);
+  return { publishDir, manifest, published, publishedFrom: 'ng-package.json "assets"' };
 }
 
 /**
@@ -223,24 +250,30 @@ export async function verifyAgentDocs(packageDir, { exports = true } = {}) {
     }
   }
 
-  const manifest = readJson(join(packageDir, 'package.json'));
+  const { publishDir, manifest, published, publishedFrom } = publication(packageDir);
   const allText = [...shipped.values()].join('\n');
-  const entries = typeEntries(manifest);
-  for (const [importPath, dts] of Object.entries(entries)) {
+  if (!manifest) {
+    if (exports)
+      problems.push(`${relative(packageDir, join(publishDir, 'package.json'))} does not exist; build the package before this check`);
+  }
+  for (const [importPath, dts] of Object.entries(manifest ? typeEntries(manifest) : {})) {
     if (!allText.includes(`\`${importPath}\``)) problems.push(`the entry point \`${importPath}\` is not named in AGENTS.md or docs/`);
     if (!exports || !dts) continue;
-    const dtsPath = join(packageDir, dts);
+    const dtsPath = join(publishDir, dts);
     if (!existsSync(dtsPath)) {
       problems.push(`${dts} does not exist; build the package before this check`);
       continue;
     }
-    const undocumented = (await exportedNames(dtsPath)).filter(name => !new RegExp(`\\b${name}\\b`).test(allText));
+    const { names, wholeReexports } = await exportedNames(dtsPath);
+    const undocumented = names.filter(name => !new RegExp(`\\b${name}\\b`).test(allText));
     if (undocumented.length > 0) problems.push(`\`${importPath}\` exports names docs/ never mentions: ${undocumented.sort().join(', ')}`);
+    for (const name of wholeReexports) {
+      if (!allText.includes(`\`${name}\``)) problems.push(`\`${importPath}\` re-exports all of \`${name}\`, which docs/ never names`);
+    }
   }
 
-  const files = manifest.files ?? [];
   for (const required of ['AGENTS.md', 'docs']) {
-    if (!files.includes(required)) problems.push(`package.json "files" does not list ${required}, so it is not published`);
+    if (!published.includes(required)) problems.push(`${publishedFrom} does not list ${required}, so it is not published`);
   }
 
   return problems;

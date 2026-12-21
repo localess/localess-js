@@ -13,6 +13,9 @@
  * `module`, `typings` or `exports` at all: it installed cleanly and then failed at
  * `ERR_MODULE_NOT_FOUND` on first import. Nothing in lint, build, test or the manifest checks
  * looks at the tarball, so nothing caught it. Run it after the build, before publishing.
+ *
+ * It also requires the agent docs (ADR 014) and `LICENSE`, which npm adds only from the package's
+ * own folder, not from the monorepo root, and rejects a tarball that ships a bundled copy of a dependency.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -28,7 +31,7 @@ const ENTRY_FIELDS = ['main', 'module', 'browser', 'svelte', 'types', 'typings']
 
 /**
  * The agent docs a tarball must hold (ADR 014): `AGENTS.md` and every `docs/*.md` for a package that has moved to
- * them, with `SKILL.md` kept as a redirect until 6.0.0; `SKILL.md` alone for one that has not.
+ * them; `SKILL.md` for one that has not.
  */
 export function requiredAgentFiles(packageDir) {
   if (!existsSync(resolve(packageDir, 'AGENTS.md'))) return ['SKILL.md'];
@@ -39,7 +42,7 @@ export function requiredAgentFiles(packageDir) {
         .filter(name => name.endsWith('.md'))
         .map(name => `docs/${name}`)
     : [];
-  return ['AGENTS.md', 'SKILL.md', ...docs.sort()];
+  return ['AGENTS.md', ...docs.sort()];
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -146,6 +149,19 @@ export function packedFiles(publishDir) {
 }
 
 /**
+ * Lists the tarball files that are a copy of another package. A `preserveModules` build writes a dependency it was not
+ * told to leave external under `node_modules/` (`dist/node_modules/morphdom/…`) or, for a workspace package, under that
+ * package's own `dist/` (`dist/model/dist/index.js`). The app then loads two copies, and the package's
+ * `dependencies` entry no longer decides which version runs.
+ *
+ * @param {Iterable<string>} files Paths as `npm pack` reports them.
+ * @returns {string[]}
+ */
+export function bundledDependencyFiles(files) {
+  return [...files].filter(path => /(^|\/)node_modules\//.test(path) || /^dist\/(.+\/)?dist\//.test(path));
+}
+
+/**
  * Collects every way a package's tarball would fail a consumer.
  *
  * @param {string} root Absolute path to the monorepo root.
@@ -182,7 +198,8 @@ export function packSmokeTest(root) {
       );
     }
 
-    if (types.length === 0) {
+    const importable = targets.some(t => !t.label.startsWith('bin') && !t.path.endsWith('package.json'));
+    if (importable && types.length === 0) {
       problems.push(`${name} — ships no type declarations (no types, typings or exports types condition).`);
     }
 
@@ -192,10 +209,22 @@ export function packSmokeTest(root) {
       }
     }
 
+    if (!files.has('LICENSE')) {
+      problems.push(`${name} — LICENSE is not in the tarball. The MIT license must ship with every copy.`);
+    }
+
     for (const required of requiredAgentFiles(packageDir)) {
       if (!files.has(required)) {
         problems.push(`${name} — ${required} is not in the tarball. It ships to downstream AI agents.`);
       }
+    }
+
+    const bundled = bundledDependencyFiles(files);
+    if (bundled.length > 0) {
+      problems.push(
+        `${name} — ships a bundled copy of a dependency (${bundled.slice(0, 3).join(', ')}${bundled.length > 3 ? ', …' : ''}). ` +
+          `Add it to the build's external list.`,
+      );
     }
 
     summary.push({ name, files: files.size, runtime: runtime.length, types: types.length });

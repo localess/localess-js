@@ -7,7 +7,16 @@ import assert from 'node:assert/strict';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Build and test tools whose version lives in the root `package.json` only, so the packages can't drift apart. */
-const SHARED_TOOLS = ['@types/node', '@vitest/coverage-v8', 'typescript', 'vite', 'vite-plugin-dts', 'vitest'];
+const SHARED_TOOLS = [
+  '@playwright/test',
+  '@types/node',
+  '@vitest/coverage-v8',
+  '@vue/language-core',
+  'typescript',
+  'vite',
+  'vite-plugin-dts',
+  'vitest',
+];
 
 function readManifest(dir) {
   return JSON.parse(readFileSync(resolve(ROOT, dir, 'package.json'), 'utf-8'));

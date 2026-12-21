@@ -58,3 +58,37 @@ describe('repository', () => {
     assert.deepEqual(other, []);
   });
 });
+
+describe('package metadata', () => {
+  const packages = readdirSync(join(REPO_ROOT, 'packages'));
+  const manifest = name => readJson(join(REPO_ROOT, 'packages', name, 'package.json'));
+
+  it('names its own folder in repository.directory', () => {
+    const other = packages.filter(name => manifest(name).repository?.directory !== `packages/${name}`);
+    assert.deepEqual(other, []);
+  });
+
+  it('has its own folder on main as homepage, so npm links to its README', () => {
+    const other = packages.filter(
+      name => manifest(name).homepage !== `https://github.com/localess/localess-js/tree/main/packages/${name}#readme`
+    );
+    assert.deepEqual(other, []);
+  });
+
+  it('declares the Node.js versions it supports', () => {
+    const other = packages.filter(name => !/^>= ?24\./.test(manifest(name).engines?.node ?? ''));
+    assert.deepEqual(other, []);
+  });
+
+  it('holds a LICENSE identical to the root one, since npm packs it only from the package folder', () => {
+    const license = readFileSync(join(REPO_ROOT, 'LICENSE'), 'utf-8');
+    const other = packages.filter(name => {
+      try {
+        return readFileSync(join(REPO_ROOT, 'packages', name, 'LICENSE'), 'utf-8') !== license;
+      } catch {
+        return true;
+      }
+    });
+    assert.deepEqual(other, []);
+  });
+});

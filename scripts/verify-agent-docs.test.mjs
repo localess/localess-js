@@ -140,4 +140,36 @@ describe('verifyAgentDocs', () => {
     const found = await verifyAgentDocs(dir);
     assert.ok(found.includes('`@acme/pkg` exports names docs/ never mentions: Borrowed'), found.join('\n'));
   });
+
+  it('takes a package re-exported whole as documented there, but wants the docs to name it', async () => {
+    write(
+      'AGENTS.md',
+      AGENTS.replace('| `docs/setup.md` | set it up |', '| `docs/setup.md` | set it up |\n| `docs/api.md` | look up exports |')
+    );
+    write('node_modules/@acme/other/package.json', JSON.stringify({ name: '@acme/other', types: 'index.d.ts' }));
+    write('node_modules/@acme/other/index.d.ts', 'export declare function otherHelper(): void;\n');
+    write('dist/index.d.ts', "export declare function init(): void;\nexport * from '@acme/other';\n");
+    const found = await verifyAgentDocs(dir);
+    assert.deepEqual(found, ['`@acme/pkg` re-exports all of `@acme/other`, which docs/ never names']);
+    write('docs/api.md', '# API\n\n## Exports\n\n`init`, and everything `@acme/other` exports\n');
+    assert.deepEqual(await verifyAgentDocs(dir), []);
+  });
+
+  it('reads an Angular library from its ng-packagr output, and its assets instead of "files"', async () => {
+    write(
+      'AGENTS.md',
+      AGENTS.replace('| `docs/setup.md` | set it up |', '| `docs/setup.md` | set it up |\n| `docs/api.md` | look up exports |')
+    );
+    write('package.json', JSON.stringify({ name: '@acme/pkg' }));
+    write('ng-package.json', JSON.stringify({ dest: 'dist', assets: ['./README.md'] }));
+    assert.deepEqual(await verifyAgentDocs(dir), [
+      'dist/package.json does not exist; build the package before this check',
+      'ng-package.json "assets" does not list AGENTS.md, so it is not published',
+      'ng-package.json "assets" does not list docs, so it is not published',
+    ]);
+    write('ng-package.json', JSON.stringify({ dest: 'dist', assets: ['./AGENTS.md', { glob: '**/*.md', input: 'docs', output: 'docs' }] }));
+    write('dist/package.json', JSON.stringify({ name: '@acme/pkg', exports: { '.': { types: './types/pkg.d.ts' } } }));
+    write('dist/types/pkg.d.ts', 'export declare function init(): void;\nexport declare function hidden(): void;\n');
+    assert.deepEqual(await verifyAgentDocs(dir), ['`@acme/pkg` exports names docs/ never mentions: hidden']);
+  });
 });
