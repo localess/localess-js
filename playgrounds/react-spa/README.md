@@ -1,0 +1,51 @@
+# Localess + React (SPA)
+
+A browser-only React app: [Vite](https://vite.dev), scaffolded with `create-vite`'s `react-ts` template, and
+[React Router](https://reactrouter.com) in data mode (`createBrowserRouter`). Nothing is rendered on a server or at build time: every page
+reads Localess in the browser, with a **public** token, through `@localess/react`. TailwindCSS for styling.
+
+## What this demonstrates
+
+- `localessInit()` called once in `src/main.tsx`, before the app renders, with a **public** token, which is in the bundle every visitor
+  downloads, a hand-written component map, and `enableSync` for the Visual Editor's live edits
+- Fetching in the browser with `useLocalessContent()` in `src/pages/content-page.tsx`: its `status` tells loading, the document (`ready`,
+  rendered with `<LocalessDocument>`), a missing page (`not-found`, `data-e2e="not-found"`) and Localess being down (`error`,
+  `data-e2e="error"`) apart, which a browser-only app has no server to answer for
+- **Translations** for the header: `src/layout.tsx` reads `getTranslations()` for the URL's locale in the browser with
+  `getLocalessClient()`, and names each locale from the `locale.<id>` keys (`localeName()` in `src/utils/locales.ts`), falling back to the
+  built-in names when they cannot load
+- **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` in `src/router.tsx`, a path outside every
+  locale is the missing page, and content links keep the page's locale (`localeHref()` in `src/utils/route.ts`) and go through the router
+  (`src/components/content-link.tsx`)
+- oxlint, as the template sets it up
+
+## Run it
+
+Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground points at it
+(`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)).
+
+```bash
+npm install
+npm run dev
+```
+
+Run `npm run build` to build the app into `dist/`, and `npm run preview` to serve it. A host must answer every path with `index.html`, as an
+SPA needs.
+
+## Point it at your own Localess space
+
+Edit the `localessInit({...})` options in `src/main.tsx`: replace `origin`, `spaceId` and `token` with your own, and keep the token a
+**Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the
+header reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+
+## Key files
+
+| File                              | Shows                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `src/main.tsx`                    | `localessInit()` with a public token and the component map                   |
+| `src/router.tsx`                  | `/` to the default locale, and every other path to `ContentPage`             |
+| `src/pages/content-page.tsx`      | `useLocalessContent()`: the document, the missing page and the error message |
+| `src/layout.tsx`                  | Translations for the header, read in the browser, and the active-locale nav  |
+| `src/components/localess/`        | The schema components                                                        |
+| `src/components/content-link.tsx` | A content link through the router, or a plain anchor for a URL or `#`        |
