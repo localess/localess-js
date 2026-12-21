@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import * as state from '../client';
-import { localessInit } from '../client';
-import { useLocaless } from './use-localess';
+import * as state from '../client.js';
+import { localessInit } from '../client.js';
+import { useLocaless } from './use-localess.js';
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -12,7 +12,7 @@ function jsonResponse(body: unknown): Response {
 describe('useLocaless', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn());
-    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123', cacheTTL: false });
+    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123', cacheTTL: false });
   });
 
   afterEach(() => {
@@ -106,5 +106,26 @@ describe('useLocaless', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     const url = (fetch as any).mock.calls[0][0] as string;
     expect(url).toContain('locale=de');
+  });
+
+  it('returns undefined, not the previous document, while a new slug loads and after it fails', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123', cacheTTL: false, retry: false });
+    vi.mocked(fetch).mockImplementation(input =>
+      Promise.resolve(
+        String(input).includes('/slugs/missing')
+          ? new Response(JSON.stringify({ error: { code: 'NOT_FOUND' } }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+          : jsonResponse({ id: 'home', _schema: 'page', data: { title: 'Home' } })
+      )
+    );
+
+    const { rerender, result } = renderHook(({ slug }) => useLocaless(slug), { initialProps: { slug: 'home' } });
+    await waitFor(() => expect(result.current?.data).toEqual({ title: 'Home' }));
+
+    rerender({ slug: 'missing' });
+
+    expect(result.current).toBeUndefined();
+    await waitFor(() => expect(errors).toHaveBeenCalledWith('[Localess] useLocaless failed to fetch content : ', expect.anything()));
+    expect(result.current).toBeUndefined();
   });
 });

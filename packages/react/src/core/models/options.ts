@@ -1,6 +1,6 @@
 import type { LocalessClientOptions } from '@localess/client';
 
-import { LocalessSchemaProps } from './localess-schema-props';
+import { LocalessSchemaProps } from './localess-schema-props.js';
 
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
@@ -52,7 +52,7 @@ export type LocalessOptions = LocalessClientOptions & {
   /**
    * Fallback React component rendered when `_schema` has no match in the registry.
    * Receives the same `data`, `links`, and `references` props as any registered component.
-   * If omitted, an inline error message is rendered instead.
+   * If omitted, a message naming the schema and the component it needs is rendered instead.
    */
   fallbackComponent?: AnyLocalessComponent;
   /**

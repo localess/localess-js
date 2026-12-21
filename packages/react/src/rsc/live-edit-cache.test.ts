@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { clearLiveEdit, consumeLiveEdit, setLiveEdit } from './live-edit-cache';
+import { clearLiveEdit, consumeLiveEdit, setLiveEdit } from './live-edit-cache.js';
 
 describe('live-edit-cache', () => {
   afterEach(() => {
@@ -47,7 +47,7 @@ describe('live-edit-cache', () => {
     // the entry is still there — this only works if state lives on globalThis, not
     // in a module-scope variable that would be reset by a fresh module instance.
     vi.resetModules();
-    const fresh = await import('./live-edit-cache');
+    const fresh = await import('./live-edit-cache.js');
 
     expect(fresh.consumeLiveEdit('doc-1')).toEqual({ title: 'Persisted' });
   });

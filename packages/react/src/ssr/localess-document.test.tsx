@@ -1,10 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../core/client';
-import { LocalessServerDocument } from './localess-document';
+import { localessInit } from '../core/client.js';
+import { LocalessServerDocument } from './localess-document.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;

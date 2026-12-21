@@ -11,6 +11,6 @@
  * import { localess } from '@localess/react/vite';
  * ```
  */
-export type { LocalessOptions } from './localess';
-export { localess } from './localess';
-export type { LocalessInitOptions } from './vite-plugin-localess-init';
+export type { LocalessOptions } from './localess.js';
+export { localess } from './localess.js';
+export type { LocalessInitOptions } from './vite-plugin-localess-init.js';

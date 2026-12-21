@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-import { VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID } from './vite-plugin-localess-components';
+import { VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID } from './vite-plugin-localess-components.js';
 
 const VIRTUAL_MODULE_ID = 'virtual:localess-init';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
@@ -9,6 +9,15 @@ export interface LocalessInitOptions {
   origin: string;
   spaceId: string;
   token: string;
+  /**
+   * Lets a Preview token be `token` instead of failing the build, with a warning in the build output
+   * and in the browser console. The token is then in the browser bundle: every visitor can read it and
+   * use it to read every draft of the space. Set it only on a deployment that is not public, such as
+   * one behind a login or a VPN.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
   version?: 'draft';
   cacheTTL?: number | false;
   debug?: boolean;
@@ -16,20 +25,14 @@ export interface LocalessInitOptions {
 }
 
 /**
- * Builds `virtual:localess-init`, calling `localessInit()` with the merged
- * component registry from `virtual:localess-components`, identically on
+ * Builds `virtual:localess-init`, calling `localessInit()` with the component
+ * registry and fallback component from `virtual:localess-components`, identically on
  * every Vite build graph (SSR and client alike).
  *
- * KNOWN GAP (tracked, not yet fixed): this ships the secret `token` to the
- * browser bundle unconditionally, on both the SSR and client graphs.
- * `@localess/client`/`@localess/react` are documented as server-side only
- * precisely because a secret token must never reach client-side code (see
- * `docs/decisions/001-server-side-only.md`). This plugin is a deliberate,
- * temporary exception to that rule — do not copy this pattern into
- * `@localess/astro` or `@localess/angular`, which remain secret-only. A
- * public/scoped-token mechanism should replace this before recommending
- * `enableSync` (or any client-facing use of this plugin) for production
- * deployments.
+ * The `token` therefore reaches the browser bundle on both graphs: `localess()`
+ * accepts a Public token (`pub_…`) only, unless `dangerouslyAllowPreviewTokenInBrowser`
+ * lets a Preview token through with a warning. A server-only token option, for drafts
+ * with a Preview token, is planned (`docs/roadmap/browser-token-split.md`).
  */
 export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
   return {
@@ -47,8 +50,8 @@ export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
       return {
         code: `
           import { localessInit } from "@localess/react";
-          import { localessComponents } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
-          localessInit({ ...${JSON.stringify(options)}, components: localessComponents });
+          import { localessComponents, localessFallbackComponent } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
+          localessInit({ ...${JSON.stringify(options)}, components: localessComponents, fallbackComponent: localessFallbackComponent });
         `,
         moduleType: 'js',
       };

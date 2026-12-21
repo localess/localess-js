@@ -19,12 +19,11 @@
  * ```
  */
 
-export * from './core/client';
-export * from './core/components';
-export * from './core/hooks';
-export type * from './core/models';
-export { LocalessApiError } from './core/models';
-export * from './core/richtext';
-export { normalizeComponentKey } from './core/utils';
-export * from './core/utils';
+export * from './core/client.js';
+export * from './core/components/index.js';
+export * from './core/hooks/index.js';
+export type * from './core/models/index.js';
+export { LocalessApiError } from './core/models/index.js';
+export * from './core/richtext.js';
+export * from './core/utils/index.js';
 export type * from '@localess/model';

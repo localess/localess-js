@@ -1,11 +1,11 @@
 import type { Content, ContentData } from '@localess/model';
 import { forwardRef } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { getOrigin, isSyncConfigured, isSyncDebug } from '../core/client';
-import { LocalessComponent } from '../core/components';
-import { consumeLiveEdit, markLiveEditable } from './live-edit-cache';
-import { LiveEditListener } from './live-edit-listener';
+import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+import { getOrigin, isSyncConfigured, isSyncDebug } from '../core/client.js';
+import { LocalessComponent } from '../core/components/index.js';
+import { consumeLiveEdit, markLiveEditable } from './live-edit-cache.js';
+import { LiveEditListener } from './live-edit-listener.js';
 
 export type LocalessDocumentProps<T extends ContentData = ContentData> = {
   document: Content<T>;

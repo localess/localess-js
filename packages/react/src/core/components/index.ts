@@ -1,3 +1,3 @@
-export * from './localess-component';
-export * from './localess-document';
-export * from './localess-rich-text';
+export * from './localess-component.js';
+export * from './localess-document.js';
+export * from './localess-rich-text.js';

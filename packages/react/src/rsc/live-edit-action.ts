@@ -1,7 +1,7 @@
 'use server';
 
-import { isSyncConfigured } from '../core/client';
-import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache';
+import { isSyncConfigured } from '../core/client.js';
+import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache.js';
 
 const EVENT_TYPES: ReadonlySet<string> = new Set(['input', 'change', 'save', 'publish', 'unpublish']);
 const MAX_PATH_LENGTH = 2048;
@@ -56,7 +56,7 @@ export async function localessLiveEditAction(input: LocalessLiveEditActionInput)
 
   if (process.env.NEXT_RUNTIME) {
     try {
-      const { revalidatePath } = await import('next/cache');
+      const { revalidatePath } = await import('next/cache.js');
       revalidatePath(input.path);
     } catch (error) {
       console.error('[Localess] localessLiveEditAction: error while revalidating path', error);

@@ -2,17 +2,17 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import type { Mock } from 'vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../client';
-import { LocalessDocument } from './localess-document';
+import { localessInit } from '../client.js';
+import { LocalessDocument } from './localess-document.js';
 
-vi.mock('../client', async importOriginal => {
-  const actual = await importOriginal<typeof import('../client')>();
+vi.mock('../client.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('../client.js')>();
   return { ...actual, localessSyncOnDocument: vi.fn() };
 });
 
-import { localessSyncOnDocument } from '../client';
+import { localessSyncOnDocument } from '../client.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;
@@ -58,6 +58,41 @@ describe('LocalessDocument', () => {
     });
 
     expect(screen.getByText('Updated')).toBeDefined();
+  });
+
+  it('renders the new document when it is given another one, as a router does on navigation', () => {
+    localessInit({ ...baseOptions, components: { page: Page } });
+
+    const { rerender } = render(
+      <LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'First' } } as any} />
+    );
+    rerender(<LocalessDocument document={{ id: 'c2', _schema: 'page', data: { _schema: 'page', title: 'Second' } } as any} />);
+
+    expect(screen.getByText('Second')).toBeDefined();
+    expect(screen.queryByText('First')).toBeNull();
+  });
+
+  it('drops the edits of a document it is no longer given, and applies those of the new one', () => {
+    localessInit({ ...baseOptions, components: { page: Page } });
+
+    const { rerender } = render(
+      <LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'First' } } as any} />
+    );
+    const [, firstCallback] = (localessSyncOnDocument as Mock).mock.calls[0];
+    act(() => {
+      firstCallback({ _schema: 'page', title: 'First, edited' });
+    });
+    expect(screen.getByText('First, edited')).toBeDefined();
+
+    rerender(<LocalessDocument document={{ id: 'c2', _schema: 'page', data: { _schema: 'page', title: 'Second' } } as any} />);
+    expect(screen.getByText('Second')).toBeDefined();
+
+    const [documentId, secondCallback] = (localessSyncOnDocument as Mock).mock.calls.at(-1)!;
+    expect(documentId).toBe('c2');
+    act(() => {
+      secondCallback({ _schema: 'page', title: 'Second, edited' });
+    });
+    expect(screen.getByText('Second, edited')).toBeDefined();
   });
 
   it('removes its sync subscription on unmount', () => {

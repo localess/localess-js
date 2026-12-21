@@ -1,9 +1,11 @@
+'use client';
+
 import type { Content, ContentData } from '@localess/model';
 import { forwardRef, useEffect, useState } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../../console';
-import { localessSyncOnDocument } from '../client';
-import { LocalessComponent } from '../components';
+import { FONT_BOLD, FONT_NORMAL } from '../../console.js';
+import { localessSyncOnDocument } from '../client.js';
+import { LocalessComponent } from '../components/index.js';
 
 /**
  * Props for {@link LocalessDocument}.
@@ -59,9 +61,10 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
  * ```
  */
 export const LocalessDocument = forwardRef<HTMLElement, LocalessDocumentProps>(({ document }, ref) => {
-  const [contentData, setContentData] = useState(document.data);
-  // Only this document's edits apply; the page may render several documents.
-  useEffect(() => localessSyncOnDocument(document.id, data => setContentData(data)), [document.id]);
+  const [edit, setEdit] = useState<{ base: ContentData | undefined; data: ContentData }>();
+  const base = document.data;
+  const contentData = edit && edit.base === base ? edit.data : base;
+  useEffect(() => localessSyncOnDocument(document.id, data => setEdit({ base, data })), [document.id, base]);
 
   if (!contentData) {
     console.error('LocalessDocument property %cdocument.data%c is not provided.', FONT_BOLD, FONT_NORMAL);

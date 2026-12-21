@@ -2,16 +2,16 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const isSyncConfiguredMock = vi.fn(() => false);
-vi.mock('../core/client', async importOriginal => {
-  const actual = await importOriginal<typeof import('../core/client')>();
+vi.mock('../core/client.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('../core/client.js')>();
   return { ...actual, getOrigin: () => 'https://cms.example.com', isSyncConfigured: () => isSyncConfiguredMock() };
 });
 
-import { localessInit } from '../core/client';
-import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache';
-import { LocalessDocument } from './localess-document';
+import { localessInit } from '../core/client.js';
+import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache.js';
+import { LocalessDocument } from './localess-document.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;

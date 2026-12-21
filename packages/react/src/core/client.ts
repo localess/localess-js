@@ -2,9 +2,8 @@ import { localessClient } from '@localess/client';
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 import type React from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessOptions } from './models';
-import { buildAssetQueryString, createSyncController } from './utils';
+import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessOptions } from './models/index.js';
+import { buildAssetQueryString, createSyncController } from './utils/index.js';
 
 let _origin: string | undefined = undefined;
 let _client: LocalessClient | undefined = undefined;
@@ -91,18 +90,14 @@ export function getLocalessClient(): LocalessClient {
 /**
  * Looks up a React component by its schema key.
  *
- * Returns `undefined` and logs a console error when the key is not found.
+ * Returns `undefined` when the key is not found.
  * Called internally by {@link LocalessComponent} and {@link LocalessServerComponent}.
  *
  * @param key - The schema key to look up (matches `content._schema`).
  * @returns The registered React component, or `undefined` if not found.
  */
 export function getComponent(key: string): React.ElementType | undefined {
-  if (Object.hasOwn(_components, key)) {
-    return _components[key];
-  }
-  console.error(`[Localess] component %c${key}%c can't be found.`, FONT_BOLD, FONT_NORMAL);
-  return undefined;
+  return Object.hasOwn(_components, key) ? _components[key] : undefined;
 }
 
 /**
@@ -262,25 +257,32 @@ export function getOrigin() {
   return _origin;
 }
 
+function assetPath(asset: ContentAsset | undefined, suffix: string): string {
+  const uri: unknown = asset?.uri;
+  return typeof uri === 'string' && uri !== '' ? `${_assetPathPrefix}${encodeURIComponent(uri)}${suffix}` : '';
+}
+
 /**
  * Resolves a {@link ContentAsset} to its full URL string.
  *
  * Constructs the URL using the `origin` and `spaceId` from `localessInit`:
  * `{origin}/api/cdn/v1/spaces/{spaceId}/assets/{asset.uri}`
  *
- * @param asset - The asset reference object containing a `uri` field.
- * @param params
- * @returns The fully qualified asset URL string.
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @param params - Transform parameters.
+ * @returns The fully qualified asset URL string, or `''` for an empty field: left out, or stored with no `uri`.
+ * @throws {TypeError} When `w`, `h` or `q` is not a whole number in range, for an empty field too.
  *
  * @example
  * ```tsx
- * <img src={resolveAsset(data.heroImage)} alt={data.heroImage.alt} />
+ * {data.heroImage?.uri && (
+ *   <img src={resolveAsset(data.heroImage)} alt={findAsset(assets, data.heroImage)?.alt ?? ''} />
+ * )}
  * ```
  */
-export function resolveAsset(asset: ContentAsset, params?: AssetTransformParams): string {
-  const base = `${_assetPathPrefix}${encodeURIComponent(asset.uri)}`;
+export function resolveAsset(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
   const qs = buildAssetQueryString(params);
-  return qs ? `${base}?${qs}` : base;
+  return assetPath(asset, qs ? `?${qs}` : '');
 }
 
 /**
@@ -291,16 +293,16 @@ export function resolveAsset(asset: ContentAsset, params?: AssetTransformParams)
  * quality even with no parameters, so a bare asset URL is a rendition. This is the only way to
  * retrieve the original file. Takes no transform params.
  *
- * @param asset - The asset reference object containing a `uri` field.
- * @returns The fully qualified passthrough URL string.
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The fully qualified passthrough URL string, or `''` for an empty field.
  *
  * @example
  * ```tsx
  * <a href={resolveAssetOriginal(data.heroImage)}>View the original file</a>
  * ```
  */
-export function resolveAssetOriginal(asset: ContentAsset): string {
-  return `${_assetPathPrefix}${encodeURIComponent(asset.uri)}/original`;
+export function resolveAssetOriginal(asset: ContentAsset | undefined): string {
+  return assetPath(asset, '/original');
 }
 
 /**
@@ -309,14 +311,14 @@ export function resolveAssetOriginal(asset: ContentAsset): string {
  *
  * Replaces `resolveAsset(asset, { download: true })`, removed in v4.
  *
- * @param asset - The asset reference object containing a `uri` field.
- * @returns The fully qualified download URL string.
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The fully qualified download URL string, or `''` for an empty field.
  *
  * @example
  * ```tsx
  * <a href={resolveAssetDownload(data.brochure)} download>Download</a>
  * ```
  */
-export function resolveAssetDownload(asset: ContentAsset): string {
-  return `${_assetPathPrefix}${encodeURIComponent(asset.uri)}/download`;
+export function resolveAssetDownload(asset: ContentAsset | undefined): string {
+  return assetPath(asset, '/download');
 }

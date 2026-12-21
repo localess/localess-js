@@ -1,7 +1,7 @@
 import type { LocalessRichTextInput } from '@localess/richtext';
 import React from 'react';
 
-import { type LocalessReactRichTextRenderers, renderRichText } from '../richtext';
+import { type LocalessReactRichTextRenderers, renderRichText } from '../richtext.js';
 
 export interface LocalessRichTextProps {
   /** The rich text field value (`ContentRichText` / TipTap JSON). */

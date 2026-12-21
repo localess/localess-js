@@ -1,10 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../client';
-import { LocalessComponent } from './localess-component';
+import { localessInit } from '../client.js';
+import { LocalessComponent } from './localess-component.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 function Hero({ data, ...rest }: any) {
   return <h1 {...rest}>{data.title}</h1>;
@@ -44,8 +44,8 @@ describe('LocalessComponent', () => {
     expect(container.querySelector('[data-ll-schema="hero"]')).not.toBeNull();
   });
 
-  it('renders the fallback component when no registry match is found', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('renders the fallback component, without a warning, when no registry match is found', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     function Fallback({ data }: any) {
       return <div>Unknown: {data._schema}</div>;
     }
@@ -54,15 +54,27 @@ describe('LocalessComponent', () => {
     render(<LocalessComponent data={{ _schema: 'missing-schema' } as any} />);
 
     expect(screen.getByText('Unknown: missing-schema')).toBeDefined();
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it('renders an inline error when neither a matching component nor a fallback is registered', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('names the missing component, and warns once per schema, when neither a match nor a fallback is registered', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     localessInit(baseOptions);
 
-    render(<LocalessComponent data={{ _schema: 'missing-schema' } as any} />);
+    const { container } = render(
+      <>
+        <LocalessComponent data={{ _id: 'a', _schema: 'teaser-card' } as any} />
+        <LocalessComponent data={{ _id: 'b', _schema: 'teaser-card' } as any} />
+      </>
+    );
 
-    expect(screen.getByText(/could not found component/)).toBeDefined();
+    expect(container.querySelector('p')?.innerHTML).toBe(
+      'No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.'
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Localess] No component for schema "teaser-card". Add a TeaserCard component to componentsDir, or register one for "teaser-card" in components.'
+    );
   });
 
   it('renders an inline error when data is missing', () => {

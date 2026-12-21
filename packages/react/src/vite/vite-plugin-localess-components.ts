@@ -1,114 +1,163 @@
 import type { Plugin } from 'vite';
 
-import type { ComponentNamingStrategy } from '../core/models';
-import { normalizePath } from './utils/normalize-path';
+import { normalizePath } from './utils/normalize-path.js';
+
+const COLLISION_HEADER = '[@localess/react] Two components resolve to one schema name, so only the first is registered:';
+const COLLISION_FOOTER = '\nRename or remove the ignored one: a schema has one component.';
+const EXCLUDED_FILES = ['**/*.test.*', '**/*.spec.*', '**/*.stories.*'];
 
 export const VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID = 'virtual:localess-components';
 const RESOLVED_VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID = `\0${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}`;
 
-export interface ManualComponentRegistration {
-  key: string;
+export interface ComponentImport {
   importPath: string;
   exportName?: string;
 }
 
+export interface ManualComponentRegistration extends ComponentImport {
+  key: string;
+}
+
+export interface ComponentsPluginOptions {
+  componentsDir?: string;
+  components?: Record<string, string>;
+  fallbackComponent?: string;
+}
+
 /**
- * Generates the virtual module source: a glob-based auto-registry of every
- * `.tsx`/`.jsx` file under `componentsDir`, followed by manual registrations —
- * which run last, so they win on key collision.
+ * The `import.meta.glob` patterns for `componentsDir`: every `.tsx`/`.jsx` file, subfolders included, without tests
+ * and stories.
+ */
+export function componentsGlob(componentsDir: string): string[] {
+  const dir = normalizePath(componentsDir);
+  return [`${dir}/**/*.{tsx,jsx}`, ...EXCLUDED_FILES.map(pattern => `!${dir}/${pattern}`)];
+}
+
+/**
+ * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `componentsDir`, or against
+ * the project root when there is none.
+ */
+export function componentPath(componentsDir: string | undefined, rawPath: string): ComponentImport {
+  const [relativePath, exportName] = rawPath.split('#');
+  const base = componentsDir ? normalizePath(componentsDir) : '';
+  return { importPath: `${base}${normalizePath(relativePath)}`, exportName: exportName || undefined };
+}
+
+/**
+ * The key `import.meta.glob` gives a file: its path from the Vite root, with a leading `/`; `undefined` outside the
+ * root. Vite gives both the root and resolved ids with `/` separators, on Windows too.
+ */
+export function globKeyOf(root: string, file: string): string | undefined {
+  const base = root.replace(/\/+$/, '');
+  return file.startsWith(`${base}/`) ? file.slice(base.length) : undefined;
+}
+
+function importStatement(component: ComponentImport, local: string): string {
+  const specifier = JSON.stringify(component.importPath);
+  return component.exportName ? `import { ${component.exportName} as ${local} } from ${specifier};` : `import ${local} from ${specifier};`;
+}
+
+/**
+ * Generates the virtual module source: the `components` entries, then every file `componentsGlob` finds, registered
+ * under the name `schemaTypeName` gives the schema id or the file name, and the fallback component.
  *
- * Keys are the filename verbatim (`Page.tsx` -> `Page`).
+ * A `components` entry always wins: a file whose name it holds is skipped, silently. Of two files with one name
+ * (`blocks/Hero.tsx` and `sections/Hero.tsx`, or `HeroBanner.tsx` and `hero-banner.tsx`) the first in path order is
+ * kept, and a warning names both. A file is registered with its default export, else its export named after the
+ * schema (`hero-banner.tsx` → `HeroBanner`); a file with neither fails when the module loads.
  *
- * When `componentNaming` is anything other than `'exact'`, the exported registry
- * is wrapped so that it resolves keys through that strategy itself. This keeps
- * naming a concern of *this* plugin — where `componentsDir` lives and where
- * filenames are chosen — instead of leaking an option into `localessInit()`,
- * which receives a registry the consumer wrote by hand and whose keys they
- * already control. `@localess/react`'s core lookup stays a plain property
- * access either way.
- *
- * Under the default `'exact'` no wrapper is emitted at all, so the common case
- * is an ordinary object with nothing to reason about.
+ * The exported registry looks a key up through `schemaTypeName` too, so `data._schema` finds its component however
+ * the schema id is spelled. The fallback is exported apart, so no schema id can reach it: `excludedFiles` (its own
+ * path, as `import.meta.glob` keys it, when it is in the folder) are not registered.
  */
 export function generateComponentsModuleCode(
-  componentsDir: string,
+  componentsDir: string | undefined,
   manualRegistrations: ManualComponentRegistration[],
-  componentNaming: ComponentNamingStrategy = 'exact'
+  fallback?: ComponentImport,
+  excludedFiles: string[] = []
 ): string {
-  const globPattern = `${normalizePath(componentsDir)}/**/*.{tsx,jsx}`;
-
-  const importStatements = manualRegistrations.map((r, i) =>
-    r.exportName
-      ? `import { ${r.exportName} as __manual_component_${i}__ } from '${r.importPath}';`
-      : `import __manual_component_${i}__ from '${r.importPath}';`
+  const imports = [
+    `import { schemaTypeName } from '@localess/react';`,
+    ...manualRegistrations.map((registration, index) => importStatement(registration, `__manual_component_${index}__`)),
+    ...(fallback ? [importStatement(fallback, '__fallback_component__')] : []),
+  ];
+  const manualCalls = manualRegistrations.map(
+    (registration, index) =>
+      `__registerManual__(${JSON.stringify(registration.key)}, __manual_component_${index}__, ${JSON.stringify(`components.${registration.key}`)});`
   );
-  const manualAssignments = manualRegistrations.map(
-    (r, i) => `__localessRegistry__[${JSON.stringify(r.key)}] = __manual_component_${i}__;`
-  );
-
-  const exportStatement =
-    componentNaming === 'exact'
-      ? `const localessComponents = __localessRegistry__;`
-      : `
-    const __naming__ = ${JSON.stringify(componentNaming)};
-    const __index__ = new Map(
-      Object.entries(__localessRegistry__).map(([key, component]) => [normalizeComponentKey(key, __naming__), component])
-    );
-    // Resolves \`data._schema\` through the configured strategy without the core
-    // package needing to know a strategy exists.
-    const localessComponents = new Proxy(__localessRegistry__, {
-      get: (target, key) => (typeof key === 'string' ? __index__.get(normalizeComponentKey(key, __naming__)) : target[key]),
-      has: (target, key) => (typeof key === 'string' ? __index__.has(normalizeComponentKey(key, __naming__)) : key in target),
-      ownKeys: () => Array.from(__index__.keys()),
-      // Must be key-aware: \`Object.hasOwn\` — which is how the registry is probed —
-      // goes through this trap, not \`has\`.
-      getOwnPropertyDescriptor: (target, key) => {
-        if (typeof key !== 'string') return Object.getOwnPropertyDescriptor(target, key);
-        const normalized = normalizeComponentKey(key, __naming__);
-        return __index__.has(normalized) ? { value: __index__.get(normalized), enumerable: true, configurable: true, writable: true } : undefined;
-      },
-    });`.trim();
-
-  const namingImport = componentNaming === 'exact' ? '' : `import { normalizeComponentKey } from '@localess/react';`;
+  const modules = componentsDir ? `import.meta.glob(${JSON.stringify(componentsGlob(componentsDir))}, { eager: true })` : '{}';
 
   return `
-    ${namingImport}
-    ${importStatements.join('\n    ')}
+    ${imports.join('\n    ')}
 
-    const modules = import.meta.glob('${globPattern}', { eager: true });
+    const __modules__ = ${modules};
 
-    const __localessRegistry__ = {};
-    for (const filePath in modules) {
-      const fileName = filePath.split('/').pop();
-      const baseName = (fileName || '').replace(/\\.[^/.]+$/, '');
-      if (baseName) {
-        const mod = modules[filePath];
-        __localessRegistry__[baseName] = mod?.default ?? mod;
+    const __registry__ = new Map();
+    const __sources__ = new Map();
+    const __collisions__ = [];
+    const __registerManual__ = (key, component, source) => {
+      const name = schemaTypeName(key);
+      if (__sources__.has(name)) {
+        __collisions__.push([name, __sources__.get(name), source]);
+        return;
       }
+      __registry__.set(name, component);
+      __sources__.set(name, source);
+    };
+    ${manualCalls.join('\n    ')}
+    const __manualNames__ = new Set(__registry__.keys());
+    const __excluded__ = new Set(${JSON.stringify(excludedFiles)});
+
+    for (const filePath of Object.keys(__modules__).sort()) {
+      if (__excluded__.has(filePath)) continue;
+      const name = schemaTypeName((filePath.split('/').pop() || '').replace(/\\.[^/.]+$/, ''));
+      if (!name || __manualNames__.has(name)) continue;
+      if (__sources__.has(name)) {
+        __collisions__.push([name, __sources__.get(name), filePath]);
+        continue;
+      }
+      const mod = __modules__[filePath];
+      const component = mod.default ?? mod[name];
+      if (component === undefined) {
+        throw new Error(\`[@localess/react/vite] \${filePath} exports no component: export it as the default export, or as "\${name}".\`);
+      }
+      __registry__.set(name, component);
+      __sources__.set(name, filePath);
     }
 
-    ${manualAssignments.join('\n    ')}
+    if (__collisions__.length > 0) {
+      console.warn(${JSON.stringify(COLLISION_HEADER)} + __collisions__.map(([name, kept, ignored]) => \`\\n  "\${name}": \${kept} is used, \${ignored} is ignored\`).join('') + ${JSON.stringify(COLLISION_FOOTER)});
+    }
 
-    ${exportStatement}
+    const __lookup__ = key => (typeof key === 'string' ? schemaTypeName(key) : undefined);
+    const localessComponents = new Proxy({}, {
+      get: (_target, key) => __registry__.get(__lookup__(key)),
+      has: (_target, key) => __registry__.has(__lookup__(key)),
+      ownKeys: () => Array.from(__registry__.keys()),
+      getOwnPropertyDescriptor: (_target, key) => {
+        const name = __lookup__(key);
+        return __registry__.has(name) ? { value: __registry__.get(name), enumerable: true, configurable: true, writable: false } : undefined;
+      },
+    });
+    const localessFallbackComponent = ${fallback ? '__fallback_component__' : 'undefined'};
 
-    export { localessComponents };
+    export { localessComponents, localessFallbackComponent };
   `.trim();
 }
 
 /**
- * Vite plugin exposing `virtual:localess-components`: an auto-registry of
- * every `.tsx`/`.jsx` component under `componentsDir`, merged with explicit
- * `components` overrides (schema key -> file path relative to `componentsDir`,
- * optionally suffixed with `#ExportName` for a named export — a bare path
- * assumes a default export).
+ * Vite plugin exposing `virtual:localess-components`: the `components` entries, the components found in
+ * `componentsDir` when it is set, and the fallback component. Paths are relative to `componentsDir`, or to the
+ * project root without one, with `#ExportName` for a named export; one that does not resolve fails the build.
  */
-export function vitePluginLocalessComponents(
-  componentsDir: string,
-  components: Record<string, string>,
-  componentNaming: ComponentNamingStrategy = 'exact'
-): Plugin {
+export function vitePluginLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
+  const { componentsDir, components = {}, fallbackComponent } = options;
+  let root = process.cwd();
   return {
     name: 'vite-plugin-localess-components',
+    configResolved(config) {
+      root = config.root;
+    },
     async resolveId(id: string) {
       if (id === VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID) {
         return RESOLVED_VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID;
@@ -119,18 +168,23 @@ export function vitePluginLocalessComponents(
         return;
       }
 
+      const resolveComponent = async (option: string, rawPath: string): Promise<ComponentImport> => {
+        const component = componentPath(componentsDir, rawPath);
+        const resolved = await this.resolve(component.importPath);
+        if (!resolved) {
+          throw new Error(`[@localess/react/vite] ${option}: "${component.importPath}" does not exist.`);
+        }
+        return { importPath: resolved.id, exportName: component.exportName };
+      };
+
       const manualRegistrations: ManualComponentRegistration[] = [];
       for (const [key, rawPath] of Object.entries(components)) {
-        const [relativePath, exportName] = rawPath.split('#');
-        const fullPath = `${normalizePath(componentsDir)}${normalizePath(relativePath)}`;
-        const resolved = await this.resolve(fullPath);
-        if (!resolved) {
-          throw new Error(`[@localess/react/vite] Component could not be found for schema "${key}"! Does "${fullPath}" exist?`);
-        }
-        manualRegistrations.push({ key, importPath: resolved.id, exportName });
+        manualRegistrations.push({ key, ...(await resolveComponent(`components.${key}`, rawPath)) });
       }
+      const fallback = fallbackComponent ? await resolveComponent('fallbackComponent', fallbackComponent) : undefined;
+      const excludedFiles = fallback ? [globKeyOf(root, fallback.importPath)].filter(key => key !== undefined) : [];
 
-      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, componentNaming), moduleType: 'js' };
+      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, fallback, excludedFiles), moduleType: 'js' };
     },
   };
 }

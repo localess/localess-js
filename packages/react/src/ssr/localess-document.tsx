@@ -1,8 +1,8 @@
 import type { Content, ContentData } from '@localess/model';
 import { forwardRef } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { LocalessServerComponent } from './localess-component';
+import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+import { LocalessServerComponent } from './localess-component.js';
 
 /**
  * Props for {@link LocalessServerDocument}.

@@ -33,8 +33,8 @@
  * ```
  */
 
-export { isSyncEnabled, localessSyncOn, localessSyncOnChange, localessSyncOnDocument, localessSyncReady } from '../core/client';
-export * from '../core/components/localess-component';
-export * from '../core/hooks';
-export * from '../ssr';
-export * from './localess-document';
+export { isSyncEnabled, localessSyncOn, localessSyncOnChange, localessSyncOnDocument, localessSyncReady } from '../core/client.js';
+export * from '../core/components/localess-component.js';
+export * from '../core/hooks/index.js';
+export * from '../ssr/index.js';
+export * from './localess-document.js';

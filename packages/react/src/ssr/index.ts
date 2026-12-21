@@ -39,13 +39,13 @@ export {
   resolveAsset,
   resolveAssetDownload,
   resolveAssetOriginal,
-} from '../core/client';
-export { LocalessRichText, type LocalessRichTextProps } from '../core/components/localess-rich-text';
-export type * from '../core/models';
-export { LocalessApiError } from '../core/models';
-export { type LocalessReactRichTextOptions, type LocalessReactRichTextRenderers, renderRichText, sanitizeUrl } from '../core/richtext';
-export * from '../core/utils';
-export * from './localess-component';
-export * from './localess-document';
+} from '../core/client.js';
+export { LocalessRichText, type LocalessRichTextProps } from '../core/components/localess-rich-text.js';
+export type * from '../core/models/index.js';
+export { LocalessApiError } from '../core/models/index.js';
+export { type LocalessReactRichTextOptions, type LocalessReactRichTextRenderers, renderRichText, sanitizeUrl } from '../core/richtext.js';
+export * from '../core/utils/index.js';
+export * from './localess-component.js';
+export * from './localess-document.js';
 export { localessClient } from '@localess/client';
 export type * from '@localess/model';

@@ -1,8 +1,10 @@
-import type { Content, ContentData } from '@localess/model';
-import { useEffect, useState } from 'react';
+'use client';
 
-import { getLocalessClient, localessSyncOnDocument } from '../client';
-import { ContentFetchParams } from '../models';
+import type { Content, ContentData } from '@localess/model';
+import { useEffect } from 'react';
+
+import { ContentFetchParams } from '../models/index.js';
+import { useLocalessContent } from './use-localess-content.js';
 
 /**
  * Options for {@link useLocaless}.
@@ -16,6 +18,7 @@ export type UseLocalessOptions = ContentFetchParams & {};
  * Fetches content on mount using `getLocalessClient().getContentBySlug`, stores it in local state,
  * and — when `enableSync` is active and the page is running inside the Visual Editor iframe —
  * automatically subscribes to `input` and `change` events so content updates live without a reload.
+ * When the slug or the options change, it returns `undefined` until the new document arrives, never the previous one.
  *
  * **Requires `'use client'`** — must be called inside a Client Component.
  *
@@ -29,7 +32,8 @@ export type UseLocalessOptions = ContentFetchParams & {};
  *
  * @param slug - Content slug string, or an array of path segments that will be joined with `/`.
  * @param options - Optional fetch parameters (locale, version, resolveReference, resolveLink).
- * @returns The fetched {@link Content}<T> object, or `undefined` while the initial fetch is in flight or if it failed (the error is logged to the console).
+ * @returns The fetched {@link Content}<T> object, or `undefined` while the fetch for the current slug and options is in
+ * flight, or if it failed (the error is logged to the console). To tell those apart, use {@link useLocalessContent}.
  *
  * @example Basic usage
  * ```tsx
@@ -51,39 +55,12 @@ export const useLocaless = <T extends ContentData = ContentData>(
   slug: string | string[],
   options: UseLocalessOptions = {}
 ): Content<T> | undefined => {
-  const [document, setDocument] = useState<Content<T>>();
-  const client = getLocalessClient();
-  let normalizedSlug: string;
-  if (Array.isArray(slug)) {
-    normalizedSlug = slug.join('/');
-  } else {
-    normalizedSlug = slug;
-  }
+  const result = useLocalessContent<T>(slug, options);
+  const { error } = result;
 
   useEffect(() => {
-    let cancelled = false;
-    let unsubscribe: (() => void) | undefined;
-    async function loadDocument() {
-      try {
-        const document = await client.getContentBySlug<T>(normalizedSlug, options);
-        // The effect may have been cleaned up while the fetch was in flight, e.g. the slug changed
-        // and this response arrived after the newer one.
-        if (cancelled) return;
-        setDocument(document);
-        unsubscribe = localessSyncOnDocument<T>(document.id, data => setDocument({ ...document, data }));
-      } catch (error) {
-        console.error('[Localess] useLocaless failed to fetch content : ', error);
-      }
-    }
-    loadDocument();
-    return () => {
-      cancelled = true;
-      unsubscribe?.();
-    };
-    // `options` is compared by value (JSON) instead of by reference: callers that pass an
-    // inline object literal (the common case) would otherwise get a new reference on every
-    // render, re-triggering this effect and causing an infinite fetch/render loop.
-  }, [normalizedSlug, JSON.stringify(options), client]);
+    if (error !== undefined) console.error('[Localess] useLocaless failed to fetch content : ', error);
+  }, [error]);
 
-  return document;
+  return result.content;
 };

@@ -10,6 +10,7 @@ export default defineConfig({
     dts({
       include: ['src'],
       exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      copyDtsFiles: true,
     }),
   ],
   build: {
@@ -19,8 +20,8 @@ export default defineConfig({
         'ssr/index': resolve(import.meta.dirname, 'src/ssr/index.ts'),
         'rsc/index': resolve(import.meta.dirname, 'src/rsc/index.ts'),
         'vite/index': resolve(import.meta.dirname, 'src/vite/index.ts'),
-        'vite/virtual-modules': resolve(import.meta.dirname, 'src/vite/virtual-modules.ts'),
       },
+      formats: ['es'],
     },
     rolldownOptions: {
       external: [
@@ -29,29 +30,20 @@ export default defineConfig({
         'react/jsx-runtime',
         '@localess/client',
         '@localess/live-preview',
+        '@localess/model',
         '@localess/richtext',
-        'next/cache',
+        'next/cache.js',
         'vite',
       ],
       plugins: [preserveDirectives()],
-      output: [
-        {
-          format: 'es',
-          dir: 'dist',
-          preserveModules: true,
-          preserveModulesRoot: 'src',
-          entryFileNames: '[name].mjs',
-          chunkFileNames: '[name].mjs',
-        },
-        {
-          format: 'cjs',
-          dir: 'dist',
-          preserveModules: true,
-          preserveModulesRoot: 'src',
-          entryFileNames: '[name].js',
-          chunkFileNames: '[name].js',
-        },
-      ],
+      output: {
+        format: 'es',
+        dir: 'dist',
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name].js',
+      },
     },
   },
 });

@@ -1,16 +1,20 @@
 # Vite plugin: `@localess/react/vite`
 
-For Vite-based server-rendering frameworks: TanStack Start, React Router v7 (framework mode) and Remix
-Vite. The plugin builds the component registry from your files and generates one `localessInit()`
-call that runs the same way in the server and the browser module graphs. Next.js is not Vite-based;
-use `localessInit()` directly there.
+For Vite-based server-rendering frameworks: TanStack Start, React Router v7 (framework mode) and Remix Vite. The plugin builds the component
+registry from your files and generates one `localessInit()` call that runs the same way in the server and the browser module graphs. Next.js
+is not Vite-based; use `localessInit()` directly there.
 
 ## The token goes to the browser
 
-The plugin's `token` is compiled into the browser bundle as well as the server one. There is no
-secret/public split yet, so give it a Localess Public token (read-only, published content and
-translations only), never a Preview token. A Public token cannot read drafts, so pages rendered
-through the plugin show published content, with live edits on top inside the Visual Editor.
+The plugin's `token` is compiled into the browser bundle as well as the server one. There is no secret/public split yet, so it must be a
+Localess Public token (`pub_…`, read-only, published content and translations only): `localess()` throws, failing the build, for a Preview
+token (`prv_…`), a Management token, a value from before Localess 5.0.0, or `version: 'draft'`. A Public token cannot read drafts, so pages
+rendered through the plugin show published content, with live edits on top inside the Visual Editor.
+
+A deployment that is not public, such as an internal preview site behind a login or a VPN, may need drafts in the browser.
+`dangerouslyAllowPreviewTokenInBrowser: true` lets a Preview token be `token` there, with `version: 'draft'`: the build prints a warning,
+and so does the browser console. Every visitor can still read the token in the bundle and use it to read every draft of the space, so never
+set it on a public site.
 
 ## Setup
 
@@ -27,11 +31,11 @@ export default defineConfig(({ mode }) => {
       localess({
         origin: env.LOCALESS_ORIGIN,
         spaceId: env.LOCALESS_SPACE_ID,
-        token: env.LOCALESS_PUBLIC_TOKEN,              // Public token: it reaches the browser
-        enableSync: env.LOCALESS_PREVIEW === 'true',   // only on the deployment editors use
-        componentsDir: 'src/components/localess',      // default: 'src'; React Router v7: 'app/components/localess'
-        componentNaming: 'PascalCase',                 // optional: hero-banner.tsx serves schema 'HeroBanner'
-        components: { HeroSection: './HeroOverride.tsx#HeroOverride' },  // optional
+        token: env.LOCALESS_PUBLIC_TOKEN, // Public token: it reaches the browser
+        enableSync: env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
+        componentsDir: 'src/components/localess', // React Router v7: 'app/components/localess'
+        components: { HeroSection: 'overrides/Hero.tsx#HeroOverride' }, // optional
+        fallbackComponent: 'Fallback.tsx', // optional
       }),
       // then your framework's plugin, e.g. tanstackStart()
     ],
@@ -39,9 +43,8 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
-Import the generated init module once, in a module both the server and the browser load before any
-page renders, which is the root route: `src/routes/__root.tsx` (TanStack Start) or `app/root.tsx`
-(React Router v7):
+Import the generated init module once, in a module both the server and the browser load before any page renders, which is the root route:
+`src/routes/__root.tsx` (TanStack Start) or `app/root.tsx` (React Router v7):
 
 ```ts
 // src/routes/__root.tsx or app/root.tsx
@@ -69,12 +72,10 @@ For that import to type-check, add the plugin's ambient types to `tsconfig.json`
 
 ## A complete page route
 
-One catch-all route serves every document. Both examples use `resolveLocaleAndSlug` from
-[setup.md](setup.md#routing-cms-pages), render the client-side `LocalessDocument`, which applies live
-edits in the browser, and give a missing slug the framework's 404.
+One catch-all route serves every document. Both examples use `resolveLocaleAndSlug` from [setup.md](setup.md#routing-cms-pages), render the
+client-side `LocalessDocument`, which applies live edits in the browser, and give a missing slug the framework's 404.
 
-TanStack Start. A route's loader also runs in the browser on client-side navigation; the server
-function keeps the fetch on the server:
+TanStack Start. A route's loader also runs in the browser on client-side navigation; the server function keeps the fetch on the server:
 
 ```tsx
 // src/routes/$.tsx
@@ -110,9 +111,8 @@ function CatchAllPage() {
 }
 ```
 
-React Router v7, registered as `route('*', 'routes/catch-all.tsx')` and
-`index('routes/catch-all.tsx')`, each with its own `id`. Its code lives in `app/`, so set `componentsDir`
-under it (`'app/components/localess'`):
+React Router v7, registered as `route('*', 'routes/catch-all.tsx')` and `index('routes/catch-all.tsx')`, each with its own `id`. Its code
+lives in `app/`, so set `componentsDir` under it (`'app/components/localess'`):
 
 ```tsx
 // app/routes/catch-all.tsx
@@ -137,57 +137,46 @@ export default function CatchAllPage({ loaderData }: Route.ComponentProps) {
 }
 ```
 
-Both import `'virtual:localess-init'` once in the root route (above), so `getLocalessClient()` and
-`LocalessDocument` find the client and the registry on the server and in the browser.
+Both import `'virtual:localess-init'` once in the root route (above), so `getLocalessClient()` and `LocalessDocument` find the client and
+the registry on the server and in the browser.
 
 ## Options (`LocalessOptions`)
 
-| Option | Default | Meaning |
-|---|---|---|
-| `origin`, `spaceId`, `token` | required | Passed to `localessInit()`. `localess()` throws if one is missing. |
-| `version`, `cacheTTL`, `debug`, `enableSync` | as in `localessInit()` | Passed to `localessInit()` unchanged. |
-| `componentsDir` | `'src'` | Directory scanned for components. A folder that does not exist registers nothing, silently: every block then renders the fallback. React Router v7 keeps code in `app/`. |
-| `components` | none | `Record<schemaName, path>`: explicit registrations, paths relative to `componentsDir`. |
-| `componentNaming` | `'exact'` | How file names are matched to schema names (below). |
+| Option                                       | Default                | Meaning                                                                                                                                                                                                                                                         |
+| -------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`, `spaceId`, `token`                 | required               | Passed to `localessInit()`. `localess()` throws if one is missing, or if `token` is not a Public token.                                                                                                                                                         |
+| `dangerouslyAllowPreviewTokenInBrowser`      | `false`                | Lets a Preview token be `token`, with a warning: only for a deployment that is not public (above).                                                                                                                                                              |
+| `version`, `cacheTTL`, `debug`, `enableSync` | as in `localessInit()` | Passed to `localessInit()` unchanged.                                                                                                                                                                                                                           |
+| `componentsDir`                              | none                   | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                         |
+| `components`                                 | none                   | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build. |
+| `fallbackComponent`                          | none                   | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`.                    |
 
 `localess()` returns two Vite plugins. They generate two virtual modules:
 
-- `virtual:localess-components`: every `.tsx` / `.jsx` file under `componentsDir`, in subfolders too, is
-  registered under its file name (`Page.tsx` → `'Page'`) with its default export, plus the
-  `components` entries. Every such file counts, so keep helpers, tests and `index.tsx` files out of
-  `componentsDir`. A `components` path ending in
-  `#ExportName` imports that named export; a bare path imports the default export. On a key collision
-  the `components` entry wins. `components` keys are used exactly as written, under any naming
-  strategy.
-- `virtual:localess-init`: imports `localessInit` from `@localess/react` and calls it with your options
-  and that registry.
+- `virtual:localess-components`: the `components` entries, then every `.tsx` / `.jsx` file under `componentsDir`, in subfolders too, without
+  `*.test.*`, `*.spec.*` and `*.stories.*` files; and the fallback component.
+- `virtual:localess-init`: imports `localessInit` from `@localess/react` and calls it with your options, that registry and the fallback
+  component.
 
-## `componentNaming`
+## Which schema a file serves
 
-Schema names and file names often follow different conventions. `componentNaming` normalizes both the
-registry key and the incoming `data._schema` before comparing them.
+A file serves the schema whose **type name** its file name gives: `schemaTypeName` (exported by `@localess/react`) turns `-`, `_` and `.`
+into word breaks and starts each word upper case, as Localess names a schema's types. So any naming convention works, with no option to set:
 
-| Strategy | `HeroBanner` / `hero-banner` / `hero_banner` become |
-|---|---|
-| `exact` (default) | unchanged: only an identical spelling matches |
-| `camelCase` | `heroBanner` |
-| `PascalCase` | `HeroBanner` |
-| `kebab-case` | `hero-banner` |
-| `snake_case` | `hero_banner` |
-| `lowercase` | `herobanner` |
+| File                                                   | Serves the schema ids                                    |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| `HeroBanner.tsx`, `hero-banner.tsx`, `hero_banner.tsx` | `HeroBanner`, `hero-banner`, `hero_banner`, `heroBanner` |
+| `page.tsx`, `Page.tsx`                                 | `Page`, `page`                                           |
 
-Every strategy except `exact` ignores case and separators, so they match the same names and differ only
-in the key they produce: any of them serves schema `HeroBanner` from `hero-banner.tsx`. Localess schema
-ids are usually PascalCase (`HeroBanner`), so `PascalCase` gives keys that read like them. Name
-component files after your schemas (`HeroBanner.tsx`) and `exact` needs no configuration; use another
-strategy when the conventions differ, such as files named `hero-banner.tsx`.
+Localess refuses two schema ids with one type name, so a match is never ambiguous. The case inside a word is kept, as Localess keeps it:
+`HTMLBlock.tsx` serves `HTMLBlock`, not `html-block` (`HtmlBlock`).
 
-Under a strategy other than `exact`, two files that normalize to the same key collide: the SDK logs a
-warning naming both and keeps the first.
+The component is the file's default export, else its export named after the schema (`hero-banner.tsx` → `export function HeroBanner`). A
+file with neither fails when the registry loads, naming the file. Keep helpers and `index.tsx` files out of `componentsDir`: every other
+`.tsx` file there is registered.
 
-It is an option of this plugin only, not of `localessInit()`: with a hand-written `components` map you
-choose the keys, so use the schema names. The plugin accepts strategy names only, no custom function,
-because it serializes its options into generated code. The `ComponentNamingStrategy` type lists them.
+A `components` entry wins over a file that takes its name, without a warning. Two files with one name (`blocks/Hero.tsx` and
+`sections/Hero.tsx`, or `Hero.tsx` and `hero.tsx`) collide: the first in path order is kept, and the app logs a warning naming both.
 
 Prerendering with this plugin needs a second client in the config file; see
 [prerendering.md](prerendering.md#prerendering-pages-two-clients-are-expected).

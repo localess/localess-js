@@ -3,8 +3,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { LocalessRichText } from './components/localess-rich-text';
-import { renderRichText, sanitizeUrl } from './richtext';
+import { LocalessRichText } from './components/localess-rich-text.js';
+import { renderRichText, sanitizeUrl } from './richtext.js';
 
 /** React serializes void elements XHTML-style (`<hr/>`); the fixtures use the HTML form. */
 const toHtmlVoid = (markup: string) => markup.replace(/<hr\/>/g, '<hr>');
@@ -15,6 +15,21 @@ describe('renderRichText fixture parity', () => {
       expect(toHtmlVoid(renderToStaticMarkup(<>{renderRichText(fixture.input)}</>))).toBe(fixture.expected);
     });
   }
+});
+
+describe('renderRichText malformed content', () => {
+  it('skips entries that are not nodes, and renders a text node without text as empty', () => {
+    const input = {
+      type: 'doc',
+      content: [
+        null,
+        { type: 'paragraph', content: [null, { type: 'text' }, { type: 'text', text: 'a', marks: [null, { type: 'bold' }] }] },
+        { type: 'paragraph', content: 'x' },
+      ],
+    } as any;
+    expect(renderToStaticMarkup(<>{renderRichText(input)}</>)).toBe('<p><strong>a</strong></p><p></p>');
+    expect(renderToStaticMarkup(<>{renderRichText([null] as any)}</>)).toBe('');
+  });
 });
 
 describe('renderRichText overrides', () => {

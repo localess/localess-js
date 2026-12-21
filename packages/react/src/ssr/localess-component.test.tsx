@@ -1,10 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../core/client';
-import { LocalessServerComponent } from './localess-component';
+import { localessInit } from '../core/client.js';
+import { LocalessServerComponent } from './localess-component.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 function Hero({ data, ...rest }: any) {
   return <h1 {...rest}>{data.title}</h1>;
@@ -42,6 +42,16 @@ describe('LocalessServerComponent', () => {
     render(<LocalessServerComponent data={{ _schema: 'missing-schema' } as any} />);
 
     expect(screen.getByText('Unknown: missing-schema')).toBeDefined();
+  });
+
+  it('names the missing component when neither a match nor a fallback is registered', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localessInit(baseOptions);
+
+    render(<LocalessServerComponent data={{ _id: 'a', _schema: 'hero-banner' } as any} />);
+
+    expect(screen.getByText(/No component for schema/)).toBeDefined();
+    expect(screen.getByText('HeroBanner')).toBeDefined();
   });
 
   it('renders an inline error when data is missing', () => {
