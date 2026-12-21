@@ -1,0 +1,279 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { beta, blueAsset, redAsset } from '../mock-server/fixtures/fields.mts';
+import { HOME_TITLES } from '../mock-server/fixtures/home.mts';
+import type { Target } from '../mock-server/fixtures/schemas.mts';
+import { localeNames, space } from '../mock-server/fixtures/space.mts';
+import { contentProblems, LOCALES, MISSING_PATHS, pageChecks } from '../page-checks.mts';
+import { currentPlayground, MOCK_API, published, settle, watch } from './helpers.mts';
+
+/** The console errors a failed read leaves in any app: the browser's own, and the client's report, after its color code. */
+const CLIENT_FAILURE_LOGS = new RegExp(`^(Failed to load resource: |(${String.fromCharCode(27)}\\[\\d+m)?\\[Localess:Client\\])`);
+
+/** How long a page has to report an error once the client gave up on a read, were it to report one. */
+const AFTER_FAILURE_WAIT = 500;
+
+/** The browser's reads of the page `targets/beta` from the Localess API. */
+const TARGET_READ = `${MOCK_API}cdn/v1/spaces/${space.id}/contents/slugs/targets/beta?**`;
+
+/**
+ * Answers the browser's requests matching `url` with an API error instead of sending them to the mock, so the failure stays
+ * in this test's page while the other tests share the mock. Returns the requests it failed, which stays empty for a
+ * playground that does not read Localess in the browser.
+ */
+async function failBrowserReads(page: Page, url: string, { status }: { status: number }): Promise<string[]> {
+  const failed: string[] = [];
+  await page.route(url, route => {
+    failed.push(route.request().url());
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { code: status === 404 ? 'NOT_FOUND' : 'UNAVAILABLE', message: 'Failed by the browser test.' } }),
+    });
+  });
+  return failed;
+}
+
+test.describe('in a browser', () => {
+  for (const path of ['/de/home', '/de/fields/plain']) {
+    test(`hydrates ${path} without reading Localess again, and without errors`, async ({ page }) => {
+      test.skip(Boolean(currentPlayground().spa), 'a browser-only app reads Localess in the browser: see "in a browser-only app"');
+      const watched = watch(page);
+
+      await page.goto(path);
+      await settle(page);
+
+      if (path === '/de/home') await expect(page.getByText(HOME_TITLES.de).first()).toBeVisible();
+      expect(watched.reads, 'reads from the Localess API in the browser').toEqual([]);
+      expect(watched.syncLoads, 'loads of the sync script outside the Visual Editor').toEqual([]);
+      expect(watched.errors, 'console errors').toEqual([]);
+      expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+    });
+  }
+
+  for (const [path, asset] of [
+    ['/de/fields/plain', redAsset],
+    ['/de/fields/translated', blueAsset],
+  ] as const) {
+    test(`loads the image of the asset field on ${path} from the Localess API`, async ({ page }) => {
+      await page.goto(path);
+      const image = page.locator('img[data-e2e="asset"]').first();
+      await expect(image).toHaveAttribute('src', new RegExp(`/assets/${asset.metadata.id}`));
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth))
+        .toBe(asset.metadata.width);
+      expect(await image.evaluate((element: HTMLImageElement) => element.naturalHeight)).toBe(asset.metadata.height);
+    });
+  }
+
+  test("switches locale from the header, with the new locale's content and translations", async ({ page }) => {
+    const watched = watch(page);
+    await page.goto('/de/home');
+    await settle(page);
+    watched.reads.length = 0;
+    await page.evaluate(() => {
+      (window as unknown as { e2eLoaded: string }).e2eLoaded = 'before the click';
+    });
+
+    await page.locator('[data-e2e="locale-fr"]').first().click();
+    await page.waitForURL(url => new URL(url).pathname === '/fr');
+    await settle(page);
+
+    await expect(page.getByText(HOME_TITLES.fr).first()).toBeVisible();
+    for (const [id, name] of Object.entries(localeNames.fr)) {
+      await expect(page.locator(`[data-e2e="locale-${id}"]`).first(), `the header's name for ${id}`).toHaveText(name);
+    }
+    const clientSide = await page.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded === 'before the click');
+    test.info().annotations.push({ type: 'reads while switching', description: watched.reads.join(' | ') || 'none' });
+    if (!test.info().project.name.startsWith('astro')) {
+      expect(clientSide, 'switched without a full page load').toBe(true);
+    }
+    expect(watched.errors, 'console errors').toEqual([]);
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
+  test("switches locale when Localess can't serve the new locale's translations in the browser", async ({ page }) => {
+    const watched = watch(page);
+    await page.goto('/de/home');
+    await settle(page);
+    const failed = await failBrowserReads(page, `${MOCK_API}cdn/v1/spaces/${space.id}/translations/fr**`, { status: 503 });
+
+    await page.locator('[data-e2e="locale-fr"]').first().click();
+    await page.waitForURL(url => new URL(url).pathname === '/fr');
+    await settle(page);
+
+    await expect(page.getByText(HOME_TITLES.fr).first()).toBeVisible();
+    const gaveUp = () => watched.errors.some(error => error.includes('getTranslations error'));
+    const header = page.locator('[data-e2e="locale-en"]').first();
+    await expect
+      .poll(async () => gaveUp() || (await header.textContent()) === localeNames.fr.en, 'the translations loaded, or the client gave up')
+      .toBe(true);
+    if (gaveUp()) {
+      await page.waitForTimeout(AFTER_FAILURE_WAIT);
+    }
+    const names = gaveUp() ? localeNames.en : localeNames.fr;
+    for (const [id, name] of Object.entries(names)) {
+      await expect(page.locator(`[data-e2e="locale-${id}"]`).first(), `the header's name for ${id}`).toHaveText(name);
+    }
+    test.info().annotations.push({ type: 'failed reads in the browser', description: String(failed.length) });
+    const unexpected = watched.errors.filter(error => !CLIENT_FAILURE_LOGS.test(error));
+    expect(unexpected, 'console errors besides the failed request and the client logging it').toEqual([]);
+  });
+
+  test('follows a content link to the linked page in the same locale, through the router', async ({ page }) => {
+    const watched = watch(page);
+    await page.goto('/de/fields/translated');
+    await settle(page);
+    watched.reads.length = 0;
+    await page.evaluate(() => {
+      (window as unknown as { e2eLoaded: string }).e2eLoaded = 'before the click';
+    });
+
+    await page.locator('[data-e2e="link"]').first().click();
+    await page.waitForURL('**/de/targets/beta');
+    await settle(page);
+
+    await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(beta, 'de').title);
+    const clientSide = await page.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded === 'before the click');
+    test.info().annotations.push({ type: 'reads while navigating', description: watched.reads.join(' | ') || 'none' });
+    if (!test.info().project.name.startsWith('astro')) {
+      expect(clientSide, 'navigated without a full page load').toBe(true);
+    }
+    expect(watched.errors, 'console errors').toEqual([]);
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
+  test('still opens the linked page when Localess is down in the browser', async ({ page }) => {
+    const watched = watch(page);
+    await page.goto('/de/fields/translated');
+    await settle(page);
+    await page.evaluate(() => {
+      (window as unknown as { e2eLoaded: string }).e2eLoaded = 'before the click';
+    });
+    const failed = await failBrowserReads(page, TARGET_READ, { status: 503 });
+
+    await page.locator('[data-e2e="link"]').first().click();
+    await page.waitForURL('**/de/targets/beta');
+
+    test.info().annotations.push({ type: 'failed reads in the browser', description: String(failed.length) });
+    if (currentPlayground().spa) {
+      await expect(page.locator('[data-e2e="error"]').first(), "the app's message that Localess is down").toBeVisible();
+      await expect(page.locator('[data-e2e="target"]')).toHaveCount(0);
+      await expect(page.locator('[data-e2e="not-found"]'), 'an outage shown as a missing page').toHaveCount(0);
+      const clientSide = await page.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded === 'before the click');
+      expect(clientSide, 'navigated without a full page load').toBe(true);
+      expect(failed.length, "the client's 3 attempts").toBeGreaterThanOrEqual(3);
+      expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+      return;
+    }
+    await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(beta, 'de').title);
+    if (failed.length > 0) {
+      const clientSide = await page.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded === 'before the click');
+      expect(clientSide, 'fell back to a full page load').toBe(false);
+    }
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
+  test('opens an empty page, without an uncaught error, when Localess has no linked page in the browser', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto('/de/fields/translated');
+    await settle(page);
+    const failed = await failBrowserReads(page, TARGET_READ, { status: 404 });
+
+    await page.locator('[data-e2e="link"]').first().click();
+    await page.waitForURL('**/de/targets/beta');
+    await settle(page);
+
+    const target = page.locator('[data-e2e="target"]');
+    if (currentPlayground().spa) {
+      await expect(page.locator('[data-e2e="not-found"]').first(), "the app's missing page").toBeVisible();
+      await expect(target).toHaveCount(0);
+      await expect(page.locator('[data-e2e="error"]'), 'a missing page shown as an outage').toHaveCount(0);
+    } else if (failed.length > 0) {
+      await expect(target).toHaveCount(0);
+    } else {
+      await expect(target.first()).toHaveText(published<Target>(beta, 'de').title);
+    }
+    expect(pageErrors, 'uncaught errors').toEqual([]);
+  });
+});
+
+/** The tokens the browser read the Localess API with, assets aside: the Public token alone, for a browser-only app. */
+function readTokens(page: Page): Set<string | null> {
+  const tokens = new Set<string | null>();
+  page.on('request', request => {
+    const url = request.url();
+    if (url.startsWith(MOCK_API) && !url.includes('/assets/')) tokens.add(new URL(url).searchParams.get('token'));
+  });
+  return tokens;
+}
+
+test.describe('in a browser-only app', () => {
+  test.beforeEach(() => {
+    test.skip(!currentPlayground().spa, 'the pages are rendered on a server or at build time: the harness checks their HTML');
+  });
+
+  for (const locale of LOCALES) {
+    test(`renders every page under /${locale} from the browser's reads, with the Public token only`, async ({ page }) => {
+      const blocks = currentPlayground().blocks;
+      if (!blocks) throw new Error(`${currentPlayground().name} has spa but no blocks`);
+      const watched = watch(page);
+      const tokens = readTokens(page);
+      const problems: string[] = [];
+
+      for (const check of pageChecks(blocks).filter(candidate => candidate.path.split('/')[0] === locale)) {
+        await page.goto(`/${check.path}`);
+        await settle(page);
+        problems.push(...contentProblems(check, await page.content(), false));
+      }
+
+      expect(problems, 'what the pages show').toEqual([]);
+      expect(watched.reads.length, 'reads from the Localess API in the browser').toBeGreaterThan(0);
+      expect([...tokens], 'the tokens the browser read Localess with').toEqual([space.publicToken]);
+      expect(watched.syncLoads, 'loads of the sync script outside the Visual Editor').toEqual([]);
+      expect(watched.errors, 'console errors').toEqual([]);
+      expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+    });
+  }
+
+  test(`redirects / to /${space.defaultLocale}`, async ({ page }) => {
+    await page.goto('/');
+    await page.waitForURL(url => new URL(url).pathname === `/${space.defaultLocale}`);
+    await expect(page.getByText(HOME_TITLES[space.defaultLocale]).first()).toBeVisible();
+  });
+
+  for (const path of MISSING_PATHS) {
+    test(`shows its missing page for /${path}, loaded directly`, async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+
+      await page.goto(`/${path}`);
+      await settle(page);
+
+      await expect(page.locator('[data-e2e="not-found"]').first(), "the app's missing page").toBeVisible();
+      await expect(page.locator('[data-e2e="error"]'), 'a missing page shown as an outage').toHaveCount(0);
+      await expect(page.locator('main[data-ll-id]'), 'a rendered document').toHaveCount(0);
+      expect(pageErrors, 'uncaught errors').toEqual([]);
+    });
+  }
+
+  test('shows its message that Localess is down on a first load, and the page once Localess is back', async ({ page }) => {
+    const watched = watch(page);
+    const failed = await failBrowserReads(page, TARGET_READ, { status: 503 });
+
+    await page.goto('/de/targets/beta');
+
+    await expect(page.locator('[data-e2e="error"]').first(), "the app's message that Localess is down").toBeVisible();
+    await expect(page.locator('[data-e2e="not-found"]'), 'an outage shown as a missing page').toHaveCount(0);
+    expect(failed.length, "the client's 3 attempts").toBeGreaterThanOrEqual(3);
+
+    await page.unroute(TARGET_READ);
+    await page.reload();
+    await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(beta, 'de').title);
+    await expect(page.locator('[data-e2e="error"]')).toHaveCount(0);
+    const unexpected = watched.errors.filter(error => !CLIENT_FAILURE_LOGS.test(error));
+    expect(unexpected, 'console errors besides the failed requests and the client logging them').toEqual([]);
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+});

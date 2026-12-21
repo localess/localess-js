@@ -1,0 +1,291 @@
+# End-to-end tests against a mock Localess API
+
+The packages' unit tests stub `fetch`. These tests run the built packages against a local HTTP server that answers like the Localess API, so
+CI checks the integration without a real space, a real token or network access.
+
+```bash
+npm run build          # the tests import each package's dist
+npm run test:e2e       # type-checks e2e/ and runs every e2e/**/*.test.mts
+npm run test:playgrounds  # type-checks, lints and builds every playground against the mock and checks what it outputs
+npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
+npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
+```
+
+## The mock server
+
+`mock-server/server.mts` exports `startMockServer({ port?, host?, space? })`. It serves the routes the SDK calls:
+
+| Route                                                                     | Answer                                                                                                                                     |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/cdn/v1/spaces/{spaceId}/links`                                  | Every folder and published document; with `version=draft`, unpublished documents too. `kind`, `parentSlug` and `excludeChildren` filter it |
+| `GET /api/cdn/v1/spaces/{spaceId}/contents/slugs/{slug}`                  | The document at that full slug                                                                                                             |
+| `GET /api/cdn/v1/spaces/{spaceId}/contents/{id}`                          | The document with that id                                                                                                                  |
+| `GET /api/cdn/v1/spaces/{spaceId}/translations/{locale}`                  | The translations of that locale                                                                                                            |
+| `GET /api/cdn/v1/spaces/{spaceId}/assets/{uri}`, `/original`, `/download` | The asset's bytes; `download` as an attachment. No token, as in Localess                                                                   |
+| `GET /scripts/sync-v1.js`                                                 | The Visual Editor sync script: a copy of the platform's (below)                                                                            |
+| `GET /__e2e/requests`, `DELETE /__e2e/requests`                           | The requests answered so far, tokens masked; `DELETE` clears them                                                                          |
+| `GET`, `POST`, `DELETE /__e2e/faults`                                     | The faults set (below); `POST` adds a JSON array of them, `DELETE` removes them all                                                        |
+| `GET /__e2e/editor?src={url}`                                             | A stand-in for the Visual Editor's page: the site at `src` in an iframe, the handshake answered, and `window.e2eEditor` (below)            |
+
+The sync script is the platform's own, `packages/visual-editor-sync/src/sync-v1.ts` in the Localess repository, its types stripped, in
+[`mock-server/sync-v1.js`](mock-server/sync-v1.js). CI has no checkout of the platform, so the copy is committed; its header names the
+commit it came from, and whether the checkout had uncommitted changes to it.
+`node scripts/update-sync-script.mjs [path to the platform checkout]` (default `../localess`) writes it again, and `npm run test:scripts`
+fails when a checkout next to this repository holds a newer script than the copy.
+
+It behaves the way Localess does where the SDK depends on it, as read from the platform's CDN controllers (the Localess repository,
+`apps/server/src/modules/cdn`):
+
+- **Checks, in the platform's order.** An id that is not 1-128 letters, digits, `-` or `_` is a `400` (`Invalid 'spaceId'.`); then a
+  `version` other than `published` or `draft` (`400`); then the token's shape, as the platform checks it before any lookup
+  (`^(pub|prv|mgt)_[A-Za-z0-9]{38}$`, without its checksum): a value of another shape, or none, is a `401`, and a management token (`mgt_…`)
+  a `401` with a hint naming the Management API; then the token itself: one the mock does not know is a `401`; then its type:
+  `version=draft` with the public token is a `403` whose `details.requiredTypes` is `['preview']`.
+- **Tokens.** `pub_E2ePublicToken000000000000000000000000` reads published content and translations;
+  `prv_E2ePreviewToken00000000000000000000000` reads drafts as well.
+- **Query flags.** `resolveLink`, `resolveReference`, `resolveAsset` and `excludeChildren` are off when absent or `false`, on when bare or
+  `true`; any other value is a `400` naming the flag. `kind` must be `document` or `folder`. `excludeChildren` without `parentSlug` lists
+  the root level only.
+- **The `cv` redirect.** Content, links and translations answer a request without `cv` with a `302` to the same URL with `cv` (the time the
+  version was built) and the query in the platform's order; the SDK's `fetch` follows it, so a read makes two requests.
+- **Locales.** `en` (the default), `de`, `ro`, `ru`, `fr` and `es`. An unknown locale, or one a document lacks, gets the default locale's
+  data; the answer's `locale` and `Content-Language` header name the locale asked for.
+- **Resolving.** `resolveLink`, `resolveReference` and `resolveAsset` fill `links`, `references` and `assets` from the ids in the document's
+  data in every locale, and are absent when they would be empty. Only UUIDs resolve. A published read links to folders and published
+  documents only; a reference resolves one level deep, in the same locale, without its own `links` or `references`.
+- **Errors** have the API's shape, `{ message, status, details? }`: `404` for an unknown slug or id, and for a document never published when
+  you read published content. Asset transforms are checked as the platform does (`w` and `h` 1-8192, `q` 1-100, `f`, `fit`), and `/original`
+  and `/download` refuse them.
+- **CORS**, so an app in a browser can call it: it reflects the request's `Origin` and allowed headers.
+
+### Faults
+
+A fault makes the mock fail the CDN requests it matches, to check what the SDK and the apps do when Localess fails. It matches the path
+after `/api/cdn/v1/spaces/{spaceId}/` exactly (`links`, `translations/de`, `contents/slugs/blog/hello-world`), and the `locale` query
+parameter when it names one; `times` limits it to the first N matching requests. It then does one of three things:
+
+- `{ status, retryAfter? }` answers that status in the API's error shape (`503` is `UNAVAILABLE`, `429` `RESOURCE_EXHAUSTED`, …), with a
+  `Retry-After` in seconds when given;
+- `{ drop: true }` closes the connection without an answer;
+- `{ delayMs }` answers normally, that much later.
+
+Set them with `startMockServer({ faults })` or `addFaults(...)` in a test, or `POST /__e2e/faults` from another process; `clearFaults()` and
+`DELETE /__e2e/faults` remove them. A request a fault failed is recorded with `fault: true` (a dropped one with status `0`), so the checks
+for a `5xx` from the mock skip the failures they asked for.
+
+## Fixtures
+
+Hand-written, in `mock-server/fixtures/`, and type-checked against `@localess/model`: a model change that the fixtures no longer match fails
+`npm run test:e2e`. The id `e2e-space` and both tokens are made up. Document, folder and asset ids are UUIDs, as Localess gives them
+(`fixtures/ids.mts`); a block's `_id` stays readable (`e2e-home-page`).
+
+| Fixture                                                                                                                   | What it covers                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `home` (`fixtures/home.mts`)                                                                                              | The page every playground renders (`Page` with `Button`s and rich text), published in all six locales, with a draft whose title ends in ` (draft)`                                                                                 |
+| `blog`, `blog/archive` (`fixtures/blog.mts`)                                                                              | Folders, for the `links` filters                                                                                                                                                                                                   |
+| `blog/hello-world`                                                                                                        | An asset, a content link, a URL link and a reference to Home; English and German only                                                                                                                                              |
+| `blog/archive/first-post`                                                                                                 | A slug two levels deep                                                                                                                                                                                                             |
+| `blog/upcoming`                                                                                                           | A draft that was never published                                                                                                                                                                                                   |
+| `components` (`fixtures/components.mts`)                                                                                  | A `Page` whose `blocks` test component registration: `teaser-card` (served by a `TeaserCard` file in a `componentsDir`), `NewBlock` (no component anywhere), and the Nuxt cases `ClientNote`, `Chart` and `RichText`; English only |
+| `fields/plain`, `fields/translated` (`fixtures/fields.mts`)                                                               | The platform's "Contents (all fields)" test template: one field of every kind (`fieldsplain`, nothing translatable; `fieldsi18n`, a value per locale in `en`, `de` and `fr`), with `card` and `cardplain` blocks                   |
+| `targets`, `targets/alpha`, `beta`, `gamma`                                                                               | What those fields link to and reference, a title per locale                                                                                                                                                                        |
+| `targets/delta`                                                                                                           | A `targetref` referencing Gamma, which a reference to Delta leaves unresolved                                                                                                                                                      |
+| `targets/draft-only`                                                                                                      | Never published, so a published read resolves no link or reference to it                                                                                                                                                           |
+| `nested`                                                                                                                  | A `nestedpage` holding `level1` to `level5`, each in the previous one's `child`                                                                                                                                                    |
+| `fields/edge-cases`                                                                                                       | `edgecases`: link, reference and asset fields pointing to a folder, an unpublished or a deleted document, or a deleted asset. Its empty fields are left out, as Localess serves them now                                           |
+| `fields/edge-cases-legacy`                                                                                                | The same, as published before Localess left empty fields out: an empty link, reference or asset is an object whose `uri` is missing (never touched) or `null` (cleared)                                                            |
+| The hero, `red` (64×48 PNG), `blue` (32×32 JPEG) and `readme` (text) assets (`fixtures/space.mts`, `fixtures/fields.mts`) | Asset bytes and metadata                                                                                                                                                                                                           |
+| Translations (`fixtures/space.mts`)                                                                                       | `car`, `hello` and `simple`, and the names of the playgrounds' locales for their header (`locale.<id>`, `localeNames`), in all six locales; the draft adds `draftOnly` and ` (draft)` to each name                                 |
+
+Home's text comes from the Localess demo space. Add a fixture when a test needs a case these don't cover, and keep `fixtures/schemas.mts` in
+line with the types in the playgrounds' `shared/models/localess.d.ts`.
+
+## The playgrounds
+
+Every playground under `playgrounds/` is configured with the mock's values (`http://127.0.0.1:4400`, `e2e-space`,
+`pub_E2ePublicToken000000000000000000000000`, or `prv_E2ePreviewToken00000000000000000000000` where only the server reads it), so
+`npm run e2e:mock` must be running before you start or build one. The static playgrounds prerender every published document of the fixtures
+in all six locales; the three browser-only apps (`vue-spa`, `svelte-kit-spa`, `react-spa`) read them in the browser with
+`pub_E2ePublicToken000000000000000000000000`. To try a playground against a real space, replace `origin`, `spaceId` and `token` in its
+config locally, without committing them.
+
+## Building the playgrounds
+
+`npm run test:playgrounds` (`build-playgrounds.mts`) starts the mock on port 4400 itself, so stop `npm run e2e:mock` first. It then builds
+each playground with `npm run build`, one after another, and checks:
+
+- **The types.** Before the build, `npm run typecheck` passes, with the checker each framework documents, templates included:
+  `react-router typegen && tsc`, `tsc --noEmit` (TanStack Start), `nuxt typecheck` (`vue-tsc`), `vue-tsc --build` (`vue-spa`), `tsc -b`
+  (`react-spa`), `svelte-kit sync && svelte-check` and `astro check` (`@astrojs/check`). `next build`, `ng build` and Analog's build
+  type-check themselves, so the Next.js, Angular and Analog playgrounds are marked `typesCheckedByBuild` in `playgrounds.mts` and have no
+  script; any other playground without one fails. A playground whose types fail is not built. This is what catches a change to a package's
+  types that breaks an app using it, which their builds alone would not notice.
+- **The lint.** The playgrounds whose framework template ships a lint setup run it before the build, as `lint` in `playgrounds.mts` lists:
+  ESLint (`npm run lint`) in `next-ssr`, `next-ssg`, `tanstack-start-ssr` and `tanstack-start-ssg`, oxlint then ESLint in `vue-spa`, oxlint
+  in `react-spa`, and Prettier (`npm run check`) in the TanStack Start ones, whose `.prettierignore` leaves out the generated
+  `routeTree.gen.ts` and `localess.d.ts`. A lint failure fails the playground, but it is still built and checked.
+- **The build.** It exits with `0`, and the mock answered no request with `401`, `403` or a `5xx`.
+- **No token leak.** The server-only configs (`next-ssr`, the `serverToken` of `nuxt-ssr` and `nuxt-ssg`, `astro-ssr`, `astro-ssg`, the
+  `src/lib/server/localess.ts` of `svelte-kit-ssr` and `svelte-kit-ssg`, and the prerender scripts of `react-router-ssg` and
+  `tanstack-start-ssg`) use `prv_E2ePreviewToken00000000000000000000000`; every other config uses
+  `pub_E2ePublicToken000000000000000000000000`, which is meant for the browser. No file a browser can load may contain a Preview token, the
+  fixture's or any other `prv_` followed by 38 letters or digits: the client output of each playground, and the prerendered HTML and RSC
+  payloads Next.js serves from `.next/server/app`.
+- **The pages.** The eight static playgrounds prerendered Home, `blog/hello-world` and `blog/archive/first-post` under each locale, with the
+  locale's text (Home's title, its rich text, `data-ll-id`; the blog posts fall back to English where they have no translation). No draft
+  text, and no page for `blog/upcoming`.
+- **The URLs.** Every page is under a locale, `/<locale>/<slug>`: `/` is a meta refresh to `/en`, the space's default locale, with no
+  content of its own; `/<locale>` alone is that locale's Home, as the header's locale links lead there; no page is prerendered without a
+  locale (`home`, `blog/hello-world`, `fields/plain`); and a content link carries the page's locale (`/de/targets/alpha`).
+- **The header.** On every page checked, the nav names each locale (`data-e2e="locale-<id>"`) in the page's locale, from the space's
+  translations, which the layout fetched for the URL's locale. In `angular-ssg` and `analog-ssg`, each page also carries those translations
+  in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
+- **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
+  `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
+  `Button` only. A block with no component shows the "No component for schema" message with its schema name, or the fallback component.
+  `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`,
+  and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`.
+- **The field kinds.** The same playgrounds prerendered `fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`,
+  `fields/edge-cases-legacy` and the four targets in every locale. Each playground has the same components, written for its framework, which
+  mark what they show with `data-e2e="<name>"`; the check reads each marked element's text, or its `href`, `src` or `data-url`, and compares
+  it with what the fixtures give: every field kind, a link's `href`, the titles of the references, the asset URL and names, the locale a
+  nested block receives, five nested levels, and the edge cases (`#` for an empty link, left out or of either type, `/<locale>/not-found`
+  for a link to an unpublished or deleted document, `''` for the URL of an empty asset field, `none` for what does not resolve, and Delta's
+  own reference left unresolved). The playgrounds fetch content with `resolveLink`, `resolveReference` and `resolveAsset`. One component
+  serves several schemas through each framework's registry: `components` entries next to `componentsDir` (paths relative to it), or a
+  hand-written map. `tanstack-start-ssg` and `nuxt-ssg` prerender the pages they list and do not follow links, since the edge cases link to
+  pages that do not exist.
+
+- **The SSR servers.** After its build, each of the eight SSR playgrounds (`next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `nuxt-ssr`,
+  `svelte-kit-ssr`, `astro-ssr`, `angular-ssr`, `analog-ssr`) is started on a free port with its own server, the one you would deploy
+  (`next start`, `react-router-serve`, `vite preview` for TanStack Start and SvelteKit, the built Node.js entry of the others), and asked
+  for every page the static builds prerender. Each must answer `200` and pass the same page checks, `ng-state` included for `angular-ssr`
+  and `analog-ssr`. `/` must answer a redirect (`301`, `302`, `303`, `307` or `308`) to `/en`; a path without a locale (`/home`,
+  `/blog/hello-world`, `/fields/plain`), an unknown slug (`/en/does-not-exist`) and an unpublished document (`/en/blog/upcoming`) must
+  answer `404`. No answer may contain a Preview token, and the mock must answer none of the server's requests with `401`, `403` or a `5xx`.
+  The server is stopped afterwards, its whole process group, also when the script fails or is interrupted.
+- **The SSR servers while Localess fails**, before any page is in their cache: with Localess answering `503` to every read of
+  `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
+  attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
+  the client retried. No error page may contain a Preview token.
+- **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
+  every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
+  with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
+  one.
+- **The browser-only apps** (`spa` in `playgrounds.mts`: `vue-spa`, `svelte-kit-spa`, `react-spa`): the build reads nothing from Localess
+  (the mock records no request), so an outage cannot break it and `--faults` has nothing to build; the fallback file every path is answered
+  with (`index.html`, or `200.html` for SvelteKit) is there; and a file of the output holds `pub_E2ePublicToken000000000000000000000000`,
+  which the browser reads with. Their pages exist only in the browser, so `npm run test:browser` checks them.
+
+Before each build it deletes the output it checks (all of `.next` for the Next.js playgrounds, whose fetch cache would otherwise skip the
+mock). A failed build prints the last 60 lines of its output; a server that does not answer within 30 seconds, or a served page that fails a
+check, prints the server's last lines.
+
+```bash
+npm run test:playgrounds -- --only nuxt-ssr,astro-ssg   # some playgrounds only
+npm run test:playgrounds -- --no-build                 # check the output already there
+npm run test:playgrounds -- --no-serve                 # build and check files only, no SSR server
+npm run test:playgrounds -- --no-typecheck             # skip the type checks
+npm run test:playgrounds -- --no-lint                  # skip the lint scripts
+npm run test:playgrounds -- --faults                   # also build each static playground during an outage
+npm run test:playgrounds -- --verbose                  # stream every build's and server's output
+```
+
+Not covered yet, each with a roadmap entry: drafts in the playgrounds, which all read published content
+([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)), and the Management API that `@localess/cli` calls, which the mock does not
+serve ([`management-api-mock.md`](../docs/roadmap/management-api-mock.md)).
+
+## In a browser
+
+`npm run test:browser` runs [Playwright](https://playwright.dev) with [`browser/playwright.config.mts`](browser/playwright.config.mts) on
+the playgrounds `npm run test:playgrounds` built, in Chromium only. It needs those builds and a browser:
+
+```bash
+npx playwright install chromium   # once
+npm run test:playgrounds          # builds what the browser opens
+npm run test:browser
+npm run test:browser -- --project nuxt astro   # some playgrounds only
+npm run test:browser -- -g "Visual Editor"     # some tests only
+```
+
+Each playground is a Playwright project, served the way it is deployed: an SSR one by its own server, a static one by
+[`static-server.mts`](static-server.mts), which answers like a static host (`/a` is `a`, `a.html` or `a/index.html`, anything else the
+build's `404.html` with `404`), and a browser-only app by the same server as an SPA host does, with its fallback file and `200` for any path
+it has no file for. They listen on their own ports from 4600, in the order of [`playgrounds.mts`](playgrounds.mts), and the mock on 4400, so
+all nineteen run in parallel. Locally an already running mock is reused; in CI the run starts its own.
+
+[`browser/pages.spec.mts`](browser/pages.spec.mts):
+
+- **Hydration**: `/de/home` and `/de/fields/plain` show their content and read nothing from Localess in the browser, with no console error,
+  no request carrying a Preview token, and no load of the sync script outside the Visual Editor. The browser-only apps skip it: they read
+  every page in the browser.
+- **Images**: the asset field's `<img>` loads from the mock at the fixture's size.
+- **Switching locale**: from `/de/home`, the header's link to French opens `/fr` with the French Home and every locale named in French,
+  through the framework's router (Astro aside), with no console error. The test notes what the browser read from Localess on the way.
+- **Translations failing in the browser**: with the browser's reads of the French translations answering `503`, switching to French still
+  opens the French page. A playground that reads them in the browser either names each locale in French once the client's retries succeed
+  or, after it gives up, by the English name built into the playground; only the failed requests and the client's log of them reach the
+  console.
+- **Client-side navigation**: a content link opens the linked page in the same locale through the framework's router, without a full page
+  load (Astro, a multi-page site, aside). Each test notes what the browser read from Localess on the way: Angular and Analog fetch the page
+  with the Public token, the others get it from their own server or build.
+- **Localess failing in the browser**: the browser's reads of the linked page answer `503` or `404` from `page.route`, so the failure stays
+  in the test's page while the other tests share the mock. On a `503` the linked page still opens (Angular and Analog load it in full); on a
+  `404` it is empty, with no uncaught error. A playground that does not read Localess in the browser is unaffected. A browser-only app has
+  no server to fall back to: on a `503` it shows its message that Localess is down (`data-e2e="error"`), after the client's three attempts
+  and without a full page load, and on a `404` its missing page (`data-e2e="not-found"`); never one for the other.
+- **The browser-only apps** only: every page the harness checks for the other playgrounds, under each locale, passes the same checks
+  ([`page-checks.mts`](page-checks.mts)) on the DOM the browser rendered, read with `pub_E2ePublicToken000000000000000000000000` alone, with
+  no console error and no load of the sync script; `/` goes to `/en`; each path with no page (`/home`, `/blog/hello-world`, `/fields/plain`,
+  `/en/does-not-exist`, `/en/blog/upcoming`), loaded directly, shows the missing page; and a first load while Localess answers `503` shows
+  the message that it is down, then the page once it is back.
+
+[`browser/visual-editor.spec.mts`](browser/visual-editor.spec.mts) opens the mock's `/__e2e/editor?src=` with `/de/fields/translated`: the
+site in an iframe of a page on another origin, as the Visual Editor shows it (and a secure context, which TanStack Start's static server
+functions need). The page runs the platform's sync script, and talks to the editor stand-in with `postMessage` only. Like the editor, the
+stand-in takes a message only from the iframe's window (or, for an `unload`, which the browser delivers once the page that sent it is gone,
+a `null` source) and the site's origin, with `owner: 'LOCALESS'`, and answers `ping` with `pong`; `window.e2eEditor` holds the messages it
+took (`messages`), whether the page is `connected` (from a `ping` to an `unload`), and `send(event)`, which posts an editor event to the
+page. The tests check that:
+
+- the document, a block and a field carry `data-ll-id`, `data-ll-schema` and `data-ll-field`;
+- the page pings once, with protocol `1`, its SDK and version as `sdk` (`@localess/react@5.0.0`), and the mock as `scriptOrigin`, and
+  reports its top-level blocks, the document among them;
+- once connected, every block and field has the script's dashed outline, and the script's styles are added once;
+- the mouse over a field sends `hoverSchema` for its block, then for the field, and outlines it in full; leaving sends `leaveSchema` for
+  both;
+- a click sends `selectSchema` for the innermost block or field, and a click on a link in a block does not follow it;
+- the editor's `hoverSchema` and `enterSchema` highlight and select a block or field, which stay through an edit of it; `leaveSchema` and
+  entering the root clear them;
+- a selected block shows the actions its place in the edited document allows (move up or down in a list, duplicate, delete; delete only in a
+  single field; none for the root), and a click on one sends `blockAction`, a delete only on its confirming second click (that every action
+  is sent from every position is the platform's own test, `sync-v1.test.mjs`);
+- after a block action, the page renders the document the editor sends back, as the editor would after applying it: a card moved down and up
+  again, each card showing its own content and the moved one still selected, with the toolbar of its new place; a duplicated card, the copy
+  after the original, hooked and selectable; a removed card and a removed single block, the selection cleared;
+- a reload of the page tells the editor with `unload`, then pings again, reports its blocks and hooks them;
+- an `input` and a `change` event update the page without reloading it, an event for another document changes nothing, and a block an edit
+  adds is hooked, so a click on it selects it;
+- an edit the editor sent for Home before the page showing it was reached by client-side navigation (the header's locale link) shows as soon
+  as that page opens, and the page reports its new blocks (Astro, which loads every page in full, aside);
+- on `save`, `publish` and `unpublish`, the page does what its framework does, as `saveEvents` in `playgrounds.mts` records: `keep` (the
+  default) goes on showing the edit, `render` (`next-ssr`) renders the page again from Localess in place, `reload` (`astro-ssr`,
+  `astro-ssg`) reloads it, telling the editor with `unload`, then connects again;
+- a playground marked `liveEditing: 'reload'` in `playgrounds.mts` (`astro-ssg`: Astro's `enableSync` under static output, whose pages
+  render at build time only) loads the sync script, so the editor can select blocks, but changes nothing on `input` and `change`, and
+  reloads on `save`, `publish` and `unpublish`; the tests check that instead of the edits;
+- every other playground live-edits, the static builds in the browser as their SSR twins do. A playground marked `liveEditing: false` would
+  load no sync script and skip the tests that need it; none is today.
+
+A failed test keeps a trace and a screenshot in `browser/.results/` (`npx playwright show-trace <trace.zip>`); CI uploads them.
+
+## Tests
+
+| File                          | What it checks                                                                                                                                                                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.test.mts`             | `@localess/client` against the mock: links and their filters, content by slug and id, locales, resolving, drafts, the `401`/`403`/`404` errors, translations, asset URLs, the SDK's request headers; every field kind per locale, the resolution rules, the `cv` redirect and the query rules |
+| `resilience.test.mts`         | `@localess/client` against a failing mock: a `503` retried (through the `cv` redirect) or given up after three attempts, `Retry-After`, no retry for `400`/`401`/`403`/`404`, a dropped connection, a timeout, no failure cached, no token in any error                                       |
+| `mock-server/server.test.mts` | What only the mock does: CORS preflight, the request log, unknown routes, faults and their route, the editor stand-in and the sync script                                                                                                                                                     |
+
+Tests use `node:test` and run as TypeScript directly (Node 24 strips the types), so code here uses only erasable syntax: no `enum`, no
+parameter properties.

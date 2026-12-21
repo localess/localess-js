@@ -1,0 +1,561 @@
+import { expect, type Frame, type Page, test } from '@playwright/test';
+
+import { translated } from '../mock-server/fixtures/fields.mts';
+import { home } from '../mock-server/fixtures/home.mts';
+import type { Card, Fields, Page as HomePage } from '../mock-server/fixtures/schemas.mts';
+import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, settle, watch } from './helpers.mts';
+
+const PATH = '/de/fields/translated';
+
+const fields = published<Fields>(translated, 'de');
+const [card1, card2] = fields.blocks;
+
+/** How long an event the page must ignore has to show an effect, were it applied: a Server Action's round trip included. */
+const IGNORED_EVENT_WAIT = 1000;
+
+/** A message the sync script in the iframe posted to the editor. */
+type Message = { owner: 'LOCALESS'; type: string } & Record<string, unknown>;
+
+/** An event the editor posts to the page. */
+type EditorEvent = { type: string } & Record<string, unknown>;
+
+/** The package each playground's pages name in the handshake's `sdk`. */
+function expectedSdk(name: string): string {
+  if (/^(next|react|tanstack)/.test(name)) return '@localess/react';
+  if (/^(vue|nuxt)/.test(name)) return '@localess/vue';
+  if (/^svelte/.test(name)) return '@localess/svelte';
+  if (/^astro/.test(name)) return '@localess/astro';
+  if (/^(angular|analog)/.test(name)) return '@localess/angular';
+  throw new Error(`No SDK for the playground ${name}`);
+}
+
+/**
+ * Shows `url` the way the Visual Editor does, in the iframe of the mock's editor stand-in, a page on another origin, and
+ * returns the iframe's frame once the page in it has rendered its fields.
+ */
+async function openInEditor(page: Page, url: string): Promise<Frame> {
+  await page.goto(`${EDITOR_PAGE}?src=${encodeURIComponent(url)}`);
+  const frame = await (await page.locator('#preview').elementHandle())?.contentFrame();
+  if (!frame) throw new Error('The iframe has no frame');
+  await frame.locator('[data-e2e="text"]').first().waitFor();
+  return frame;
+}
+
+/** Posts an editor event to the page in the iframe, as the Visual Editor does. */
+async function send(page: Page, event: EditorEvent): Promise<void> {
+  await page.evaluate(sent => (window as unknown as { e2eEditor: { send: (event: unknown) => void } }).e2eEditor.send(sent), event);
+}
+
+/** Every message the editor stand-in took from the page, in order. */
+async function messages(page: Page): Promise<Message[]> {
+  return page.evaluate(() => (window as unknown as { e2eEditor: { messages: Message[] } }).e2eEditor.messages);
+}
+
+/** The messages of `type` the editor stand-in took from the page. */
+async function messagesOf(page: Page, type: string): Promise<Message[]> {
+  return (await messages(page)).filter(message => message.type === type);
+}
+
+/** Clears the messages the editor stand-in took so far. */
+async function clearMessages(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as { e2eEditor: { messages: Message[] } }).e2eEditor.messages.length = 0;
+  });
+}
+
+/** Waits until the sync script in `frame` has finished its handshake with the editor stand-in. */
+async function connected(page: Page, frame: Frame): Promise<void> {
+  await page.waitForFunction(() => (window as unknown as { e2eEditor: { connected: boolean } }).e2eEditor.connected);
+  await frame.waitForFunction(() => (window as unknown as { localess?: { inEditor?: boolean } }).localess?.inEditor === true);
+}
+
+/** Marks the frame's window, so a later check can tell that it was not reloaded. */
+async function markLoaded(frame: Frame): Promise<void> {
+  await frame.evaluate(() => {
+    (window as unknown as { e2eLoaded: string }).e2eLoaded = 'before the edits';
+  });
+}
+
+async function wasReloaded(frame: Frame): Promise<boolean> {
+  return frame.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded !== 'before the edits');
+}
+
+/** Waits for the handshake, then types into the text field until the page shows it: it listens then. */
+async function typeOnceListening(page: Page, frame: Frame): Promise<void> {
+  await connected(page, frame);
+  const text = frame.locator('[data-e2e="text"]').first();
+  await expect(async () => {
+    await send(page, { type: 'input', documentId: translated.id, data: { ...fields, text: 'Text (typed)' } });
+    await expect(text).toHaveText('Text (typed)', { timeout: 1000 });
+  }, 'an input event, once the page listens').toPass();
+}
+
+/**
+ * The blocks and fields the sync script left without its dashed outline: their selector, `outline-style` and `outline-width`.
+ * An element under the mouse or highlighted is left out, as its outline is solid.
+ */
+async function undashed(frame: Frame): Promise<string[]> {
+  return frame.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-ll-id], [data-ll-field]')]
+      .filter(element => !element.matches(':hover, .ll-hover-highlight, [data-ll-selected]'))
+      .map(element => ({ element, style: getComputedStyle(element) }))
+      .filter(({ style }) => style.outlineStyle !== 'dashed' || style.outlineWidth !== '2px')
+      .map(({ element, style }) => {
+        const id = element.getAttribute('data-ll-id');
+        const field = element.getAttribute('data-ll-field');
+        const selector = id
+          ? `[data-ll-id="${id}"]`
+          : `[data-ll-field="${field}"] in [data-ll-id="${element.closest('[data-ll-id]')?.getAttribute('data-ll-id')}"]`;
+        return `${element.tagName.toLowerCase()}${selector}: ${style.outlineStyle} ${style.outlineWidth}`;
+      })
+  );
+}
+
+/** The `data-action` of each toolbar button the sync script shows, or `[]` when its toolbar is hidden. */
+async function toolbarActions(frame: Frame): Promise<string[]> {
+  return frame.evaluate(() => {
+    const host = document.querySelector<HTMLElement>('localess-toolbar');
+    if (!host || host.style.display === 'none') return [];
+    return [...(host.shadowRoot?.querySelectorAll<HTMLElement>('button') ?? [])].map(button => button.dataset['action'] ?? '');
+  });
+}
+
+/** The `blocks` list's cards the page shows, in order: each card's id and the title it shows. */
+async function cards(frame: Frame): Promise<[string, string][]> {
+  return frame.evaluate(
+    prefix =>
+      [...document.querySelectorAll('[data-ll-id]')]
+        .filter(element => element.getAttribute('data-ll-id')?.startsWith(prefix))
+        .map(
+          element =>
+            [
+              element.getAttribute('data-ll-id') ?? '',
+              (element.querySelector('[data-ll-field="title"]') ?? element).textContent?.trim() ?? '',
+            ] as [string, string]
+        ),
+    `${fields._id}-block-`
+  );
+}
+
+/**
+ * Selects the block `id` as the editor does, clicks `action` in its toolbar (twice for `remove`), and checks that the editor got
+ * the `blockAction`.
+ */
+async function clickBlockAction(page: Page, frame: Frame, id: string, action: string): Promise<void> {
+  await send(page, { type: 'enterSchema', id, schema: 'card' });
+  const button = frame.locator(`localess-toolbar button[data-action="${action}"]`);
+  await clearMessages(page);
+  await button.click();
+  if (action === 'remove') await button.click();
+  await expect
+    .poll(() => messagesOf(page, 'blockAction'), `${action} on ${id}`)
+    .toEqual([{ owner: 'LOCALESS', type: 'blockAction', id, action }]);
+}
+
+test.describe('in the Visual Editor', () => {
+  test('marks the blocks and fields the editor can select', async ({ page, baseURL }) => {
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+
+    await expect(frame.locator(`[data-ll-id="${fields._id}"]`).first()).toHaveAttribute('data-ll-schema', fields._schema);
+    await expect(frame.locator('[data-e2e="text"]').first()).toHaveAttribute('data-ll-field', 'text');
+    await expect(frame.locator(`[data-ll-id="${fields.block._id}"]`).first()).toHaveAttribute('data-ll-schema', fields.block._schema);
+  });
+
+  test.describe('with the sync script', () => {
+    test.beforeEach(() => {
+      test.skip(currentPlayground().liveEditing === false, 'no live editing');
+    });
+
+    test('connects to the editor, naming its SDK, and reports the blocks on the page', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+
+      const [ping, ...pings] = await messagesOf(page, 'ping');
+      expect(pings, 'more pings').toEqual([]);
+      expect(ping.protocol, 'the protocol').toBe(1);
+      expect(ping.sdk, 'the SDK').toMatch(new RegExp(`^${expectedSdk(currentPlayground().name)}@\\d+\\.\\d+\\.\\d+`));
+      expect(ping.scriptOrigin, 'where the script came from').toBe(MOCK_ORIGIN);
+      await expect.poll(async () => (await messagesOf(page, 'blocks')).at(-1)?.ids, 'the blocks reported').toContain(fields._id);
+
+      await expect(frame.locator(`[data-ll-id="${fields._id}"]`).first()).toHaveAttribute('data-ll-hook', 'true');
+      await expect(frame.locator('style#localess-css-sync'), "the sync script's styles").toHaveCount(1);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('outlines every block and field', async ({ page, baseURL }) => {
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+      await page.mouse.move(1200, 700);
+
+      expect(await frame.locator('[data-ll-id], [data-ll-field]').count(), 'blocks and fields').toBeGreaterThanOrEqual(5);
+      await expect.poll(() => undashed(frame), 'blocks and fields without a dashed outline').toEqual([]);
+    });
+
+    test('tells the editor which block and field the mouse is over, outlining it in full', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+      const text = frame.locator('[data-e2e="text"]').first();
+
+      await clearMessages(page);
+      await text.hover();
+      await expect
+        .poll(() => messagesOf(page, 'hoverSchema'), 'hoverSchema for the block, then its field')
+        .toEqual([
+          { owner: 'LOCALESS', type: 'hoverSchema', id: fields._id, schema: fields._schema },
+          { owner: 'LOCALESS', type: 'hoverSchema', id: fields._id, schema: fields._schema, field: 'text' },
+        ]);
+      expect(await text.evaluate(element => getComputedStyle(element).outlineStyle), 'the outline under the mouse').toBe('solid');
+
+      await page.mouse.move(1200, 700);
+      await expect
+        .poll(() => messagesOf(page, 'leaveSchema'), 'leaveSchema for the field, then its block')
+        .toEqual([
+          { owner: 'LOCALESS', type: 'leaveSchema', id: fields._id, schema: fields._schema, field: 'text' },
+          { owner: 'LOCALESS', type: 'leaveSchema', id: fields._id, schema: fields._schema },
+        ]);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('selects what is clicked, without following a link in it', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+      await markLoaded(frame);
+
+      await clearMessages(page);
+      await frame.locator(`[data-ll-id="${card2._id}"]`).first().click();
+      await expect
+        .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the card')
+        .toEqual([expect.objectContaining({ type: 'selectSchema', id: card2._id, schema: card2._schema })]);
+
+      await clearMessages(page);
+      await frame.locator('[data-e2e="link"]').first().click();
+      await expect
+        .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the link field')
+        .toEqual([expect.objectContaining({ type: 'selectSchema', id: fields._id, schema: fields._schema })]);
+      await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+      expect(new URL(frame.url()).pathname, 'where the iframe is, after a click on a link').toBe(PATH);
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('highlights the block and field the editor hovers and selects, through an edit', async ({ page, baseURL }) => {
+      const appliesEdits = currentPlayground().liveEditing !== 'reload';
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await markLoaded(frame);
+      if (appliesEdits) await typeOnceListening(page, frame);
+      else await connected(page, frame);
+      const block = frame.locator(`[data-ll-id="${card1._id}"]`).first();
+      const text = frame.locator('[data-e2e="text"]').first();
+
+      await send(page, { type: 'hoverSchema', id: fields._id, schema: fields._schema, field: 'text' });
+      await expect(text, 'the field the editor hovers').toHaveClass(/\bll-hover-highlight\b/);
+      await send(page, { type: 'hoverSchema', id: card1._id, schema: card1._schema });
+      await expect(block, 'the block the editor hovers').toHaveClass(/\bll-hover-highlight\b/);
+      await expect(text, 'the field the editor hovered before').not.toHaveClass(/\bll-hover-highlight\b/);
+      await send(page, { type: 'enterSchema', id: card1._id, schema: card1._schema });
+      await expect(block, 'the block the editor selects').toHaveAttribute('data-ll-selected', 'true');
+      await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+      await expect(text, 'after the selection events').toHaveText(appliesEdits ? 'Text (typed)' : fields.text);
+
+      if (appliesEdits) {
+        const edited: Fields = { ...fields, text: 'Text (typed again)', blocks: [{ ...card1, title: 'Block 1 (typed)' }, card2] };
+        await send(page, { type: 'input', documentId: translated.id, data: edited });
+        await expect(text).toHaveText('Text (typed again)');
+        await expect(block).toContainText('Block 1 (typed)');
+        await expect(block, 'the highlight, after the edit').toHaveClass(/\bll-hover-highlight\b/);
+        await expect(block, 'the selection, after the edit').toHaveAttribute('data-ll-selected', 'true');
+      }
+
+      await send(page, { type: 'leaveSchema' });
+      await expect(frame.locator('.ll-hover-highlight'), 'highlights, once the editor leaves').toHaveCount(0);
+      await send(page, { type: 'enterSchema', id: fields._id, schema: fields._schema, root: true });
+      await expect(frame.locator('[data-ll-selected]'), 'selections, once the editor enters the root').toHaveCount(0);
+
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('shows the actions a selected block allows, and sends the one clicked', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+      await send(page, { type: 'change', documentId: translated.id, data: fields });
+
+      const cases: [string, string[]][] = [
+        [card1._id, ['moveDown', 'duplicate', 'remove']],
+        [card2._id, ['moveUp', 'duplicate', 'remove']],
+        [fields.block._id, ['remove']],
+        [fields._id, []],
+      ];
+      for (const [id, actions] of cases) {
+        await send(page, { type: 'enterSchema', id, schema: 'card' });
+        await expect.poll(() => toolbarActions(frame), `the actions of ${id}`).toEqual(actions);
+      }
+
+      await send(page, { type: 'enterSchema', id: card2._id, schema: card2._schema });
+      await expect.poll(() => toolbarActions(frame)).toEqual(['moveUp', 'duplicate', 'remove']);
+      await clearMessages(page);
+      await frame.locator('localess-toolbar button[data-action="duplicate"]').click();
+      await expect
+        .poll(() => messagesOf(page, 'blockAction'))
+        .toEqual([{ owner: 'LOCALESS', type: 'blockAction', id: card2._id, action: 'duplicate' }]);
+
+      await clearMessages(page);
+      const remove = frame.locator('localess-toolbar button[data-action="remove"]');
+      await remove.click();
+      await expect(remove, 'the delete button, waiting for a second click').toHaveText('Delete?');
+      expect(await messagesOf(page, 'blockAction'), 'after one click on delete').toEqual([]);
+      await remove.click();
+      await expect
+        .poll(() => messagesOf(page, 'blockAction'))
+        .toEqual([{ owner: 'LOCALESS', type: 'blockAction', id: card2._id, action: 'remove' }]);
+      expect(await messagesOf(page, 'selectSchema'), 'selections by the toolbar clicks').toEqual([]);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('connects again after the page reloads', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await connected(page, frame);
+      await markLoaded(frame);
+      await clearMessages(page);
+
+      await frame.evaluate(() => setTimeout(() => location.reload(), 0));
+
+      await expect.poll(() => wasReloaded(frame).catch(() => false), 'reloaded the page').toBe(true);
+      await expect
+        .poll(async () => (await messages(page)).map(message => message.type).filter(type => type === 'unload' || type === 'ping'))
+        .toEqual(['unload', 'ping']);
+      await connected(page, frame);
+      await expect.poll(async () => (await messagesOf(page, 'blocks')).at(-1)?.ids, 'the blocks reported again').toContain(fields._id);
+      await expect(frame.locator(`[data-ll-id="${fields._id}"]`).first(), 'the document, hooked again').toHaveAttribute(
+        'data-ll-hook',
+        'true'
+      );
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+  });
+
+  test.describe('after a block action', () => {
+    test.beforeEach(() => {
+      const { liveEditing } = currentPlayground();
+      test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
+    });
+
+    /** Opens the page, waits until it listens, and sends it the document, as the editor does on connecting. */
+    async function openEdited(page: Page, baseURL: string | undefined): Promise<Frame> {
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await typeOnceListening(page, frame);
+      await send(page, { type: 'change', documentId: translated.id, data: fields });
+      await expect(frame.locator('[data-e2e="text"]').first()).toHaveText(fields.text);
+      return frame;
+    }
+
+    test('moves a card down and up again, each card keeping its own content and the selection', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openEdited(page, baseURL);
+      const moved = frame.locator(`[data-ll-id="${card1._id}"]`).first();
+
+      await clickBlockAction(page, frame, card1._id, 'moveDown');
+      await send(page, { type: 'change', documentId: translated.id, data: { ...fields, blocks: [card2, card1] } });
+      await expect
+        .poll(() => cards(frame), 'the cards, after moving the first down')
+        .toEqual([
+          [card2._id, card2.title],
+          [card1._id, card1.title],
+        ]);
+      await expect(moved, 'the moved card, still selected').toHaveAttribute('data-ll-selected', 'true');
+      await expect.poll(() => toolbarActions(frame), 'its actions, now last').toEqual(['moveUp', 'duplicate', 'remove']);
+
+      await clickBlockAction(page, frame, card1._id, 'moveUp');
+      await send(page, { type: 'change', documentId: translated.id, data: fields });
+      await expect
+        .poll(() => cards(frame), 'the cards, after moving it back up')
+        .toEqual([
+          [card1._id, card1.title],
+          [card2._id, card2.title],
+        ]);
+      await expect(moved, 'the moved card, still selected').toHaveAttribute('data-ll-selected', 'true');
+      await expect.poll(() => toolbarActions(frame), 'its actions, first again').toEqual(['moveDown', 'duplicate', 'remove']);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('duplicates a card, the copy hooked and selectable', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openEdited(page, baseURL);
+      const copy: Card = { ...card2, _id: `${card2._id}-copy` };
+
+      await clickBlockAction(page, frame, card2._id, 'duplicate');
+      await send(page, { type: 'change', documentId: translated.id, data: { ...fields, blocks: [card1, card2, copy] } });
+      await expect
+        .poll(() => cards(frame), 'the cards, with the copy after the original')
+        .toEqual([
+          [card1._id, card1.title],
+          [card2._id, card2.title],
+          [copy._id, copy.title],
+        ]);
+      const copied = frame.locator(`[data-ll-id="${copy._id}"]`).first();
+      await expect(copied, 'the copy, hooked').toHaveAttribute('data-ll-hook', 'true');
+      await expect(frame.locator(`[data-ll-id="${card2._id}"]`).first(), 'the original, still selected').toHaveAttribute(
+        'data-ll-selected',
+        'true'
+      );
+      await expect
+        .poll(() => toolbarActions(frame), 'its actions, now in the middle')
+        .toEqual(['moveUp', 'moveDown', 'duplicate', 'remove']);
+
+      await clearMessages(page);
+      await copied.click();
+      await expect
+        .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the copy')
+        .toEqual([expect.objectContaining({ type: 'selectSchema', id: copy._id })]);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('removes a card, then the single block, clearing the selection', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openEdited(page, baseURL);
+
+      await clickBlockAction(page, frame, card1._id, 'remove');
+      await send(page, { type: 'change', documentId: translated.id, data: { ...fields, blocks: [card2] } });
+      await send(page, { type: 'enterSchema', id: fields._id, schema: fields._schema, root: true });
+      await expect.poll(() => cards(frame), 'the cards, after removing the first').toEqual([[card2._id, card2.title]]);
+      await expect(frame.locator('[data-ll-selected]'), 'selections').toHaveCount(0);
+      await expect.poll(() => toolbarActions(frame), 'the toolbar').toEqual([]);
+
+      const { block, ...withoutBlock } = fields;
+      await clickBlockAction(page, frame, block._id, 'remove');
+      await send(page, { type: 'change', documentId: translated.id, data: { ...withoutBlock, blocks: [card2] } });
+      await send(page, { type: 'enterSchema', id: fields._id, schema: fields._schema, root: true });
+      await expect(frame.locator(`[data-ll-id="${block._id}"]`), 'the removed single block').toHaveCount(0);
+      await expect(frame.locator('[data-e2e="text"]').first(), 'the rest of the page').toHaveText(fields.text);
+      await expect.poll(() => cards(frame), 'the cards').toEqual([[card2._id, card2.title]]);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+  });
+
+  test('applies live edits of its own document, without reloading', async ({ page, baseURL }) => {
+    const playground = currentPlayground();
+    const watched = watch(page);
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+
+    if (playground.liveEditing === false) {
+      await settle(page);
+      expect(watched.syncLoads, 'loads of the sync script by a page without live editing').toEqual([]);
+      return;
+    }
+    if (playground.liveEditing === 'reload') {
+      await connected(page, frame);
+      await markLoaded(frame);
+      await send(page, { type: 'input', documentId: translated.id, data: { ...fields, text: 'Text (typed)' } });
+      await send(page, { type: 'change', documentId: translated.id, data: { ...fields, text: 'Text (typed)' } });
+      await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+      await expect(frame.locator('[data-e2e="text"]').first(), 'a page that applies no edit').toHaveText(fields.text);
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.syncLoads.length, 'loads of the sync script, for selecting blocks').toBeGreaterThan(0);
+      expect(watched.errors, 'console errors').toEqual([]);
+      expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+      return;
+    }
+
+    await connected(page, frame);
+    await markLoaded(frame);
+    const text = frame.locator('[data-e2e="text"]').first();
+    const textarea = frame.locator('[data-e2e="textarea"]').first();
+    await typeOnceListening(page, frame);
+
+    await send(page, {
+      type: 'change',
+      documentId: translated.id,
+      data: { ...fields, text: 'Text (typed)', textarea: 'Textarea (changed)' },
+    });
+    await expect(textarea, 'a change event').toHaveText('Textarea (changed)');
+
+    await send(page, { type: 'input', documentId: 'another-document', data: { ...fields, text: 'Text (another document)' } });
+    await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+    await expect(text, 'after an event for another document').toHaveText('Text (typed)');
+
+    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+    expect(watched.syncLoads.length, 'loads of the sync script').toBeGreaterThan(0);
+    expect(watched.errors, 'console errors').toEqual([]);
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
+  test('hooks a block an edit adds', async ({ page, baseURL }) => {
+    const playground = currentPlayground();
+    test.skip(playground.liveEditing !== true && playground.liveEditing !== undefined, 'applies no edit');
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+    await typeOnceListening(page, frame);
+    const added: Card = { _id: 'e2e-fields-translated-block-3', _schema: 'card', title: 'Block 3 (added)' };
+
+    await send(page, { type: 'change', documentId: translated.id, data: { ...fields, blocks: [card1, card2, added] } });
+    const block = frame.locator(`[data-ll-id="${added._id}"]`).first();
+    await expect(block, 'the added block').toContainText(added.title);
+    await expect(block, 'the added block, hooked').toHaveAttribute('data-ll-hook', 'true');
+
+    await clearMessages(page);
+    await block.click();
+    await expect
+      .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the added block')
+      .toEqual([expect.objectContaining({ type: 'selectSchema', id: added._id })]);
+  });
+
+  test('shows an edit the editor sent before the page was reached by client-side navigation', async ({ page, baseURL }) => {
+    test.skip(currentPlayground().liveEditing === false, 'no live editing');
+    test.skip(test.info().project.name.startsWith('astro'), 'Astro loads every page in full, so no edit outlives its page');
+    const watched = watch(page);
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+    await markLoaded(frame);
+    await typeOnceListening(page, frame);
+    const edited: HomePage = { ...published<HomePage>(home, 'de'), title: 'Hallo Welt (edited before the visit)' };
+
+    await send(page, { type: 'change', documentId: home.id, data: edited });
+    await clearMessages(page);
+    await frame.locator('[data-e2e="locale-de"]').first().click();
+    await frame.waitForURL(url => /^\/de\/?$/.test(url.pathname));
+
+    const main = frame.locator(`[data-ll-id="${edited._id}"]`).first();
+    await expect(main).toContainText(edited.title ?? '');
+    await expect.poll(async () => (await messagesOf(page, 'blocks')).at(-1)?.ids, 'the blocks reported').toContain(edited._id);
+    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
+  for (const type of ['save', 'publish', 'unpublish']) {
+    test(`on ${type}, keeps, renders again or reloads the page, as its framework does`, async ({ page, baseURL }) => {
+      const playground = currentPlayground();
+      test.skip(playground.liveEditing === false, 'no live editing');
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await markLoaded(frame);
+      if (playground.liveEditing === 'reload') await connected(page, frame);
+      else await typeOnceListening(page, frame);
+      const text = frame.locator('[data-e2e="text"]').first();
+
+      await clearMessages(page);
+      await send(page, { type, documentId: translated.id });
+
+      const behaviour = playground.saveEvents ?? 'keep';
+      if (behaviour === 'reload') {
+        await expect.poll(() => wasReloaded(frame).catch(() => false), 'reloaded the page').toBe(true);
+        await expect(text).toHaveText(fields.text);
+        await expect
+          .poll(async () => (await messages(page)).map(message => message.type).filter(kind => kind === 'unload' || kind === 'ping'))
+          .toEqual(['unload', 'ping']);
+        await connected(page, frame);
+      } else if (behaviour === 'render') {
+        await expect(text, 'what Localess serves').toHaveText(fields.text);
+        expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      } else {
+        await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+        await expect(text, 'what was edited').toHaveText('Text (typed)');
+        expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      }
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+  }
+});

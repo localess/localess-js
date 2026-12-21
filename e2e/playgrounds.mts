@@ -1,0 +1,217 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** The repository's root. */
+export const ROOT = join(import.meta.dirname, '..');
+
+/** A playground to build, and where its build puts what a browser can load. */
+export type Playground = {
+  name: string;
+  /** Directories, relative to the playground, whose every file a browser can load. */
+  public: string[];
+  /**
+   * Directories holding server files that a browser can still load through the server (Next.js's prerendered HTML and
+   * RSC payloads): only files whose extension is not in {@link SERVER_CODE} are checked.
+   */
+  served?: string[];
+  /** Where the prerendered pages are, for a playground that prerenders the fixtures. */
+  pages?: string;
+  /**
+   * A browser-only app: its build reads nothing from Localess, and every path the build has no file for is answered with
+   * `fallback`, as an SPA host does, so the app's router renders it in the browser with a Public token.
+   */
+  spa?: { dir: string; fallback: string };
+  /** What to delete before the build. Defaults to {@link Playground.public} and {@link Playground.served}. */
+  clean?: string[];
+  /**
+   * How to start the built server, for an SSR playground: the command, run in the playground, with `{port}` replaced by a
+   * free port, which is also in `PORT`. `node` runs this Node.js; any other program is a binary of the playground's
+   * `node_modules/.bin`, or the root's, as `npm run` finds it.
+   */
+  serve?: string[];
+  /** How the `components` page renders its blocks. Required with {@link Playground.pages}, {@link Playground.serve} and {@link Playground.spa}. */
+  blocks?: Blocks;
+  /** Text the build's output must contain, such as a warning. */
+  output?: string[];
+  /** Each prerendered page hands its locale's translations to the browser in Angular's `TransferState` (`<script id="ng-state">`). */
+  transferState?: boolean;
+  /**
+   * What its pages do when the Visual Editor shows them in an iframe. `true` (the default): they load the sync script and apply
+   * the live edits. `'reload'`: they load it, so the editor can select blocks, but apply no edit, and reload on `save`, `publish`
+   * and `unpublish` (Astro's `enableSync` under static output, whose pages render at build time only). `false`: they never load it.
+   */
+  liveEditing?: boolean | 'reload';
+  /**
+   * What a page with live editing does on the editor's `save`, `publish` and `unpublish`: `keep` (the default) goes on
+   * showing what was edited; `render` renders the page again from Localess, in place; `reload` reloads it.
+   */
+  saveEvents?: 'keep' | 'render' | 'reload';
+  /**
+   * Its build type-checks every file, templates included (`next build`, `ng build`, Analog's Vite plugin), so it has no
+   * `typecheck` script. Every other playground has one, run with its framework's own checker before the build.
+   */
+  typesCheckedByBuild?: true;
+  /** The npm scripts that lint it, run before the build, as in its framework's template: ESLint, and Prettier's `--check`. */
+  lint?: string[];
+};
+
+/** How a playground renders the blocks of the `components` fixture. */
+export type Blocks = {
+  /** `folder`: its `componentsDir` holds a `TeaserCard` component. `hand`: it registers `Page` and `Button` only. */
+  registry: 'folder' | 'hand';
+  /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
+  nuxt?: boolean;
+};
+
+const SERVER_COMPONENT_WARNING = '[@localess/nuxt] Server components are not registered';
+
+export const PLAYGROUNDS: Playground[] = [
+  {
+    name: 'next-ssr',
+    public: ['.next/static'],
+    served: ['.next/server/app'],
+    clean: ['.next'],
+    serve: ['next', 'start', '-p', '{port}'],
+    blocks: { registry: 'hand' },
+    saveEvents: 'render',
+    typesCheckedByBuild: true,
+    lint: ['lint'],
+  },
+  {
+    name: 'next-ssg',
+    public: ['out'],
+    pages: 'out',
+    clean: ['.next', 'out'],
+    blocks: { registry: 'hand' },
+    typesCheckedByBuild: true,
+    lint: ['lint'],
+  },
+  {
+    name: 'react-router-ssr',
+    public: ['build/client'],
+    serve: ['react-router-serve', './build/server/index.js'],
+    blocks: { registry: 'folder' },
+  },
+  {
+    name: 'react-router-ssg',
+    public: ['build/client'],
+    pages: 'build/client',
+    blocks: { registry: 'folder' },
+  },
+  {
+    name: 'tanstack-start-ssr',
+    public: ['dist/client'],
+    serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    blocks: { registry: 'folder' },
+    lint: ['lint', 'check'],
+  },
+  {
+    name: 'tanstack-start-ssg',
+    public: ['dist/client'],
+    pages: 'dist/client',
+    blocks: { registry: 'folder' },
+    lint: ['lint', 'check'],
+  },
+  {
+    name: 'nuxt-ssr',
+    public: ['.output/public'],
+    output: [SERVER_COMPONENT_WARNING],
+    serve: ['node', '.output/server/index.mjs'],
+    blocks: { registry: 'folder', nuxt: true },
+  },
+  {
+    name: 'nuxt-ssg',
+    public: ['.output/public'],
+    pages: '.output/public',
+    clean: ['.output'],
+    blocks: { registry: 'folder', nuxt: true },
+    output: [SERVER_COMPONENT_WARNING],
+  },
+  {
+    name: 'svelte-kit-ssr',
+    public: ['.svelte-kit/output/client'],
+    serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    blocks: { registry: 'hand' },
+  },
+  { name: 'svelte-kit-ssg', public: ['build'], pages: 'build', clean: ['build', '.svelte-kit'], blocks: { registry: 'hand' } },
+  {
+    name: 'astro-ssr',
+    public: ['dist/client'],
+    serve: ['node', 'dist/server/entry.mjs'],
+    blocks: { registry: 'folder' },
+    saveEvents: 'reload',
+  },
+  {
+    name: 'astro-ssg',
+    public: ['dist'],
+    pages: 'dist',
+    blocks: { registry: 'folder' },
+    liveEditing: 'reload',
+    saveEvents: 'reload',
+  },
+  {
+    name: 'angular-ssr',
+    public: ['dist/angular-ssr/browser'],
+    serve: ['node', 'dist/angular-ssr/server/server.mjs'],
+    blocks: { registry: 'hand' },
+    transferState: true,
+    typesCheckedByBuild: true,
+  },
+  {
+    name: 'angular-ssg',
+    public: ['dist/angular-ssg/browser'],
+    pages: 'dist/angular-ssg/browser',
+    blocks: { registry: 'hand' },
+    transferState: true,
+    typesCheckedByBuild: true,
+  },
+  {
+    name: 'analog-ssr',
+    public: ['dist/client', 'dist/analog/public'],
+    serve: ['node', 'dist/analog/server/index.mjs'],
+    blocks: { registry: 'hand' },
+    transferState: true,
+    typesCheckedByBuild: true,
+  },
+  {
+    name: 'analog-ssg',
+    public: ['dist/client', 'dist/analog/public'],
+    pages: 'dist/analog/public',
+    blocks: { registry: 'hand' },
+    transferState: true,
+    typesCheckedByBuild: true,
+  },
+  {
+    name: 'vue-spa',
+    public: ['dist'],
+    spa: { dir: 'dist', fallback: 'index.html' },
+    blocks: { registry: 'folder' },
+    lint: ['lint'],
+  },
+  {
+    name: 'svelte-kit-spa',
+    public: ['build'],
+    spa: { dir: 'build', fallback: '200.html' },
+    clean: ['build', '.svelte-kit'],
+    blocks: { registry: 'hand' },
+  },
+  {
+    name: 'react-spa',
+    public: ['dist'],
+    spa: { dir: 'dist', fallback: 'index.html' },
+    blocks: { registry: 'hand' },
+    lint: ['lint'],
+  },
+];
+
+/** The environment a playground builds and runs in: this one, without any `LOCALESS_*` variable, so no real credential reaches it. */
+export function playgroundEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('LOCALESS_')));
+}
+
+/** A {@link Playground.serve} program: this Node.js for `node`, else a binary of the playground's `node_modules/.bin` or the root's. */
+export function resolveProgram(dir: string, program: string): string {
+  if (program === 'node') return process.execPath;
+  const bins = [join(dir, 'node_modules', '.bin', program), join(ROOT, 'node_modules', '.bin', program)];
+  return bins.find(bin => existsSync(bin)) ?? program;
+}
