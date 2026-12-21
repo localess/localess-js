@@ -1,15 +1,41 @@
 # Localess + Angular (SSR)
 
-An Angular SSR application rendering [Localess](https://github.com/localess/localess) content via `@localess/angular`. See [docs/angular.md](https://github.com/localess/localess-js/blob/main/docs/angular.md) and [`@localess/angular`'s SKILL.md](https://github.com/localess/localess-js/blob/main/packages/angular/SKILL.md) for the full API this playground exercises.
+An Angular SSR application rendering [Localess](https://github.com/localess/localess) content via `@localess/angular`. See
+[`@localess/angular`'s docs](https://github.com/localess/localess-js/blob/main/packages/angular/docs) for the full API this playground
+exercises.
 
 ## What this demonstrates
 
-- A single `provideLocaless()` registration in `src/app/app.config.ts` with `withLocalessComponents()` for schema-to-component mapping (eager and lazy-loaded)
-- Dynamic schema rendering via the `[llComponent]` directive and `<ll-document>`, with `data-ll-id` / `data-ll-schema` / `data-ll-field` attributes for Visual Editor targeting
-- `LocalessContentService`'s automatic server→browser `TransferState` hydration — content fetched once on the server is reused on the client without a duplicate request
-- Active-locale detection via a `Router`-driven signal and active-locale nav link classes, plus a signal-based dark-mode `ThemeService` (`src/app/shared/services/theme.service.ts`) — both are UX patterns built on top of the SDK, not part of its public API
+- A single `provideLocaless()` registration in `src/app/app.config.ts` with `withLocalessComponents()` for schema-to-component mapping
+  (eager and lazy-loaded)
+- Dynamic schema rendering via the `[llComponent]` directive and `<ll-document>`, with `data-ll-id` / `data-ll-schema` / `data-ll-field`
+  attributes for Visual Editor targeting
+- `LocalessContentService`'s automatic server→browser `TransferState` hydration — content fetched once on the server is reused on the client
+  without a duplicate request
+- Active-locale detection via a `Router`-driven signal and active-locale nav link classes, plus a signal-based dark-mode `ThemeService`
+  (`src/app/shared/services/theme.service.ts`) — both are UX patterns built on top of the SDK, not part of its public API
+- **Translations** for interface text: `src/app/app.component.ts` loads `LocalessTranslationService.fetch()` for the URL's locale in a
+  `resource()`, and the nav names each locale from the `locale.<id>` keys (`localeName()` in `src/app/shared/utils/locales.ts`), or by its
+  own name while they load or when Localess can't serve them (`loadedTranslations`). The server's translations reach the browser through
+  `TransferState`, so hydration does not fetch them again
+- **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` with `redirectTo` in
+  `src/app/app.routes.ts`, a path outside every locale or a missing document answers 404 (the resolver sets `RESPONSE_INIT`'s status), and
+  content links keep the page's locale (`localeHref()` in `src/app/shared/utils/route.ts` prefixes what `findLink` returns), and a site path
+  goes through `routerLink` (`isRouterPath()`), so following one navigates client-side; the header's locale links go through `routerLink` as
+  well
+- **When Localess fails in the browser**, following a link loads its page in full instead: `withNavigationErrorHandler()` in
+  `src/app/app.config.ts` calls `loadFailedNavigationInFull()` (`src/app/shared/utils/navigation.ts`) when a navigation fails, so the server
+  renders the page, answering `500` if it cannot reach Localess either. It does nothing on the page's first navigation, which would reload
+  the page forever
+- **When Localess fails**, a page answers `500`: the resolver in `src/app/app.routes.ts` sets it with `RESPONSE_INIT` and renders no
+  content, since a resolver error would make Angular's SSR engine hand the request on, and Express answer `404`
 
 ## Run it
+
+Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
+and checks every page it answers.
 
 ```bash
 npm install
@@ -20,20 +46,26 @@ Open [http://localhost:4200](http://localhost:4200). For the SSR build: `npm run
 
 ## Point it at your own Localess space
 
-The `provideLocaless({...})` call in `src/app/app.config.ts` is pre-filled with a public read-only token against a shared demo space (`https://demo.localess.org`). Replace `origin`, `spaceId`, and `token` with your own space's values.
+The `provideLocaless({...})` call in `src/app/app.config.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`,
+and `token` with your own space's values. `angular.json` allows only `localhost` as a host (`security.allowedHosts`), which Angular SSR
+checks on every request: add the host you deploy to.
+
+Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
+reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
-| File | Shows |
-| --- | --- |
-| `src/app/app.config.ts` | `provideLocaless()`, `withLocalessComponents()` |
-| `src/app/app.component.ts` | Active-locale signal derived from `Router` events |
-| `src/app/app.component.html` | Active-locale nav link classes |
-| `src/app/app.routes.ts` | Route resolver calling `LocalessContentService.contentBySlug()` and handling `LocalessApiError` 404s |
-| `src/app/slug/slug.component.html` | `<ll-document>` usage |
-| `src/app/shared/utils/route.ts` | `resolveLocaleAndSlug` |
-| `src/app/shared/services/theme.service.ts` | Dark-mode toggle (not an SDK feature) |
-| `src/app/shared/components/localess/page/page.component.ts` | A registered schema component |
+| File                                       | Shows                                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/app.config.ts`                    | `provideLocaless()`, `withLocalessComponents()`                                                                                                                                                                                                                            |
+| `src/app/app.component.ts`                 | Active-locale signal derived from `Router` events                                                                                                                                                                                                                          |
+| `src/app/app.component.html`               | Active-locale nav link classes                                                                                                                                                                                                                                             |
+| `src/app/app.routes.ts`                    | Route resolver calling `LocalessContentService.contentBySlug()`; a `LocalessApiError` 404, or no locale, sets the response status to 404                                                                                                                                   |
+| `src/app/slug/slug.component.html`         | `<ll-document>` usage                                                                                                                                                                                                                                                      |
+| `src/app/shared/utils/route.ts`            | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                    |
+| `src/app/shared/utils/navigation.ts`       | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                    |
+| `src/app/shared/services/theme.service.ts` | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                      |
+| `src/app/shared/components/localess/`      | The registered schema components: `page` and `button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields`, `card`, `level`, `target` and `edgecases`, registered lazily in `app.config.ts` |
 
 ## Learn more
 

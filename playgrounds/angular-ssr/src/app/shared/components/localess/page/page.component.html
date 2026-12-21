@@ -7,6 +7,13 @@
         <ng-container [llComponent]="button" [links]="links()" [references]="references()" [assets]="assets()" />
       }
     </div>
+    @if (data.blocks?.length) {
+      <div class="flex flex-col items-center gap-4" data-ll-field="blocks">
+        @for (block of data.blocks; track block._id) {
+          <ng-container [llComponent]="block" [links]="links()" [references]="references()" [assets]="assets()" />
+        }
+      </div>
+    }
     @if (data.content) {
       <div data-ll-field="content" class="prose dark:prose-invert mx-auto">
         <ll-rich-text [content]="data.content" />

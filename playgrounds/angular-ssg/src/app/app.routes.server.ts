@@ -16,8 +16,8 @@ async function prerenderPaths(): Promise<Record<string, string>[]> {
 
   return LOCALES.flatMap(locale => {
     // The bare locale root and an explicit "home" slug resolve to the same content — see
-    // `resolveLocaleAndSlug` — so both are emitted, deduped through the joined path.
-    const paths = new Set(Array.from(slugs, slug => [locale.id, ...slug.split('/')].filter(Boolean).join('/')));
+    // `resolveLocaleAndSlug` — so both are emitted.
+    const paths = new Set(Array.from(slugs, slug => `${locale.id}/${slug}`));
     paths.add(locale.id);
 
     return Array.from(paths, path => ({ '**': path }));
@@ -25,6 +25,7 @@ async function prerenderPaths(): Promise<Record<string, string>[]> {
 }
 
 export const serverRoutes: ServerRoute[] = [
+  { path: '', renderMode: RenderMode.Prerender },
   {
     path: '**',
     renderMode: RenderMode.Prerender,

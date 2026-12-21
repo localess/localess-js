@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "angular-static": {
+    "angular-ssg": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": { "style": "scss" }
@@ -15,7 +15,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/angular-static",
+            "outputPath": "dist/angular-ssg",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -46,8 +46,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": { "buildTarget": "angular-static:build:production" },
-            "development": { "buildTarget": "angular-static:build:development" }
+            "production": { "buildTarget": "angular-ssg:build:production" },
+            "development": { "buildTarget": "angular-ssg:build:development" }
           },
           "defaultConfiguration": "development"
         },
