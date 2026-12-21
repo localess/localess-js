@@ -1,0 +1,14 @@
+---
+import { localessEditable, localessEditableField } from '@localess/astro';
+import type { LocalessSchemaProps } from '@localess/astro';
+import type { TeaserCard } from '../../shared/models/localess';
+
+export type Props = LocalessSchemaProps<TeaserCard>;
+
+const { data } = Astro.props;
+---
+
+<article {...localessEditable(data)} class="w-full max-w-md rounded-lg border p-4">
+  <h2 {...localessEditableField('title')} class="font-semibold">{data.title}</h2>
+  <p {...localessEditableField('text')}>{data.text}</p>
+</article>

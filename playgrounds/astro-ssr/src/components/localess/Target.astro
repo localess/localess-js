@@ -1,0 +1,16 @@
+---
+import { findReference, localessEditable, localessEditableField } from '@localess/astro';
+import type { LocalessSchemaProps } from '@localess/astro';
+import type { Target, Targetref } from '@/shared/models/localess';
+
+/** Serves `target` and `targetref`: its title, and the title of the document a `targetref` references. */
+export type Props = LocalessSchemaProps<Target | Targetref>;
+
+const { data, references } = Astro.props;
+const referenced = 'reference' in data ? (findReference<Target>(references, data.reference)?.data?.title ?? 'none') : undefined;
+---
+
+<main {...localessEditable(data)} class="flex flex-col gap-2">
+  <h1 {...localessEditableField('title')} data-e2e="target">{data.title}</h1>
+  {referenced && <p data-e2e="target-reference">{referenced}</p>}
+</main>

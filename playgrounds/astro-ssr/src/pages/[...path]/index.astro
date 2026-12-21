@@ -1,0 +1,32 @@
+---
+import {getLivePayload, getLocalessClient, LocalessApiError, type Content} from '@localess/astro';
+import LocalessDocument from '@localess/astro/LocalessDocument.astro';
+import Layout from '../../layouts/Layout.astro';
+import {resolveLocaleAndSlug} from '@/shared/utils/route.ts';
+
+const {locale, slug} = resolveLocaleAndSlug(Astro.params.path);
+if (!locale) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+let document: Content;
+try {
+  document = await getLocalessClient().getContentBySlug(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+} catch (error) {
+  if (error instanceof LocalessApiError && error.status === 404) {
+    Astro.response.status = 404;
+    return Astro.rewrite('/404');
+  }
+  throw error;
+}
+// While the Visual Editor is editing this document, render its unsaved draft instead.
+const preview = await getLivePayload(Astro, document.id);
+if (preview.data) {
+  document = {...document, data: preview.data};
+}
+---
+
+<Layout locale={locale}>
+  <LocalessDocument document={document}/>
+</Layout>
