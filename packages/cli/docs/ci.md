@@ -1,32 +1,30 @@
 # CI/CD and the local workflow
 
-In CI, set `LOCALESS_ORIGIN`, `LOCALESS_SPACE` and `LOCALESS_TOKEN` (all three, or the CLI falls back
-to `.localess/credentials.json`); no `localess login` step is needed. In GitHub, create:
+In CI, set `LOCALESS_ORIGIN`, `LOCALESS_SPACE` and `LOCALESS_TOKEN` (all three, or the CLI falls back to `.localess/credentials.json`); no
+`localess login` step is needed. In GitHub, create:
 
-| Name | Kind | Holds |
-|---|---|---|
-| `LOCALESS_TOKEN` | Secret | a Management token (`mgt_…`) |
+| Name              | Kind                 | Holds                                                   |
+| ----------------- | -------------------- | ------------------------------------------------------- |
+| `LOCALESS_TOKEN`  | Secret               | a Management token (`mgt_…`)                            |
 | `LOCALESS_ORIGIN` | Variable (or secret) | the Localess origin, e.g. `https://my-localess.web.app` |
-| `LOCALESS_SPACE` | Variable (or secret) | the space ID |
+| `LOCALESS_SPACE`  | Variable (or secret) | the space ID                                            |
 
-Put `env:` on the job, so every step that calls Localess gets all three. Install the project's
-dependencies with `npm ci` and run the CLI with `npx @localess/cli`, so CI uses the version in your
-lockfile.
+Put `env:` on the job, so every step that calls Localess gets all three. Install the project's dependencies with `npm ci` and run the CLI
+with `npx @localess/cli`, so CI uses the version in your lockfile.
 
 ## Which check runs when
 
 Each check fits one moment, depending on who owns the file:
 
-| When | Code owns it (schemas as code, the source-language file) | Localess owns it (schemas made in the app) |
-|---|---|---|
-| Pull request | `tsc --noEmit`, `schema validate`, `schema push --dry-run`, `translation push … --dry-run` | `type generate`, then `git diff --exit-code` on the types |
-| Merge to `main` | `schema push`, `translation push` | none |
-| On a schedule | `schema diff`, `translation diff`: changes editors made in the app | the same pull-request check |
+| When            | Code owns it (schemas as code, the source-language file)                                   | Localess owns it (schemas made in the app)                |
+| --------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Pull request    | `tsc --noEmit`, `schema validate`, `schema push --dry-run`, `translation push … --dry-run` | `type generate`, then `git diff --exit-code` on the types |
+| Merge to `main` | `schema push`, `translation push`                                                          | none                                                      |
+| On a schedule   | `schema diff`, `translation diff`: changes editors made in the app                         | the same pull-request check                               |
 
-Do not run `schema diff` or `translation diff` on pull requests for files the code owns. They exit
-`1` on any difference, so every pull request that changes a schema or adds a key fails until it is
-merged and pushed, and so does a space with schemas or keys made only in the app. A `--dry-run` push
-fails only on what Localess would refuse.
+Do not run `schema diff` or `translation diff` on pull requests for files the code owns. They exit `1` on any difference, so every pull
+request that changes a schema or adds a key fails until it is merged and pushed, and so does a space with schemas or keys made only in the
+app. A `--dry-run` push fails only on what Localess would refuse.
 
 ## Check a pull request
 
@@ -62,10 +60,9 @@ jobs:
       - run: git diff --exit-code .localess/localess.d.ts
 ```
 
-Keep the steps that match your project: the schema steps when schemas are code, the types steps when
-they are not. Pull requests from forks get no secrets, so the steps that call Localess fail there;
-skip the job for them (`if: github.event.pull_request.head.repo.full_name == github.repository`) if
-you accept forks.
+Keep the steps that match your project: the schema steps when schemas are code, the types steps when they are not. Pull requests from forks
+get no secrets, so the steps that call Localess fail there; skip the job for them
+(`if: github.event.pull_request.head.repo.full_name == github.repository`) if you accept forks.
 
 ## Push on merge to `main`
 
@@ -101,10 +98,9 @@ jobs:
       - run: npx @localess/cli translation push en --path src/locales/en.json
 ```
 
-The translation push uses `add-missing`, which never prompts and only creates keys: an English value
-changed in the file and a key removed from it do not reach Localess. Those need `update-existing` and
-`delete-missing-key`, which overwrite and delete (in every locale), so do not run them on every merge.
-Run them by hand, or from a manual workflow that shows the dry run first and sends only when asked:
+The translation push uses `add-missing`, which never prompts and only creates keys: an English value changed in the file and a key removed
+from it do not reach Localess. Those need `update-existing` and `delete-missing-key`, which overwrite and delete (in every locale), so do
+not run them on every merge. Run them by hand, or from a manual workflow that shows the dry run first and sends only when asked:
 
 ```yaml
 # .github/workflows/localess-translations-sync.yml
@@ -147,8 +143,7 @@ A renamed key needs more than `delete-missing-key`, or the other locales lose it
 
 ## Catch changes made in the app
 
-Editors can change schemas and translations in Localess between pushes. A scheduled `diff` reports
-them; here a failing job is the point:
+Editors can change schemas and translations in Localess between pushes. A scheduled `diff` reports them; here a failing job is the point:
 
 ```yaml
 # .github/workflows/localess-drift.yml
@@ -176,17 +171,16 @@ jobs:
       - run: npx @localess/cli translation diff en --path src/locales/en.json
 ```
 
-A failed run means one of two things: exit `1` is a change made in the app (pull it, or push the
-file over it), exit `2` is a broken check (token, network, a file that cannot be read). The job log
-shows which.
+A failed run means one of two things: exit `1` is a change made in the app (pull it, or push the file over it), exit `2` is a broken check
+(token, network, a file that cannot be read). The job log shows which.
 
 ## Pull translations at build time
 
 When Localess owns the translations, pull them before the build instead of committing them:
 
 ```yaml
-      - run: npx @localess/cli translation pull de --path src/locales/de.json
-      - run: npm run build
+- run: npx @localess/cli translation pull de --path src/locales/de.json
+- run: npm run build
 ```
 
 The file holds only the values stored for that locale; keys nobody translated are left out (see

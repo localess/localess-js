@@ -170,7 +170,7 @@ async function warnStaleSkillReferences(paths: string[], migrated: string[]) {
     if (!(await fileExists(path))) continue;
     for (const { line, name } of staleSkillReferences(await readFile(path), migrated)) {
       console.error(
-        `${shown(path)}:${line} names the SKILL.md of ${name}, which now only points to its AGENTS.md. The Localess block covers it: remove the line.`
+        `${shown(path)}:${line} names the SKILL.md of ${name}, which it no longer ships. The Localess block covers it: remove the line.`
       );
     }
   }

@@ -9,7 +9,7 @@ export interface PackageGuide {
   path: string;
   /** The package's `AGENTS.md`, or `null` when it ships none. */
   agents: string | null;
-  /** Whether the package ships `SKILL.md`, the guide of packages that have no `AGENTS.md` yet. */
+  /** Whether the package ships `SKILL.md`, the guide of 4.x versions, which have no `AGENTS.md`. */
   skill: boolean;
 }
 
@@ -190,8 +190,8 @@ export function importsAgentsMd(text: string, inClaudeFolder = false): boolean {
   );
 }
 /**
- * Lines outside the managed block that import or name the `SKILL.md` of one of `packages`: since those packages ship
- * `AGENTS.md`, their `SKILL.md` only points to it, and the block replaces the line. 1-based line numbers.
+ * Lines outside the managed block that import or name the `SKILL.md` of one of `packages`: those packages ship
+ * `AGENTS.md` instead, so the file is gone and the block replaces the line. 1-based line numbers.
  */
 export function staleSkillReferences(text: string, packages: string[]): { line: number; name: string }[] {
   let location: { start: number; end: number } | null = null;

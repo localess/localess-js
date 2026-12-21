@@ -1,34 +1,33 @@
 {
   "name": "@localess/cli",
   "version": "5.0.0",
-  "description": "Localess Command Line.",
+  "description": "Command-line interface for the Localess headless CMS: manage translations, generate TypeScript types, pull, push, diff and validate schemas, and write agent docs into your project.",
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
     "localess",
+    "cms",
+    "headless-cms",
     "cli",
-    "node",
-    "javascript",
+    "translations",
+    "i18n",
+    "codegen",
+    "typescript-types",
+    "schema",
+    "agents-md",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/localess/localess-js",
-  "sideEffects": false,
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/cli#readme",
   "files": [
     "dist",
     "AGENTS.md",
-    "docs",
-    "SKILL.md"
+    "docs"
   ],
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs"
-    }
+    "./package.json": "./package.json"
   },
-  "main": "./dist/index.mjs",
-  "types": "./dist/index.d.ts",
   "bin": {
     "localess": "./dist/index.mjs"
   },
@@ -49,7 +48,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@inquirer/prompts": "^10.0.0",
+    "@inquirer/prompts": "^10.0.2",
     "@localess/client": "*",
     "@localess/model": "*",
     "@localess/schema": "*",

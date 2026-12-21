@@ -6,6 +6,9 @@ the `docs/` folder next to it ship with the package, so they describe the instal
 to what you remember: 5.0.0 changed the token, the API and several commands. Paths in this file, such
 as `docs/setup.md`, are relative to the folder that holds it: the installed package.
 
+This guide is for code that uses the package. To work on the package itself, in the localess-js
+repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instead.
+
 ## Pick the command
 
 | To | Run |

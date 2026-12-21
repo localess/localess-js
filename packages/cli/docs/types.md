@@ -2,7 +2,9 @@
 
 Generates TypeScript type definitions from the space's schemas, for app code that reads Localess content.
 
-Once the project keeps a `schemas/` folder (from `schema pull` or written by hand), infer types from it with `@localess/schema`'s `InferContent` and drop `localess.d.ts`: a later `schema pull` refreshes the pulled schemas, and their types with them. `type generate` is for projects without one.
+Once the project keeps a `schemas/` folder (from `schema pull` or written by hand), infer types from it with `@localess/schema`'s
+`InferContent` and drop `localess.d.ts`: a later `schema pull` refreshes the pulled schemas, and their types with them. `type generate` is
+for projects without one.
 
 ```bash
 localess type generate [--path <output>] [--prefix <prefix>]
@@ -10,18 +12,28 @@ localess type generate [--path <output>] [--prefix <prefix>]
 
 **Options:**
 
-| Flag                | Default                   | Description                                    |
-|----------------------|---------------------------|-------------------------------------------------|
-| `-p, --path <path>`  | `.localess/localess.d.ts` | Output file path                                |
-| `--prefix <prefix>`  | `''`                      | Prefix to prepend to all generated type names   |
-| `-v, --verbose`      | `false`                   | Print every connection and file action to stderr |
+| Flag                | Default                   | Description                                      |
+| ------------------- | ------------------------- | ------------------------------------------------ |
+| `-p, --path <path>` | `.localess/localess.d.ts` | Output file path                                 |
+| `--prefix <prefix>` | `''`                      | Prefix to prepend to all generated type names    |
+| `-v, --verbose`     | `false`                   | Print every connection and file action to stderr |
 
 > **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
 
 **What it does:**
+
 1. Fetches the schema definitions from your space (`GET /schemas`)
-2. Generates a single `.d.ts` file containing: the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText`/`ContentRichTextMark` helper types; one object `type` per `root`/`node` schema (type aliases, not interfaces, as in `@localess/model`: they fit a `Record<string, unknown>` constraint as types inferred by `@localess/schema` do; fields sorted by name in code-unit order, the same on every machine; optional unless `required: true`, `_id: string` plus a literal `_schema: '<schemaId>'` discriminator; a `schema`/`schemas` field that allows no schema is `{ _id: string; _schema: string }`, as `@localess/schema` infers it); one string-literal union `type` per `enum` schema (`string` if it has no values); and a `ContentData` union of all `root` schema types (`unknown` if none)
-3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`), with `--prefix` prepended (the prefix also applies to the helper types and `ContentData`). Localess refuses two ids that take one type name, or a reserved one (`@localess/schema`'s `RESERVED_SCHEMA_NAMES`: the helper types, `Content`, `Links`, `Assets`, …); a space imported from Localess 4.x may hold them, and Localess does not refuse `ContentRichTextMark`, `Assets`, `References` or `AssetMetadata` yet. The later one, in id order, or the reserved one, gets `2` (`HeroBanner2`, `ContentData2`, `Assets2`)
+2. Generates a single `.d.ts` file containing: the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText`/`ContentRichTextMark`
+   helper types; one object `type` per `root`/`node` schema (type aliases, not interfaces, as in `@localess/model`: they fit a
+   `Record<string, unknown>` constraint as types inferred by `@localess/schema` do; fields sorted by name in code-unit order, the same on
+   every machine; optional unless `required: true`, `_id: string` plus a literal `_schema: '<schemaId>'` discriminator; a `schema`/`schemas`
+   field that allows no schema is `{ _id: string; _schema: string }`, as `@localess/schema` infers it); one string-literal union `type` per
+   `enum` schema (`string` if it has no values); and a `ContentData` union of all `root` schema types (`unknown` if none)
+3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`), with
+   `--prefix` prepended (the prefix also applies to the helper types and `ContentData`). Localess refuses two ids that take one type name,
+   or a reserved one (`@localess/schema`'s `RESERVED_SCHEMA_NAMES`: the helper types, `Content`, `Links`, `Assets`, …); a space imported
+   from Localess 4.x may hold them, and Localess does not refuse `ContentRichTextMark`, `Assets`, `References` or `AssetMetadata` yet. The
+   later one, in id order, or the reserved one, gets `2` (`HeroBanner2`, `ContentData2`, `Assets2`)
 
 **Examples:**
 
@@ -67,8 +79,8 @@ export type HeroSection = {
 export type ButtonKind = 'primary' | 'secondary';
 
 /**
-* ContentData defined Object to connect all possible root Schemas.
-*/
+ * ContentData defined Object to connect all possible root Schemas.
+ */
 export type ContentData = Page;
 ```
 
@@ -76,17 +88,22 @@ export type ContentData = Page;
 
 ```typescript
 import type { Page } from './.localess/localess';
-import { getLocalessClient } from "@localess/react";
+import { getLocalessClient } from '@localess/react';
 
 const content = await getLocalessClient().getContentBySlug<Page>('home');
 // content.data is typed as Page
 ```
 
-Import the schema types from the generated file, and `Content` and the other SDK types from your framework package (`@localess/react`, `@localess/vue`, …): the generated helper types share some names with them (`ContentAsset`, `ContentData`), so use `--prefix` if both are in scope.
+Import the schema types from the generated file, and `Content` and the other SDK types from your framework package (`@localess/react`,
+`@localess/vue`, …): the generated helper types share some names with them (`ContentAsset`, `ContentData`), so use `--prefix` if both are in
+scope.
 
 ## Committing the types
 
-`localess login` git-ignores all of `.localess`, the default output folder, because it holds the credentials. Add the types file once with `git add -f .localess/localess.d.ts`: git keeps tracking a file it already tracks, and the credentials stay ignored. Or write the types elsewhere with `--path`. A `tsconfig.json` whose `include` lists only `src` does not see `.localess/`; importing the file, as above, is enough.
+`localess login` git-ignores all of `.localess`, the default output folder, because it holds the credentials. Add the types file once with
+`git add -f .localess/localess.d.ts`: git keeps tracking a file it already tracks, and the credentials stay ignored. Or write the types
+elsewhere with `--path`. A `tsconfig.json` whose `include` lists only `src` does not see `.localess/`; importing the file, as above, is
+enough.
 
 To fail a pull request whose committed types are out of date, regenerate them in CI and compare (see [ci.md](ci.md#check-a-pull-request)):
 

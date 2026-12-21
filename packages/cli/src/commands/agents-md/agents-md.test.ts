@@ -57,7 +57,7 @@ describe('agents-md', () => {
       'package.json',
       JSON.stringify({ dependencies: { '@localess/react': '^5', react: '^19' }, devDependencies: { '@localess/cli': '^5' } })
     );
-    installed('@localess/react', { 'AGENTS.md': REACT_AGENTS, 'SKILL.md': 'redirect' });
+    installed('@localess/react', { 'AGENTS.md': REACT_AGENTS });
     installed('@localess/cli', { 'SKILL.md': 'skill' }, '5.1.0');
 
     expect(await run()).toBe(0);
@@ -282,7 +282,7 @@ describe('agents-md', () => {
     await run();
 
     expect(stderr).toEqual([
-      'CLAUDE.md:2 names the SKILL.md of @localess/react, which now only points to its AGENTS.md. The Localess block covers it: remove the line.',
+      'CLAUDE.md:2 names the SKILL.md of @localess/react, which it no longer ships. The Localess block covers it: remove the line.',
     ]);
     expect(read('CLAUDE.md')).toBe('@AGENTS.md\n@node_modules/@localess/react/SKILL.md\n');
   });
