@@ -4,11 +4,11 @@
 <br/>
 <br/>
 
-----
+---
 
 # localess-js
 
-Official JavaScript/TypeScript SDK monorepo for the [Localess](https://github.com/localess/localess) headless CMS platform.
+Official JavaScript/TypeScript SDK monorepo for the [Localess](https://localess.app) headless CMS platform.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen)](https://nodejs.org)
@@ -17,28 +17,34 @@ Official JavaScript/TypeScript SDK monorepo for the [Localess](https://github.co
 
 ## Overview
 
-Localess is a headless CMS designed for teams that need flexible content management with multi-locale support, a Visual Editor, and a developer-friendly API. This repository houses all official JavaScript and TypeScript integrations as a single npm workspaces monorepo.
+Localess is a headless CMS designed for teams that need flexible content management with multi-locale support, a Visual Editor, and a
+developer-friendly API. This repository houses all official JavaScript and TypeScript integrations as a single npm workspaces monorepo.
 
-Keeping all packages together in one repository ensures that shared types and interfaces remain consistent, changes to the core SDK are immediately reflected in framework-specific packages, and versioning stays synchronized across the entire SDK surface. All packages share one version number (lockstep semver).
+Guides for every framework, the CLI, and the REST API are on [localess.app](https://localess.app/docs). To run Localess yourself, see
+[Setup](https://localess.app/docs/setup) and the [platform repository](https://github.com/localess/localess).
+
+Keeping all packages together in one repository ensures that shared types and interfaces remain consistent, changes to the core SDK are
+immediately reflected in framework-specific packages, and versioning stays synchronized across the entire SDK surface. All packages share
+one version number (lockstep semver).
 
 ---
 
 ## Packages
 
-| Package                                   | Version | Description                                                                                                              |
-|-------------------------------------------|---------|--------------------------------------------------------------------------------------------------------------------------|
-| [`@localess/model`](packages/model)       | 4.0.2   | Shared domain-model types (content, assets, links, references, rich text, locales, spaces, translations, schemas). Zero dependencies. |
-| [`@localess/client`](packages/client)     | 4.0.2   | Core JavaScript/TypeScript SDK. Fetch content, translations, and assets from the Localess API. **Server-side only**, unless used with a public token. |
-| [`@localess/richtext`](packages/richtext) | 4.0.2   | Framework-neutral rich text model and HTML renderer for Localess's TipTap JSON content. Zero dependencies.               |
-| [`@localess/live-preview`](packages/live-preview) | 4.0.2 | Framework-neutral Visual Editor bridge: sync script loading, `data-ll-*` editable attributes, editor events, sync controller. Used by every framework package. |
-| [`@localess/schema`](packages/schema)     | 4.0.2   | Programmatic schema definitions (`defineSchema`, `defineEnum`, `defineField`, `defineConfig`) with TypeScript content type inference. Zero dependencies. |
-| [`@localess/react`](packages/react)       | 4.0.2   | React integration (incl. Next.js, React Router, TanStack Start). Dynamic component mapping, rich text, Visual Editor sync. |
-| [`@localess/angular`](packages/angular)   | 4.0.2   | Angular integration. Components, directives, pipes, services, and Visual Editor sync.                                     |
-| [`@localess/vue`](packages/vue)           | 4.0.2   | Vue 3 integration (incl. Nuxt). Plugin, components, composables, Vite plugin, and Visual Editor sync.                    |
-| [`@localess/nuxt`](packages/nuxt)         | 4.0.2   | Nuxt module wrapping `@localess/vue`. Config-driven setup, public/secret token split, component auto-registration, server client. |
-| [`@localess/svelte`](packages/svelte)     | 4.0.2   | Svelte 5 integration (incl. SvelteKit). Context init, components, actions, stores, and Visual Editor sync.               |
-| [`@localess/astro`](packages/astro)       | 4.0.2   | Astro integration. Astro Integration entry, native `.astro` components, and Visual Editor live preview.                  |
-| [`@localess/cli`](packages/cli)           | 4.0.2   | Command-line interface. Manage translations, generate TypeScript types, and pull/push/diff/validate schemas.             |
+| Package                                           | Description                                                                                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@localess/model`](packages/model)               | Shared domain-model types (content, assets, links, references, rich text, locales, spaces, translations, schemas), and the `findLink`, `findReference` and `findAsset` helpers. Zero dependencies.  |
+| [`@localess/client`](packages/client)             | Core JavaScript/TypeScript SDK. Fetch content, translations, and assets from the Localess API. **Server-side only**: in the browser, use a framework package with a public token.                   |
+| [`@localess/richtext`](packages/richtext)         | Framework-neutral rich text model and HTML renderer for Localess's TipTap JSON content, and HTML and Markdown parsers that turn existing content into it. No dependencies beyond `@localess/model`. |
+| [`@localess/live-preview`](packages/live-preview) | Framework-neutral Visual Editor bridge: sync script loading, `data-ll-*` editable attributes, editor events, sync controller. Used by every framework package.                                      |
+| [`@localess/schema`](packages/schema)             | Programmatic schema definitions (`defineSchema`, `defineEnum`, `defineField`, `defineConfig`) with TypeScript content type inference, and validation. No dependencies beyond `@localess/model`.     |
+| [`@localess/react`](packages/react)               | React integration (incl. Next.js, React Router, TanStack Start). Dynamic component mapping, rich text, Visual Editor sync.                                                                          |
+| [`@localess/angular`](packages/angular)           | Angular integration. Components, directives, pipes, services, rich text, and Visual Editor sync.                                                                                                    |
+| [`@localess/vue`](packages/vue)                   | Vue 3 integration. Plugin, components, composables, Vite plugin, rich text, and Visual Editor sync. For Nuxt, use `@localess/nuxt`.                                                                 |
+| [`@localess/nuxt`](packages/nuxt)                 | Nuxt module wrapping `@localess/vue`. Config-driven setup, public/secret token split, component auto-registration, server client.                                                                   |
+| [`@localess/svelte`](packages/svelte)             | Svelte 5 integration (incl. SvelteKit). Context init, components, stores, rich text, and Visual Editor sync.                                                                                        |
+| [`@localess/astro`](packages/astro)               | Astro integration. Config-driven setup, native `.astro` components, rich text, and Visual Editor sync with live preview.                                                                            |
+| [`@localess/cli`](packages/cli)                   | Command-line interface. Manage translations, generate TypeScript types, pull/push/diff/validate schemas, and write the packages' agent docs into your project (`agents-md`).                        |
 
 ### Package Dependency Graph
 
@@ -57,7 +63,11 @@ Keeping all packages together in one repository ensures that shared types and in
                        └──▶ @localess/schema ──▶ @localess/model
 ```
 
-`@localess/model` is the root of the graph and depends on nothing. `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend only on `@localess/model`; `@localess/client` depends on `@localess/model` and `@localess/live-preview`. The framework packages depend on `@localess/client`, `@localess/model`, `@localess/richtext`, and `@localess/live-preview`; `@localess/cli` depends on `@localess/client`, `@localess/model`, and `@localess/schema`. Dependent packages never depend on each other, with one sanctioned exception: `@localess/nuxt` wraps `@localess/vue`. See [`docs/decisions/`](docs/decisions/) for the reasoning behind these boundaries.
+`@localess/model` is the root of the graph and depends on nothing. `@localess/richtext`, `@localess/schema`, and `@localess/live-preview`
+depend only on `@localess/model`; `@localess/client` depends on `@localess/model` and `@localess/live-preview`. The framework packages
+depend on `@localess/client`, `@localess/model`, `@localess/richtext`, and `@localess/live-preview`; `@localess/cli` depends on
+`@localess/client`, `@localess/model`, and `@localess/schema`. Dependent packages never depend on each other, with one sanctioned exception:
+`@localess/nuxt` wraps `@localess/vue`. See [`docs/decisions/`](docs/decisions/) for the reasoning behind these boundaries.
 
 ---
 
@@ -72,7 +82,7 @@ npm install @localess/client
 ```
 
 ```ts
-import { localessClient } from "@localess/client";
+import { localessClient } from '@localess/client';
 
 const client = localessClient({
   origin: 'https://my-localess.web.app',
@@ -95,14 +105,16 @@ npm install @localess/react
 ```
 
 ```tsx
-import { localessInit, LocalessComponent } from "@localess/react";
+// lib/localess.ts: imported by the root layout, runs on the server
+import { localessInit } from '@localess/react';
+import { Footer, HeroSection, Page } from '@/components/localess';
 
 localessInit({
-  origin: process.env.LOCALESS_ORIGIN,
-  spaceId: process.env.LOCALESS_SPACE_ID,
-  token: process.env.LOCALESS_TOKEN,
-  enableSync: true,
-  components: { 'hero': HeroBlock, 'footer': Footer },
+  origin: process.env.LOCALESS_ORIGIN!,
+  spaceId: process.env.LOCALESS_SPACE_ID!,
+  token: process.env.LOCALESS_API_TOKEN!, // stays on the server
+  enableSync: process.env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
+  components: { Page, HeroSection, Footer }, // keys are schema ids
 });
 ```
 
@@ -117,7 +129,7 @@ npm install @localess/angular
 ```
 
 ```ts
-import { provideLocaless } from "@localess/angular";
+import { provideLocaless } from '@localess/angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -142,8 +154,8 @@ npm install @localess/vue
 ```
 
 ```ts
-import { createApp } from "vue";
-import { Localess } from "@localess/vue";
+import { createApp } from 'vue';
+import { Localess } from '@localess/vue';
 
 createApp(App)
   .use(Localess, {
@@ -156,7 +168,7 @@ createApp(App)
   .mount('#app');
 ```
 
-→ See the full [`@localess/vue` documentation](docs/vue.md)
+→ See the full [`@localess/vue` documentation](packages/vue/README.md)
 
 ---
 
@@ -192,22 +204,25 @@ npm install @localess/astro
 
 ```js
 // astro.config.mjs
-import { defineConfig } from "astro/config";
-import { localess } from "@localess/astro";
+import { defineConfig } from 'astro/config';
+import { loadEnv } from 'vite';
+import { localess } from '@localess/astro';
+
+const env = loadEnv(process.env.NODE_ENV, process.cwd(), '');
 
 export default defineConfig({
   integrations: [
     localess({
-      origin: process.env.LOCALESS_ORIGIN,
-      spaceId: process.env.LOCALESS_SPACE_ID,
-      token: process.env.LOCALESS_TOKEN,
-      enableSync: true,
+      origin: env.LOCALESS_ORIGIN,
+      spaceId: env.LOCALESS_SPACE_ID,
+      token: env.LOCALESS_API_TOKEN, // stays on the server
+      componentsDir: 'src/components/localess',
     }),
   ],
 });
 ```
 
-→ See the full [`@localess/astro` documentation](docs/astro.md)
+→ See the full [`@localess/astro` documentation](packages/astro/docs)
 
 ---
 
@@ -218,12 +233,15 @@ npm install @localess/schema
 ```
 
 ```ts
-import { defineConfig, defineEnum, defineSchema, type InferContentData } from "@localess/schema";
+import { defineConfig, defineEnum, defineSchema, type InferContentData } from '@localess/schema';
 
 const Size = defineEnum({
   id: 'Size',
   displayName: 'Size',
-  values: [{ name: 'Small', value: 'small' }, { name: 'Large', value: 'large' }],
+  values: [
+    { name: 'Small', value: 'small' },
+    { name: 'Large', value: 'large' },
+  ],
 });
 
 const Page = defineSchema({
@@ -276,9 +294,11 @@ localess-js/
 │   ├── svelte/          # @localess/svelte
 │   ├── astro/           # @localess/astro
 │   └── cli/             # @localess/cli
-├── playgrounds/         # Example apps per framework (next, react-router, tanstack-start,
-│                        # angular-ssr, angular-static, analog, nuxt, svelte-kit, astro,
-│                        # schema, and their static variants)
+├── playgrounds/         # Example apps per framework, <framework>-ssr and <framework>-ssg
+│                        # (next, react-router, tanstack-start, nuxt, svelte-kit, astro,
+│                        # angular, analog), browser-only react-spa, vue-spa and
+│                        # svelte-kit-spa, and schema
+├── e2e/                 # The built packages against a mock Localess API (no real space or token)
 ├── docs/                # Project reference and architectural decision records (ADRs)
 ├── package.json         # Workspace root (npm workspaces)
 └── LICENSE
@@ -321,7 +341,9 @@ npm run build:astro
 npm run build:nuxt
 ```
 
-`@localess/model` must be built before running the client, richtext, or schema tests; `@localess/live-preview` before building `@localess/client`; `@localess/richtext` before the framework package tests; `@localess/schema` before the CLI tests; `@localess/vue` before building `@localess/nuxt`.
+`@localess/model` must be built before running the client, richtext, or schema tests; `@localess/live-preview` before building
+`@localess/client`; `@localess/richtext` before the framework package tests; `@localess/schema` before the CLI tests; `@localess/vue` before
+building `@localess/nuxt`.
 
 ### Run Tests
 
@@ -338,6 +360,19 @@ npm run test:cli
 npx vitest run packages/cli/src/commands/login/login.test.ts
 ```
 
+### End-to-end tests
+
+The built packages against a local mock of the Localess API, with made-up space and tokens, so they need no network and no secrets. See
+[`e2e/README.md`](e2e/README.md).
+
+```bash
+npm run build
+npm run test:e2e
+npm run test:playgrounds   # type-checks, lints and builds every playground against the mock and checks what it outputs
+npm run test:browser       # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
+npm run e2e:mock   # the mock alone, on http://127.0.0.1:4400, e.g. to point a playground at it
+```
+
 ### Playgrounds
 
 ```bash
@@ -345,20 +380,26 @@ npx vitest run packages/cli/src/commands/login/login.test.ts
 npm run start:angular-ssr
 
 # Angular SSG / static-prerender playground (requires build:angular first)
-npm run start:angular-static
+npm run start:angular-ssg
 
 # AnalogJS playgrounds — SSR and static (require build:angular first)
-npm run start:analog
-npm run start:analog-static
+npm run start:analog-ssr
+npm run start:analog-ssg
 ```
 
-Other playgrounds under `playgrounds/` are regular npm workspaces — run them with `npm run dev --workspace=<name>`; see each playground's README.
+Other playgrounds under `playgrounds/` are regular npm workspaces — run them with `npm run dev --workspace=<name>`; see each playground's
+README.
+
+Every playground reads its content from the mock Localess API, so start it first in its own terminal: `npm run e2e:mock`. To use a real
+space instead, replace `origin`, `spaceId` and `token` in the playground's config, as its README describes.
 
 ---
 
 ## AI Coding Agents
 
-Each package ships its documentation for AI coding agents inside the npm package, so an agent can read the docs of the version you installed instead of what it remembers. Packages are moving from one `SKILL.md` each to an `AGENTS.md` with a `docs/` folder ([ADR 014](docs/decisions/014-agent-docs-in-packages.md)); `@localess/react` and `@localess/cli` have moved, the others still ship `SKILL.md`.
+Each package ships its documentation for AI coding agents inside the npm package, so an agent can read the docs of the version you installed
+instead of what it remembers. In 5.0.0 every package moved from one `SKILL.md` to an `AGENTS.md` with a `docs/` folder
+([ADR 014](docs/decisions/014-agent-docs-in-packages.md)), and the `SKILL.md` files are gone.
 
 ### Set up your project
 
@@ -368,20 +409,34 @@ Agents do not search `node_modules`, so tell them about the docs. In your app's 
 npx @localess/cli agents-md
 ```
 
-It writes a block between `<!-- BEGIN:localess-agent-rules -->` and `<!-- END:localess-agent-rules -->` into your `AGENTS.md`: for each `@localess/*` package in your `package.json`, its rules and an index of its doc files with paths into `node_modules` (or a pointer to its `SKILL.md`, for a package that has not moved yet). It creates `CLAUDE.md` with `@AGENTS.md`, or adds that line to yours, because Claude Code reads `CLAUDE.md`, not `AGENTS.md`; pass `--no-claude-md` to skip that.
+It writes a block between `<!-- BEGIN:localess-agent-rules -->` and `<!-- END:localess-agent-rules -->` into your `AGENTS.md`: for each
+`@localess/*` package in your `package.json`, its rules and an index of its doc files with paths into `node_modules` (or a pointer to its
+`SKILL.md`, for a 4.x version that still ships one). It creates `CLAUDE.md` with `@AGENTS.md`, or adds that line to yours, because Claude
+Code reads `CLAUDE.md`, not `AGENTS.md`; pass `--no-claude-md` to skip that.
 
-Run it again after adding, removing or upgrading a `@localess/*` package, or add `npx @localess/cli agents-md --check` to CI to catch a stale block. If your `AGENTS.md` or `CLAUDE.md` has `@node_modules/@localess/<pkg>/SKILL.md` lines from earlier setup instructions, the command names the ones the block replaces.
+Run it again after adding, removing or upgrading a `@localess/*` package, or add `npx @localess/cli agents-md --check` to CI to catch a
+stale block. If your `AGENTS.md` or `CLAUDE.md` has `@node_modules/@localess/<pkg>/SKILL.md` lines from the 4.x setup instructions, the
+command names the ones the block replaces: those files are no longer shipped, so remove the lines.
 
 ### Agent docs in this repository
 
-| Package | Ships |
-|---|---|
-| `@localess/react` | [`AGENTS.md`](packages/react/AGENTS.md) and [`docs/`](packages/react/docs) |
-| `@localess/cli` | [`AGENTS.md`](packages/cli/AGENTS.md) and [`docs/`](packages/cli/docs) |
-| `@localess/schema` | [`AGENTS.md`](packages/schema/AGENTS.md) and [`docs/`](packages/schema/docs) |
-| `@localess/model`, `client`, `richtext`, `live-preview`, `angular`, `vue`, `nuxt`, `svelte`, `astro` | `packages/<name>/SKILL.md` |
+| Package                  | Ships                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `@localess/react`        | [`AGENTS.md`](packages/react/AGENTS.md) and [`docs/`](packages/react/docs)               |
+| `@localess/cli`          | [`AGENTS.md`](packages/cli/AGENTS.md) and [`docs/`](packages/cli/docs)                   |
+| `@localess/schema`       | [`AGENTS.md`](packages/schema/AGENTS.md) and [`docs/`](packages/schema/docs)             |
+| `@localess/client`       | [`AGENTS.md`](packages/client/AGENTS.md) and [`docs/`](packages/client/docs)             |
+| `@localess/vue`          | [`AGENTS.md`](packages/vue/AGENTS.md) and [`docs/`](packages/vue/docs)                   |
+| `@localess/nuxt`         | [`AGENTS.md`](packages/nuxt/AGENTS.md) and [`docs/`](packages/nuxt/docs)                 |
+| `@localess/angular`      | [`AGENTS.md`](packages/angular/AGENTS.md) and [`docs/`](packages/angular/docs)           |
+| `@localess/svelte`       | [`AGENTS.md`](packages/svelte/AGENTS.md) and [`docs/`](packages/svelte/docs)             |
+| `@localess/astro`        | [`AGENTS.md`](packages/astro/AGENTS.md) and [`docs/`](packages/astro/docs)               |
+| `@localess/richtext`     | [`AGENTS.md`](packages/richtext/AGENTS.md) and [`docs/`](packages/richtext/docs)         |
+| `@localess/live-preview` | [`AGENTS.md`](packages/live-preview/AGENTS.md) and [`docs/`](packages/live-preview/docs) |
+| `@localess/model`        | [`AGENTS.md`](packages/model/AGENTS.md) and [`docs/`](packages/model/docs)               |
 
-When you change a package's public API, options or behaviour, update the agent docs it ships alongside the code (rule 6 in [`CLAUDE.md`](CLAUDE.md)).
+When you change a package's public API, options or behaviour, update the agent docs it ships alongside the code (rule 6 in
+[`CLAUDE.md`](CLAUDE.md)).
 
 ---
 

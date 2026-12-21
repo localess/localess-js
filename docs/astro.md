@@ -1,268 +1,77 @@
-# @localess/astro Reference
-
-Astro integration layer for Localess. A full Astro Integration (`localess()` in `astro.config.mjs`), matching `@storyblok/astro`'s architecture — see [ADR 006](./decisions/006-astro-integration-architecture.md) for why and how it differs where Localess's constraints require it.
-
-**Peer dependency:** Astro 6 or 7 (`astro@^6.0.0 || ^7.0.0`). **Node.js:** >= 24. Package version 4.0.2, in lockstep with the other `@localess/*` packages.
-
-## Installation
-
-```bash
-npm install @localess/astro
-```
-
-## Configuration
-
-```js
-// astro.config.mjs
-import { defineConfig } from 'astro/config';
-import { localess } from '@localess/astro';
-
-export default defineConfig({
-  integrations: [
-    localess({
-      origin: process.env.LOCALESS_ORIGIN,
-      spaceId: process.env.LOCALESS_SPACE_ID,
-      token: process.env.LOCALESS_TOKEN,
-      enableSync: true,
-    }),
-  ],
-});
-```
-
-`localess()` (alias `localessIntegration()`) takes `LocalessOptions` (`src/models/client.ts`) — `@localess/client`'s `LocalessClientOptions` plus Astro-specific settings:
-
-| Option | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `origin` | `string` | — | Localess instance URL (protocol + host + port). |
-| `spaceId` | `string` | — | Space ID. Not a secret — also used to validate live-preview requests. |
-| `token` | `string` | — | API token. **Secret** — see below. |
-| `version` | `'draft'` | published | Fetch the latest draft instead of published content. |
-| `debug` | `boolean` | `false` | Client debug logging; also turns on the Visual Editor sync script's snackbars and console logs. |
-| `cacheTTL` | `number \| false` | `300` | Client response cache TTL in seconds; `false` disables caching. |
-| `timeoutMs` | `number \| false` | `15000` | Per-attempt request timeout in ms; `false` disables it. |
-| `retry` | `LocalessRetryOptions \| false` | `{ attempts: 3, baseDelayMs: 300, maxDelayMs: 5000 }` | Retry policy for failed requests; `false` disables retrying. |
-| `fetchInit` | `LocalessFetchInit` | — | Merged into every `fetch` call; bypasses the client cache. (`fetch` and `cache` are not accepted — they can't survive the options' `JSON.stringify` into `virtual:localess-init`.) |
-| `componentsDir` | `string` | `'src'` | Directory scanned for schema components (`<componentsDir>/**/*.astro`). |
-| `componentNaming` | `ComponentNamingStrategy` | `'exact'` | How registry keys and `_schema` are normalized before matching. Strategy names only, no custom function. |
-| `components` | schema key → component path (relative to `componentsDir`) | — | Explicit map merged with auto-discovery. See "Component registry". |
-| `enableFallbackComponent` | `boolean` | `false` | Render a fallback component for unknown schema keys. Without it, `LocalessComponent` renders an inline "could not find component" message and logs a warning. |
-| `customFallbackComponent` | `string` | built-in `FallbackComponent.astro` | Path (relative to `componentsDir`) to your own fallback component. |
-| `enableSync` | `boolean` | `false` | Reload-on-save Visual Editor sync. Ignored when `livePreview` is `true`. |
-| `livePreview` | `boolean` | `false` | SSR-only live-patching Visual Editor sync. Requires `output: 'server'`. |
-
-### Token handling
-
-`token` is **secret-only**. `@localess/astro` has not been reworked for Localess's public tokens ([ADR 001](./decisions/001-server-side-only.md)) — never pass a token into client-side code or suggest a browser-side client for this package. The integration keeps the token server-side: the `LocalessClient` is built in a `virtual:localess-init` module that is injected only via Astro's `page-ssr` script stage, and the token is never written into `virtual:localess-options` (which `.astro` frontmatter and the live-preview middleware read). Only `origin` and `spaceId` reach browser-side scripts (for `loadLocalessSync(origin)` and `window.__localessSpaceId`). Under static output, the token is only read at build time.
-
-## Rendering content
-
-```astro
----
-import { getLocalessClient } from '@localess/astro';
-import LocalessDocument from '@localess/astro/LocalessDocument.astro';
-
-const content = await getLocalessClient().getContentBySlug('home');
----
-
-<LocalessDocument document={content} />
-```
-
-`getLocalessClient()` returns the `LocalessClient` the integration built from your `astro.config.mjs` options (it throws if the integration isn't configured). `LocalessDocument` takes a single prop, `document: Content`, and throws if `document.data` is missing; it renders `document.data` through `LocalessComponent`, forwarding `document.links`, `document.references`, `document.assets` and `document.locale`.
-
-To render a nested block directly (e.g. inside a custom component), use `LocalessComponent`:
-
-```astro
----
-import LocalessComponent from '@localess/astro/LocalessComponent.astro';
----
-
-{data.body.map(item => <LocalessComponent data={item} links={links} references={references} assets={assets} locale={locale} />)}
-```
-
-`LocalessComponent`'s props are `LocalessComponentProps`: `data: ContentData` (required — throws if missing), optional `links: Links`, `references: References`, `assets: Assets`, `locale: string` (the locale the content was fetched in, `content.locale`, as the API resolved it — use it to format dates and numbers), plus any extra props. It resolves the component registered for `data._schema`, normalized through the `componentNaming` strategy (falling back to the fallback component when enabled, otherwise rendering an inline "could not find component with key …" message and logging a `console.warn`, never throwing: a block whose schema was added in Localess after the site was built must not fail the page) and renders it with `data`/`links`/`references`/`assets`/`locale`, the `localessEditable(data)` attributes (`data-ll-id`, `data-ll-schema`), and the extra props spread onto it.
-
-## Component registry
-
-Components auto-register from `<componentsDir>/**/*.astro` (default `componentsDir: 'src'`, so `src/**/*.astro`), keyed by file name — under the default `componentNaming: 'exact'`, `HeroSection.astro` registers as `HeroSection`. Merge in an explicit map via the `components` option; values are component paths relative to `componentsDir` (the `.astro` extension is optional):
-
-```js
-localess({
-  // ...
-  componentsDir: 'src/components/localess',
-  components: { HeroSection: 'sections/Hero' }, // resolves src/components/localess/sections/Hero.astro
-});
-```
-
-A mapped path that doesn't resolve throws at build time, unless `enableFallbackComponent` is `true`, in which case the entry is skipped. Both the registry key and `_schema` are compared through the `componentNaming` strategy — under the default `'exact'` they must match verbatim; set `componentNaming: 'PascalCase'` (or another strategy) so a file named `hero-section.astro` matches `_schema: 'HeroSection'`. Localess schema ids start with a letter and are usually PascalCase (`HeroSection`); they may also hold `-`, `_` or `.`.
-
-## Writing components
-
-Type a registered component's `Props` with `LocalessSchemaProps<T>` — the same generic shape `@localess/react`'s `LocalessSchemaProps<T>` uses (`LocalessComponentProps` is the built-in renderer's own props type, not the schema-component contract):
-
-```astro
----
-import { localessEditable, localessEditableField } from '@localess/astro';
-import type { LocalessSchemaProps } from '@localess/astro';
-import type { HeroSection } from './.localess/localess'; // your generated content type
-
-export type Props = LocalessSchemaProps<HeroSection>;
-
-const { data } = Astro.props;
----
-
-<section {...localessEditable(data)}>
-  <h1 {...localessEditableField<HeroSection>('title')}>{data.title}</h1>
-</section>
-```
-
-`localessEditable(data)` emits `data-ll-id`/`data-ll-schema`; `localessEditableField(name)` emits `data-ll-field`. Both are harmless when sync is off. `LocalessComponent` already spreads `localessEditable(data)` onto your component, so you only need it yourself when your root element doesn't receive those props.
-
-## Fallback component
-
-```js
-localess({
-  // ...
-  enableFallbackComponent: true,
-  customFallbackComponent: 'localess/CustomFallback', // optional, relative to componentsDir; omit to use the built-in FallbackComponent.astro
-});
-```
-
-The built-in `FallbackComponent.astro` (also importable from `@localess/astro/FallbackComponent.astro`) accepts `LocalessSchemaProps` and renders a "Component could not be found for schema …" notice. A custom fallback must accept the same props; if its path doesn't resolve the build throws.
-
-## Visual Editor sync
-
-Two tiers, mutually exclusive (`livePreview` wins when both are set):
-
-- `enableSync: true` — loads the Localess sync script from `origin` (click-to-select, hover outlines), then on `save`/`publish`/`unpublish` debounces (~500ms) and reloads the page. It deliberately ignores `input`/`change`: the editor sends a `change` on every connect, so reloading on it loops forever, and a reload cannot show unsaved edits anyway — use `livePreview` for that. Works under both SSR and static output, but under static output a reload only shows new content in `astro dev`; a production static build keeps serving its prerendered HTML, so there it provides click-to-select only.
-- `livePreview: true` — SSR-only (`output: 'server'`; the integration throws at config-setup time otherwise). `save`/`publish`/`unpublish` reload; `input`/`change` debounce (~500ms), POST the updated content to the current page, and `morphdom`-patch the response into the live DOM, keyed by `data-ll-id` (preserving the sync script's snackbar container and the editor's `ll-hover-highlight` class, which the server HTML knows nothing about). The integration wires this up for you: it injects a page script that calls `handleLocalessMessage` and registers `live-preview/middleware.ts` as `@localess/astro/middleware` (`order: 'pre'`), which accepts a preview POST only when it is same-origin (`Sec-Fetch-Site: same-origin`) and its body's `spaceId` matches the one passed to `localess()`.
-
-With `livePreview`, fetch the content in page frontmatter, then overlay the draft from `getLivePayload(Astro, documentId)`. The preview POST body carries the edited `documentId`, and `getLivePayload` returns the draft only when it matches the id you pass — so pass the rendered document's `id`, and a page rendering several documents (or one reached by clicking a link inside the preview) won't pick up another document's edits. The payload carries only `data` (no `links`/`references`/`assets`), and is empty on ordinary requests:
-
-```astro
----
-import { getLivePayload, getLocalessClient } from '@localess/astro';
-import LocalessComponent from '@localess/astro/LocalessComponent.astro';
-
-const content = await getLocalessClient().getContentBySlug('home');
-const preview = await getLivePayload(Astro, content.id);
-const data = preview.data ?? content.data;
----
-
-<LocalessComponent data={data} links={content.links} references={content.references} assets={content.assets} />
-```
-
-## Dev toolbar
-
-The integration always registers a "Localess" Astro dev-toolbar app (`src/dev-toolbar/toolbar-app.ts`, entrypoint `@localess/astro/toolbarApp`) with links to the Localess docs and the issue tracker. It has no configuration.
-
-## Rich text
-
-```astro
----
-import LocalessRichText from '@localess/astro/LocalessRichText.astro';
----
-
-<LocalessRichText content={data.body} />
-```
-
-Props: `content: LocalessRichTextInput` (a rich text document, node, or node array — `ContentRichText` values fit), and optional `renderers`. Built on `@localess/richtext` (see [docs/richtext.md](richtext.md)) — no TipTap at runtime. Supported elements: headings 1–6, paragraphs, bold/italic/strike/underline/code, ordered/unordered lists, code blocks, blockquotes, horizontal rules, links. Per-node customization via the string-based `renderers` prop; each renderer receives the node (with `attrs`) plus pre-rendered `children` HTML:
-
-```astro
-<LocalessRichText content={data.body} renderers={{ paragraph: ({ children }) => `<p class="prose">${children}</p>` }} />
-```
-
-`renderRichTextToHtml(content, { renderers? })` and its alias `renderLocalessRichTextToHtml` remain available from `@localess/astro` for standalone rendering. Link `href`s pass a protocol allowlist (`javascript:`/`data:` become empty); unknown node types are skipped with a warning (silenced when `NODE_ENV === 'production'`) unless a renderer for that type is provided. A custom `link` renderer receives an already-sanitized `attrs.href`, but a string renderer must still escape what it interpolates: use `escapeAttr` for attribute values and `escapeHtml` for text (both re-exported, with `sanitizeUrl`).
-
-## Assets
-
-```astro
----
-import { resolveAsset } from '@localess/astro';
----
-
-<img src={resolveAsset(data.heroImage, { w: 800 })} alt={data.title} />
-```
-
-`resolveAsset(asset: ContentAsset, params?: AssetTransformParams)` delegates to the client's `assetLink`. A `ContentAsset` is `{ kind: 'asset', uri }` — it carries no alt text; take that from another field. Transform params include `w`, `h`, `q`, `f`, `fit`, `thumbnail` — `fit` controls the `w`+`h` behaviour, where the API default `cover` crops and `inside` shrinks to fit (see [docs/client.md](client.md#asset-transform-parameters)). For the uploaded bytes use `resolveAssetOriginal(asset)` (inline) or `resolveAssetDownload(asset)` (attachment); neither takes params. `resolveAsset(asset)` with no params does *not* return the uploaded file — a still raster is re-encoded at its format default quality. `download` and `f: 'original'` were removed in v4.
-
-## Import paths — subpath exports required for `.astro` files
-
-`LocalessComponent`, `LocalessDocument`, `LocalessRichText`, `FallbackComponent` are `.astro` files and **cannot** be imported from `@localess/astro`'s default entry point. Import them (default export) from their dedicated subpaths:
-
-```typescript
-import LocalessComponent from '@localess/astro/LocalessComponent.astro';
-import LocalessDocument from '@localess/astro/LocalessDocument.astro';
-import LocalessRichText from '@localess/astro/LocalessRichText.astro';
-import FallbackComponent from '@localess/astro/FallbackComponent.astro';
-```
-
-Everything else imports from the default entry point (`@localess/astro`) — never from `@localess/client` or `@localess/richtext` directly:
-
-- Integration and helpers: `localess`/`localessIntegration`, `getLocalessClient`, `getLivePayload`, `resolveAsset`, `resolveAssetOriginal`, `resolveAssetDownload`, `handleLocalessMessage`, `normalizeComponentKey`, `toCamelCase` (deprecated), `renderRichTextToHtml`/`renderLocalessRichTextToHtml`, and the string-renderer helpers `escapeHtml`/`escapeAttr`/`sanitizeUrl`.
-- Browser-safe sync utilities: `loadLocalessSync`, `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`.
-- Errors: `LocalessApiError`.
-- `localessClient` — server-only factory, re-exported for the integration's generated `virtual:localess-init` module; in app code use `getLocalessClient()` instead.
-- Types: `LocalessOptions`, `LocalessComponentProps`, `LocalessSchemaProps`, `LocalessClient`, `LocalessClientOptions`, `ComponentNamingStrategy`, `LocalessSync`, `EventToApp`, `EventToAppOf`, `EventToAppType`, `EventCallback`; model types `Content`, `ContentData`, `ContentDataSchema`, `ContentDataField`, `ContentMetadata`, `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Assets`, `AssetMetadata`, `AssetTransformParams`, `Links`, `References`; rich text types `LocalessRichTextInput`, `LocalessRichTextDocument`, `LocalessRichTextNode`, `LocalessRichTextMark`.
-
-The `@localess/astro/middleware` and `@localess/astro/toolbarApp` subpaths exist for the integration's own `addMiddleware`/`addDevToolbarApp` entrypoints — you don't import them yourself.
-
-## Error handling
-
-`getContentBySlug`/`getContentById` throw `LocalessApiError` on a non-2xx API response — check `error.status === 404` to distinguish a missing slug from other failures (network errors, 5xx) and render your own not-found page:
-
-```astro
----
-import { getLocalessClient, LocalessApiError } from '@localess/astro';
-
-let content;
-try {
-  content = await getLocalessClient().getContentBySlug(slug);
-} catch (error) {
-  if (error instanceof LocalessApiError && error.status === 404) {
-    Astro.response.status = 404;
-    return Astro.rewrite('/404');
-  }
-  throw error;
-}
----
-```
-
-## Testing your own components
-
-Use Astro's `experimental_AstroContainer` (`astro/container`) — see `packages/astro/CONTRIBUTING.md`. Note: `LocalessComponent.astro`/`LocalessDocument.astro` themselves aren't unit-testable this way (they depend on `virtual:*` modules only resolvable inside a real Astro build) — verify changes to them manually against `playgrounds/astro`/`playgrounds/astro-static`.
-
-## Component naming strategies
-
-Localess schema ids start with a letter and are usually PascalCase (`HeroBanner`), while file-naming
-conventions vary. The
-`componentNaming` option reconciles them by normalizing **both** the registry key and the incoming
-`data._schema` before they are compared.
-
-| Strategy | `HeroBanner` / `hero-banner` / `hero_banner` -> |
-|---|---|
-| `exact` *(default)* | unchanged — matches only an identical spelling |
-| `camelCase` | `heroBanner` |
-| `PascalCase` | `HeroBanner` |
-| `kebab-case` | `hero-banner` |
-| `snake_case` | `hero_banner` |
-| `lowercase` | `herobanner` — separators dropped entirely |
-
-Every strategy except `exact` is case- and separator-insensitive, so they differ only in the shape of
-the key they produce, not in what they match.
-
-Name your component files after your schemas (`HeroBanner.astro`) and the default `exact` works with
-no configuration. Reach for another strategy when the two conventions differ, such as files named
-`hero-banner.astro`; `PascalCase` gives keys that read like the schema ids.
-
-Under any strategy other than `exact`, two files that normalize to the same key (`HeroBanner` and
-`hero-banner` in one directory) collide; the SDK logs a warning naming both and keeps the first.
-
-See [ADR 012](decisions/012-component-naming-strategies.md).
-
-**Changed in v4:** the default was previously camelCase — Astro always matched case- and
-separator-insensitively. It is now `exact`. If your `.astro` filenames differ in case from your
-schema names, set `componentNaming: 'camelCase'` to restore the previous behaviour. `toCamelCase()`
-is still exported but deprecated.
-
-Astro serializes its integration options into a virtual module with `JSON.stringify`, so
-`componentNaming` accepts the strategy names only, not a custom function.
+# @localess/astro — contributor notes
+
+Astro integration for Localess: the `localess()` integration (client, component registry, Visual Editor sync), the `.astro` components
+`LocalessDocument`, `LocalessComponent`, `LocalessRichText` and `FallbackComponent`, asset and live-preview helpers, and rich text. Built
+with Vite in library mode; the `.astro` files are copied to `dist/components/` as they are. Peer dependency: Astro `^6.0.0 || ^7.0.0`. Its
+architecture follows `@storyblok/astro`'s ([ADR 006](decisions/006-astro-integration-architecture.md)).
+
+**The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/astro/docs/`](../packages/astro/docs),
+indexed by [`packages/astro/AGENTS.md`](../packages/astro/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
+copy:
+
+| Topic                                                                                                             | File                                                              |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Tokens, `localess()` and its options, `getLocalessClient()`, generated types                                      | [`setup.md`](../packages/astro/docs/setup.md)                     |
+| Server and static output, locales, translations, missing pages, drafts, caching                                   | [`fetching.md`](../packages/astro/docs/fetching.md)               |
+| `LocalessDocument`, `LocalessComponent`, the registry and which schema a file serves, schema components, fallback | [`components.md`](../packages/astro/docs/components.md)           |
+| `livePreview`, `enableSync`, `getLivePayload`, framing, the dev toolbar                                           | [`visual-editor.md`](../packages/astro/docs/visual-editor.md)     |
+| `findLink`, `findReference`, `findAsset`, `resolveAsset*`, rich text                                              | [`content-helpers.md`](../packages/astro/docs/content-helpers.md) |
+| Every export                                                                                                      | [`api-reference.md`](../packages/astro/docs/api-reference.md)     |
+
+`node scripts/verify-agent-docs.mjs astro` (after `npm run build:astro`) fails when a link or anchor breaks, a doc file is missing from the
+index, the inlined part of `AGENTS.md` goes over 4096 bytes, an export is not mentioned anywhere in the docs, or a subpath of `exports` is
+never named.
+
+## Source layout
+
+| Path                              | What it is                                                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `localessClient`, `LocalessApiError` and the `@localess/live-preview` utilities |
+| `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: resolves defaults, registers the Vite plugins, injects scripts, adds the middleware and the toolbar app       |
+| `src/lib/helpers.ts`              | `getLocalessClient`, `getLivePayload`, `resolveAsset*`                                                                                                |
+| `src/vite-plugins/`               | `virtual:localess-init` (the client, with the token), `virtual:localess-options` (no token), `virtual:import-localess-components` (the registry)      |
+| `src/components/`                 | The four `.astro` components                                                                                                                          |
+| `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                          |
+| `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                          |
+| `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                      |
+| `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                              |
+| `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                          |
+
+Import boundaries and the step-by-step for adding a component, an integration option or an entry point are in
+[`packages/astro/CONTRIBUTING.md`](../packages/astro/CONTRIBUTING.md).
+
+## Design decisions
+
+- **The token never leaves the server.** `virtual:localess-init` builds the client from the options, serialized with `JSON.stringify`, and
+  is injected only through the `page-ssr` script stage. `virtual:localess-options`, which `.astro` frontmatter and the middleware read, gets
+  a narrow object (`componentsDir`, `spaceId`), never `resolvedOptions`. Only `origin` and `spaceId` reach the browser, as literals in the
+  injected `page` script. The token is treated as secret-only; the public-token rework other packages had is not done here yet.
+- **Options must survive `JSON.stringify`.** Hence `LocalessOptions` omits `fetch` and `cache`, and components are given as paths.
+- **Generated code imports `@localess/astro` only**, never `@localess/client`: it runs in the consumer's project, where a strict package
+  manager may not resolve a transitive dependency. A test asserts it.
+- **`componentsDir` has no default; files match by schema type name** (ADR 016,
+  [decisions/016-component-folders.md](decisions/016-component-folders.md)). The plugin globs `<componentsDir>/**/*.astro` eagerly, `.astro`
+  only: a framework component rendered through a variable cannot take `client:*`. The registry is a `Proxy` that looks every key up through
+  `schemaTypeName` (imported from `@localess/astro` by the generated code); a `components` entry wins over a file silently, and two files
+  with one name keep the first in path order and warn. The fallback is a separate export, `localessFallbackComponent`, so no schema id
+  reaches it, and its own file is left out of the folder. Values are loaders, and static imports are read through a getter to avoid a
+  temporal-dead-zone error when many components import each other.
+- **A missing component never throws at render**: a schema added in Localess after the build must not fail the page. A `components` or
+  `fallbackComponent` path that does not resolve always fails the build.
+- **Two sync tiers.** `enableSync` reloads on `save`/`publish`/`unpublish` and ignores `input`/`change` (the editor sends `change` on
+  connect, so reloading on it loops). `livePreview` POSTs to the page the latest draft of every document edited since it loaded
+  (`{ edits: { [documentId]: data }, spaceId }`, since the server keeps nothing between requests and a draft sent alone would undo the
+  others); the middleware accepts it only same-origin (`Sec-Fetch-Site`) with the configured `spaceId` (the editor's iframe URL carries no
+  query parameter to check), and `getLivePayload` returns the draft of the `documentId` it is given. morphdom keys on `data-ll-id` and keeps
+  the sync script's snackbar container and `ll-hover-highlight` class.
+- **`LocalessComponent` and `LocalessDocument` have no unit tests**: they import `virtual:*` modules that resolve only inside a real Astro
+  build, and `AstroContainer` cannot add Vite plugins. Verify changes against `playgrounds/astro-ssr` and `playgrounds/astro-ssg`.
+- **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
+  4.x.
+
+## History
+
+- **Changed in v4:** `componentNaming` defaults to `'exact'` (it was camelCase), and the asset `download` parameter became
+  `resolveAssetDownload`.
+- **Changed in v5:** `componentNaming`, `toCamelCase()` and `normalizeComponentKey` are removed (files match by schema type name),
+  `componentsDir` has no default, and `enableFallbackComponent` with `customFallbackComponent` became `fallbackComponent: true | '<path>'`.

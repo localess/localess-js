@@ -1,84 +1,63 @@
-# @localess/live-preview
+# @localess/live-preview — contributor notes
 
-Browser-side Visual Editor support, extracted from `@localess/client` (which is server-side only).
-Depends on `@localess/model` alone.
+The browser side of the Visual Editor: the `data-ll-*` attribute helpers, the sync script loader, the sync controller every framework
+package builds on, and the editor event types. Extracted from `@localess/client`, which is server-side only. **Exactly one dependency,
+`@localess/model`**; runs in browsers, Node and edge runtimes. Built with Vite in library mode, one entry, ESM-only
+([ADR 015](decisions/015-esm-only-packages.md)). See [ADR 013](decisions/013-live-preview-package.md) for the why.
 
-If you use a framework package (`@localess/react`, `/vue`, `/svelte`, `/angular`, `/astro`,
-`/nuxt`), you do **not** need to install this — they depend on it and re-export what you need.
+**The user-facing reference is not here.** It ships inside the npm package and lives in
+[`packages/live-preview/docs/`](../packages/live-preview/docs), indexed by
+[`packages/live-preview/AGENTS.md`](../packages/live-preview/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is
+one copy:
 
-## Editable attributes
+| Topic                                                                         | File                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `localessEditable`, `localessEditableField`                                   | [`editable.md`](../packages/live-preview/docs/editable.md)           |
+| Turning sync on, the controller, `loadLocalessSync`, environment helpers, CSP | [`sync.md`](../packages/live-preview/docs/sync.md)                   |
+| The event union, its types, `window.localess`                                 | [`events.md`](../packages/live-preview/docs/events.md)               |
+| Faking the editor frame, resetting state between tests                        | [`testing.md`](../packages/live-preview/docs/testing.md)             |
+| Every export                                                                  | [`api-reference.md`](../packages/live-preview/docs/api-reference.md) |
 
-```ts
-import { localessEditable, localessEditableField } from '@localess/live-preview';
+`node scripts/verify-agent-docs.mjs live-preview` (after `npm run build:live-preview`) fails when a link or anchor breaks, a doc file is
+missing from the index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.
 
-localessEditable(data)            // { 'data-ll-id', 'data-ll-schema' }
-localessEditableField<T>('title') // { 'data-ll-field' }
-```
+The layout and the rules for extending the event union are in
+[`packages/live-preview/CONTRIBUTING.md`](../packages/live-preview/CONTRIBUTING.md).
 
-Spread these onto the elements the editor should be able to select. No configuration needed.
+## Design decisions
 
-## Sync script
+- **`origin` is a parameter, not configuration.** The script is served by the Localess deployment itself (`<origin>/scripts/sync-v1.js`), so
+  it always matches the server the app talks to. Every caller already has the origin; taking it as an argument is what keeps the package
+  free of a config object and of `@localess/client`.
+- **`createSyncController` is a factory.** React's App Router bundles Server and Client Components into separate module graphs, each needing
+  its own instance; `isConfigured()` exists so a server component can pass the raw flag down as a prop. A module-level singleton would be
+  wrong exactly where live editing matters most.
+- **The script load is module state.** A page has one script, so concurrent callers (React Strict Mode's double effect, two controllers)
+  share one promise in `sync.ts`. It once resolved as soon as a `<script>` tag existed, before it had loaded, so `window.localess` was read
+  too early. It is shared only while its tag is in the page: a removed tag (a test's cleanup, a router that replaces `<head>`) means the
+  next call loads again. That replaced the `@internal` `resetSyncForTest()`, as `init(origin, false)` replaced the controller's `reset()`,
+  so no test-only member is in the public types.
+- **The last `init` wins.** A falsy flag turns sync off rather than being ignored, as the framework packages' `localessInit` promises for
+  the rest of their state ("calling it again overwrites"). Turning off removes the controller's subscriptions (each registers its
+  unsubscribe in a set) and its edit tracking. A counter of `init` calls keeps a load that finishes after a newer `init` from tracking edits
+  twice, or at all once sync is off.
+- **Late subscribers catch up.** The editor sends its current state as a `change` when the preview connects. The controller registers one
+  `onChange` listener when the script has loaded, before any subscriber can attach, and keeps the latest edit per `documentId`; `onDocument`
+  replays it to a new subscriber. A `pong` (a new connection) clears the map.
+- **Failures are logged, never thrown.** `init` catches a failed load (`console.error`), and `ready()` never rejects, so an app works
+  without live editing. `loadLocalessSync` itself rejects, removes the failed tag and forgets the shared promise, so the next call (a
+  remount, another `init`) loads again. The failure may come inside `appendChild` (happy-dom with script loading off does that) or later
+  (browsers), and both are handled.
+- **Tests in happy-dom make script fetches wait.** Left at its defaults, happy-dom fails every script load inside `appendChild`, so a test
+  would only ever see the failure path. The test files that read the sync script tag (here, in `@localess/vue` and in `@localess/angular`,
+  whose test builder picks happy-dom) set its fetch interceptor to a promise that never settles and dispatch `load` or `error` themselves.
+- **The SDK reports itself.** `data-sdk="<sdk>@<version>"` on the script tag uses this package's version (all `@localess/*` packages are
+  released together); each framework package passes its own name to `createSyncController`. The version is `__LOCALESS_VERSION__`, which
+  `define` in `vite.config.mts` replaces at build time (declared in `src/version.d.ts`): an ES module can import `package.json` only whole,
+  and the bundle would carry all of it.
 
-```ts
-loadLocalessSync(origin: string, options?: { debug?: boolean; sdk?: string }): Promise<void>
-```
+## Who uses what
 
-`origin` is an explicit argument, not read from configuration. The script is served by the Localess
-deployment itself (`<origin>/scripts/sync-v1.js`), so it is always version-matched to the server the
-app talks to — which is why this package needs no config object and no `@localess/client`.
-
-No-ops outside a browser and outside the Visual Editor iframe. Concurrent callers share one load.
-
-`debug: true` sets `data-debug` on the script tag, turning on the script's snackbars in the preview and
-its console logging. Without it the script stays quiet apart from one `console.info` on connect.
-
-`sdk` is the package name of the SDK loading the script, e.g. `@localess/react`. It is set as
-`data-sdk="@localess/react@<version>"`, using this package's version (all `@localess/*` packages are
-released together), and the script reports it to the Visual Editor in its handshake, which shows it in
-the connection status. Defaults to `@localess/live-preview`. Each framework SDK passes its own name.
-
-## Sync controller
-
-```ts
-const sync: SyncController = createSyncController(sdk?); // sdk: e.g. '@localess/react', see above
-sync.init(origin, enableSync, debug?); // records the flags, starts loading when enabled
-sync.isEnabled();                // enabled AND in a browser AND framed
-sync.isConfigured();             // the raw flag, ungated
-sync.isDebug();                  // the debug flag forwarded to the script
-sync.ready();                    // resolves when loaded, or immediately
-sync.on(event, cb);              // no-op unless usable; returns an unsubscribe function
-sync.onChange(cb);
-sync.onDocument(documentId, cb); // input/change for one document only; cb(data, event)
-```
-
-A factory, not module state: React's App Router bundles Server and Client Components into separate
-module graphs, and each needs its own instance — which is what `isConfigured()` is for.
-
-## Environment
-
-```ts
-isBrowser(); isServer(); isIframe();
-```
-
-`isIframe()` is the Visual Editor gate — sync is only meaningful inside the editor's frame.
-
-## Events
-
-`EventToApp` covers `save`, `publish`, `unpublish`, `pong`, `input`, `change`, `enterSchema`,
-`hoverSchema`, `leaveSchema`; `EventToAppType` is the string union of those names and
-`EventCallback` is `(event: EventToApp) => void`. `EventToAppOf<T>` narrows the callback payload, so subscribing to
-`'input' | 'change'` types `event.data`. `LocalessSync` is the `window.localess` contract: `on`/`onChange`/`off`, plus read-only `version` (the loaded
-script's generation, e.g. `'v1'`) and `inEditor` — `true` once the editor has answered the handshake, so a
-more precise "the Visual Editor is attached" signal than `isEnabled()` (browser + iframe).
-`input`, `change`, `save`, `publish`, and `unpublish` carry `documentId` (the edited `Content.id`);
-`sync.on`/`onChange` don't filter by it; `sync.onDocument(documentId, cb)` does, passing the edited `data`.
-A subscriber that attaches after the document was already edited is called once straight away with the latest edit — the editor sends its current state as a `change` the moment the preview connects, and a component that mounts after that (behind a fetch, a lazy route, a client-side navigation) would otherwise show its fetched copy until the next edit.
-
-## Testing
-
-`resetSyncForTest()` is `@internal` and clears the shared load promise. That promise is
-module-level on purpose — there is only one script — so it outlives a test, and without a reset a
-later test silently takes the already-loaded early return instead of the path it means to exercise.
-
-Fake the editor environment for real rather than mocking a re-export: spy on `window.top` so
-`isIframe()` is true, then dispatch `load`/`error` on the injected `#localess-js-sync` element.
+Each framework package imports `@localess/live-preview` only from its sanctioned models and utils files (CLAUDE.md rule 7) and re-exports
+the helpers its users need. `@localess/client` re-exports the attribute helpers, `loadLocalessSync`, the environment helpers and the event
+types, deprecated, so 4.x imports keep working until the next major.

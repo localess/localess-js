@@ -1,237 +1,55 @@
-# `@localess/vue`
+# @localess/vue — contributor notes
 
-Vue 3 integration for Localess. Rendering-only: component registry, editable attributes, Visual Editor sync, rich-text rendering, and a Vite plugin for component auto-registration. Does not fetch data — see "SSR with Nuxt" for how server-side fetching fits in.
+Vue 3 integration for Localess. Rendering only: the `Localess` plugin (client, component registry, Visual Editor sync state),
+`LocalessComponent` / `LocalessDocument`, editable attributes, rich text, and the `@localess/vue/vite` auto-registration plugin. It does not
+fetch data for the app. Built with Vite in library mode, two entries, one output file per source module, ESM-only
+([ADR 015](decisions/015-esm-only-packages.md)).
 
-**Peer dependencies:** Vue `>=3.4`. `vite` (5–8) is an optional peer, used only by the `@localess/vue/vite` plugin.
+**The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/vue/docs/`](../packages/vue/docs),
+indexed by [`packages/vue/AGENTS.md`](../packages/vue/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
+copy:
 
-## Installation
+| Topic                                                                                          | File                                                            |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Tokens, the `Localess` plugin and its options, registering components, fetching in the browser | [`setup.md`](../packages/vue/docs/setup.md)                     |
+| `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                  | [`components.md`](../packages/vue/docs/components.md)           |
+| Server-side fetching with a secret token (Nuxt without the module, Vue SSR)                    | [`ssr.md`](../packages/vue/docs/ssr.md)                         |
+| Live editing, drafts, CSP, `useLocalessSync`, `localessSyncOnDocument`                         | [`visual-editor.md`](../packages/vue/docs/visual-editor.md)     |
+| `@localess/vue/vite`, the virtual registry, which schema a file serves                         | [`vite-plugin.md`](../packages/vue/docs/vite-plugin.md)         |
+| `findLink`, `findReference`, `findAsset`, asset URLs, rich text                                | [`content-helpers.md`](../packages/vue/docs/content-helpers.md) |
+| Every export of both entry points                                                              | [`api-reference.md`](../packages/vue/docs/api-reference.md)     |
 
-```bash
-npm install @localess/vue vue
-```
+`node scripts/verify-agent-docs.mjs vue` (after `npm run build:vue`) fails when a link or anchor breaks, a doc file is missing from the
+index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.
 
-## CSR Quick Start
+`@localess/nuxt` wraps this package (ADR 011); its own docs must stand alone, since a Nuxt user may never install `@localess/vue` directly.
+A change to the components, composables or rich text here usually needs a matching line in the Nuxt docs.
 
-```typescript
-// main.ts
-import { createApp } from 'vue';
-import { Localess } from '@localess/vue';
-import App from './App.vue';
+## Source layout
 
-const app = createApp(App);
-app.use(Localess, {
-  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-  token: import.meta.env.VITE_LOCALESS_TOKEN, // public token only
-  components: { page: PageComponent, button: ButtonComponent },
-  enableSync: true,
-});
-app.mount('#app');
-```
+| Path                        | What it is                                                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`              | The `@localess/vue` entry point                                                                                                                                                                      |
+| `src/client.ts`             | Module-level state: the client, the component registry, the fallback component and the sync controller; `localessInit` (called by the plugin), `localessSyncOn*`, and the `localessClient` re-export |
+| `src/plugin/`               | The `Localess` plugin and `LOCALESS_INJECTION_KEY`                                                                                                                                                   |
+| `src/components/`           | `LocalessComponent`, `LocalessDocument` (`.vue` SFCs) and `LocalessRichText`                                                                                                                         |
+| `src/composables/`          | `useLocaless`, `useLocalessSync`, `useLocalessRichText`, `useLocalessRichTextHtml`                                                                                                                   |
+| `src/richtext.ts`           | The VNode renderer over `@localess/richtext` (the package's one richtext import)                                                                                                                     |
+| `src/models/`, `src/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                                             |
+| `src/vite/`                 | `@localess/vue/vite`: the plugin and the `virtual:localess-vue-components` code generator                                                                                                            |
 
-```vue
-<script setup lang="ts">
-import { LocalessComponent, useLocaless } from '@localess/vue';
+Import boundaries and the step-by-step for adding a composable are in [`packages/vue/CONTRIBUTING.md`](../packages/vue/CONTRIBUTING.md).
 
-const client = useLocaless();
-const content = await client.getContentBySlug('home');
-</script>
+## Design decisions
 
-<template>
-  <LocalessComponent :data="content.data" />
-</template>
-```
-
-## Component Registry
-
-Registration always goes through the `components: { schemaKey: Component }` option of `app.use(Localess, {...})`. Two ways to build that map:
-
-1. **Manual** — import your components and pass the map yourself.
-2. **Vite plugin** — `@localess/vue/vite`'s `localess({ componentsDir, components })` auto-globs a folder's `.vue` files into `virtual:localess-vue-components`, keyed by **filename verbatim** (`Page.vue` -> `Page`). Matching that key to `data._schema` is governed by this plugin's `componentNaming` option (see *Component naming strategies* below). Its `components` option adds explicit path overrides (relative to `componentsDir`, `#ExportName` suffix for a named export); those win over globbed entries on key collision.
-
-```typescript
-// vite.config.ts
-import { localess } from '@localess/vue/vite';
-
-export default defineConfig({
-  plugins: [localess({ componentsDir: 'src/components/localess' })],
-});
-```
-
-```typescript
-// main.ts
-// @ts-expect-error -- generated at build time
-import { localessComponents } from 'virtual:localess-vue-components';
-
-app.use(Localess, { origin, spaceId, token, components: localessComponents });
-```
-
-## Editable Attributes
-
-```vue
-<LocalessComponent :data="blok" />                          <!-- applies data-ll-id/data-ll-schema automatically -->
-<section v-bind="localessEditable(blok)">...</section>       <!-- manual application -->
-<h1 v-bind="localessEditableField('title')">{{ blok.title }}</h1> <!-- field-level -->
-```
-
-## Visual Editor Sync
-
-`enableSync: true` (in `app.use(Localess, {...})`) injects the sync script and activates `useLocalessSync`. It's a no-op outside the Localess Visual Editor iframe.
-
-```vue
-<script setup lang="ts">
-import { useLocalessSync } from '@localess/vue';
-
-const latest = useLocalessSync(['input', 'change']);
-</script>
-```
-
-`LocalessDocument` applies only events whose `documentId` matches its `document.id` (via `localessSyncOnDocument`); `useLocalessSync` doesn't filter. For one document's edits, use `localessSyncOnDocument(documentId, callback)` — it calls `callback(data, event)` for `input`/`change` events of that document and returns an unsubscribe function:
-
-```ts
-import { onMounted, onScopeDispose, ref } from 'vue';
-import { localessSyncOnDocument } from '@localess/vue';
-
-const live = ref(props.document.data);
-let unsubscribe: (() => void) | undefined;
-onMounted(() => { unsubscribe = localessSyncOnDocument(props.document.id, data => (live.value = data)); });
-onScopeDispose(() => unsubscribe?.());
-```
-
-## Rich Text Rendering
-
-Built on `@localess/richtext` (see [docs/richtext.md](richtext.md)) — no TipTap at runtime. The `<LocalessRichText>` component renders native VNodes:
-
-```vue
-<script setup lang="ts">
-import { LocalessRichText, type LocalessSchemaProps } from '@localess/vue';
-import type { Article } from './models/localess'; // your content types — `body` is a `ContentRichText` field
-
-const props = defineProps<LocalessSchemaProps<Article>>();
-</script>
-
-<template>
-  <LocalessRichText :content="props.data.body" />
-</template>
-```
-
-The `content` prop accepts a `ContentRichText` field value, a rich text document/node/node array, or `null`/`undefined`. Composables: `useLocalessRichText(doc, options?)` returns a reactive `ComputedRef<VNodeChild>`; `useLocalessRichTextHtml(doc, options?)` returns `ComputedRef<string>` for `v-html` bindings. Per-node overrides are Vue components receiving children as the default slot (declare the props you consume, or set `inheritAttrs: false`, to avoid attribute fallthrough):
-
-```vue
-<LocalessRichText :content="data.body" :renderers="{ link: AppLink }" />
-```
-
-A custom `link` component receives an already-sanitized `attrs.href` (`javascript:`/`data:` become `""`). String renderers passed to `useLocalessRichTextHtml`/`renderRichTextToHtml` must still escape what they interpolate — `escapeAttr`, `escapeHtml`, and `sanitizeUrl` are re-exported for that.
-
-## SSR with Nuxt
-
-`@localess/vue` is rendering-only — SSR data-fetching goes through Nuxt's own server conventions, calling `localessClient` (re-exported from `@localess/vue`, never `@localess/client` directly) with a **secret** token in a server-only file:
-
-```typescript
-// server/api/content.ts
-import { localessClient } from '@localess/vue';
-
-export default defineEventHandler(async event => {
-  const client = localessClient({
-    origin: useRuntimeConfig(event).localessOrigin,
-    spaceId: useRuntimeConfig(event).localessSpaceId,
-    token: useRuntimeConfig(event).localessToken, // secret, server-only
-  });
-  return client.getContentBySlug(getQuery(event).slug as string);
-});
-```
-
-```vue
-<!-- pages/[...slug].vue -->
-<script setup lang="ts">
-import { LocalessDocument } from '@localess/vue';
-
-const { data: content } = await useAsyncData('content', () => $fetch('/api/content', { query: { slug: 'home' } }));
-</script>
-
-<template>
-  <LocalessDocument v-if="content" :document="content" />
-</template>
-```
-
-Nuxt's own payload transfer hydrates the server-fetched result to the client — `@localess/vue` needs no hydration mechanism of its own. Register the `Localess` plugin in a Nuxt plugin (e.g. `app/plugins/localess.ts`, via `nuxtApp.vueApp.use(Localess, {...})`) with a **public** token only if you also want Visual Editor sync on top — `LocalessDocument` picks up live `input`/`change` events automatically; use `LocalessComponent` instead if you don't need sync.
-
-## API Reference
-
-| Export | Kind | Description |
-|---|---|---|
-| `Localess` | Vue plugin | `app.use(Localess, options)` — installs the client + component registry |
-| `LOCALESS_INJECTION_KEY` | `InjectionKey` | provide/inject key, for advanced use |
-| `LocalessComponent` | Component | Dynamic schema-to-component renderer |
-| `LocalessDocument` | Component | Wraps `LocalessComponent` and re-renders on Visual Editor sync events |
-| `localessEditable(data)` | Function | Applies `data-ll-id`/`data-ll-schema`, bound onto an element |
-| `localessEditableField(name)` | Function | Applies `data-ll-field`, bound onto an element |
-| `normalizeComponentKey(name, naming?)` | Function | Applies a component naming strategy to a key, re-exported from `@localess/client` |
-| `useLocaless()` | Composable | Returns the injected `LocalessClient` |
-| `useLocalessSync(event)` | Composable | Visual Editor bridge event subscription, returns a `Ref` |
-| `localessSyncOnDocument(documentId, callback)` | Function | Subscribes to `input`/`change` for one document, calls `callback(data, event)`; returns an unsubscribe function |
-| `LocalessRichText` | Component | Renders a rich text field to native VNodes (`content`, `renderers?` props) |
-| `useLocalessRichText(doc, options?)` | Composable | Tiptap JSON → VNodes, returns a reactive `ComputedRef<VNodeChild>` |
-| `useLocalessRichTextHtml(doc, options?)` | Composable | Tiptap JSON → HTML string for `v-html`, returns `ComputedRef<string>` |
-| `renderRichText(content, options?)` | Function | One-shot Tiptap JSON → VNodes |
-| `renderRichTextToHtml(content, options?)` | Function | One-shot Tiptap JSON → HTML string, re-exported from `@localess/richtext` |
-| `escapeHtml`, `escapeAttr`, `sanitizeUrl` | Functions | Escaping and link-href allowlist for custom string renderers, re-exported from `@localess/richtext` |
-| `LocalessApiError` | Class | Re-exported from `@localess/client` |
-| `localessClient(options)` | Function | Re-exported from `@localess/client` — raw client factory for server-only SSR use, outside the `Localess` plugin's singleton lifecycle |
-| `LocalessComponentProps`, `LocalessDocumentProps`, `LocalessSchemaProps`, `LocalessVueRichTextOptions`, `LocalessVueRichTextRenderers` | Types | Local prop/option types |
-| `LocalessClient`, `LocalessClientOptions`, `EventToAppOf`, `EventToAppType`, `ComponentNaming`, `ComponentNamingStrategy` | Types | Re-exported from `@localess/client` |
-| Every `@localess/model` type (`Content`, `ContentData`, `Assets`, `Links`, `References`, …) | Types | Re-exported unchanged from `@localess/model` |
-| `@localess/vue/vite`'s `localess(options)` | Vite plugin factory | Component auto-registration |
-| `@localess/vue/vite`'s `LocalessOptions` | Type | `localess()` options: `componentsDir?` (default `'src'`), `components?`, `componentNaming?` (default `'exact'`) |
-| `@localess/vue/vite`'s `VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID` | Constant | `'virtual:localess-vue-components'` |
-
-See `packages/vue/SKILL.md` for the full usage guide (also shipped inside the npm package).
-
-## Component naming strategies
-
-A Localess schema can be named anything; every framework has its own file-naming convention. The
-`componentNaming` option reconciles them by normalizing **both** the registry key and the incoming
-`data._schema` before they are compared.
-
-| Strategy | `HeroBanner` / `hero-banner` / `hero_banner` -> |
-|---|---|
-| `exact` *(default)* | unchanged — matches only an identical spelling |
-| `camelCase` | `heroBanner` |
-| `PascalCase` | `HeroBanner` |
-| `kebab-case` | `hero-banner` |
-| `snake_case` | `hero_banner` |
-| `lowercase` | `herobanner` — separators dropped entirely |
-
-Every strategy except `exact` is case- and separator-insensitive, so they differ only in the shape of
-the key they produce, not in what they match.
-
-Name your component files after your schemas and the default `exact` works with no configuration.
-Reach for another strategy when the two conventions genuinely differ — e.g. schemas named
-`hero-banner` and files named `HeroBanner`.
-
-Under any strategy other than `exact`, two files that normalize to the same key (`HeroBanner` and
-`hero-banner` in one directory) collide; the SDK logs a warning naming both and keeps the first.
-
-See [ADR 012](decisions/012-component-naming-strategies.md).
-
-### Where to set it
-
-`componentNaming` is an option of the **Vite plugin only** — `localess({ componentsDir, componentNaming })`
-— because auto-discovery is the only thing that has to reconcile two naming conventions:
-
-```ts
-// vite.config.ts
-import { localess } from '@localess/vue/vite';
-
-localess({ componentsDir: 'src/components/localess', componentNaming: 'camelCase' })
-```
-
-It is **not** an option on the `Localess` plugin / `localessInit()`. When you pass a `components` map
-by hand you choose the keys, so use the schema name as the key and matching is a plain exact lookup.
-
-The plugin needs nothing from the core API to do this: when a non-`exact` strategy is configured, the
-generated `virtual:localess-vue-components` registry resolves keys through the strategy itself, and
-you pass it to `app.use(Localess, { components: localessComponents })` exactly as before. Under the
-default `exact` it emits an ordinary object with no wrapper.
-
-Strategy names only — there is no custom-function form.
+- **The registry is module-level, not injected.** `LocalessComponent` reads it through `getComponent` wherever it renders, so the plugin
+  must be installed in server-rendered apps too; `useLocaless()` is the only thing that goes through `inject`.
+- **Rendering only.** Server-side fetching is the app's (or `@localess/nuxt`'s): `localessClient` is re-exported so that code never imports
+  `@localess/client`. The plugin's token reaches the browser, so it is a Public token by contract.
+- **The Vite plugin matches files by schema type name** (ADR 016, [decisions/016-component-folders.md](decisions/016-component-folders.md)).
+  `componentsDir` has no default; the generated registry is a `Proxy` that looks every key up through `schemaTypeName`, so `getComponent`
+  stays an `Object.hasOwn` lookup. Only the default export of a `.vue` file is read. The plugin never sees a token and has no SSR branch or
+  fallback option, unlike `@localess/react/vite`: the app passes `fallbackComponent` to the `Localess` plugin itself.
+- **`LocalessDocument` re-subscribes when `document.id` changes**, because Nuxt reuses the page component across client-side navigations.
+- **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
+  4.x.

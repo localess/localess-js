@@ -1,185 +1,60 @@
-# `@localess/svelte`
+# @localess/svelte — contributor notes
 
-Svelte 5 integration for Localess. Rendering-only: component registry, editable attributes, Visual Editor sync, rich-text rendering. Does not fetch data — see "SSR with SvelteKit" for how server-side fetching fits in. There is no Vite plugin — register components by passing a `components` map to `localessInit()` directly (see "Component Registry" below for why).
+Svelte 5 integration for Localess. Rendering only: `localessInit()` (client, component registry, Visual Editor sync state, Svelte context),
+`LocalessComponent` / `LocalessDocument`, the `localessEditable` and `localessEditableField` attribute helpers, the `localessSync` store,
+and rich text. It does not fetch data for the app. ESM only, built with `svelte-package` and gated by `svelte-check`. Peer dependency:
+Svelte `^5.0.0`.
 
-**Peer dependency:** Svelte `^5.0.0`.
+**The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/svelte/docs/`](../packages/svelte/docs),
+indexed by [`packages/svelte/AGENTS.md`](../packages/svelte/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is
+one copy:
 
-## Installation
+| Topic                                                                                | File                                                               |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Tokens, `localessInit()` and its options, registering components, `getLocaless()`    | [`setup.md`](../packages/svelte/docs/setup.md)                     |
+| Fetching in SvelteKit's `load`, prerendering, fetching in the browser, missing pages | [`fetching.md`](../packages/svelte/docs/fetching.md)               |
+| `LocalessDocument`, `LocalessComponent`, schema components, editor attributes        | [`components.md`](../packages/svelte/docs/components.md)           |
+| Live editing, drafts, CSP, `localessSync`, `localessSyncOnDocument`                  | [`visual-editor.md`](../packages/svelte/docs/visual-editor.md)     |
+| `findLink`, `findReference`, `findAsset`, asset URLs, rich text                      | [`content-helpers.md`](../packages/svelte/docs/content-helpers.md) |
+| Every export                                                                         | [`api-reference.md`](../packages/svelte/docs/api-reference.md)     |
 
-```bash
-npm install @localess/svelte svelte
-```
+`node scripts/verify-agent-docs.mjs svelte` (after `npm run build:svelte`) fails when a link or anchor breaks, a doc file is missing from
+the index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.
 
-## CSR Quick Start
+## Source layout
 
-`localessInit()` must run synchronously during a component's initialization (Svelte's `setContext` constraint) — call it at the top of a root `+layout.svelte`'s `<script>`, not inside `onMount`:
+| Path                                | What it is                                                                                                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/index.ts`                  | The `@localess/svelte` entry point                                                                                                                                                     |
+| `src/lib/client.ts`                 | Module-level state: the client, the component registry, the fallback component and the sync controller; the core `localessInit`, `localessSyncOn*`, and the `localessClient` re-export |
+| `src/lib/localess-context.ts`       | The public `localessInit()` (the core one plus `setContext`) and `getLocaless()`                                                                                                       |
+| `src/lib/components/`               | `LocalessComponent`, `LocalessDocument`, `LocalessRichText` (the package's one richtext import)                                                                                        |
+| `src/lib/stores/`                   | The `localessSync` store                                                                                                                                                               |
+| `src/lib/models/`, `src/lib/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                               |
+| `src/routes/`, `src/app.html`       | The SvelteKit dev shell for `npm run dev`; not shipped                                                                                                                                 |
+| `src/lib/__fixtures__/`             | Test harness components; left out of the tarball by `files`                                                                                                                            |
 
-```svelte
-<!-- +layout.svelte -->
-<script lang="ts">
-  import { localessInit } from '@localess/svelte';
-  import type { Snippet } from 'svelte';
+Import boundaries, the package layout and the step-by-step for adding a store are in
+[`packages/svelte/CONTRIBUTING.md`](../packages/svelte/CONTRIBUTING.md).
 
-  let { children }: { children: Snippet } = $props();
+## Design decisions
 
-  localessInit({
-    origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-    spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-    token: import.meta.env.VITE_LOCALESS_TOKEN, // public token only
-    components: { page: Page, button: Button },
-    enableSync: true,
-  });
-</script>
-
-{@render children()}
-```
-
-```svelte
-<script lang="ts">
-  import { getLocaless, LocalessComponent } from '@localess/svelte';
-
-  const content = await getLocaless().getContentBySlug('home');
-</script>
-
-<LocalessComponent data={content.data} assets={content.assets} links={content.links} references={content.references} />
-```
-
-## `LocalessDocument` — static renderer + live sync
-
-Wraps `LocalessComponent` and subscribes to Visual Editor `input`/`change` events automatically when `enableSync` is active (only events whose `documentId` matches its `document.id`), updating the rendered content in place. Does not fetch content — pass the full `Content` object (e.g. from `getLocaless().getContentBySlug(...)` or a SvelteKit `load()` function) as the `document` prop.
-
-```svelte
-<script lang="ts">
-  import { getLocaless, LocalessDocument } from '@localess/svelte';
-
-  const content = await getLocaless().getContentBySlug('home');
-</script>
-
-<LocalessDocument document={content} />
-```
-
-Prefer `LocalessDocument` over `LocalessComponent` whenever the rendered content should update live inside the Visual Editor iframe; use `LocalessComponent` directly for nested blocks within an already-synced tree.
-
-## Component Registry
-
-Pass `components: { schemaKey: Component }` to `localessInit({...})` directly:
-
-```svelte
-<script lang="ts">
-  import { localessInit } from '@localess/svelte';
-  import Page from './lib/components/localess/Page.svelte';
-  import Button from './lib/components/localess/Button.svelte';
-
-  localessInit({ origin, spaceId, token, components: { page: Page, button: Button } });
-</script>
-```
-
-There's no Vite plugin auto-discovering these from a folder. That was tried and removed: `localessInit()`'s `setContext` call only works when it runs synchronously during a component's own initialization, and a Vite virtual module's top-level code always finishes evaluating *before* the importing component's function body runs — so a plugin-generated module can never safely drive it.
-
-## Editable Attributes
-
-```svelte
-<LocalessComponent data={blok} />                <!-- applies data-ll-id/data-ll-schema automatically -->
-<section use:localessEditable={blok}>...</section> <!-- manual application -->
-<h1 {...localessEditableField<Page>('title')}>{blok.title}</h1> <!-- field-level, spread onto the element -->
-```
-
-## Visual Editor Sync
-
-`enableSync: true` (in `localessInit({...})`) injects the sync script and activates the `localessSync` store. It's a no-op outside the Localess Visual Editor iframe.
-
-```svelte
-<script lang="ts">
-  import { localessSync } from '@localess/svelte';
-
-  const latest = localessSync(['input', 'change']);
-</script>
-
-<p>{$latest?.data}</p>
-```
-
-The store doesn't filter by document. For one document's edits, use `localessSyncOnDocument(documentId, callback)` — it calls `callback(data, event)` for that document's `input`/`change` events and returns an unsubscribe function to return from `$effect`:
-
-```svelte
-<script lang="ts">
-  import { localessSyncOnDocument } from '@localess/svelte';
-
-  let { document } = $props();
-  let live = $state(document.data);
-  $effect(() => localessSyncOnDocument(document.id, data => (live = data)));
-</script>
-```
-
-## Rich Text Rendering
-
-Built on `@localess/richtext` (see [docs/richtext.md](richtext.md)) — no TipTap at runtime, reactive via `$derived` (updates on Visual Editor live-sync):
-
-```svelte
-<script lang="ts">
-  import { LocalessRichText, type LocalessSchemaProps } from '@localess/svelte';
-  import type { Article } from '../shared/models/localess'; // your content types — `body` is a `ContentRichText` field
-
-  let { data }: LocalessSchemaProps<Article> = $props();
-</script>
-
-<LocalessRichText content={data.body} />
-```
-
-The `content` prop is a `LocalessRichTextInput` (a `ContentRichText` field value, a rich text document/node/node array, or `null`/`undefined`); output is an HTML string rendered via `{@html}`. String-based per-node overrides: `<LocalessRichText content={data.body} renderers={{ paragraph: ({ children }) => `<div class="prose">${children}</div>` }} />`. A custom `link` renderer receives an already-sanitized `attrs.href`, but a string renderer must still escape what it interpolates: use `escapeAttr` for attribute values and `escapeHtml` for text (both re-exported, with `sanitizeUrl`).
-
-## SSR with SvelteKit
-
-`@localess/svelte` is rendering-only — SSR data-fetching goes through SvelteKit's own `+page.server.ts` `load()` convention, calling `localessClient` (re-exported from `@localess/svelte` — never import `@localess/client` directly) with a **secret** token:
-
-```typescript
-// src/routes/[...slug]/+page.server.ts
-import { localessClient } from '@localess/svelte';
-import { LOCALESS_ORIGIN, LOCALESS_SPACE_ID, LOCALESS_TOKEN } from '$env/static/private';
-import type { PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async ({ params }) => {
-  const client = localessClient({
-    origin: LOCALESS_ORIGIN,
-    spaceId: LOCALESS_SPACE_ID,
-    token: LOCALESS_TOKEN, // secret, server-only
-  });
-  return { content: await client.getContentBySlug(params.slug || 'home') };
-};
-```
-
-```svelte
-<!-- src/routes/[...slug]/+page.svelte -->
-<script lang="ts">
-  import { LocalessDocument } from '@localess/svelte';
-  import type { PageData } from './$types';
-
-  let { data }: { data: PageData } = $props();
-</script>
-
-<LocalessDocument document={data.content} />
-```
-
-SvelteKit's own `data`-prop serialization hydrates the server-fetched result to the client — `@localess/svelte` needs no hydration mechanism of its own. Call `localessInit()` in the root `+layout.svelte` with a **public** token only if you also want Visual Editor sync on top, then `LocalessDocument` picks up live `input`/`change` events automatically; use `LocalessComponent` instead if you don't need sync.
-
-## API Reference
-
-| Export | Kind | Description |
-|---|---|---|
-| `localessInit(options)` | Function | Initializes the client + component registry, sets Svelte context |
-| `getLocaless()` | Function | Returns the client from context |
-| `localessClient(options)` | Function | Raw client factory, re-exported from `@localess/client`, for standalone SSR data-loading outside `localessInit` |
-| `LocalessComponent` | Component | Dynamic schema-to-component renderer |
-| `LocalessDocument` | Component | Wraps `LocalessComponent` and re-renders on Visual Editor sync events |
-| `localessEditable` | Action | Applies `data-ll-id`/`data-ll-schema` |
-| `localessEditableField(name)` | Function | Applies `data-ll-field`, spread onto an element |
-| `localessSync(event)` | Function | Visual Editor bridge event subscription, returns a `Readable` |
-| `localessSyncOnDocument(documentId, callback)` | Function | Subscribes to `input`/`change` for one document, calls `callback(data, event)`; returns an unsubscribe function |
-| `LocalessRichText` | Component | Renders a rich text field (`content`, `renderers?` props), reactive via `$derived` |
-| `escapeHtml`, `escapeAttr`, `sanitizeUrl` | Functions | Escaping and link-href allowlist for custom string renderers, re-exported from `@localess/richtext` |
-| `LocalessApiError` | Class | Re-exported from `@localess/client` |
-| `LocalessComponentProps`, `LocalessDocumentProps`, `LocalessSchemaProps`, `LocalessSvelteInitOptions` | Types | Local prop/option types |
-| `LocalessClient`, `LocalessClientOptions`, `EventToAppOf`, `EventToAppType` | Types | Re-exported from `@localess/client` |
-| Every `@localess/model` type (`Content`, `ContentData`, `Assets`, `Links`, `References`, …) | Types | Re-exported unchanged from `@localess/model` |
-| `LocalessRichTextDocument`, `LocalessRichTextInput`, `LocalessRichTextMark`, `LocalessRichTextNode` | Types | Re-exported from `@localess/richtext` |
-
-See `packages/svelte/SKILL.md` for the full usage guide (also shipped inside the npm package).
+- **No Vite plugin.** `localessInit()` calls `setContext`, which works only while a component initializes, and a virtual module's code runs
+  before the importing component's does. A plugin like `@localess/react/vite` was tried and removed; components are listed in
+  `localessInit()`.
+- **Registry module-level, client also in context.** `LocalessComponent` reads the registry through `getComponent` wherever it renders, so
+  `localessInit()` must run in server-rendered apps too; `getLocaless()` reads the client from context. `client.ts` is a hand-kept near copy
+  of `@localess/vue`'s: fix a bug in both (ADR 005 forbids a shared package).
+- **`LocalessComponent` passes `data-ll-id` and `data-ll-schema` to the registered component as props**, which Svelte never puts on an
+  element by itself; schema components spread `{...localessEditable(data)}` on their root instead. The docs say so in the rules of
+  `AGENTS.md`.
+- **`localessEditable` and `localessEditableField` are spread, not actions.** An action runs only in the browser, so until 5.0.0, when
+  `localessEditable` was one, server-rendered and prerendered blocks had no `data-ll-id` or `data-ll-schema` until the page hydrated. A
+  spread renders on the server, and Svelte re-evaluates it when the block changes. `svelte-kit-ssg`'s page checks catch a regression.
+- **`LocalessDocument` re-reads `document.data` when `document` changes**, because SvelteKit reuses the page component across client-side
+  navigations, and re-subscribes to its own document's edits.
+- **Rendering only.** Server-side fetching is the app's: `localessClient` is re-exported so that code never imports `@localess/client`.
+  `localessInit()`'s token reaches the browser, so it is a Public token by contract; making it optional is on the roadmap
+  ([roadmap/browser-token-split.md](roadmap/browser-token-split.md)).
+- **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
+  4.x.
