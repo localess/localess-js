@@ -11,11 +11,11 @@ export class AssetPipe implements PipeTransform {
   private readonly client = inject(LocalessClientService);
 
   /**
-   * Convert Asset to URL with optional image transform parameters.
+   * Convert Asset to URL with optional image transform parameters; `''` for an empty field.
    * @param asset
    * @param params
    */
-  transform(asset: ContentAsset, params?: AssetTransformParams): string {
+  transform(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
     return this.client.assetLink(asset, params);
   }
 }

@@ -22,6 +22,14 @@ export type LocalessConfig = {
    */
   token: string;
   /**
+   * Lets a Preview token run in the browser instead of throwing, with a warning logged once. Every
+   * visitor can read the token and use it to read every draft of the space: set it only on a
+   * deployment that is not public, such as one behind a login or a VPN.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+  /**
    * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
    */
   version?: 'draft';

@@ -1,43 +1,82 @@
+import { PLATFORM_ID, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
-import { LOCALESS_CONFIG, LocalessConfig } from '../localess.config';
 import { LocalessClientService } from './client.service';
 import { LocalessTranslationService } from './translation.service';
 
 describe('LocalessTranslationService', () => {
-  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+  function createClient() {
+    return { getTranslations: vi.fn((locale: string, params?: object) => Promise.resolve({ locale, ...params })) };
+  }
 
-  it('delegates to LocalessClientService.getTranslations', async () => {
-    const getTranslations = vi.fn().mockResolvedValue({ hello: 'world' });
+  function createService(platformId: 'server' | 'browser', client = createClient(), transferState = new TransferState()) {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         LocalessTranslationService,
-        { provide: LOCALESS_CONFIG, useValue: config },
-        { provide: LocalessClientService, useValue: { getTranslations } },
+        { provide: TransferState, useValue: transferState },
+        { provide: PLATFORM_ID, useValue: platformId },
+        { provide: LocalessClientService, useValue: client },
       ],
     });
-    const service = TestBed.inject(LocalessTranslationService);
+    return { service: TestBed.inject(LocalessTranslationService), client, transferState };
+  }
 
-    const result = await service.fetch('en');
+  function entries(transferState: TransferState): unknown[] {
+    return Object.values(JSON.parse(transferState.toJson()));
+  }
 
-    expect(getTranslations).toHaveBeenCalledWith('en', undefined);
-    expect(result).toEqual({ hello: 'world' });
+  it('delegates to LocalessClientService.getTranslations and forwards fetch params', async () => {
+    const { service, client } = createService('browser');
+
+    const result = await service.fetch('en', { version: 'draft' });
+
+    expect(client.getTranslations).toHaveBeenCalledWith('en', { version: 'draft' });
+    expect(result).toEqual({ locale: 'en', version: 'draft' });
   });
 
-  it('forwards fetch params', async () => {
-    const getTranslations = vi.fn().mockResolvedValue({});
-    TestBed.configureTestingModule({
-      providers: [
-        LocalessTranslationService,
-        { provide: LOCALESS_CONFIG, useValue: config },
-        { provide: LocalessClientService, useValue: { getTranslations } },
-      ],
-    });
-    const service = TestBed.inject(LocalessTranslationService);
+  it('fetches on the server and writes one value per locale to TransferState', async () => {
+    const { service, client, transferState } = createService('server');
 
-    await service.fetch('en', { version: 'draft' });
+    await service.fetch('en');
+    await service.fetch('de');
 
-    expect(getTranslations).toHaveBeenCalledWith('en', { version: 'draft' });
+    expect(client.getTranslations).toHaveBeenCalledTimes(2);
+    expect(entries(transferState)).toEqual([{ locale: 'en' }, { locale: 'de' }]);
+  });
+
+  it('hydrates once on the browser from what the server fetched', async () => {
+    const server = createService('server');
+    await server.service.fetch('de');
+
+    const browser = createService('browser', createClient(), server.transferState);
+    const hydrated = await browser.service.fetch('de');
+    const fetched = await browser.service.fetch('de');
+
+    expect(hydrated).toEqual({ locale: 'de' });
+    expect(fetched).toEqual({ locale: 'de' });
+    expect(browser.client.getTranslations).toHaveBeenCalledTimes(1);
+    expect(entries(browser.transferState)).toEqual([]);
+  });
+
+  it('fetches on the browser for another locale or other params than the server read', async () => {
+    const server = createService('server');
+    await server.service.fetch('de');
+
+    const browser = createService('browser', createClient(), server.transferState);
+    await browser.service.fetch('fr');
+    await browser.service.fetch('de', { version: 'draft' });
+
+    expect(browser.client.getTranslations).toHaveBeenCalledTimes(2);
+    expect(entries(browser.transferState)).toEqual([{ locale: 'de' }]);
+  });
+
+  it('keys the value by "translations", the locale and the params', async () => {
+    const { service, transferState } = createService('server');
+
+    await service.fetch('home');
+
+    expect(Object.keys(JSON.parse(transferState.toJson()))).toEqual(['ll:["translations","home",[]]']);
   });
 });

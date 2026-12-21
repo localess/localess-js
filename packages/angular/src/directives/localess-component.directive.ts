@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import type { Assets, ContentData, Links, References } from '@localess/model';
 
-import type { SchemaComponent } from '../components/schema.component';
+import { LocalessMissingComponent } from '../components/missing-component.component';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 
 type PassedInputs = { links?: Links; references?: References; assets?: Assets; locale?: string };
@@ -31,6 +31,9 @@ function takesInput(componentType: Type<unknown>, name: string): boolean {
  * `ViewContainerRef.createComponent`. Recreates the component only when `_schema` changes;
  * otherwise reuses the existing instance and updates its `data`/`links`/`references`/`assets`/`locale`
  * inputs, so unrelated content edits don't tear down component state.
+ *
+ * A schema with no component, and no fallback component registered, renders a message naming
+ * it (`<ll-missing-component>`), and the resolver warns once per schema in the console.
  *
  * Renders directly at this directive's `ng-container` anchor — no wrapper element — so to
  * render a list, apply it inside an `@for` block rather than passing an array:
@@ -59,7 +62,8 @@ export class LocalessComponentDirective {
   /** The content's locale (`Content.locale`), set on components that declare a `locale` input, as `SchemaComponent` does. */
   readonly locale = input<string>();
 
-  private componentRef: ComponentRef<SchemaComponent> | null = null;
+  private componentRef: ComponentRef<unknown> | null = null;
+  private missing = false;
   private currentSchema: string | null = null;
   private renderVersion = 0;
   private takesLocale = false;
@@ -81,6 +85,7 @@ export class LocalessComponentDirective {
     this.componentRef?.destroy();
     this.componentRef = null;
     this.currentSchema = null;
+    this.missing = false;
     this.viewContainerRef.clear();
   }
 
@@ -99,24 +104,27 @@ export class LocalessComponentDirective {
       return;
     }
 
-    if (!componentType) {
-      this.clear();
-      return;
-    }
-
     if (this.currentSchema !== schema) {
       this.clear();
-      this.componentRef = this.viewContainerRef.createComponent(componentType);
-      this.takesLocale = takesInput(componentType, 'locale');
+      if (componentType) {
+        this.componentRef = this.viewContainerRef.createComponent(componentType);
+        this.takesLocale = takesInput(componentType, 'locale');
+      } else {
+        this.componentRef = this.viewContainerRef.createComponent(LocalessMissingComponent);
+        this.componentRef.setInput('schema', schema);
+        this.missing = true;
+      }
     }
 
     this.currentSchema = schema;
-    this.setInputs(data, inputs);
+    if (!this.missing) {
+      this.setInputs(data, inputs);
+    }
   }
 
   /**
    * Sets the `data`/`links`/`references`/`assets` inputs every registered component declares
-   * by extending {@link SchemaComponent}.
+   * by extending `SchemaComponent`.
    */
   private setInputs(data: ContentData, { links, references, assets, locale }: PassedInputs): void {
     if (!this.componentRef) {

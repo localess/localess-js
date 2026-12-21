@@ -4,7 +4,11 @@
     "entryFile": "src/public-api.ts"
   },
   "dest": "dist",
-  "assets": ["./SKILL.md"],
+  "assets": [
+    "./AGENTS.md",
+    "./LICENSE",
+    { "glob": "**/*.md", "input": "docs", "output": "docs" }
+  ],
   "allowedNonPeerDependencies": [
     "@localess/*"
   ]

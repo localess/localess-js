@@ -17,4 +17,10 @@ describe('LinkPipe', () => {
 
     expect(pipe.transform({} as Links, link)).toBe('https://example.com');
   });
+
+  it('gives # for an empty link field, also before the links have loaded', () => {
+    const pipe = new LinkPipe();
+
+    expect(pipe.transform(undefined, undefined)).toBe('#');
+  });
 });

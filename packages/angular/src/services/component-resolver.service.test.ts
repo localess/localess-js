@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 
 import { SchemaComponent } from '../components/schema.component';
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT } from '../localess.components';
@@ -62,20 +63,28 @@ describe('LocalessComponentResolver', () => {
     expect(callCount).toBe(1);
   });
 
-  it('returns the fallback component when the schema key has no match', async () => {
+  it('returns the fallback component, without a warning, when the schema key has no match', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const resolver = createResolver({ hero: HeroComponent }, FallbackComponent);
 
     const result = await resolver.resolve('unknown-schema');
 
     expect(result).toBe(FallbackComponent);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
-  it('returns null when the schema key has no match and no fallback is registered', async () => {
+  it('returns null, and warns once per key, when the schema key has no match and no fallback is registered', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const resolver = createResolver({ hero: HeroComponent });
 
-    const result = await resolver.resolve('unknown-schema');
+    const result = await resolver.resolve('teaser-card');
+    await resolver.resolve('teaser-card');
 
     expect(result).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('[Localess] No component for schema "teaser-card". Register a component for "teaser-card".');
+    warn.mockRestore();
   });
 
   it('reports whether a schema key is registered via has()', () => {

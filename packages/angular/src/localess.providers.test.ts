@@ -1,7 +1,7 @@
 import { IMAGE_LOADER, ImageLoaderConfig } from '@angular/common';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 import { SchemaComponent } from './components/schema.component';
 import { LOCALESS_COMPONENTS, withLocalessComponents } from './localess.components';
@@ -10,11 +10,23 @@ import { provideLocaless } from './localess.providers';
 
 type ImageLoaderFn = (config: ImageLoaderConfig) => string;
 
+/**
+ * happy-dom's browser settings. With script loading off, its default, it fires `error` inside
+ * `appendChild`, and a failed sync script tag is removed at once. Instead its fetch of a script never
+ * answers, as on a slow network.
+ */
+const happyDomSettings = (window as unknown as { happyDOM: { settings: any } }).happyDOM.settings;
+happyDomSettings.enableJavaScriptEvaluation = true;
+happyDomSettings.disableJavaScriptFileLoading = false;
+happyDomSettings.fetch.interceptor = { beforeAsyncRequest: () => new Promise(() => undefined) };
+
 @Component({ selector: 'll-test-hero', template: '' })
 class HeroComponent extends SchemaComponent {}
 
 describe('provideLocaless', () => {
-  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('throws when origin is missing', () => {
     expect(() => provideLocaless({ ...validOptions, origin: '' })).toThrowError("Localess Origin can't be empty");
@@ -52,10 +64,10 @@ describe('provideLocaless', () => {
     // The sync script hooks every [data-ll-id] the moment the editor pongs, so loading it
     // during bootstrap raced the first render and left late-created elements unhooked.
     let stable: (() => void) | undefined;
-    const whenStable = vi.fn(() => new Promise<void>(resolve => (stable = resolve)));
-    TestBed.configureTestingModule({
-      providers: [provideLocaless({ ...validOptions, enableSync: true }), { provide: ApplicationRef, useValue: { whenStable } }],
-    });
+    const whenStable = vi
+      .spyOn(ApplicationRef.prototype, 'whenStable')
+      .mockImplementation(() => new Promise<void>(resolve => (stable = resolve)));
+    TestBed.configureTestingModule({ providers: [provideLocaless({ ...validOptions, enableSync: true })] });
 
     // Injecting the token must not be what triggers the load, and the load must not have
     // happened yet either — the app is still unstable.
@@ -85,12 +97,8 @@ describe('provideLocaless', () => {
       listeners.get(event.type)?.forEach(callback => callback(event));
     // Already present, so loadLocalessSync resolves without injecting a script tag.
     window.localess = { on, onChange: (callback: (event: unknown) => void) => on(['input', 'change'], callback), off: vi.fn() } as never;
-    TestBed.configureTestingModule({
-      providers: [
-        provideLocaless({ ...validOptions, enableSync: true }),
-        { provide: ApplicationRef, useValue: { whenStable: () => Promise.resolve() } },
-      ],
-    });
+    vi.spyOn(ApplicationRef.prototype, 'whenStable').mockResolvedValue();
+    TestBed.configureTestingModule({ providers: [provideLocaless({ ...validOptions, enableSync: true })] });
 
     await TestBed.inject(LOCALESS_SYNC_READY);
     const latestEdits = TestBed.inject(LOCALESS_LATEST_EDITS);
@@ -105,12 +113,8 @@ describe('provideLocaless', () => {
 
   it('passes debug through to the sync script', async () => {
     vi.spyOn(window, 'top', 'get').mockReturnValue({} as Window);
-    TestBed.configureTestingModule({
-      providers: [
-        provideLocaless({ ...validOptions, enableSync: true, debug: true }),
-        { provide: ApplicationRef, useValue: { whenStable: () => Promise.resolve() } },
-      ],
-    });
+    vi.spyOn(ApplicationRef.prototype, 'whenStable').mockResolvedValue();
+    TestBed.configureTestingModule({ providers: [provideLocaless({ ...validOptions, enableSync: true, debug: true })] });
 
     TestBed.inject(LOCALESS_SYNC_READY);
 
@@ -120,7 +124,7 @@ describe('provideLocaless', () => {
 });
 
 describe('provideLocaless — IMAGE_LOADER', () => {
-  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
   const assetSrc = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1';
 
   function loader(options = validOptions): ImageLoaderFn {

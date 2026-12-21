@@ -1,9 +1,11 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { ContentData } from '@localess/model';
+import { vi } from 'vitest';
 
 import { SchemaComponent } from '../components/schema.component';
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT } from '../localess.components';
+import { LOCALESS_CONFIG } from '../localess.config';
 import { LocalessClientService } from '../services/client.service';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 import { LocalessComponentDirective } from './localess-component.directive';
@@ -63,6 +65,7 @@ describe('LocalessComponentDirective', () => {
       providers: [
         LocalessComponentResolver,
         LocalessClientService,
+        { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' } },
         { provide: LOCALESS_COMPONENTS, useValue: components },
         ...(fallback ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
       ],
@@ -155,14 +158,34 @@ describe('LocalessComponentDirective', () => {
     expect(fixture.nativeElement.textContent).toContain('fallback: unknown-schema');
   });
 
-  it('renders nothing when the schema has no match and no fallback is registered', async () => {
+  it('names the missing component when the schema has no match and no fallback is registered', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     setup({ hero: HeroComponent });
-    fixture.componentRef.setInput('data', { _id: '1', _schema: 'unknown-schema' });
+    fixture.componentRef.setInput('data', { _id: '1', _schema: 'teaser-card' });
     fixture.detectChanges();
     await flushAsync();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent?.trim()).toBe('');
+    expect(fixture.nativeElement.querySelector('ll-missing-component p')?.innerHTML).toBe(
+      'No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.'
+    );
+    warn.mockRestore();
+  });
+
+  it('replaces the missing message once the schema has a component', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    setup({ hero: HeroComponent });
+    fixture.componentRef.setInput('data', { _id: '1', _schema: 'teaser-card' });
+    fixture.detectChanges();
+    await flushAsync();
+    fixture.componentRef.setInput('data', { _id: '1', _schema: 'hero' });
+    fixture.detectChanges();
+    await flushAsync();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('ll-missing-component')).toBeNull();
+    expect(fixture.nativeElement.querySelector('ll-test-hero')).not.toBeNull();
+    warn.mockRestore();
   });
 
   it('renders nothing when data is not provided', async () => {

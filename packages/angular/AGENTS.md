@@ -1,0 +1,59 @@
+# `@localess/angular`: guide for coding agents
+
+Angular integration for the Localess headless CMS: it fetches content with server-to-browser
+hydration, renders it with your Angular components, edits it live in the Localess Visual Editor, and
+renders rich text. This guide and the `docs/` folder next to it ship with the package, so they
+describe the installed version. Prefer them to what you remember: earlier majors had different APIs.
+Paths in this file, such as `docs/setup.md`, are relative to the folder that holds it: the installed
+package.
+
+This guide is for code that uses the package. To work on the package itself, in the localess-js
+repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instead.
+
+## Pick the entry point first
+
+| You are writing | Import from |
+|---|---|
+| Anything in an Angular or AnalogJS app: config, components, resolvers, services | `@localess/angular`, the one entry point |
+| A Node build script with no Angular injector, such as Analog's `vite.config.ts` | `localessClient` from `@localess/client` |
+
+## Rules
+
+- **`app.config.ts` ships to the browser: give it a Public token** (published content only). In an
+  SSR app, call `provideLocaless()` again in `app.config.server.ts` with a Preview token; it wins
+  on the server. Management tokens (`mgt_…`) are for `@localess/cli` only.
+- **Fetch with `LocalessContentService`**, in a route resolver: it hands server-fetched content to the
+  browser through `TransferState`. `LocalessClientService` skips that.
+- **Register components with `withLocalessComponents()`**, keyed by the schema ids in Localess.
+  Every entry, and the fallback, extends `SchemaComponent<T>`. Lazy entries are
+  `() => import(...).then(m => m.X)`.
+- **Render a page with `<ll-document [document]>`**, which applies live edits; render nested blocks
+  with `<ng-container [llComponent]>`, inside `@for` for a list, passing `links`, `references`,
+  `assets` and `locale` down.
+- **Fetch with `resolveLink: true`** (and `resolveReference`, `resolveAsset` as needed), or
+  `findLink` returns `/not-found`. Its paths have no locale prefix.
+- **A missing slug rejects with `LocalessApiError`, `status === 404`:** show your 404 page and
+  rethrow every other error. A slug starts and ends without `/`.
+- **Turn on `enableSync` on the deployment editors use, with a flag of your own**, not
+  `isDevMode()`: a deployed preview is a production build too.
+- **Build asset URLs with `llAsset`, `assetUrl()` or `LocalessAssetService`**, never by hand.
+  `NgOptimizedImage` resizes Localess assets with no setup.
+- **Type content from one source:** `npx @localess/cli type generate` writes
+  `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
+- **Rich text:** `llRichText` or `<ll-rich-text>`; never `llSafeHtml` on HTML from elsewhere.
+  Custom string renderers escape with `escapeHtml` and `escapeAttr`.
+- **AnalogJS:** add `ssr.noExternal: ['@localess/angular']` to `vite.config.ts`.
+
+## Docs
+
+Open only the file the task needs.
+
+| File | Read it to |
+|---|---|
+| `docs/setup.md` | pick a token; `provideLocaless()` and its options; register components; generated types |
+| `docs/fetching.md` | fetch content, links and translations; `TransferState` hydration; handle a missing page |
+| `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
+| `docs/rendering-modes.md` | SSR, prerendering a static site, AnalogJS |
+| `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `LocalessSyncService` |
+| `docs/content-helpers.md` | links, references, asset URLs and `NgOptimizedImage`, rich text |
+| `docs/api-reference.md` | look up every export |

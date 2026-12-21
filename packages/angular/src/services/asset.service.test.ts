@@ -5,7 +5,7 @@ import { LocalessAssetService } from './asset.service';
 import { LocalessClientService } from './client.service';
 
 describe('LocalessAssetService', () => {
-  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
   function createService(): LocalessAssetService {
     TestBed.configureTestingModule({

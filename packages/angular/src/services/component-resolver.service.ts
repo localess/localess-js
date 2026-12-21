@@ -16,6 +16,7 @@ export class LocalessComponentResolver {
   private readonly fallback = inject(LOCALESS_FALLBACK_COMPONENT, { optional: true });
   private readonly pendingTasks = inject(PendingTasks);
   private readonly cache = new Map<string, Type<SchemaComponent>>();
+  private readonly warned = new Set<string>();
 
   /**
    * Returns `true` when the given schema key has a registered component.
@@ -28,8 +29,8 @@ export class LocalessComponentResolver {
   /**
    * Resolves the component registered for the given schema key, awaiting its loader if lazy.
    *
-   * Falls back to the registered fallback component when the key has no match, logging a
-   * console error either way. Returns `null` when there is no match and no fallback.
+   * Falls back to the registered fallback component when the key has no match. Returns `null`
+   * when there is no match and no fallback, and then warns in the console, once per key.
    *
    * A lazy loader runs inside a {@link PendingTasks} task, so the application counts as
    * unstable until it settles. Zone-based apps get that for free because zone.js tracks the
@@ -59,7 +60,13 @@ export class LocalessComponentResolver {
       }
     }
 
-    console.error(`[Localess] component ${key} can't be found.`);
-    return this.fallback ?? null;
+    if (this.fallback) {
+      return this.fallback;
+    }
+    if (!this.warned.has(key)) {
+      this.warned.add(key);
+      console.warn(`[Localess] No component for schema "${key}". Register a component for "${key}".`);
+    }
+    return null;
   }
 }

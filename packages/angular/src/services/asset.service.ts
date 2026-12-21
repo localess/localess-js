@@ -8,11 +8,11 @@ export class LocalessAssetService {
   private readonly client = inject(LocalessClientService);
 
   /**
-   * Convert Asset to URL with optional image transform parameters.
+   * Convert Asset to URL with optional image transform parameters; `''` for an empty field.
    * @param asset
    * @param params
    */
-  link(asset: ContentAsset | string, params?: AssetTransformParams): string {
+  link(asset: ContentAsset | string | undefined, params?: AssetTransformParams): string {
     return this.client.assetLink(asset, params);
   }
 
@@ -21,18 +21,19 @@ export class LocalessAssetService {
    *
    * `link()` does not return these: a still raster is re-encoded at its format's default quality
    * even with no parameters, so a bare asset URL is a rendition. Takes no transform parameters.
+   * `''` for an empty field.
    * @param asset
    */
-  originalLink(asset: ContentAsset | string): string {
+  originalLink(asset: ContentAsset | string | undefined): string {
     return this.client.assetOriginalLink(asset);
   }
 
   /**
    * URL for the stored bytes, served as an attachment so the browser saves rather than
-   * displays them. Replaces `link(asset, { download: true })`, removed in v4.
+   * displays them. Replaces `link(asset, { download: true })`, removed in v4. `''` for an empty field.
    * @param asset
    */
-  downloadLink(asset: ContentAsset | string): string {
+  downloadLink(asset: ContentAsset | string | undefined): string {
     return this.client.assetDownloadLink(asset);
   }
 }

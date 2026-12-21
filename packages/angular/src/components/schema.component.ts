@@ -1,8 +1,19 @@
 import { Component, inject, input } from '@angular/core';
-import type { Assets, AssetTransformParams, ContentAsset, ContentData, ContentLink, Links, References } from '@localess/model';
+import type {
+  AssetMetadata,
+  Assets,
+  AssetTransformParams,
+  Content,
+  ContentAsset,
+  ContentData,
+  ContentLink,
+  ContentReference,
+  Links,
+  References,
+} from '@localess/model';
 
 import { LocalessClientService } from '../services/client.service';
-import { findLink } from '../utils';
+import { findAsset, findLink, findReference } from '../utils';
 
 /**
  * Schema base component
@@ -30,11 +41,23 @@ export abstract class SchemaComponent<T extends ContentData = ContentData> {
    */
   locale = input<string>();
 
-  assetUrl(asset: ContentAsset, params?: AssetTransformParams): string {
+  /** The URL of an `asset` field, with optional transform parameters; `''` for an empty field. */
+  assetUrl(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
     return this.client.assetLink(asset, params);
   }
 
-  findLink(link: ContentLink): string {
+  /** The href of a `link` field, from the `links` input; `'#'` for an empty field. */
+  findLink(link: ContentLink | undefined): string {
     return findLink(this.links(), link);
+  }
+
+  /** The document a `reference` field points to, from the `references` input; `undefined` when it is not there. */
+  findReference<R extends ContentData = ContentData>(reference: ContentReference | undefined): Content<R> | undefined {
+    return findReference<R>(this.references(), reference);
+  }
+
+  /** The metadata of the asset an `asset` field points to, from the `assets` input; `undefined` when it is not there. */
+  findAsset(asset: ContentAsset | undefined): AssetMetadata | undefined {
+    return findAsset(this.assets(), asset);
   }
 }
