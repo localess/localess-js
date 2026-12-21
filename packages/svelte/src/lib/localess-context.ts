@@ -1,7 +1,7 @@
 import { getContext, setContext } from 'svelte';
 
-import { localessInit as coreLocalessInit } from './client';
-import type { LocalessClient, LocalessSvelteInitOptions } from './models';
+import { localessInit as coreLocalessInit } from './client.js';
+import type { LocalessClient, LocalessSvelteInitOptions } from './models/index.js';
 
 const LOCALESS_CONTEXT_KEY = Symbol('localess');
 

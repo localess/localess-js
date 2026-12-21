@@ -5,8 +5,8 @@ export { localessClient };
 
 import type { ContentData } from '@localess/model';
 
-import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessSvelteInitOptions } from './models';
-import { createSyncController } from './utils';
+import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessSvelteInitOptions } from './models/index.js';
+import { createSyncController } from './utils/index.js';
 
 let _client: LocalessClient | undefined = undefined;
 let _components: Record<string, Component<any>> = {};

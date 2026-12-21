@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import Hero from '../__fixtures__/hero.svelte';
 import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import PropsProbe from '../__fixtures__/props-probe.svelte';
-import { localessInit } from '../client';
+import { localessInit } from '../client.js';
 import LocalessComponent from './LocalessComponent.svelte';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 describe('LocalessComponent', () => {
   it('renders the registered component and applies editable attrs', () => {
@@ -18,10 +18,17 @@ describe('LocalessComponent', () => {
     expect(el).toHaveAttribute('data-ll-schema', 'hero');
   });
 
-  it('renders a not-found message when unregistered and no fallback', () => {
+  it('names the missing component, and warns once per schema, when unregistered and no fallback', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     localessInit(baseOptions);
-    render(LocalessComponent, { data: { _id: 'abc', _schema: 'missing' } });
-    expect(screen.getByText(/could not find/)).toBeInTheDocument();
+    const { container } = render(LocalessComponent, { data: { _id: 'abc', _schema: 'teaser-card' } });
+    render(LocalessComponent, { data: { _id: 'def', _schema: 'teaser-card' } });
+    expect(container.querySelector('p')?.innerHTML).toBe(
+      'No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.'
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith('[Localess] No component for schema "teaser-card". Register a component for "teaser-card".');
+    warnSpy.mockRestore();
   });
 
   it('passes the locale to the registered component', () => {

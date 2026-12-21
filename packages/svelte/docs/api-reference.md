@@ -1,0 +1,43 @@
+# Exports
+
+Everything comes from the one entry point, `@localess/svelte`.
+
+```typescript
+// Setup and fetching (docs/setup.md, docs/fetching.md)
+export { localessInit }; // (options: LocalessSvelteInitOptions) => LocalessClient; in the root layout's <script>
+export { getLocaless }; // () => LocalessClient: from context, while a component initializes
+export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: a client of your own, for server code
+export { LocalessApiError }; // status, statusText, url, body, hint, attempts
+export type { LocalessSvelteInitOptions }; // the client options + components, fallbackComponent, enableSync
+export type { LocalessClient, LocalessClientOptions }; // from @localess/client
+
+// Rendering (docs/components.md)
+export { LocalessDocument }; // <LocalessDocument document={content} />: a page, with live edits
+export { LocalessComponent }; // <LocalessComponent data links references assets locale />: one block
+export { localessEditable }; // (block) => { 'data-ll-id', 'data-ll-schema' }: spread onto the block's root element
+export { localessEditableField }; // <T>(name) => { 'data-ll-field': name }: spread onto an element
+export type { LocalessSchemaProps }; // { data: T, links?, references?, assets?, locale? }: your schema components' props
+export type { LocalessComponentProps }; // LocalessComponent's own props
+export type { LocalessDocumentProps }; // { document: Content<T> }
+
+// Links, references, assets, rich text (docs/content-helpers.md)
+export { findLink }; // (links, link) => string; from @localess/model
+export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
+export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
+export { LocalessRichText }; // <LocalessRichText content renderers? />
+export { escapeHtml, escapeAttr, sanitizeUrl }; // for custom renderers; from @localess/richtext
+export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
+
+// Visual Editor (docs/visual-editor.md)
+export { localessSyncOnDocument }; // <T>(documentId, callback(data, event)) => unsubscribe
+export { localessSync }; // <T>(events) => Readable<EventToAppOf<T> | undefined>
+export type { EventToAppType, EventToAppOf }; // from @localess/live-preview
+```
+
+It also exports every type of `@localess/model`, unchanged: `Content`, `ContentData`, `ContentDataSchema`, `ContentMetadata`,
+`ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
+`AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
+
+The client `localessInit()`, `getLocaless()` and `localessClient()` return has `getContentBySlug`, `getContentById`, `getLinks`,
+`getTranslations`, `assetLink`, `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are
+those of `@localess/client`, whose own docs ship in its package.

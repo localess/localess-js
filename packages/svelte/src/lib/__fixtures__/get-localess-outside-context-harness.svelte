@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getLocaless } from '../localess-context';
+  import { getLocaless } from '../localess-context.js';
 
   let { onError }: { onError: (error: unknown) => void } = $props();
 

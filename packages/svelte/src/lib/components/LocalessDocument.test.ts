@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import TitleProbe from '../__fixtures__/title-probe.svelte';
-import * as state from '../client';
-import { localessInit } from '../client';
+import * as state from '../client.js';
+import { localessInit } from '../client.js';
 import LocalessDocument from './LocalessDocument.svelte';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 describe('LocalessDocument', () => {
   afterEach(() => {

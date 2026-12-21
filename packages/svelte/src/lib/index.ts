@@ -1,10 +1,9 @@
-export * from './actions/localess-editable';
-export { localessClient, localessSyncOnDocument } from './client';
+export { localessClient, localessSyncOnDocument } from './client.js';
 export { default as LocalessComponent } from './components/LocalessComponent.svelte';
 export { default as LocalessDocument } from './components/LocalessDocument.svelte';
 export { escapeAttr, escapeHtml, default as LocalessRichText, sanitizeUrl } from './components/LocalessRichText.svelte';
-export * from './localess-context';
-export * from './models';
-export * from './stores/localess-sync';
-export { localessEditableField } from './utils';
+export * from './localess-context.js';
+export * from './models/index.js';
+export * from './stores/localess-sync.js';
+export { findAsset, findLink, findReference, localessEditable, localessEditableField } from './utils/index.js';
 export type * from '@localess/model';

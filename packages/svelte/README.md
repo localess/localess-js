@@ -4,13 +4,15 @@
 <br/>
 <br/>
 
-----
+---
 
 # @localess/svelte
 
-The Svelte 5 integration for [Localess](https://github.com/localess/localess): a component registry that maps content schemas to your own components, rich text rendering, and Visual Editor live sync.
+The Svelte 5 integration for [Localess](https://localess.app): a component registry that maps content schemas to your own components, rich
+text rendering, and Visual Editor live sync.
 
-Hand it a `Content` response and it renders your components recursively, with the attributes the Visual Editor needs to make each block clickable.
+Hand it a `Content` response and it renders your components recursively, with the attributes the Visual Editor needs to make each block
+clickable.
 
 **ESM-only**, built with `svelte-package` and gated by `svelte-check`.
 
@@ -36,14 +38,15 @@ pnpm add @localess/svelte svelte
 
 ## Setup
 
-Call `localessInit()` once in your root layout, registering the components that render your schemas. From the [SvelteKit playground](../../playgrounds/svelte-kit):
+Call `localessInit()` once in your root layout, registering the components that render your schemas. From the
+[SvelteKit playground](../../playgrounds/svelte-kit-ssr):
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
   import { localessInit } from '@localess/svelte';
-  import Button from '$lib/components/localess/Button.svelte';
-  import Page from '$lib/components/localess/Page.svelte';
+  import Button from '#lib/components/localess/Button.svelte';
+  import Page from '#lib/components/localess/Page.svelte';
 
   let { children } = $props();
 
@@ -59,9 +62,11 @@ Call `localessInit()` once in your root layout, registering the components that 
 {@render children()}
 ```
 
-> **Security:** the layout reaches the browser, so only ever pass a **public** (read-only) token to `localessInit`. Secret tokens belong in `+page.server.ts` — see below.
+> **Security:** the layout reaches the browser, so only ever pass a **public** (read-only) token to `localessInit`. Secret tokens belong in
+> `+page.server.ts` — see below.
 
-The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of a blank space.
+The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of the "No component for schema …"
+message. Call `localessInit()` in server-rendered apps too: it holds the component registry. Every option: [setup.md](./docs/setup.md).
 
 ---
 
@@ -94,7 +99,9 @@ export const load: PageServerLoad = async ({ params }) => {
 };
 ```
 
-`localessClient` is re-exported here so you never import `@localess/client` directly. `LocalessApiError` carries `status`, which is how you tell a missing slug from a real failure.
+`localessClient` is re-exported here so you never import `@localess/client` directly. `LocalessApiError` carries `status`, which is how you
+tell a missing slug from a real failure. Sharing one client between requests, prerendering, and fetching in the browser:
+[fetching.md](./docs/fetching.md).
 
 ---
 
@@ -123,7 +130,7 @@ A component for one schema receives its block as `data`:
   let { data }: { data: Page } = $props();
 </script>
 
-<main use:localessEditable={data} class="flex flex-col gap-4">
+<main {...localessEditable(data)} class="flex flex-col gap-4">
   <h1 {...localessEditableField<Page>('title')}>{data.title}</h1>
 
   {#if data.buttons?.length}
@@ -142,30 +149,37 @@ A component for one schema receives its block as `data`:
 </main>
 ```
 
-Nested blocks go back through `<LocalessComponent>`, which looks each one up in the registry by its `_schema` — so `Page` never needs to know what a `Button` is.
+Nested blocks go back through `<LocalessComponent>`, which looks each one up in the registry by its `_schema` — so `Page` never needs to
+know what a `Button` is. `{...localessEditable(data)}` on the root element is what lets the Visual Editor select the block. Pass `links`,
+`references`, `assets` and `locale` on to nested blocks when they read them: [components.md](./docs/components.md).
 
 ---
 
 ## Making content editable
 
-The two helpers are used differently, which is easy to trip over:
+Both helpers return an attribute object — **spread** it, so the attributes are in the server-rendered HTML:
 
-- **`localessEditable`** is a Svelte **action** — `use:localessEditable={data}`. It applies the block's `data-ll-id` / `data-ll-schema` to the element.
-- **`localessEditableField`** returns an attribute object — **spread** it: `{...localessEditableField<Page>('title')}`.
+- **`localessEditable`** gives the block's `data-ll-id` / `data-ll-schema`: `{...localessEditable(data)}` on its root element.
+- **`localessEditableField`** gives a field's `data-ll-field`: `{...localessEditableField<Page>('title')}`.
 
-`localessEditableField<T>` is typed against your content type, so a misspelled field name fails to compile rather than producing an attribute the editor quietly ignores.
+`localessEditableField<T>` is typed against your content type, so a misspelled field name fails to compile rather than producing an
+attribute the editor quietly ignores.
 
 ---
 
 ## Rich text
 
-`<LocalessRichText content={…} />` renders the Studio editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at runtime**.
+`<LocalessRichText content={…} />` renders the Studio editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at
+runtime**. Custom renderers, links, references and asset URLs: [content-helpers.md](./docs/content-helpers.md).
 
 ---
 
 ## Visual Editor sync
 
-With `enableSync: true` and the page running inside the Visual Editor iframe, `<LocalessDocument>` re-renders on every keystroke for its own document (matched by `document.id`). The `localessSync` store is exported if you need to react to editor events yourself; it doesn't filter. For one document's edits use `localessSyncOnDocument(documentId, callback)`, which calls `callback(data, event)` and returns an unsubscribe function — return it from `$effect`.
+With `enableSync: true` and the page running inside the Visual Editor iframe, `<LocalessDocument>` re-renders on every keystroke for its own
+document (matched by `document.id`). The `localessSync` store is exported if you need to react to editor events yourself; it doesn't filter.
+For one document's edits use `localessSyncOnDocument(documentId, callback)`, which calls `callback(data, event)` and returns an unsubscribe
+function — return it from `$effect`. Drafts and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.md).
 
 ---
 
@@ -173,9 +187,34 @@ With `enableSync: true` and the page running inside the Visual Editor iframe, `<
 
 - [`@localess/client`](../client) — the underlying server-side SDK
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- [docs/svelte.md](../../docs/svelte.md) — full reference
-- [SvelteKit playground](../../playgrounds/svelte-kit) — the source of the examples above
+- [SvelteKit playground](../../playgrounds/svelte-kit-ssr) — the source of the examples above
+
+## Documentation
+
+| File                                            | Covers                                                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | Tokens, `localessInit()` and its options, registering components, `getLocaless()`, generated types |
+| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages      |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes             |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument` |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers               |
+| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                       |
+
+Guide on the Localess website: [SvelteKit](https://localess.app/docs/frameworks/sveltekit).
+
+## AI coding agents
+
+This package ships its documentation for AI coding agents: [`AGENTS.md`](./AGENTS.md) (rules and an index) and [`docs/`](./docs) (one file
+per topic). They describe the version you installed. Agents do not search `node_modules` on their own, so in your app's folder run:
+
+```bash
+npx @localess/cli agents-md
+```
+
+It copies the rules and the doc index of each installed `@localess/*` package into your project's `AGENTS.md`, and makes `CLAUDE.md` import
+it for Claude Code. Run it again after upgrading, or check it in CI with `--check`. It replaces the `SKILL.md` of 4.x, which is no longer
+shipped: remove an `@node_modules/@localess/svelte/SKILL.md` line from your agent instructions.
 
 ## License
 
-See the [Localess](https://github.com/localess/localess) repository.
+[MIT](./LICENSE) © [Lessify](https://github.com/Lessify)

@@ -4,8 +4,8 @@
  * `./models` or `../models`) instead of importing `@localess/client` directly; `@localess/model`
  * types are imported from it straight — see `packages/svelte/CONTRIBUTING.md`.
  */
-export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components';
-export type { LocalessSvelteInitOptions } from './options';
+export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components.js';
+export type { LocalessSvelteInitOptions } from './options.js';
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType } from '@localess/live-preview';

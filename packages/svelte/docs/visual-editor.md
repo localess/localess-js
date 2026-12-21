@@ -1,0 +1,92 @@
+# Visual Editor: live editing
+
+The Localess Visual Editor shows your site in an iframe and sends edits to it as the editor types. Live editing works only inside that
+iframe.
+
+## Turning it on
+
+Pass `enableSync: true` to `localessInit()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart),
+it loads the Localess sync script into `<head>`, and `LocalessDocument`, `localessSync` and `localessSyncOnDocument` start receiving editor
+events. Outside an iframe, or on the server, nothing loads and they do nothing.
+
+Turn it on only on the deployment editors use, with a variable of your own: `enableSync: PUBLIC_LOCALESS_PREVIEW === 'true'`. Not `dev` from
+`$app/environment`: a deployed preview is a production build too.
+
+## Drafts
+
+The layout's token is a Public token, which reads published content only. What that means for the page the editor opens:
+
+- **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
+  connects, and `LocalessDocument` shows the draft.
+- **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
+
+To render drafts from the first byte, give the server's client in `src/lib/server/` a Preview token and `version: 'draft'`, on the preview
+deployment only (`docs/fetching.md`).
+
+## Letting the editor load your site
+
+The Visual Editor is the Localess app, at your Localess `origin`. It shows the preview deployment in an iframe, and the SDK loads
+`<origin>/scripts/sync-v1.js` into the page. A response header that forbids either leaves the editor blank:
+
+- **`X-Frame-Options`**: do not send it from the preview deployment. Its values allow no other origin.
+- **`Content-Security-Policy`**, if you send one (SvelteKit's `kit.csp` option, for instance), needs the Localess origin in:
+  - `frame-ancestors`, so the editor may frame the site;
+  - `script-src`, for the sync script;
+  - `connect-src`, for content the browser fetches through `getLocaless()`;
+  - `img-src` (and `media-src` for video), if you render assets from it.
+
+Set these on the preview deployment only, merged into any policy you already send.
+
+## `LocalessDocument` does it for you
+
+`LocalessDocument` applies `input` and `change` events whose `documentId` is its `document.id`, and re-renders with the edited data. A page
+that renders several documents (a page and a shared header) gets each document's own edits. Most apps need nothing more.
+
+## Your own handling
+
+### `localessSyncOnDocument(documentId, callback)`
+
+Calls `callback(data, event)` with the edited data of one document, on `input` and `change`. Returns a function that removes the
+subscription: return it from `$effect`, which runs in the browser only and calls it when the component is destroyed. A subscriber that
+attaches after the document was already edited (behind a fetch, a lazy route, a client-side navigation) is called once at once with the
+latest edit, so it shows what the editor shows.
+
+```svelte
+<script lang="ts">
+  import { localessSyncOnDocument, type Content } from '@localess/svelte';
+  import type { Header } from '../.localess/localess';
+
+  let { document }: { document: Content<Header> } = $props();
+  let data = $derived(document.data); // follows a new document; an edit overwrites it
+
+  $effect(() => localessSyncOnDocument<Header>(document.id, edited => (data = edited)));
+</script>
+```
+
+Assigning to a `$derived` needs Svelte 5.25 or later.
+
+### `localessSync(events)`
+
+A readable store of the latest event of the given type or types, `undefined` until one arrives. It does not filter by document. It
+subscribes to the editor while something reads it, `$published` in a template for instance:
+
+```svelte
+<script lang="ts">
+  import { localessSync } from '@localess/svelte';
+
+  const published = localessSync(['save', 'publish']);
+</script>
+
+{#if $published}<p>{$published.type}: {$published.documentId}</p>{/if}
+```
+
+| Event                          | Carries                  | When                                                                   |
+| ------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`     | while a field is being typed in                                        |
+| `change`                       | `documentId`, `data`     | a field's value is confirmed; also the editor's state when it connects |
+| `save`, `publish`, `unpublish` | `documentId`             | the document is saved, published, unpublished                          |
+| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?` | the editor's cursor enters or hovers a block                           |
+| `leaveSchema`                  |                          | the cursor leaves a block                                              |
+| `pong`                         |                          | the editor's heartbeat                                                 |
+
+The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names).

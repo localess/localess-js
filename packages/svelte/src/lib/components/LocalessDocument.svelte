@@ -1,10 +1,10 @@
 <script lang="ts" generics="T extends ContentData = ContentData">
   import { untrack } from 'svelte';
 
-  import { FONT_BOLD, FONT_NORMAL } from '../console';
-  import { localessSyncOnDocument } from '../client';
+  import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+  import { localessSyncOnDocument } from '../client.js';
   import LocalessComponent from './LocalessComponent.svelte';
-  import type { LocalessDocumentProps } from '../models';
+  import type { LocalessDocumentProps } from '../models/index.js';
   import type { ContentData } from '@localess/model';
 
   let { document }: LocalessDocumentProps<T> = $props();

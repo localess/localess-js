@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import * as pkg from './index';
+import * as pkg from './index.js';
 
 describe('@localess/svelte public API', () => {
   it('exports the expected surface', () => {
@@ -12,6 +12,9 @@ describe('@localess/svelte public API', () => {
     expect(pkg.localessSync).toBeDefined();
     expect(pkg.LocalessRichText).toBeDefined();
     expect(pkg.LocalessApiError).toBeDefined();
+    expect(pkg.findLink({ a: { fullSlug: 'about' } as any }, { kind: 'link', type: 'content', target: '_self', uri: 'a' })).toBe('/about');
+    expect(pkg.findReference({ r: { id: 'r' } as any }, { kind: 'reference', uri: 'r' })?.id).toBe('r');
+    expect(pkg.findAsset({ i: { id: 'i' } as any }, { kind: 'asset', uri: 'i' })?.id).toBe('i');
     expect(pkg.sanitizeUrl('javascript:alert(1)')).toBe('');
     expect(pkg.escapeAttr('"')).toBe('&quot;');
     expect(pkg.escapeHtml('<')).toBe('&lt;');
