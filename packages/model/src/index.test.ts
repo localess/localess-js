@@ -16,7 +16,7 @@ import type {
   References,
   Space,
   Translations,
-} from './index';
+} from './index.js';
 
 describe('@localess/model shapes', () => {
   it('Locale', () => {

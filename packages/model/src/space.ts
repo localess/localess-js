@@ -1,4 +1,4 @@
-import { Locale } from './locale';
+import { Locale } from './locale.js';
 
 /**
  * A Localess space — the top-level container for content, schemas, and translations.

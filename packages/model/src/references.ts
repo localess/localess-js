@@ -1,4 +1,4 @@
-import { Content } from './content';
+import { Content } from './content.js';
 
 /**
  * Key-Value Object. Where Key is a Unique identifier for the Content object and Value is Content.

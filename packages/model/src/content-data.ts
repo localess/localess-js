@@ -1,7 +1,7 @@
-import { ContentAsset } from './content-asset';
-import { ContentLink } from './content-link';
-import { ContentReference } from './content-reference';
-import { ContentRichText } from './content-rich-text';
+import { ContentAsset } from './content-asset.js';
+import { ContentLink } from './content-link.js';
+import { ContentReference } from './content-reference.js';
+import { ContentRichText } from './content-rich-text.js';
 
 /**
  * A value a content field can hold, for code that inspects fields without knowing the schema (narrow it before use).

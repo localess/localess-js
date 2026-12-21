@@ -1,4 +1,4 @@
-import { ContentMetadata } from './content-metadata';
+import { ContentMetadata } from './content-metadata.js';
 
 /**
  * Key-Value Object. Where Key is a Unique identifier for the Content object and Value is Content Metadata.

@@ -3,7 +3,7 @@
   "compilerOptions": {
     "allowJs": true,
     "target": "ESNext",
-    "module": "ESNext",
+    "module": "NodeNext",
     "outDir": "dist",
     "rootDir": "src",
     "lib": ["ESNext", "DOM"],
@@ -15,7 +15,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "sourceMap": true,
-    "moduleResolution": "Bundler"
+    "moduleResolution": "NodeNext"
   },
   "include": ["src/*.ts", "src/**/*.ts"],
   "exclude": ["node_modules"]
