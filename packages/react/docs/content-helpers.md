@@ -73,16 +73,79 @@ import { LocalessRichText, renderRichText } from "@localess/react";
 <article>{renderRichText(data.body)}</article>
 ```
 
-Override how a node or mark renders with `renderers`. Each renderer is a React component that receives the node's fields and `children`:
+To add a class or another attribute, keep the default element and use `attributes`, which works at every depth and in Server Components:
 
 ```tsx
-<LocalessRichText content={data.body} renderers={{ link: ({ attrs, children }) => <Link href={attrs.href}>{children}</Link> }} />
+<LocalessRichText
+  content={data.body}
+  attributes={{
+    link: { className: 'link' },
+    heading: ({ text }) => ({ id: text.toLowerCase().replaceAll(' ', '-') }),
+    h1: { className: 'title' },
+  }}
+/>
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). `className` (or `class`) is added to the one set in the editor, any other value replaces the
+editor's, and `undefined` leaves the attribute out (`target: undefined`). A code block's attributes go on its `<pre>`, and a link's `href`
+is checked like the editor's. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in
+`components` ignores `attributes`. `LocalessReactRichTextAttributes` types the map.
+
+Replace how a node or mark renders with `components`, a map of its type to a React component. The component gets plain props you can spread
+onto an element, and applies at every depth (a list inside a list too):
+
+```tsx
+import { LocalessRichText, type LocalessReactRichTextComponents } from '@localess/react';
+
+const components: LocalessReactRichTextComponents = {
+  link: props => <a {...props} className="link" />,
+  heading: ({ level, text, children }) => {
+    const Tag = `h${level}` as const;
+    return <Tag id={text.toLowerCase().replaceAll(' ', '-')}>{children}</Tag>;
+  },
+};
+
+<LocalessRichText content={data.body} components={components} />;
+```
+
+| Type                         | Props besides `children`                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `className?`             |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+`LocalessReactRichTextComponentProps['link']` types the props of a component you write in its own file. An empty value (`target: null`) is
+left out. In a Server Component, a component that needs the browser (`onClick`, state) goes in a `'use client'` file; it can share the map
+with server-side ones:
+
+```tsx
+'use client';
+
+import type { LocalessReactRichTextComponentProps } from '@localess/react';
+
+export function ExternalLink(props: LocalessReactRichTextComponentProps['link']) {
+  const external = /^https?:/.test(props.href);
+  return (
+    <a
+      {...props}
+      onClick={event => {
+        if (external && !confirm('You are leaving our site. Continue?')) event.preventDefault();
+      }}
+    />
+  );
+}
 ```
 
 Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underline, ordered and unordered lists, inline code, code blocks,
-blockquotes, horizontal rules and links. Link `href`s pass a protocol allowlist (`javascript:` and `data:` are removed), including the
-`attrs.href` a custom `link` renderer receives, so it is safe to use as is. `sanitizeUrl(url)` applies the same allowlist to a URL you build
-yourself. An unknown node type is skipped, with a warning in development, unless you give a renderer for it.
+blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without
+calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with
+a warning in development, unless you give a component for it.
 
 ## Assets: `resolveAsset`, `resolveAssetOriginal`, `resolveAssetDownload`
 

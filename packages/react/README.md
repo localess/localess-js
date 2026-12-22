@@ -216,7 +216,8 @@ export default function HeroSection({ data, links, references, assets, locale }:
   [docs/content-helpers.md](./docs/content-helpers.md#links-findlinklinks-link).
 - **Assets:** build URLs with `resolveAsset` (a resized or converted rendition), `resolveAssetOriginal` (the uploaded file) or
   `resolveAssetDownload` (as an attachment). The `download` and `f: 'original'` parameters were removed; the API rejects them.
-- **Rich text:** `LocalessRichText` renders a rich text field with no TipTap at runtime; override any node with `renderers`.
+- **Rich text:** `LocalessRichText` renders a rich text field with no TipTap at runtime; add classes with `attributes`, replace any element
+  with `components`.
 
 More: [docs/components.md](./docs/components.md) and [docs/content-helpers.md](./docs/content-helpers.md).
 

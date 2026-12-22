@@ -1,29 +1,83 @@
 import {
   buildMarkTree,
+  componentProps,
+  type LocalessRichTextComponentProps,
   type LocalessRichTextInput,
   type LocalessRichTextNodeWithKey,
   MARK_RENDER_MAP,
   type MarkTreeSegment,
+  mergeAttributes,
   NODE_RENDER_MAP,
   normalizeInput,
   processAttrs,
-  sanitizeElement,
+  resolveAttributes,
+  resolveOverride,
 } from '@localess/richtext';
-import React, { type ComponentType, type ReactNode } from 'react';
+import React, { type AllHTMLAttributes, type ComponentType, type ReactNode } from 'react';
 
 export { sanitizeUrl } from '@localess/richtext';
 
 const REACT_ATTR_MAP = { class: 'className' };
 
-/** Override map: node/mark type → React component receiving the node's fields plus `children` and `context`. */
-export type LocalessReactRichTextRenderers = Record<string, ComponentType<any> | undefined>;
+type ReactProps<T> = Omit<T, 'class'> & ('class' extends keyof T ? { className?: string } : unknown) & { children?: ReactNode };
+
+/**
+ * The props a custom component gets for each node and mark type. They are safe to spread onto an element.
+ *
+ * @example
+ * ```tsx
+ * function ExternalLink({ children, ...props }: LocalessReactRichTextComponentProps['link']) {
+ *   return <a {...props} className="link">{children}</a>;
+ * }
+ * ```
+ */
+export type LocalessReactRichTextComponentProps = {
+  [K in keyof LocalessRichTextComponentProps]: ReactProps<LocalessRichTextComponentProps[K]>;
+};
+
+type KnownComponents = { [K in keyof LocalessReactRichTextComponentProps]?: ComponentType<LocalessReactRichTextComponentProps[K]> };
+
+/**
+ * Override map: node/mark type → React component. `h1` to `h6` replace one heading level, before `heading`. A type the model does not have is allowed; its component
+ * gets the stored attributes as `attrs`.
+ */
+export interface LocalessReactRichTextComponents extends KnownComponents {
+  [type: string]: ComponentType<any> | undefined;
+}
+
+type AttributeValues = Omit<AllHTMLAttributes<HTMLElement>, 'children' | 'dangerouslySetInnerHTML'> & { class?: string } & {
+  [name: `data-${string}`]: string | number | undefined;
+};
+
+/**
+ * Attributes to add to the default element of each node and mark type: an object, or a function of the
+ * props a component of that type gets. A `className` (or `class`) is added to the editor's; any other value
+ * replaces it, and `undefined` leaves the attribute out. A `codeBlock`'s go on its `<pre>`. A type with a
+ * component in `components` ignores them.
+ *
+ * @example
+ * ```tsx
+ * <LocalessRichText
+ *   content={data.body}
+ *   attributes={{ link: { className: 'link' }, heading: ({ level }) => ({ className: `title-${level}` }) }}
+ * />
+ * ```
+ */
+export type LocalessReactRichTextAttributes = {
+  [K in Exclude<keyof LocalessReactRichTextComponentProps, 'text'>]?:
+    AttributeValues | ((props: Omit<LocalessReactRichTextComponentProps[K], 'children'>) => AttributeValues);
+};
 
 export interface LocalessReactRichTextOptions {
-  renderers?: LocalessReactRichTextRenderers;
+  /** Components that replace the default elements, per type. */
+  components?: LocalessReactRichTextComponents;
+  /** Attributes to add to the default elements, per type. */
+  attributes?: LocalessReactRichTextAttributes;
 }
 
 interface Ctx {
-  renderers?: LocalessReactRichTextRenderers;
+  attributes?: LocalessReactRichTextAttributes;
+  components?: LocalessReactRichTextComponents;
   warned: Set<string>;
 }
 
@@ -39,7 +93,7 @@ interface Ctx {
 export function renderRichText(content: LocalessRichTextInput, options: LocalessReactRichTextOptions = {}): ReactNode {
   const nodes = normalizeInput(content, { withKeys: true });
   if (nodes.length === 0) return null;
-  return renderNodes(nodes, { renderers: options.renderers, warned: new Set() });
+  return renderNodes(nodes, { components: options.components, attributes: options.attributes, warned: new Set() });
 }
 
 function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): ReactNode[] {
@@ -47,7 +101,7 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): ReactNode[
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
-    if (node.type === 'text' && !ctx.renderers?.text) {
+    if (node.type === 'text' && !ctx.components?.text) {
       const run: any[] = [];
       while (i < nodes.length && nodes[i].type === 'text') {
         run.push(nodes[i]);
@@ -64,12 +118,11 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): ReactNode[
 
 function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
   const key = node._key;
-  const custom = ctx.renderers?.[node.type];
+  const custom = resolveOverride<ComponentType<any>>(node, ctx.components)?.override;
   if (custom) {
-    const childRenderers = { ...ctx.renderers, [node.type]: undefined };
-    const childCtx: Ctx = { renderers: childRenderers, warned: ctx.warned };
-    const children = node.type === 'text' ? (node as any).text : renderNodes(((node as any).content ?? []) as any, childCtx);
-    return React.createElement(custom, { key, ...sanitizeElement(node as any), context: { renderers: childRenderers } }, children);
+    const props = componentProps(node, { attrMap: REACT_ATTR_MAP });
+    const children = node.type === 'text' ? props.text : renderNodes(((node as any).content ?? []) as any, ctx);
+    return React.createElement(custom, { key, ...props }, children.length > 0 ? children : undefined);
   }
   if (node.type === 'text') {
     return renderSegments(buildMarkTree([node as any]), ctx, key ?? 'text');
@@ -84,8 +137,9 @@ function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
     return React.createElement(React.Fragment, { key }, children);
   }
   const attrs = processAttrs(node.type, (node as any).attrs, { attrMap: REACT_ATTR_MAP });
+  const added = resolveAttributes(node, ctx.attributes, { attrMap: REACT_ATTR_MAP });
   if (spec.void) {
-    return React.createElement(spec.tag!, { key, ...attrs });
+    return React.createElement(spec.tag!, { key, ...mergeAttributes(attrs, added, { attrMap: REACT_ATTR_MAP }) });
   }
   if (spec.children) {
     let inner: ReactNode = children;
@@ -93,10 +147,14 @@ function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
       const child = spec.children[i];
       inner = React.createElement(child.tag, child.content ? attrs : {}, inner);
     }
-    return React.createElement(spec.tag!, { key }, inner);
+    return React.createElement(spec.tag!, { key, ...mergeAttributes({}, added, { attrMap: REACT_ATTR_MAP }) }, inner);
   }
   const tag = spec.resolve ? spec.resolve((node as any).attrs) : spec.tag!;
-  return React.createElement(tag, { key, ...attrs }, children.length > 0 ? children : undefined);
+  return React.createElement(
+    tag,
+    { key, ...mergeAttributes(attrs, added, { attrMap: REACT_ATTR_MAP }) },
+    children.length > 0 ? children : undefined
+  );
 }
 
 function renderSegments(segments: MarkTreeSegment[], ctx: Ctx, keyPrefix: string): ReactNode[] {
@@ -104,9 +162,9 @@ function renderSegments(segments: MarkTreeSegment[], ctx: Ctx, keyPrefix: string
     const key = `${keyPrefix}-${index}`;
     if (segment.kind === 'text') return segment.text;
     const children = renderSegments(segment.children, ctx, key);
-    const custom = ctx.renderers?.[segment.mark.type];
+    const custom = resolveOverride<ComponentType<any>>(segment.mark, ctx.components)?.override;
     if (custom) {
-      return React.createElement(custom, { key, ...sanitizeElement(segment.mark as any), context: { renderers: ctx.renderers } }, children);
+      return React.createElement(custom, { key, ...componentProps(segment.mark, { attrMap: REACT_ATTR_MAP }) }, children);
     }
     const spec = MARK_RENDER_MAP[segment.mark.type];
     if (!spec) {
@@ -114,7 +172,8 @@ function renderSegments(segments: MarkTreeSegment[], ctx: Ctx, keyPrefix: string
       return React.createElement(React.Fragment, { key }, children);
     }
     const attrs = processAttrs(segment.mark.type, (segment.mark as any).attrs, { attrMap: REACT_ATTR_MAP });
-    return React.createElement(spec.tag!, { key, ...attrs }, children);
+    const added = resolveAttributes(segment.mark, ctx.attributes, { attrMap: REACT_ATTR_MAP });
+    return React.createElement(spec.tag!, { key, ...mergeAttributes(attrs, added, { attrMap: REACT_ATTR_MAP }) }, children);
   });
 }
 

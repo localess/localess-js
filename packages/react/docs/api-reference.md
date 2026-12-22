@@ -43,7 +43,9 @@ export { localessTokenWarning }; // (token, options) => the warning for a Previe
 export type { LocalessOptions, AnyLocalessComponent, LocalessClient, LocalessClientOptions };
 export type { LocalessSchemaProps, LocalessComponentProps, LocalessDocumentProps, LocalessRichTextProps, UseLocalessOptions };
 export type { UseLocalessContentOptions, UseLocalessContentResult };
-export type { LocalessReactRichTextRenderers, LocalessReactRichTextOptions };
+export type { LocalessReactRichTextComponents, LocalessReactRichTextOptions }; // the `components` map; { components?, attributes? }
+export type { LocalessReactRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type
+export type { LocalessReactRichTextComponentProps }; // the props a component gets per type: LocalessReactRichTextComponentProps['link']
 export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams, AssetTransformParams };
 export type { LocalessFetchInit, LocalessCacheTarget }; // fetchInit and localessCacheTags' target (setup.md, Caching in Next.js)
 export type { ICache, LocalessRetryOptions }; // the cache and retry options (setup.md, All options)

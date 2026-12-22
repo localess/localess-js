@@ -43,7 +43,14 @@ export {
 export { LocalessRichText, type LocalessRichTextProps } from '../core/components/localess-rich-text.js';
 export type * from '../core/models/index.js';
 export { LocalessApiError } from '../core/models/index.js';
-export { type LocalessReactRichTextOptions, type LocalessReactRichTextRenderers, renderRichText, sanitizeUrl } from '../core/richtext.js';
+export {
+  type LocalessReactRichTextAttributes,
+  type LocalessReactRichTextComponentProps,
+  type LocalessReactRichTextComponents,
+  type LocalessReactRichTextOptions,
+  renderRichText,
+  sanitizeUrl,
+} from '../core/richtext.js';
 export * from '../core/utils/index.js';
 export * from './localess-component.js';
 export * from './localess-document.js';
