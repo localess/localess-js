@@ -40,12 +40,14 @@ export type { LocalessRichTextAssetLink }; // the `assetLink` option: (asset: Co
 export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
 
 // Visual Editor (docs/visual-editor.md)
-export { getLivePayload }; // <T>(Astro, documentId) => Promise<{ data?: T }>: the draft being edited, with livePreview
+export { getLivePayload }; // <T>(Astro, documentId) => Promise<LiveEdit, or {}>: the document's unsaved edit, with livePreview; `data` is a T
+export { applyLiveEdit }; // (content, edit) => content with the edit's data, links, references and assets
 export { handleLocalessMessage }; // (event) => Promise<void>: livePreview's browser side; the integration calls it
 export { loadLocalessSync }; // (origin, { debug?, sdk? }?) => Promise<void>: in the browser, inside an iframe
 export { isBrowser, isIframe }; // () => boolean
 export type { LocalessSync }; // window.localess: on(events, callback), …
 export type { EventToApp, EventToAppType, EventToAppOf, EventCallback }; // editor events; from @localess/live-preview
+export type { LiveEdit }; // what an input or change event carries: { data, links?, references?, assets? }
 ```
 
 It also exports every type of `@localess/model`, unchanged: `Content`, `ContentData`, `ContentDataSchema`, `ContentMetadata`,

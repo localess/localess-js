@@ -1,5 +1,5 @@
 ---
-import {getLivePayload, getLocalessClient, LocalessApiError, type Content} from '@localess/astro';
+import {applyLiveEdit, getLivePayload, getLocalessClient, LocalessApiError, type Content} from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../../layouts/Layout.astro';
 import {resolveLocaleAndSlug} from '@/shared/utils/route.ts';
@@ -20,10 +20,10 @@ try {
   }
   throw error;
 }
-// While the Visual Editor is editing this document, render its unsaved draft instead.
+// While the Visual Editor is editing this document, render its unsaved draft, with what it points to.
 const preview = await getLivePayload(Astro, document.id);
 if (preview.data) {
-  document = {...document, data: preview.data};
+  document = applyLiveEdit(document, preview);
 }
 ---
 

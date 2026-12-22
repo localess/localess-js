@@ -1,6 +1,6 @@
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 
-import type { LocalessClient } from '../models/index.js';
+import type { LiveEdit, LocalessClient } from '../models/index.js';
 
 /**
  * Returns the `LocalessClient` instance built by the `localess()` integration
@@ -17,29 +17,30 @@ export function getLocalessClient(): LocalessClient {
 }
 
 /**
- * Retrieves draft content stashed into `Astro.locals` by the live-preview middleware
+ * Retrieves the unsaved edit stashed into `Astro.locals` by the live-preview middleware
  * (only present when `livePreview: true` and the current request is a validated
  * Visual Editor preview POST — see `live-preview/middleware.ts`).
  *
- * Returns the draft of `documentId` when the editor has edited it since the page loaded, so a page
- * rendering several documents (e.g. a shared header plus the page) shows the edits of each and
- * keeps the others as fetched.
+ * Returns the edit of `documentId`, its `data` and the `links`, `references` and `assets` it points to,
+ * when the editor has edited it since the page loaded, so a page rendering several documents (e.g. a
+ * shared header plus the page) shows the edits of each and keeps the others as fetched. Apply it with
+ * `applyLiveEdit`. Empty when there is none.
  *
  * @param documentId The rendered document's `Content.id`.
  *
  * @example
  * ```ts
- * const content = await getLocalessClient().getContentBySlug('home');
+ * let content = await getLocalessClient().getContentBySlug('home', { resolveLink: true });
  * const preview = await getLivePayload(Astro, content.id);
- * const data = preview.data ?? content.data;
+ * if (preview.data) content = applyLiveEdit(content, preview);
  * ```
  */
 export async function getLivePayload<T extends ContentData = ContentData>(
-  { locals }: { locals: { _localess_preview_edits?: Record<string, T> } },
+  { locals }: { locals: { _localess_preview_edits?: Record<string, LiveEdit> } },
   documentId: string
-): Promise<{ data?: T }> {
+): Promise<(Omit<LiveEdit, 'data'> & { data: T }) | { data?: undefined }> {
   const edits = locals._localess_preview_edits;
-  return edits && Object.hasOwn(edits, documentId) ? { data: edits[documentId] } : {};
+  return edits && Object.hasOwn(edits, documentId) ? edits[documentId] : {};
 }
 
 /**

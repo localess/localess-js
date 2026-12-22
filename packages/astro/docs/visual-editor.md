@@ -54,14 +54,14 @@ The options are built in (`docs/setup.md`), so the preview deployment is a build
 
 ## `livePreview`: the page applies the draft
 
-With `livePreview`, each edit makes the page POST to its own URL the latest draft of every document edited since it loaded. The
-integration's middleware takes them, and `getLivePayload(Astro, documentId)` gives the page a document's draft, which it renders in place of
-what it fetched:
+With `livePreview`, each edit makes the page POST to its own URL the latest edit of every document edited since it loaded. The integration's
+middleware takes them, `getLivePayload(Astro, documentId)` gives the page a document's edit, and `applyLiveEdit` puts it over what the page
+fetched:
 
 ```astro
 ---
 // src/pages/[...slug].astro
-import { getLivePayload, getLocalessClient, LocalessApiError, type Content } from '@localess/astro';
+import { applyLiveEdit, getLivePayload, getLocalessClient, LocalessApiError, type Content } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import type { Page } from '../../.localess/localess';
 
@@ -77,25 +77,29 @@ try {
 }
 
 const preview = await getLivePayload<Page>(Astro, content.id);
-if (preview.data) content = { ...content, data: preview.data };
+if (preview.data) content = applyLiveEdit(content, preview);
 ---
 
 <LocalessDocument document={content} />
 ```
 
-- **Pass the rendered document's `id`.** The payload holds a draft only for a document the editor has edited since the page loaded, so a
+- **Pass the rendered document's `id`.** The payload holds an edit only for a document the editor has edited since the page loaded, so a
   page that renders several documents (a shared header and the page) shows the edits of each, and keeps the others, or a page the editor
   navigated to inside the preview, as fetched.
-- **It carries `data` only.** `links`, `references` and `assets` stay as fetched: a link or an asset added in the editor resolves after the
-  next save.
+- **It carries the edited `data`, and the `links`, `references` and `assets` it points to**, so a link, reference or image picked in the
+  editor shows before the document is saved. Setting only the new `data` leaves those of the fetch, where a new id is missing.
+- **`applyLiveEdit` replaces only those the page asked for** (`resolveLink`, `resolveReference`, `resolveAsset`): a page that forgot
+  `resolveLink` shows the same `/not-found` link in the editor as it does to visitors. When the editor cannot read them, the page gets those
+  of the edit before.
 - **It is empty on every other request**, so the page renders what it fetched.
 - The browser then patches the new HTML into the page with `morphdom`, keyed by `data-ll-id`: the root element of each schema component
   needs `localessEditable(data)` (`docs/components.md`). The editor's own highlight and messages are kept.
 - The page must render on request: a page with `export const prerender = true` gets no POST.
 
 The middleware (`@localess/astro/middleware`, added by the integration, `order: 'pre'`) accepts a POST only when the browser marks it
-same-origin (`Sec-Fetch-Site: same-origin`) and its `spaceId` is the one in `localess()`. Other requests pass through untouched.
-`handleLocalessMessage(event)` is the browser side, called by the integration's script for each editor event; you do not call it.
+same-origin (`Sec-Fetch-Site: same-origin`) and its `spaceId` is the one in `localess()`, and drops an edit whose `data`, `links`,
+`references` or `assets` is not an object. Other requests pass through untouched. `handleLocalessMessage(event)` is the browser side, called
+by the integration's script for each editor event; you do not call it.
 
 ## Letting the editor load your site
 

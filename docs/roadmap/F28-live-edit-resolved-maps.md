@@ -1,7 +1,7 @@
 # F28 — Live edits carry resolved links, references and assets
 
-**Status:** In progress · **Spans:** SDK (this repo) + platform (`localess`, same F-number) · **Recorded:** 2026-10-04, from the platform ↔
-SDK sync audit; replanned 2026-12-22.
+**Status:** Done, unreleased · **Spans:** SDK (this repo) + platform (`localess`, same F-number) · **Recorded:** 2026-10-04, from the
+platform ↔ SDK sync audit; replanned 2026-12-22.
 
 ## Problem
 
@@ -30,7 +30,7 @@ A document fetched with `resolveLink` / `resolveReference` / `resolveAsset` carr
 | 2   | `@localess/live-preview`: `LiveEdit`, `applyLiveEdit`; the e2e mock answers `{}`                             | Done  |
 | 3   | React: `LocalessDocument` of the browser entry and of `/rsc` (the Server Action and its cache take the maps) | Done  |
 | 4   | Vue, Svelte, Angular; Nuxt through Vue                                                                       | Done  |
-| 5   | Astro: `livePreview` posts the maps, `getLivePayload` returns them, the pages use them                       | Next  |
+| 5   | Astro: `livePreview` posts the maps, `getLivePayload` returns them, the pages use them                       | Done  |
 
 Each step has browser tests on its playgrounds: a new link, reference and image sent through the mock's editor show without a save.
 

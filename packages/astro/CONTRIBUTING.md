@@ -14,14 +14,15 @@ isn't re-exported yet, add it to `src/index.ts`'s re-exports rather than telling
 `src/import-boundary.test.ts` fails the build if a third appears:
 
 - `src/index.ts` — the public re-exports (`localessClient` and `LocalessApiError` from `@localess/client`; `loadLocalessSync`,
-  `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from `@localess/live-preview`). This is the
-  sanctioned pass-through to consumers, and it is **load-bearing**: the generated `virtual:localess-init` module imports `localessClient`
-  from `@localess/astro`, so this re-export must not be "cleaned up". There is a test asserting the generated code never references
-  `@localess/client`.
+  `applyLiveEdit`, `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from
+  `@localess/live-preview`). This is the sanctioned pass-through to consumers, and it is **load-bearing**: the generated
+  `virtual:localess-init` module imports `localessClient` from `@localess/astro`, so this re-export must not be "cleaned up". There is a
+  test asserting the generated code never references `@localess/client`.
 - `src/models/**` — the models module. `src/models/index.ts` re-exports what the package needs from the client (the `LocalessClient` and
-  `LocalessClientOptions` types) and `EventToApp` from `@localess/live-preview`; `src/models/client.ts` builds `LocalessOptions` on top of
-  `LocalessClientOptions`. **Model types come from `@localess/model`**, imported by whichever file needs them, never via the client's
-  re-export — the guard test checks this separately; `src/index.ts` re-exports them all with `export type * from '@localess/model'`.
+  `LocalessClientOptions` types) and `EventToApp` and `LiveEdit` from `@localess/live-preview`; `src/models/client.ts` builds
+  `LocalessOptions` on top of `LocalessClientOptions`. **Model types come from `@localess/model`**, imported by whichever file needs them,
+  never via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all with
+  `export type * from '@localess/model'`.
 
 Everything else reaches the client through `'../models/index.js'` (types) or `'../index.js'` (functions). Relative imports in TypeScript
 source carry a `.js` extension: the package is ESM-only (ADR 015), and its declarations must resolve under `moduleResolution: nodenext`.

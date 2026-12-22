@@ -154,20 +154,20 @@ element with your own Astro component: [content-helpers.md](./docs/content-helpe
 
 ## Live preview
 
-With `livePreview: true`, `getLivePayload(Astro, documentId)` returns the draft of a document the editor has edited since the page loaded,
-so pass the rendered document's `id` and overlay the draft on the published content:
+With `livePreview: true`, `getLivePayload(Astro, documentId)` returns the unsaved edit of a document the editor has edited since the page
+loaded, so pass the rendered document's `id` and apply the edit to the content you fetched:
 
 ```astro
 ---
-import { getLivePayload, getLocalessClient } from '@localess/astro';
-import LocalessComponent from '@localess/astro/LocalessComponent.astro';
+import { applyLiveEdit, getLivePayload, getLocalessClient } from '@localess/astro';
+import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 
-const content = await getLocalessClient().getContentBySlug(slug, { locale });
+let content = await getLocalessClient().getContentBySlug(slug, { locale, resolveLink: true });
 const preview = await getLivePayload(Astro, content.id);
-const data = preview.data ?? content.data;
+if (preview.data) content = applyLiveEdit(content, preview);
 ---
 
-<LocalessComponent data={data} links={content.links} references={content.references} assets={content.assets} />
+<LocalessDocument document={content} />
 ```
 
 ---

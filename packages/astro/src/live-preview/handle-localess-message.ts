@@ -1,6 +1,6 @@
 import morphdom from 'morphdom';
 
-import type { EventToApp } from '../models/index.js';
+import type { EventToApp, LiveEdit } from '../models/index.js';
 
 const DEBOUNCE_DELAY_MS = 500;
 const LL_ID_ATTRIBUTE = 'data-ll-id';
@@ -9,13 +9,14 @@ const LL_HOVER_HIGHLIGHT_CLASS = 'll-hover-highlight';
 
 let timeout: ReturnType<typeof setTimeout>;
 let abortController: AbortController | null = null;
-const edits: Record<string, unknown> = {};
+const edits: Record<string, LiveEdit> = {};
 
 /**
  * Handles Visual Editor sync events for the `livePreview: true` tier.
  *
  * `save`/`publish`/`unpublish` reload the page. `input`/`change` debounce (~500ms),
- * POST the latest content of every document edited since the page loaded, by document id, to
+ * POST the latest edit of every document edited since the page loaded, by document id, with the
+ * links, references and assets it points to (those of the edit before, when it came without), to
  * the current page (validated server-side by `live-preview/middleware.ts`), so an edit of one
  * document does not undo those of another, and morphdom-patch the returned HTML into the live DOM
  * instead of reloading — keyed by `data-ll-id`, mirroring `@storyblok/astro`'s
@@ -32,7 +33,13 @@ export async function handleLocalessMessage(event: EventToApp): Promise<void> {
     return;
   }
 
-  edits[event.documentId] = event.data;
+  const previous = edits[event.documentId];
+  edits[event.documentId] = {
+    data: event.data,
+    links: event.links ?? previous?.links,
+    references: event.references ?? previous?.references,
+    assets: event.assets ?? previous?.assets,
+  };
   if (abortController) {
     abortController.abort();
   }

@@ -17,5 +17,5 @@ export type * from '@localess/model';
 export { findAsset, findLink, findReference, schemaTypeName } from '@localess/model';
 // Documented pass-through: consumers import everything from '@localess/astro'.
 export { LocalessApiError, localessClient } from '@localess/client';
-export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';
-export { isBrowser, isIframe, loadLocalessSync, localessEditable, localessEditableField } from '@localess/live-preview';
+export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LiveEdit, LocalessSync } from '@localess/live-preview';
+export { applyLiveEdit, isBrowser, isIframe, loadLocalessSync, localessEditable, localessEditableField } from '@localess/live-preview';

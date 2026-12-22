@@ -1,11 +1,12 @@
-import type { ContentData } from '@localess/model';
 import { defineMiddleware } from 'astro/middleware';
 // @ts-expect-error — resolved by vite-plugin-localess-options at the consumer's build time, not this package's own build.
 import options from 'virtual:localess-options';
 
+import type { LiveEdit } from '../models/index.js';
+
 /**
  * Intercepts Visual Editor live-preview POST requests (sent by `handleLocalessMessage`)
- * and stashes the draft content of each edited document, by document id, into
+ * and stashes the latest edit of each document, by document id, into
  * `context.locals._localess_preview_edits` so page
  * frontmatter can prefer it over a fresh API fetch — see `getLivePayload`.
  *
@@ -27,7 +28,7 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
       try {
         const body = await request.clone().json();
         if (body?.spaceId === expectedSpaceId && isRecord(body?.edits)) {
-          const edits = Object.fromEntries(Object.entries(body.edits).filter(([, data]) => isRecord(data))) as Record<string, ContentData>;
+          const edits = Object.fromEntries(Object.entries(body.edits).filter((entry): entry is [string, LiveEdit] => isLiveEdit(entry[1])));
           if (Object.keys(edits).length > 0) {
             locals._localess_preview_edits = edits;
           }
@@ -39,6 +40,14 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
   }
   return next();
 });
+
+function isLiveEdit(value: unknown): value is LiveEdit {
+  return (
+    isRecord(value) &&
+    isRecord(value['data']) &&
+    [value['links'], value['references'], value['assets']].every(map => map === undefined || isRecord(map))
+  );
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

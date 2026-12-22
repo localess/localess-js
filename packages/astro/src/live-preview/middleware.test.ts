@@ -18,8 +18,8 @@ describe('onRequest', () => {
   const next = vi.fn().mockResolvedValue(new Response('ok'));
 
   it('populates locals with the edits of each document when the request is a validated preview POST', async () => {
-    const page = { _id: '1', _schema: 'page' };
-    const header = { _id: '2', _schema: 'header' };
+    const page = { data: { _id: '1', _schema: 'page' }, links: { l1: { id: 'l1' } }, references: {}, assets: {} };
+    const header = { data: { _id: '2', _schema: 'header' } };
     const context = makeContext({ body: { edits: { 'doc-1': page, header }, spaceId: 'space-1' } });
 
     await onRequest(context as any, next);
@@ -35,9 +35,20 @@ describe('onRequest', () => {
     expect(context.locals._localess_preview_edits).toBeUndefined();
   });
 
-  it('keeps only the edits whose content is an object', async () => {
-    const page = { _id: '1', _schema: 'page' };
-    const context = makeContext({ body: { edits: { 'doc-1': page, list: [page], text: 'page', none: null }, spaceId: 'space-1' } });
+  it('keeps only the edits whose data, links, references and assets are objects', async () => {
+    const data = { _id: '1', _schema: 'page' };
+    const page = { data };
+    const refused = {
+      list: [page],
+      text: 'page',
+      none: null,
+      noData: { links: {} },
+      listData: { data: [data] },
+      links: { data, links: ['l1'] },
+      references: { data, references: null },
+      assets: { data, assets: 'a1' },
+    };
+    const context = makeContext({ body: { edits: { 'doc-1': page, ...refused }, spaceId: 'space-1' } });
 
     await onRequest(context as any, next);
 
@@ -62,7 +73,7 @@ describe('onRequest', () => {
 
   it('ignores a POST missing Sec-Fetch-Site: same-origin', async () => {
     const context = makeContext({
-      body: { edits: { 'doc-1': { _id: '1' } }, spaceId: 'space-1' },
+      body: { edits: { 'doc-1': { data: { _id: '1' } } }, spaceId: 'space-1' },
       headers: { 'sec-fetch-site': 'cross-site' },
     });
 
@@ -72,7 +83,7 @@ describe('onRequest', () => {
   });
 
   it('ignores a POST with a mismatched spaceId', async () => {
-    const context = makeContext({ body: { edits: { 'doc-1': { _id: '1' } }, spaceId: 'wrong-space' } });
+    const context = makeContext({ body: { edits: { 'doc-1': { data: { _id: '1' } } }, spaceId: 'wrong-space' } });
 
     await onRequest(context as any, next);
 

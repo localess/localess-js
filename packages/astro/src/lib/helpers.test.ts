@@ -1,3 +1,5 @@
+import { applyLiveEdit } from '@localess/live-preview';
+import type { Content } from '@localess/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getLivePayload, getLocalessClient, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './helpers.js';
@@ -22,17 +24,29 @@ describe('getLocalessClient', () => {
 });
 
 describe('getLivePayload', () => {
-  it('returns the preview data for the edited document', async () => {
-    const data = { _id: '1', _schema: 'page' };
-    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': data } } }, 'doc-1');
+  it('returns the edit of the document, with its links, references and assets', async () => {
+    const edit = { data: { _id: '1', _schema: 'page' }, links: { l1: { id: 'l1' } as any }, references: {}, assets: {} };
+    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': edit } } }, 'doc-1');
 
-    expect(result).toEqual({ data });
+    expect(result).toEqual(edit);
+  });
+
+  it('returns an edit applyLiveEdit takes once its data is checked, as a page does', async () => {
+    type Page = { _id: string; _schema: 'page'; title: string };
+    const content = { id: 'doc-1', data: { _id: '1', _schema: 'page', title: 'Old' }, links: {} } as Content<Page>;
+    const links = { l1: { id: 'l1' } as any };
+    const locals = { _localess_preview_edits: { 'doc-1': { data: { _id: '1', _schema: 'page', title: 'New' }, links, assets: {} } } };
+
+    const preview = await getLivePayload<Page>({ locals }, content.id);
+    const shown: Content<Page> = preview.data ? applyLiveEdit(content, preview) : content;
+
+    expect(shown).toEqual({ id: 'doc-1', data: { _id: '1', _schema: 'page', title: 'New' }, links });
   });
 
   it('returns the preview data of each edited document on the same page', async () => {
     const page = { _id: '1', _schema: 'page' };
     const header = { _id: '2', _schema: 'header' };
-    const locals = { _localess_preview_edits: { 'doc-1': page, header } };
+    const locals = { _localess_preview_edits: { 'doc-1': { data: page }, header: { data: header } } };
 
     expect(await getLivePayload({ locals }, 'doc-1')).toEqual({ data: page });
     expect(await getLivePayload({ locals }, 'header')).toEqual({ data: header });
@@ -40,7 +54,7 @@ describe('getLivePayload', () => {
 
   it('returns an empty object for a document the editor has not edited', async () => {
     const data = { _id: '1', _schema: 'page' };
-    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': data } } }, 'header');
+    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': { data } } } }, 'header');
 
     expect(result).toEqual({});
   });

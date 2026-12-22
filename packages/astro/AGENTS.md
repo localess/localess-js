@@ -36,8 +36,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **A missing slug throws `LocalessApiError` with `status === 404`:** set `Astro.response.status`
   and `return Astro.rewrite('/404')`; rethrow every other error.
 - **Visual Editor:** `livePreview` (needs `output: 'server'`) shows edits as they are typed, with
-  `getLivePayload(Astro, content.id)`; `enableSync` reloads after a save. Only on the deployment
-  editors use, with a variable of your own.
+  `getLivePayload(Astro, content.id)` and `applyLiveEdit(content, preview)`, never the new `data`
+  alone; `enableSync` reloads after a save. Only on the deployment editors use, with a variable of
+  your own.
 - **Asset URLs:** `resolveAsset(field, params)`, not the `resolveAsset: true` fetch option.
 - **Rich text:** `<LocalessRichText>`, not `set:html` of your own HTML. `attributes` adds a class to its
   elements; `components` replaces one with your Astro component.

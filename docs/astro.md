@@ -59,11 +59,12 @@ Import boundaries and the step-by-step for adding a component, an integration op
 - **A missing component never throws at render**: a schema added in Localess after the build must not fail the page. A `components` or
   `fallbackComponent` path that does not resolve always fails the build.
 - **Two sync tiers.** `enableSync` reloads on `save`/`publish`/`unpublish` and ignores `input`/`change` (the editor sends `change` on
-  connect, so reloading on it loops). `livePreview` POSTs to the page the latest draft of every document edited since it loaded
-  (`{ edits: { [documentId]: data }, spaceId }`, since the server keeps nothing between requests and a draft sent alone would undo the
-  others); the middleware accepts it only same-origin (`Sec-Fetch-Site`) with the configured `spaceId` (the editor's iframe URL carries no
-  query parameter to check), and `getLivePayload` returns the draft of the `documentId` it is given. morphdom keys on `data-ll-id` and keeps
-  the sync script's snackbar container and `ll-hover-highlight` class.
+  connect, so reloading on it loops). `livePreview` POSTs to the page the latest edit of every document edited since it loaded
+  (`{ edits: { [documentId]: { data, links?, references?, assets? } }, spaceId }`, since the server keeps nothing between requests and an
+  edit sent alone would undo the others); the middleware accepts it only same-origin (`Sec-Fetch-Site`) with the configured `spaceId` (the
+  editor's iframe URL carries no query parameter to check), and `getLivePayload` returns the edit of the `documentId` it is given, which the
+  page applies with `applyLiveEdit`. morphdom keys on `data-ll-id` and keeps the sync script's snackbar container and `ll-hover-highlight`
+  class.
 - **Rich text renders as Astro components, not `set:html`** (since 5.0.0), so `components` takes `.astro` files with their own styles,
   scripts and islands. `buildRichTextTree` from `@localess/richtext` decides what to render; `RichTextNodes.astro` walks it. 1,000
   paragraphs with a link and bold text take about 20 ms, against 2 ms as one string.

@@ -531,9 +531,8 @@ test.describe('in the Visual Editor', () => {
   });
 
   test('resolves the links, references and assets an edit points to, without a save', async ({ page, baseURL }) => {
-    const { liveEditing, name } = currentPlayground();
+    const { liveEditing } = currentPlayground();
     test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
-    test.skip(expectedSdk(name) === '@localess/astro', 'not in Astro yet: docs/roadmap/F28-live-edit-resolved-maps.md');
     const watched = watch(page);
     const frame = await openInEditor(page, `${baseURL}${PATH}`);
     await markLoaded(frame);

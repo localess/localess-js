@@ -51,7 +51,7 @@ describe('handleLocalessMessage', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://example.com/',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ edits: { 'doc-1': data }, spaceId: 'space-1' }) })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ edits: { 'doc-1': { data } }, spaceId: 'space-1' }) })
     );
   });
 
@@ -72,8 +72,31 @@ describe('handleLocalessMessage', () => {
     await vi.advanceTimersByTimeAsync(500);
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fetchSpy.mock.calls[0][1]!.body as string)).toEqual({ edits: { 'doc-1': changed }, spaceId: 'space-1' });
-    expect(JSON.parse(fetchSpy.mock.calls[1][1]!.body as string)).toEqual({ edits: { 'doc-1': changed, header }, spaceId: 'space-1' });
+    expect(JSON.parse(fetchSpy.mock.calls[0][1]!.body as string)).toEqual({ edits: { 'doc-1': { data: changed } }, spaceId: 'space-1' });
+    expect(JSON.parse(fetchSpy.mock.calls[1][1]!.body as string)).toEqual({
+      edits: { 'doc-1': { data: changed }, header: { data: header } },
+      spaceId: 'space-1',
+    });
+  });
+
+  it('sends the links, references and assets of an edit, and those of the edit before when it has none', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('<p></p>', { status: 200 }));
+    vi.stubGlobal('location', { ...window.location, href: 'https://example.com/' });
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } }, assets: { a1: { id: 'a1' } } };
+    const empty = { links: {}, references: {}, assets: {} };
+
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'First' }, ...maps } as any);
+    await vi.advanceTimersByTimeAsync(500);
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'Second' } } as any);
+    await vi.advanceTimersByTimeAsync(500);
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'Third' }, ...empty } as any);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(fetchSpy.mock.calls.map(call => JSON.parse(call[1]!.body as string).edits)).toEqual([
+      { 'doc-1': { data: { title: 'First' }, ...maps } },
+      { 'doc-1': { data: { title: 'Second' }, ...maps } },
+      { 'doc-1': { data: { title: 'Third' }, ...empty } },
+    ]);
   });
 
   it('morphdom-patches the DOM with the response body, keyed by data-ll-id', async () => {

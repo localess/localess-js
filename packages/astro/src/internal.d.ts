@@ -8,6 +8,6 @@
 
 declare namespace App {
   interface Locals {
-    _localess_preview_edits?: Record<string, import('@localess/model').ContentData>;
+    _localess_preview_edits?: Record<string, import('@localess/live-preview').LiveEdit>;
   }
 }

@@ -466,6 +466,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   subscribe to a document's edits themselves (Nuxt: import them from `@localess/vue`). In Next.js an edit is sent to a Server Action, whose
   body is limited to 1 MB unless `experimental.serverActions.bodySizeLimit` raises it. Angular's `<ll-document>` has a `content` signal in
   place of `contentData`.
+- **`@localess/astro`: the same with `livePreview`, once the page applies the edit.** `getLivePayload` returns the edit's `links`,
+  `references` and `assets` next to its `data`: replace `content = { ...content, data: preview.data }` with
+  `content = applyLiveEdit(content, preview)`, also exported.
 - **`Content.links`, `references` and `assets` are `{}` when asked for and empty**, as Localess 5 now answers them; before, an empty one was
   left out as if it had not been asked for.
 - **`@localess/richtext`: `parseMarkdownToRichText` converts tables, images, line breaks and underlines.** The Localess Markdown editor
