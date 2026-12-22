@@ -93,8 +93,8 @@ browsers, Node and edge runtimes, with no `DOMParser` and no dependency. For HTM
 | thematic breaks: `---`, `***`, `___`                                                         |                                                            |
 | pipe tables, with alignment, as on GitHub                                                    |                                                            |
 | `**bold**`/`__bold__`, `*italic*`/`_italic_`, `~~strike~~`, `` `code` ``, `<u>underline</u>` |                                                            |
-| `[text](href)`, `![alt](src "title")`, `<...>` destinations                                  |                                                            |
-| backslash escapes, character references (`&lt;`, `&#42;`)                                    |                                                            |
+| `[text](href)`, `![alt](src "title")`, `</a b>` destinations                                 |                                                            |
+| `\` escapes of ASCII punctuation, references (`&lt;`, `&#42;`)                               |                                                            |
 
 `<u>` and `&lt;` are what the Localess Markdown editor writes for an underline and for a `<`. An image that is alone in its paragraph
 becomes a block of its own, with no paragraph around it, so a component for it can render a `<figure>`. It does not claim CommonMark

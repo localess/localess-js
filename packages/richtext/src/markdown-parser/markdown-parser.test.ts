@@ -471,3 +471,55 @@ describe('renders back through the renderer', () => {
     );
   });
 });
+
+describe('escapes and delimiters', () => {
+  const first = (markdown: string) => (parse(markdown).doc.content?.[0] as any)?.content?.[0];
+
+  it('resolves escaped brackets in an alt', () => {
+    expect(html('![x \\] y \\[](/a.png)')).toBe('<img src="/a.png" alt="x ] y [">');
+  });
+
+  it('takes an address in angle brackets whole', () => {
+    expect(first('[x](</a \\<b\\> \\\\ (c>)').marks[0].attrs.href).toBe('/a <b> \\ (c');
+  });
+
+  it('still refuses an unsafe address that is escaped or in angle brackets', () => {
+    for (const markdown of [
+      '[x](javascript\\:alert)',
+      '[x](<javascript:alert(1)>)',
+      '[x](<java\\script\\:alert(1)>)',
+      '[x](javascript&#58;alert)',
+    ]) {
+      expect(html(markdown)).not.toContain('javascript:');
+    }
+  });
+
+  it('takes the first word of a target that is not valid', () => {
+    expect(html('[x](/a b)')).toBe('<p><a href="/a">x</a></p>');
+    expect(html('![x](/a.png "say "hi"")')).toBe('<img src="/a.png" alt="x" title="say &quot;hi&quot;">');
+  });
+
+  it('strips the space around a code span once, and never code of spaces only', () => {
+    expect(first('`` `a` ``').text).toBe('`a`');
+    expect(first('`  a  `').text).toBe(' a ');
+    expect(first('`  `').text).toBe('  ');
+  });
+
+  it('keeps an unclosed run of backticks as text', () => {
+    expect(html('a ``b` c')).toBe('<p>a ``b` c</p>');
+  });
+
+  it('stays fast on input made to be slow', () => {
+    const started = performance.now();
+    for (const markdown of [
+      '`'.repeat(20_000),
+      '[x](/a "'.repeat(500),
+      `[x](${'('.repeat(20_000)}`,
+      `# ${' #'.repeat(2_000)}x`,
+      `\`${' '.repeat(5_000)}`,
+    ]) {
+      parse(markdown);
+    }
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+});

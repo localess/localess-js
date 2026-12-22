@@ -3,9 +3,9 @@ import { type UnsupportedTracker } from '../parse-common.js';
 import { parseInline } from './inline.js';
 import { parseTable, startsTable } from './table.js';
 
-const ATX_HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const ATX_HEADING = /^ {0,3}(#{1,6})(?=\s|$)(.*?)(?:\s#+)?\s*$/;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)\s*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})\s*([^\s`]*)/;
 const BULLET_ITEM = /^(\s*)[-*+]\s+(.*)$/;
 const ORDERED_ITEM = /^(\s*)(\d{1,9})[.)]\s+(.*)$/;
 const THEMATIC_BREAK = /^ {0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/;
@@ -66,7 +66,7 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
     const atx = ATX_HEADING.exec(line);
     if (atx) {
       const level = atx[1].length as 1 | 2 | 3 | 4 | 5 | 6;
-      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2], tracker.forDisplay) });
+      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2].trim(), tracker.forDisplay) });
       index++;
       continue;
     }

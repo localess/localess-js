@@ -16,11 +16,13 @@ import { parseMarkdownToRichText } from './index.js';
  * production dependency.
  */
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
+// The model keeps an address as it was written; `markdown-it` percent-encodes it.
+md.normalizeLink = url => url;
 
 /** Removes differences that are formatting, not meaning. */
 function normalize(html: string): string {
   return html
-    .replace(/\n/g, '')
+    .replace(/\n/g, ' ')
     .replaceAll('&quot;', '"')
     .replace(/ style="text-align:(\w+)"/g, ' align="$1"')
     .replace(/<li>(?!<p>)([\s\S]*?)<\/li>/g, '<li><p>$1</p></li>')
@@ -63,6 +65,38 @@ describe('agrees with markdown-it on the supported subset', () => {
     'a | b\n:-: | -\n1\n1 | 2 | 3\n\ntext',
     'text\n\n| a \\| b |\n| --- |\n| `c \\| d` |\n> quote',
     'a | b\n---',
+    // What the Localess Markdown editor writes for text that would otherwise be read as something else.
+    '1\\. x',
+    '1\\) x',
+    '\\- x\n\\+ y',
+    '\\# x',
+    '\\---',
+    'one\n\\===',
+    'a | b\n\\--- | ---',
+    '- 1\\. x\n- \\- y',
+    '# C#',
+    '# C \\#',
+    '# C # #',
+    '#',
+    '[x](</a b>)',
+    '[x](</a)b>)',
+    '[x](</a(b>)',
+    '[x](/a\\)b)',
+    '[x](/a_(b))',
+    'an ![x](</a b.png> "T")',
+    'an ![x](/a.png "say \\"hi\\"")',
+    'an ![x](/a.png "a) b")',
+    "an ![x](/a.png 'a (b')",
+    'wow\\![x](/y)',
+    '\\!\\"\\#\\$\\%\\&\\\'\\(\\)\\*\\+\\,\\-\\.\\/\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~ \\a',
+    '``a ` b`` and `` a ` b `` and ` a` and `  `',
+    '``` `` ```',
+    '``` a ``` b',
+    '`` `a` ``',
+    'an ``unclosed `run',
+    '**a `**` b**',
+    '[a `]` b](/x)',
+    '| a |\n| --- |\n| [x](/a\\|b) ![c\\|d](/a.png "e\\|f") ``g`\\|h`` |',
   ];
 
   for (const markdown of cases) {

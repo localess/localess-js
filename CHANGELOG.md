@@ -675,6 +675,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `>` and `&` in text that way, so `a < b` showed as `a &lt; b` on the site.
 - **`@localess/richtext`: `parseMarkdownToRichText` read `_` inside a word, and `*` between spaces, as emphasis.** `snake_case_name` and
   `https://example.com/a_b_c` lost their underscores, and `2 * 3 * 4` its asterisks. Emphasis now opens and closes where CommonMark says.
+- **`@localess/richtext`: `parseMarkdownToRichText` misread escapes, code spans and link targets.** It reads what the Localess Markdown
+  editor writes, and agrees with CommonMark, for these:
+  - `# C#` lost its last `#`. Only `#`s after a space close a heading, and `# C \#` keeps its own.
+  - `\` escapes any ASCII punctuation, in a link's address too: `\=` and `\"` showed the backslash.
+  - A code span ends at a run of backticks as long as the one that opened it, so code can hold a backtick, and loses one space on each side.
+    One of three backticks or more at the start of a line no longer opens a code block. A `*` or `]` inside code no longer ends the bold
+    text or the link around it.
+  - `[x](</a)b>)` and `![x](/a.png "a) b")` were cut at the first `)`.
 - **`@localess/richtext`: `parseMarkdownToRichText` lost a paragraph that repeated the heading before it** (`# Title`, then `Title`).
 - **`@localess/richtext`: `parseMarkdownToRichText` turned an image into a link.** `![alt](src)` gave the text `!` and a link to the image
   file labelled `alt`. It is an image now, also inside a link label (`[![badge](/b.svg)](https://x.com)`), and with `target: 'field'` the
