@@ -48,7 +48,7 @@ describe('localessIntegration', () => {
     const code = await registryCode({
       componentsDir: 'src/components/localess',
       components: { hero: 'Hero' },
-      fallbackComponentPath: 'Fallback',
+      fallbackComponent: 'Fallback',
     });
     expect(code).toContain('"/src/components/localess/**/*.astro"');
     expect(code).toContain('import __manual_component_0__ from "/src/components/localess/Hero.astro";');

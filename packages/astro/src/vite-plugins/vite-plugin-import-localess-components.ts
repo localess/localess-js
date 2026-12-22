@@ -18,7 +18,7 @@ export interface ManualComponentRegistration {
 export interface ComponentsPluginOptions {
   componentsDir?: string;
   components?: Record<string, string>;
-  fallbackComponentPath?: string;
+  fallbackComponent?: string | false;
 }
 
 /** The `import.meta.glob` pattern for `componentsDir`: every `.astro` file, subfolders included. */
@@ -27,7 +27,7 @@ export function componentsGlob(componentsDir: string): string {
 }
 
 /**
- * Resolves a `components` or `fallbackComponentPath` path against `componentsDir`, or the project root
+ * Resolves a `components` or `fallbackComponent` path against `componentsDir`, or the project root
  * without one. The `.astro` extension is optional.
  */
 export function componentPath(componentsDir: string | undefined, rawPath: string): string {
@@ -53,7 +53,7 @@ export function componentPath(componentsDir: string | undefined, rawPath: string
 export function generateComponentsModuleCode(
   componentsDir: string | undefined,
   manualRegistrations: ManualComponentRegistration[],
-  fallbackImportPath?: string,
+  fallbackImportPath?: string | false,
   excludedFiles: string[] = []
 ): string {
   const imports = [
@@ -69,7 +69,7 @@ export function generateComponentsModuleCode(
       `__registerManual__(${JSON.stringify(registration.key)}, { get default() { return __manual_component_${index}__; } }, ${JSON.stringify(`components.${registration.key}`)});`
   );
   const modules = componentsDir ? `import.meta.glob(${JSON.stringify(componentsGlob(componentsDir))}, { eager: true })` : '{}';
-  const fallback = fallbackImportPath ? 'async () => __fallback_component__' : 'undefined';
+  const fallback = fallbackImportPath ? 'async () => __fallback_component__' : fallbackImportPath === false ? 'false' : 'undefined';
 
   return `
     ${imports.join('\n    ')}
@@ -128,10 +128,10 @@ export function generateComponentsModuleCode(
 /**
  * Vite plugin exposing `virtual:import-localess-components`: the `components` entries, the `.astro`
  * files of `componentsDir` when it is set, and the fallback component. A `components` or
- * `fallbackComponentPath` path that does not resolve fails the build.
+ * `fallbackComponent` path that does not resolve fails the build.
  */
 export function vitePluginImportLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
-  const { componentsDir, components = {}, fallbackComponentPath } = options;
+  const { componentsDir, components = {}, fallbackComponent } = options;
   return {
     name: 'vite-plugin-import-localess-components',
 
@@ -159,11 +159,11 @@ export function vitePluginImportLocalessComponents(options: ComponentsPluginOpti
         manualRegistrations.push({ key, importPath: await resolvePath(`components.${key}`, componentPath(componentsDir, rawPath)) });
       }
 
-      let fallbackImportPath: string | undefined;
+      let fallbackImportPath: string | false | undefined = fallbackComponent === false ? false : undefined;
       const excludedFiles: string[] = [];
-      if (fallbackComponentPath) {
-        const path = componentPath(componentsDir, fallbackComponentPath);
-        fallbackImportPath = await resolvePath('fallbackComponentPath', path);
+      if (fallbackComponent) {
+        const path = componentPath(componentsDir, fallbackComponent);
+        fallbackImportPath = await resolvePath('fallbackComponent', path);
         excludedFiles.push(path);
       }
 

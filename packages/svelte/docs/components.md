@@ -30,8 +30,8 @@ navigation that reuses the page, it renders the new one. A document without `dat
 ## `<LocalessComponent data={block} />`
 
 Looks up `data._schema` in the registry and renders that component with `data`, `links`, `references`, `assets` and `locale`. A schema with
-no component renders `fallbackComponent` with the same props, or without one a message naming the schema ("No component for schema
-**teaser-card**. Register a component for **teaser-card**."), which it also logs as a console warning, once per schema.
+no component renders `fallbackComponent` with the same props, nothing when it is `false`, or without one a message naming the schema ("No
+component for schema **teaser-card**. Register a component for **teaser-card**."), which it also logs as a console warning, once per schema.
 
 ```svelte
 {#each data.body ?? [] as item (item._id)}

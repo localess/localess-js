@@ -21,7 +21,7 @@ describe('LocalessComponentResolver', () => {
       providers: [
         LocalessComponentResolver,
         ...(components ? [{ provide: LOCALESS_COMPONENTS, useValue: components }] : []),
-        ...(fallback ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
+        ...(fallback !== undefined ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
       ],
     });
     return TestBed.inject(LocalessComponentResolver);
@@ -70,6 +70,16 @@ describe('LocalessComponentResolver', () => {
     const result = await resolver.resolve('unknown-schema');
 
     expect(result).toBe(FallbackComponent);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('returns false, without a warning, when the schema key has no match and the fallback is false', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const resolver = createResolver({ hero: HeroComponent }, false);
+
+    expect(await resolver.resolve('unknown-schema')).toBe(false);
+    expect(await resolver.resolve('hero')).toBe(HeroComponent);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });

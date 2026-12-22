@@ -6,7 +6,7 @@ Everything comes from the one entry point, `@localess/angular`.
 // Setup (docs/setup.md)
 export { provideLocaless }; // (options: LocalessOptions, ...features: LocalessFeature[]) => EnvironmentProviders[]
 export type { LocalessOptions }; // origin, spaceId, token, version, enableSync, cacheTTL, debug
-export { withLocalessComponents }; // (components: LocalessComponentsMap, fallback?: AnySchemaComponent) => LocalessFeature
+export { withLocalessComponents }; // (components: LocalessComponentsMap, fallback?: AnySchemaComponent | false) => LocalessFeature
 export type { LocalessFeature }; // what withLocalessComponents() returns, for provideLocaless()
 export type { LocalessComponentsMap }; // Record<string, AnySchemaComponent | LocalessComponentLoader>
 export type { LocalessComponentLoader }; // () => Promise<AnySchemaComponent>
@@ -16,7 +16,7 @@ export { LOCALESS_CONFIG }; // InjectionToken<LocalessConfig>: the options provi
 export type { LocalessConfig }; // the same shape as LocalessOptions
 export { defaultConfig }; // LOCALESS_CONFIG's value without provideLocaless(): empty origin, spaceId, token
 export { LOCALESS_COMPONENTS }; // InjectionToken<LocalessComponentsMap>, set by withLocalessComponents()
-export { LOCALESS_FALLBACK_COMPONENT }; // InjectionToken<AnySchemaComponent>, set by withLocalessComponents()
+export { LOCALESS_FALLBACK_COMPONENT }; // InjectionToken<AnySchemaComponent | false>, set by withLocalessComponents()
 
 // Fetching (docs/fetching.md)
 export { LocalessContentService }; // contentBySlug, contentById, links; handed from server to browser via TransferState

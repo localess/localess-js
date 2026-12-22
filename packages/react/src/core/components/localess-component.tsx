@@ -101,6 +101,7 @@ export const LocalessComponent = forwardRef<HTMLElement, LocalessComponentProps>
     }
     // Try to use Fallback Component
     const FallbackComponent = getFallbackComponent();
+    if (FallbackComponent === false) return null;
     if (FallbackComponent) {
       return (
         <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} locale={locale} {...restProps} />

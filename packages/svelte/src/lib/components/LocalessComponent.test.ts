@@ -31,6 +31,18 @@ describe('LocalessComponent', () => {
     warnSpy.mockRestore();
   });
 
+  it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localessInit({ ...baseOptions, components: { hero: Hero as any }, fallbackComponent: false });
+    const { container } = render(LocalessComponent, { data: { _id: 'abc', _schema: 'teaser-card' } });
+    expect(container.querySelector('*:not(div)')).toBeNull();
+    expect(container.textContent).toBe('');
+    render(LocalessComponent, { data: { _id: 'def', _schema: 'hero' } });
+    expect(screen.getByTestId('hero')).toBeInTheDocument();
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
   it('passes the locale to the registered component', () => {
     localessInit({ ...baseOptions, components: { page: LocaleProbe as any } });
     const page = { _id: 'abc', _schema: 'page', title: 'Hello' };

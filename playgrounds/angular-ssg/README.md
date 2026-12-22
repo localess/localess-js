@@ -18,6 +18,8 @@ exercises.
   `input`/`change` events as usual
 - Everything the `angular-ssr` playground shows — `provideLocaless()` with `withLocalessComponents()` (eager + lazy), `[llComponent]`,
   `data-ll-*` targeting, locale-aware nav, dark-mode `ThemeService`
+- **A block with no component renders nothing**: `withLocalessComponents({...}, false)` in `src/app/app.config.ts`, where `angular-ssr`
+  shows a message naming the schema
 - **Translations** for interface text: `src/app/app.component.ts` loads `LocalessTranslationService.fetch()` for the URL's locale in a
   `resource()`, and the nav names each locale from the `locale.<id>` keys (`localeName()` in `src/app/shared/utils/locales.ts`), or by its
   own name while they load or when Localess can't serve them (`loadedTranslations`). The translations the prerender fetched reach the

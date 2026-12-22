@@ -61,7 +61,7 @@ export function resolveComponentsDir(
 }
 
 /**
- * Resolves a `components` or `fallbackComponentPath` path, `#ExportName` split off, against `baseDir`,
+ * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `baseDir`,
  * failing the build when the file does not exist, rather than leaving Vite to report an unresolved import.
  */
 export function resolveComponentPath(option: string, rawPath: string, baseDir: string): { importPath: string; exportName?: string } {
@@ -112,7 +112,7 @@ function toModuleSpecifier(path: string): string {
 export function generateComponentsTemplate(
   files: string[],
   overrides: ComponentOverride[],
-  fallback?: { importPath: string; exportName?: string }
+  fallback?: { importPath: string; exportName?: string } | false
 ): string {
   const { components } = resolveComponentRegistry(files, overrides);
   const clientOnly = components.some(component => component.clientOnly) || (fallback && componentModeOf(fallback.importPath) === 'client');
@@ -131,7 +131,7 @@ export function generateComponentsTemplate(
     return `  [${JSON.stringify(component.name)}, ${valueOf(local, component.importPath)}],`;
   });
 
-  let fallbackValue = 'undefined';
+  let fallbackValue = fallback === false ? 'false' : 'undefined';
   if (fallback) {
     lines.push(importOf('__fallback_component__', fallback.importPath, fallback.exportName));
     fallbackValue = valueOf('__fallback_component__', fallback.importPath);
@@ -225,9 +225,11 @@ export default defineNuxtModule<ModuleOptions>({
 
     const componentsDir = resolveComponentsDir(options.componentsDir, nuxt.options.rootDir, nuxt.options.alias);
     const baseDir = componentsDir ?? nuxt.options.rootDir;
-    const fallback = options.fallbackComponentPath
-      ? resolveComponentPath('fallbackComponentPath', options.fallbackComponentPath, baseDir)
-      : undefined;
+    const fallback = options.fallbackComponent
+      ? resolveComponentPath('fallbackComponent', options.fallbackComponent, baseDir)
+      : options.fallbackComponent === false
+        ? false
+        : undefined;
     const overrides: ComponentOverride[] = Object.entries(options.components ?? {}).map(([key, rawPath]) => ({
       key,
       ...resolveComponentPath(`components.${key}`, rawPath, baseDir),
@@ -235,7 +237,9 @@ export default defineNuxtModule<ModuleOptions>({
     const findComponentFiles = async () =>
       componentsDir
         ? (await findVueFiles(componentsDir))
-            .filter(file => file !== fallback?.importPath && !file.endsWith('.story.vue') && !isIgnored(file, undefined, nuxt))
+            .filter(
+              file => !(fallback && file === fallback.importPath) && !file.endsWith('.story.vue') && !isIgnored(file, undefined, nuxt)
+            )
             .sort()
         : [];
     const shortPath = (source: string) => (source.startsWith('components.') || !componentsDir ? source : relative(componentsDir, source));

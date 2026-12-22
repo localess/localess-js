@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import { setComponentsForTest } from '../client.js';
+import { localessInit, setComponentsForTest } from '../client.js';
 import LocalessComponent from './localess-component.vue';
 
 const Hero = defineComponent({
@@ -60,6 +60,19 @@ describe('LocalessComponent', () => {
     expect(wrapper.find('.assets-keys').text()).toBe('a1');
     expect(wrapper.find('.links-keys').text()).toBe('l1');
     expect(wrapper.find('.references-keys').text()).toBe('r1');
+  });
+
+  it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const options = { origin: 'https://cms.example.com', spaceId: 'space-1' };
+    localessInit({ ...options, components: { probe: PropsProbe }, fallbackComponent: false });
+    const missing = mount(LocalessComponent, { props: { data: { _id: 'a', _schema: 'teaser-card' } } });
+    const registered = mount(LocalessComponent, { props: { data: { _id: 'b', _schema: 'probe' } } });
+    expect(missing.html()).toBe('<!--v-if-->');
+    expect(registered.find('.assets-keys').exists()).toBe(true);
+    expect(warnSpy).not.toHaveBeenCalled();
+    localessInit(options);
+    warnSpy.mockRestore();
   });
 
   it('names the missing component, and warns once per schema, when the schema is unregistered and there is no fallback', () => {

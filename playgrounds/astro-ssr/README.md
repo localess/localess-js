@@ -7,7 +7,7 @@ playground exercises.
 ## What this demonstrates
 
 - The `localess({...})` integration registered in `astro.config.mjs`, with components registered from `componentsDir`, and `Fallback.astro`
-  from the same folder as `fallbackComponentPath`, for a block whose schema has no component
+  from the same folder as `fallbackComponent`, for a block whose schema has no component
 - A `[...path]` catch-all route resolving any CMS slug per-request
 - Live Visual Editor preview (`livePreview: true`) via the integration's live-preview middleware, with the catch-all route calling
   `getLivePayload(Astro, document.id)` and `applyLiveEdit` to render the unsaved edit of the document being edited (the integration's

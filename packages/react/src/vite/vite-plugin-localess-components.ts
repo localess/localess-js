@@ -21,7 +21,7 @@ export interface ManualComponentRegistration extends ComponentImport {
 export interface ComponentsPluginOptions {
   componentsDir?: string;
   components?: Record<string, string>;
-  fallbackComponentPath?: string;
+  fallbackComponent?: string | false;
 }
 
 /**
@@ -34,7 +34,7 @@ export function componentsGlob(componentsDir: string): string[] {
 }
 
 /**
- * Resolves a `components` or `fallbackComponentPath` path, `#ExportName` split off, against `componentsDir`, or against
+ * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `componentsDir`, or against
  * the project root when there is none.
  */
 export function componentPath(componentsDir: string | undefined, rawPath: string): ComponentImport {
@@ -73,7 +73,7 @@ function importStatement(component: ComponentImport, local: string): string {
 export function generateComponentsModuleCode(
   componentsDir: string | undefined,
   manualRegistrations: ManualComponentRegistration[],
-  fallback?: ComponentImport,
+  fallback?: ComponentImport | false,
   excludedFiles: string[] = []
 ): string {
   const imports = [
@@ -139,7 +139,7 @@ export function generateComponentsModuleCode(
         return __registry__.has(name) ? { value: __registry__.get(name), enumerable: true, configurable: true, writable: false } : undefined;
       },
     });
-    const localessFallbackComponent = ${fallback ? '__fallback_component__' : 'undefined'};
+    const localessFallbackComponent = ${fallback ? '__fallback_component__' : fallback === false ? 'false' : 'undefined'};
 
     export { localessComponents, localessFallbackComponent };
   `.trim();
@@ -151,7 +151,7 @@ export function generateComponentsModuleCode(
  * project root without one, with `#ExportName` for a named export; one that does not resolve fails the build.
  */
 export function vitePluginLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
-  const { componentsDir, components = {}, fallbackComponentPath } = options;
+  const { componentsDir, components = {}, fallbackComponent } = options;
   let root = process.cwd();
   return {
     name: 'vite-plugin-localess-components',
@@ -181,7 +181,11 @@ export function vitePluginLocalessComponents(options: ComponentsPluginOptions = 
       for (const [key, rawPath] of Object.entries(components)) {
         manualRegistrations.push({ key, ...(await resolveComponent(`components.${key}`, rawPath)) });
       }
-      const fallback = fallbackComponentPath ? await resolveComponent('fallbackComponentPath', fallbackComponentPath) : undefined;
+      const fallback = fallbackComponent
+        ? await resolveComponent('fallbackComponent', fallbackComponent)
+        : fallbackComponent === false
+          ? false
+          : undefined;
       const excludedFiles = fallback ? [globKeyOf(root, fallback.importPath)].filter(key => key !== undefined) : [];
 
       return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, fallback, excludedFiles), moduleType: 'js' };

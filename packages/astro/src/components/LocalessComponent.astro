@@ -15,7 +15,7 @@ if (!data) {
 
 const loader = localessComponents[data._schema] ?? localessFallbackComponent;
 
-const missing = loader ? undefined : missingComponent(data._schema);
+const missing = loader === undefined ? missingComponent(data._schema) : undefined;
 const Component: AstroComponentFactory | undefined = loader ? await loader() : undefined;
 ---
 

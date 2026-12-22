@@ -10,7 +10,7 @@ import { createSyncController } from './utils/index.js';
 
 let _client: LocalessClient | undefined = undefined;
 let _components: Record<string, Component<any>> = {};
-let _fallbackComponent: Component<any> | undefined = undefined;
+let _fallbackComponent: Component<any> | false | undefined = undefined;
 const _sync = createSyncController('@localess/svelte');
 
 export function localessInit(options: LocalessSvelteInitOptions): LocalessClient {
@@ -33,7 +33,7 @@ export function getComponent(key: string): Component<any> | undefined {
   return Object.hasOwn(_components, key) ? _components[key] : undefined;
 }
 
-export function getFallbackComponent(): Component<any> | undefined {
+export function getFallbackComponent(): Component<any> | false | undefined {
   return _fallbackComponent;
 }
 

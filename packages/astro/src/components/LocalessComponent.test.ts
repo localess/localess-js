@@ -6,7 +6,7 @@ import LocalessComponent from './LocalessComponent.astro';
 
 const registry = vi.hoisted(() => ({
   localessComponents: {} as Record<string, () => Promise<unknown>>,
-  localessFallbackComponent: undefined as (() => Promise<unknown>) | undefined,
+  localessFallbackComponent: undefined as (() => Promise<unknown>) | false | undefined,
 }));
 
 vi.mock('virtual:import-localess-components', () => registry);
@@ -75,6 +75,18 @@ describe('LocalessComponent', () => {
 
     expect(probed(html)).toEqual({ ...props, 'data-ll-id': '1', 'data-ll-schema': 'NewBlock' });
     expect(html).not.toContain('No component for schema');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('renders nothing, without a warning, for a schema with no component when the fallback is false', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    registry.localessComponents = { Registered: async () => PropsProbe };
+    registry.localessFallbackComponent = false;
+    const container = await AstroContainer.create();
+
+    expect((await container.renderToString(LocalessComponent, { props })).trim()).toBe('');
+    const registered = { ...props, data: { ...props.data, _schema: 'Registered' } };
+    expect(probed(await container.renderToString(LocalessComponent, { props: registered })).data).toEqual(registered.data);
     expect(warn).not.toHaveBeenCalled();
   });
 

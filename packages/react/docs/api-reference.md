@@ -103,7 +103,7 @@ export type { LocalessDocumentProps };
 ```typescript
 // @localess/react/vite — vite.config.ts only
 export { localess }; // (options: LocalessOptions) => Plugin[]
-export type { LocalessOptions, LocalessInitOptions }; // plugin options (componentsDir?, components?, fallbackComponentPath?, and the init options); not the main entry's LocalessOptions
+export type { LocalessOptions, LocalessInitOptions }; // plugin options (componentsDir?, components?, fallbackComponent?, and the init options); not the main entry's LocalessOptions
 
 // @localess/react/vite/virtual-modules — add to tsconfig compilerOptions.types
 declare module 'virtual:localess-init' {}

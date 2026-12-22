@@ -49,8 +49,7 @@ Import boundaries and the step-by-step for adding a composable are in [`packages
 - **The Vite plugin matches files by schema type name** (ADR 016, [decisions/016-component-folders.md](decisions/016-component-folders.md)).
   `componentsDir` has no default; the generated registry is a `Proxy` that looks every key up through `schemaTypeName`, so `getComponent`
   stays an `Object.hasOwn` lookup. Only the default export of a `.vue` file is read. The plugin never sees a token and has no SSR branch or
-  fallback option, unlike `@localess/react/vite`'s `fallbackComponentPath`: the app passes `fallbackComponent` to the `Localess` plugin
-  itself.
+  fallback option, unlike `@localess/react/vite`: the app passes `fallbackComponent` to the `Localess` plugin itself.
 - **`LocalessDocument` re-subscribes when `document.id` changes**, because Nuxt reuses the page component across client-side navigations.
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.

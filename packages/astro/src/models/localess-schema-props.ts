@@ -2,7 +2,7 @@ import type { Assets, ContentData, Links, References } from '@localess/model';
 
 /**
  * Props every schema component registered in the {@link LocalessComponent} registry must accept
- * (via `components`/`componentsDir`, or as `fallbackComponentPath`).
+ * (via `components`/`componentsDir`, or as `fallbackComponent`).
  *
  * Deliberately independent from {@link LocalessComponentProps} (the built-in renderer's own
  * props) so the schema-component contract can be restricted or extended without affecting

@@ -185,10 +185,11 @@ each playground with `npm run build`, one after another, and checks:
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
   `Button` only. A block with no component shows the "No component for schema" message with its schema name; in `react-router-ssr`,
-  `nuxt-ssr` and `astro-ssr`, which set `fallbackComponentPath`, it shows that component instead, with the block's `data-ll-*` attributes,
-  and never the message. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes,
-  skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning
-  about `Chart.server.vue`.
+  `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and
+  never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the
+  schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips
+  `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about
+  `Chart.server.vue`.
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,

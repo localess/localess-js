@@ -67,8 +67,8 @@ app.mount('#app');
 > secret token must never reach the client bundle — for server-side fetching use `localessClient` (re-exported from `@localess/vue`) inside
 > a server route, and install the plugin without a `token`: it still registers your components.
 
-The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of an error message. Install the
-plugin in server-rendered apps too: it holds the component registry.
+The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of a message naming the schema;
+`false` renders nothing. Install the plugin in server-rendered apps too: it holds the component registry.
 
 ---
 

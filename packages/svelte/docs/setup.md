@@ -73,11 +73,11 @@ Call it once, at the top of the root layout's `<script>`, with the components th
 Every `localessClient` option of `@localess/client` (`origin`, `spaceId`, `token`, `version`, `cacheTTL`, `fetchInit`, `timeoutMs`, `retry`,
 `fetch`, `debug`, `cache`), plus the ones below (`LocalessSvelteInitOptions`).
 
-| Option              | Type                        | What it does                                                                                  |
-| ------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                      |
-| `fallbackComponent` | `Component`                 | Rendered for a schema with no component, instead of the "No component for schema …" message   |
-| `enableSync`        | `boolean`                   | Load the Visual Editor sync script, in the browser inside an iframe (`docs/visual-editor.md`) |
+| Option              | Type                        | What it does                                                                                                                             |
+| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                                                                 |
+| `fallbackComponent` | `Component \| false`        | Rendered for a schema with no component, instead of the "No component for schema …" message; `false` renders nothing and logs no warning |
+| `enableSync`        | `boolean`                   | Load the Visual Editor sync script, in the browser inside an iframe (`docs/visual-editor.md`)                                            |
 
 `debug: true` logs requests and turns on the sync script's own messages.
 

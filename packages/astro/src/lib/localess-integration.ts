@@ -48,7 +48,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
     fetchInit,
     componentsDir,
     components,
-    fallbackComponentPath,
+    fallbackComponent,
     enableSync,
     livePreview,
   } = resolvedOptions;
@@ -70,7 +70,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
               // which can't use import.meta.env — that gets inlined at this package's own
               // build time, not the consumer's, since @localess/astro ships pre-built code.
               vitePluginLocalessOptions({ spaceId }),
-              vitePluginImportLocalessComponents({ componentsDir, components, fallbackComponentPath }),
+              vitePluginImportLocalessComponents({ componentsDir, components, fallbackComponent }),
             ],
           },
         });

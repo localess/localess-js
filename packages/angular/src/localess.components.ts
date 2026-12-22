@@ -50,10 +50,10 @@ export type LocalessComponentsMap = Record<string, AnySchemaComponent | Localess
 export const LOCALESS_COMPONENTS = new InjectionToken<LocalessComponentsMap>('LOCALESS_COMPONENTS');
 
 /**
- * Injection token for the fallback component rendered when a `_schema` key has no registry match.
+ * Injection token for what is rendered when a `_schema` key has no registry match: a component, or `false` for nothing.
  * Set via {@link withLocalessComponents}.
  */
-export const LOCALESS_FALLBACK_COMPONENT = new InjectionToken<AnySchemaComponent>('LOCALESS_FALLBACK_COMPONENT');
+export const LOCALESS_FALLBACK_COMPONENT = new InjectionToken<AnySchemaComponent | false>('LOCALESS_FALLBACK_COMPONENT');
 
 /**
  * A feature to pass as one of `provideLocaless()`'s trailing arguments.
@@ -69,9 +69,10 @@ export type LocalessFeature = { ɵkind: 'components'; ɵproviders: Provider[] };
  * `data()._schema`, ignoring `links`/`references`/`assets`.
  *
  * @param components - Map of schema keys to eager components or lazy loaders.
- * @param fallback - Component rendered for a block whose schema has no component in `components`, such
- *   as a schema added in Localess after the app was built. It receives the same inputs as a schema
- *   component. Without it, a message naming the schema is rendered and logged as a warning.
+ * @param fallback - What a block renders when its schema has no component in `components`, such as a
+ *   schema added in Localess after the app was built. A component: that component, with the same inputs
+ *   as a schema component. `false`: nothing, and no warning is logged. Not set: a message naming the
+ *   schema, also logged as a warning.
  *
  * @example
  * ```ts
@@ -84,9 +85,9 @@ export type LocalessFeature = { ɵkind: 'components'; ɵproviders: Provider[] };
  * )
  * ```
  */
-export function withLocalessComponents(components: LocalessComponentsMap, fallback?: AnySchemaComponent): LocalessFeature {
+export function withLocalessComponents(components: LocalessComponentsMap, fallback?: AnySchemaComponent | false): LocalessFeature {
   const providers: Provider[] = [{ provide: LOCALESS_COMPONENTS, useValue: components }];
-  if (fallback) {
+  if (fallback !== undefined) {
     providers.push({ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback });
   }
   return { ɵkind: 'components', ɵproviders: providers };

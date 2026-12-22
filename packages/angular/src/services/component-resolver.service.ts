@@ -29,8 +29,9 @@ export class LocalessComponentResolver {
   /**
    * Resolves the component registered for the given schema key, awaiting its loader if lazy.
    *
-   * Falls back to the registered fallback component when the key has no match. Returns `null`
-   * when there is no match and no fallback, and then warns in the console, once per key.
+   * Falls back to the registered fallback when the key has no match: its component, or `false` when the
+   * block renders nothing. Returns `null` when there is no match and no fallback, and then warns in the
+   * console, once per key.
    *
    * A lazy loader runs inside a {@link PendingTasks} task, so the application counts as
    * unstable until it settles. Zone-based apps get that for free because zone.js tracks the
@@ -39,7 +40,7 @@ export class LocalessComponentResolver {
    * Without this, a zoneless app could serialize (or run the Visual Editor handshake) before
    * lazily registered schema components had rendered.
    */
-  async resolve(key: string): Promise<Type<SchemaComponent> | null> {
+  async resolve(key: string): Promise<Type<SchemaComponent> | false | null> {
     if (this.cache.has(key)) {
       return this.cache.get(key)!;
     }
@@ -60,7 +61,7 @@ export class LocalessComponentResolver {
       }
     }
 
-    if (this.fallback) {
+    if (this.fallback !== null) {
       return this.fallback;
     }
     if (!this.warned.has(key)) {

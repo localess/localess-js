@@ -62,12 +62,12 @@ manual registry to keep in sync. `components` registers individual components by
 > **Security:** the integration keeps the `token` on the server, under static and server output alike: never pass it to browser code
 > yourself. Read it from an environment variable, with Vite's `loadEnv` in `astro.config.mjs` — see [setup.md](./docs/setup.md#tokens).
 
-| Option                  | Default | Purpose                                                                                                                |
-| ----------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `componentsDir`         | none    | Folder of schema components; unset, no folder is read                                                                  |
-| `fallbackComponentPath` | none    | Path of the component a block with an unregistered schema renders; without it, an inline message and a console warning |
-| `enableSync`            | `false` | Visual Editor sync: click-to-select, reload after save/publish                                                         |
-| `livePreview`           | `false` | Visual Editor: each edit shown as it is typed, via `getLivePayload` (needs `output: 'server'`)                         |
+| Option              | Default | Purpose                                                                                                                                         |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `componentsDir`     | none    | Folder of schema components; unset, no folder is read                                                                                           |
+| `fallbackComponent` | none    | Path of the component a block with an unregistered schema renders; `false` renders nothing; without it, an inline message and a console warning |
+| `enableSync`        | `false` | Visual Editor sync: click-to-select, reload after save/publish                                                                                  |
+| `livePreview`       | `false` | Visual Editor: each edit shown as it is typed, via `getLivePayload` (needs `output: 'server'`)                                                  |
 
 Every option is in [setup.md](./docs/setup.md#options).
 

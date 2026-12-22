@@ -67,11 +67,11 @@ Every `localessClient` option of `@localess/client` (`origin`, `spaceId`, `token
 `fetch`, `debug`, `cache`), plus the ones below. `token` is optional here: without it the plugin registers the components and the sync but
 creates no client, and `useLocaless()` throws, naming the cause. `useLocalessAssets()` still builds asset URLs: they need no token.
 
-| Option              | Type                        | What it does                                                                                                     |
-| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                                         |
-| `fallbackComponent` | `Component`                 | Renders a block whose schema has no component, instead of an error message                                       |
-| `enableSync`        | `boolean`                   | Loads the Visual Editor sync script inside the editor's iframe and turns on live edits (`docs/visual-editor.md`) |
+| Option              | Type                        | What it does                                                                                                                       |
+| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                                                           |
+| `fallbackComponent` | `Component \| false`        | Renders a block whose schema has no component, instead of a message naming the schema; `false` renders nothing and logs no warning |
+| `enableSync`        | `boolean`                   | Loads the Visual Editor sync script inside the editor's iframe and turns on live edits (`docs/visual-editor.md`)                   |
 
 The registry, the client and the sync state are module-level: one per app, and one per server process in SSR. Install the plugin with the
 same options on the server and in the browser.

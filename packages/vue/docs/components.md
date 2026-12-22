@@ -35,8 +35,8 @@ Looks the block's `_schema` up in the registry and renders that component with t
 | `locale`     | `string`      | `content.locale`: the locale served, for dates and numbers |
 
 It adds `data-ll-id` and `data-ll-schema` to the registered component's root element, so the editor can select the block. A schema with no
-component renders `fallbackComponent` if the plugin has one (without those attributes), or else an error message naming the schema. Props
-type: `LocalessComponentProps`.
+component renders `fallbackComponent` if the plugin has one (without those attributes), nothing if it is `false`, or else a message naming
+the schema, also logged as a warning. Props type: `LocalessComponentProps`.
 
 ## A schema component
 

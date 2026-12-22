@@ -32,7 +32,7 @@ export default defineConfig({
       targetref: 'Target',
     },
     // A block whose schema has no component renders this one. Without it, a message names the schema, as in astro-ssg.
-    fallbackComponentPath: 'Fallback',
+    fallbackComponent: 'Fallback',
   }), react()],
   vite: {
     plugins: [tailwindcss()],

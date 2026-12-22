@@ -44,6 +44,16 @@ describe('LocalessServerComponent', () => {
     expect(screen.getByText('Unknown: missing-schema')).toBeDefined();
   });
 
+  it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localessInit({ ...baseOptions, fallbackComponent: false });
+
+    const { container } = render(<LocalessServerComponent data={{ _id: 'a', _schema: 'missing-schema' } as any} />);
+
+    expect(container.innerHTML).toBe('');
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it('names the missing component when neither a match nor a fallback is registered', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     localessInit(baseOptions);

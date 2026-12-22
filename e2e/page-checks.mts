@@ -93,12 +93,13 @@ function blockCheck(blocks: Blocks): Omit<PageCheck, 'path'> {
     excludes.push(llId(teaserCard));
     missing.push(teaserCard);
   }
-  contains.push(...missing.map(named));
-  if (blocks.fallback) {
-    contains.push('data-e2e="fallback"', ...missing.map(llId));
+  if (blocks.fallback === 'component') {
+    contains.push('data-e2e="fallback"', ...missing.map(llId), ...missing.map(named));
     excludes.push('No component for schema');
+  } else if (blocks.fallback === 'hidden') {
+    excludes.push('data-e2e="fallback"', 'No component for schema', ...missing.map(llId), ...missing.map(named));
   } else {
-    contains.push('No component for schema');
+    contains.push('No component for schema', ...missing.map(named));
     excludes.push('data-e2e="fallback"', llId(newBlock));
   }
   if (blocks.nuxt) {

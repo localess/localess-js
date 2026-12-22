@@ -32,8 +32,9 @@ function takesInput(componentType: Type<unknown>, name: string): boolean {
  * otherwise reuses the existing instance and updates its `data`/`links`/`references`/`assets`/`locale`
  * inputs, so unrelated content edits don't tear down component state.
  *
- * A schema with no component, and no fallback component registered, renders a message naming
- * it (`<ll-missing-component>`), and the resolver warns once per schema in the console.
+ * A schema with no component renders the registered fallback: its component, or nothing when it is
+ * `false`. Without a fallback it renders a message naming the schema (`<ll-missing-component>`), and
+ * the resolver warns once per schema in the console.
  *
  * Renders directly at this directive's `ng-container` anchor — no wrapper element — so to
  * render a list, apply it inside an `@for` block rather than passing an array:
@@ -109,7 +110,7 @@ export class LocalessComponentDirective {
       if (componentType) {
         this.componentRef = this.viewContainerRef.createComponent(componentType);
         this.takesLocale = takesInput(componentType, 'locale');
-      } else {
+      } else if (componentType === null) {
         this.componentRef = this.viewContainerRef.createComponent(LocalessMissingComponent);
         this.componentRef.setInput('schema', schema);
         this.missing = true;

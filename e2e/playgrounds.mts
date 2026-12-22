@@ -60,10 +60,11 @@ export type Blocks = {
   /** `folder`: its `componentsDir` holds a `TeaserCard` component. `hand`: it registers `Page` and `Button` only. */
   registry: 'folder' | 'hand';
   /**
-   * It has a fallback component, `[data-e2e="fallback"]` with the block's `data-ll-*` attributes and schema name. Without
-   * one, a block with no component shows the "No component for schema" message.
+   * What it shows for a block with no component. `component`: its fallback component, `[data-e2e="fallback"]` with the
+   * block's `data-ll-*` attributes and schema name. `hidden`: nothing, its fallback is `false`. Not set: the "No component
+   * for schema" message.
    */
-  fallback?: true;
+  fallback?: 'component' | 'hidden';
   /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
   nuxt?: boolean;
 };
@@ -95,7 +96,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssr',
     public: ['build/client'],
     serve: ['react-router-serve', './build/server/index.js'],
-    blocks: { registry: 'folder', fallback: true },
+    blocks: { registry: 'folder', fallback: 'component' },
   },
   {
     name: 'react-router-ssg',
@@ -114,7 +115,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'tanstack-start-ssg',
     public: ['dist/client'],
     pages: 'dist/client',
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', fallback: 'hidden' },
     lint: ['lint', 'check'],
   },
   {
@@ -122,7 +123,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.output/public'],
     output: [SERVER_COMPONENT_WARNING],
     serve: ['node', '.output/server/index.mjs'],
-    blocks: { registry: 'folder', nuxt: true, fallback: true },
+    blocks: { registry: 'folder', nuxt: true, fallback: 'component' },
   },
   {
     name: 'nuxt-ssg',
@@ -143,7 +144,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'astro-ssr',
     public: ['dist/client'],
     serve: ['node', 'dist/server/entry.mjs'],
-    blocks: { registry: 'folder', fallback: true },
+    blocks: { registry: 'folder', fallback: 'component' },
     saveEvents: 'reload',
   },
   {
@@ -166,7 +167,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'angular-ssg',
     public: ['dist/angular-ssg/browser'],
     pages: 'dist/angular-ssg/browser',
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', fallback: 'hidden' },
     transferState: true,
     typesCheckedByBuild: true,
   },

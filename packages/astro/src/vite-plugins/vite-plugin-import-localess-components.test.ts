@@ -11,7 +11,7 @@ import {
 } from './vite-plugin-import-localess-components.js';
 
 type Loader = () => Promise<unknown>;
-type Registry = { localessComponents: Record<string, Loader>; localessFallbackComponent: Loader | undefined };
+type Registry = { localessComponents: Record<string, Loader>; localessFallbackComponent: Loader | false | undefined };
 
 /**
  * Runs the generated module with its imports stubbed: `schemaTypeName` is the real one, `import.meta.glob` returns
@@ -130,7 +130,7 @@ describe('generateComponentsModuleCode', () => {
     expect(code).toContain('{ get default() { return __manual_component_0__; } }');
   });
 
-  it('exports the fallback component apart from the registry, or undefined without one', async () => {
+  it('exports the fallback component apart from the registry, false as given, or undefined without one', async () => {
     const code = generateComponentsModuleCode('src', [], '/src/Fallback.astro', ['/src/Fallback.astro']);
     const { localessComponents, localessFallbackComponent } = evaluate(
       code,
@@ -139,8 +139,9 @@ describe('generateComponentsModuleCode', () => {
     );
 
     expect(code).toContain('import __fallback_component__ from "/src/Fallback.astro";');
-    expect(await localessFallbackComponent!()).toBe('Fallback');
+    expect(await (localessFallbackComponent as Loader)()).toBe('Fallback');
     expect(Object.keys(localessComponents)).toEqual(['Page']);
+    expect(evaluate(generateComponentsModuleCode(undefined, [], false)).localessFallbackComponent).toBe(false);
     expect(evaluate(generateComponentsModuleCode(undefined, [])).localessFallbackComponent).toBeUndefined();
   });
 
@@ -182,25 +183,32 @@ describe('vitePluginImportLocalessComponents', () => {
     expect(loaded.code).not.toContain('import.meta.glob');
   });
 
-  it('resolves a fallbackComponentPath path like a components entry, and leaves the file out of the folder', async () => {
-    const loaded = await load({ componentsDir: 'src', fallbackComponentPath: 'Fallback' }, id => ({ id }));
+  it('resolves a fallbackComponent path like a components entry, and leaves the file out of the folder', async () => {
+    const loaded = await load({ componentsDir: 'src', fallbackComponent: 'Fallback' }, id => ({ id }));
 
     expect(loaded.code).toContain('import __fallback_component__ from "/src/Fallback.astro";');
     expect(loaded.code).toContain('new Set(["/src/Fallback.astro"])');
   });
 
+  it('passes a false fallback on, with nothing to resolve', async () => {
+    const loaded = await load({ componentsDir: 'src', fallbackComponent: false }, () => null);
+
+    expect(loaded.code).toContain('const localessFallbackComponent = false;');
+    expect(loaded.code).not.toContain('__fallback_component__');
+  });
+
   it('fails the build when a components entry does not resolve, with or without a fallback', async () => {
     const resolve = (id: string) => (id === '/src/Fallback.astro' ? { id } : null);
-    for (const fallbackComponentPath of [undefined, 'Fallback']) {
-      await expect(load({ componentsDir: 'src', components: { hero: 'Missing' }, fallbackComponentPath }, resolve)).rejects.toThrow(
+    for (const fallbackComponent of [undefined, 'Fallback']) {
+      await expect(load({ componentsDir: 'src', components: { hero: 'Missing' }, fallbackComponent }, resolve)).rejects.toThrow(
         '[@localess/astro] components.hero: "/src/Missing.astro" does not exist.'
       );
     }
   });
 
   it('fails the build when the fallback component does not resolve', async () => {
-    await expect(load({ fallbackComponentPath: 'Missing' }, () => null)).rejects.toThrow(
-      '[@localess/astro] fallbackComponentPath: "/Missing.astro" does not exist.'
+    await expect(load({ fallbackComponent: 'Missing' }, () => null)).rejects.toThrow(
+      '[@localess/astro] fallbackComponent: "/Missing.astro" does not exist.'
     );
   });
 });

@@ -21,20 +21,23 @@ export interface LocalessOptions extends LocalessInitOptions {
    */
   components?: Record<string, string>;
   /**
-   * Path of the file whose component is rendered for a block whose schema has no component, such as a schema added in
-   * Localess after the app was built. Written as in {@link LocalessOptions.components}: relative to `componentsDir`, or to
-   * the project root without one, with `#ExportName` for a named export. The build fails when it does not resolve.
+   * What a block renders when its schema has no component, such as a schema added in Localess after the
+   * site was built:
    *
-   * The component receives the same props as a schema component: `data`, `links`, `references`, `assets` and `locale`.
-   * Its file is not registered for a schema, even inside `componentsDir`. Without it, a message naming the schema is
-   * rendered and logged as a warning.
+   * - **a path**: the component in that file, with the same props as a schema component (`data`, `links`, `references`,
+   *   `assets` and `locale`). Written as in {@link LocalessOptions.components}: relative to `componentsDir`, or to the
+   *   project root without one, with `#ExportName` for a named export. The build fails when it does not resolve;
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
+   *
+   * The file is not registered for a schema, even inside `componentsDir`.
    *
    * @example
    * ```ts
-   * localess({ componentsDir: 'src/components/localess', fallbackComponentPath: 'Fallback.tsx' });
+   * localess({ componentsDir: 'src/components/localess', fallbackComponent: 'Fallback.tsx' });
    * ```
    */
-  fallbackComponentPath?: string;
+  fallbackComponent?: string | false;
 }
 
 /**
@@ -82,7 +85,7 @@ export function localess(options: LocalessOptions): Plugin[] {
   const warning = localessTokenWarning(options.token, tokenCheck);
   if (warning) console.warn(`[@localess/react/vite] ⚠ localess() "token": ${warning}`);
 
-  const { componentsDir, components, fallbackComponentPath, ...initOptions } = options;
+  const { componentsDir, components, fallbackComponent, ...initOptions } = options;
 
-  return [vitePluginLocalessComponents({ componentsDir, components, fallbackComponentPath }), vitePluginLocalessInit(initOptions)];
+  return [vitePluginLocalessComponents({ componentsDir, components, fallbackComponent }), vitePluginLocalessInit(initOptions)];
 }

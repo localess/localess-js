@@ -67,6 +67,8 @@ export default defineConfig(async () => {
           level5: 'level.tsx',
           targetref: 'target.tsx',
         },
+        // A block whose schema has no component renders nothing, instead of a message naming the schema.
+        fallbackComponent: false,
       }),
       tanstackStart({
         prerender: {

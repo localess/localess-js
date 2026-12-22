@@ -67,7 +67,7 @@ describe('LocalessComponentDirective', () => {
         LocalessClientService,
         { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' } },
         { provide: LOCALESS_COMPONENTS, useValue: components },
-        ...(fallback ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
+        ...(fallback !== undefined ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
       ],
     });
     fixture = TestBed.createComponent(HostComponent);
@@ -156,6 +156,27 @@ describe('LocalessComponentDirective', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('fallback: unknown-schema');
+  });
+
+  it('renders nothing for a schema with no match when the fallback is false, and renders again once it has one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    setup({ hero: HeroComponent }, false);
+    const show = async (data: unknown) => {
+      fixture.componentRef.setInput('data', data);
+      fixture.detectChanges();
+      await flushAsync();
+      fixture.detectChanges();
+    };
+
+    await show({ _id: '1', _schema: 'hero', title: 'Hello' });
+    await show({ _id: '1', _schema: 'unknown-schema' });
+    expect(fixture.nativeElement.textContent.trim()).toBe('');
+    expect(fixture.nativeElement.querySelector('ll-missing-component')).toBeNull();
+
+    await show({ _id: '1', _schema: 'hero', title: 'Again' });
+    expect(fixture.nativeElement.textContent).toContain('Again');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('names the missing component when the schema has no match and no fallback is registered', async () => {

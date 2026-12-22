@@ -111,8 +111,9 @@ each schema id, the `_schema` of a block, to the component that renders it:
 - **Values** are a component class (bundled with the app) or a loader, `() => import('./x.component').then(m => m.X)`, loaded the first time
   a block of that schema renders and cached after that.
 - **Every value, and the fallback, extends `SchemaComponent<T>`** (`docs/components.md`); anything else is a type error.
-- **`fallback`** renders a block whose schema has no component. Without one, a message naming the schema renders for it. A console error
-  names the key either way.
+- **`fallback`** is what a block whose schema has no component renders: your component, or nothing with `false`. Without it, a message
+  naming the schema renders, also logged as a console warning. To keep the message for the people who edit the site, set `false` in the
+  public build only.
 
 ```typescript
 import { SchemaComponent } from '@localess/angular';

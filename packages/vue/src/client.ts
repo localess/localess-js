@@ -19,20 +19,24 @@ export type LocalessVueInitOptions = Omit<LocalessClientOptions, 'token'> & {
   token?: string;
   components?: Record<string, Component>;
   /**
-   * Component rendered for a block whose schema has no component in `components`, such as a schema added in
-   * Localess after the app was built. It receives the same props as a schema component: `data`, `links`,
-   * `references`, `assets` and `locale`. Without it, a message naming the schema is rendered and logged as a warning.
+   * What a block renders when its schema has no component in `components`, such as a schema added in Localess
+   * after the app was built:
    *
-   * In `@localess/nuxt` the option is `fallbackComponentPath`, a path to the component's file.
+   * - **a component**: that component, with the same props as a schema component (`data`, `links`, `references`,
+   *   `assets` and `locale`);
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
+   *
+   * `@localess/nuxt` takes the path of the component's file instead of the component.
    */
-  fallbackComponent?: Component;
+  fallbackComponent?: Component | false;
   enableSync?: boolean;
 };
 
 let _client: LocalessClient | undefined = undefined;
 let _initialized = false;
 let _components: Record<string, Component> = {};
-let _fallbackComponent: Component | undefined = undefined;
+let _fallbackComponent: Component | false | undefined = undefined;
 const _sync = createSyncController('@localess/vue');
 
 export function localessInit(options: LocalessVueInitOptions): LocalessClient | undefined {
@@ -62,7 +66,7 @@ export function getComponent(key: string): Component | undefined {
   return Object.hasOwn(_components, key) ? _components[key] : undefined;
 }
 
-export function getFallbackComponent(): Component | undefined {
+export function getFallbackComponent(): Component | false | undefined {
   return _fallbackComponent;
 }
 

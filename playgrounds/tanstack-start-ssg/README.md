@@ -22,6 +22,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Run `npm run build` to produce the static site.
 
+A block whose schema has no component renders nothing here: `fallbackComponent: false` in `vite.config.ts`.
+
 ## Point it at your own Localess space
 
 Update the Localess config in `vite.config.ts` (`localess({...})`, used for the build) and wherever `prerender.pages` builds its standalone `localessClient` for path enumeration. Replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values) in both places with your own.

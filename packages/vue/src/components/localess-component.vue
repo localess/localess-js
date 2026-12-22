@@ -12,7 +12,7 @@ const props = defineProps<LocalessComponentProps>();
 
 const resolved = computed(() => getComponent(props.data._schema));
 const fallback = computed(() => getFallbackComponent());
-const missing = computed(() => (resolved.value || fallback.value ? undefined : missingComponent(props.data._schema)));
+const missing = computed(() => (resolved.value || fallback.value || fallback.value === false ? undefined : missingComponent(props.data._schema)));
 </script>
 
 <template>

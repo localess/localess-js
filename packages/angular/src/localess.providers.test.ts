@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, vi } from 'vitest';
 
 import { SchemaComponent } from './components/schema.component';
-import { LOCALESS_COMPONENTS, withLocalessComponents } from './localess.components';
+import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT, withLocalessComponents } from './localess.components';
 import { LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY } from './localess.config';
 import { provideLocaless } from './localess.providers';
 
@@ -43,6 +43,18 @@ describe('provideLocaless', () => {
   it('returns providers when options are valid', () => {
     const providers = provideLocaless(validOptions);
     expect(providers.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['a component', HeroComponent, HeroComponent],
+    ['false', false as const, false],
+    ['nothing', undefined, null],
+  ])('registers the fallback given to withLocalessComponents: %s', (_, fallback, expected) => {
+    TestBed.configureTestingModule({
+      providers: [provideLocaless(validOptions, withLocalessComponents({}, fallback))],
+    });
+
+    expect(TestBed.inject(LOCALESS_FALLBACK_COMPONENT, null, { optional: true })).toBe(expected);
   });
 
   it('registers components supplied via withLocalessComponents', () => {

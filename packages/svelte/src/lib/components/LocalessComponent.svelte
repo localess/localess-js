@@ -10,7 +10,7 @@
   let Comp = $derived(getComponent(data._schema));
   let Fallback = $derived(getFallbackComponent());
   let attrs = $derived(localessEditable(data));
-  let missing = $derived(Comp || Fallback ? undefined : warnMissingComponent(data._schema));
+  let missing = $derived(Comp || Fallback || Fallback === false ? undefined : warnMissingComponent(data._schema));
 </script>
 
 {#if Comp}

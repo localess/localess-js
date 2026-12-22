@@ -96,7 +96,8 @@ describe('generateComponentsTemplate', () => {
     expect(Object.keys(localessComponents)).toEqual([]);
   });
 
-  it('exports an undefined fallback component when none is configured', () => {
+  it('exports the fallback component as false when given, and undefined when none is configured', () => {
+    expect(evaluate(generateComponentsTemplate([], [], false)).localessFallbackComponent).toBe(false);
     expect(evaluate(generateComponentsTemplate([], [])).localessFallbackComponent).toBeUndefined();
   });
 

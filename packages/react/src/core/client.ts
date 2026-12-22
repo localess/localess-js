@@ -8,7 +8,7 @@ import { buildAssetQueryString, createSyncController } from './utils/index.js';
 let _origin: string | undefined = undefined;
 let _client: LocalessClient | undefined = undefined;
 let _components: Record<string, React.ElementType> = {};
-let _fallbackComponent: React.ElementType | undefined = undefined;
+let _fallbackComponent: React.ElementType | false | undefined = undefined;
 const _sync = createSyncController('@localess/react');
 let _assetPathPrefix = '';
 
@@ -101,14 +101,15 @@ export function getComponent(key: string): React.ElementType | undefined {
 }
 
 /**
- * Returns the currently registered fallback component, or `undefined` if none is set.
+ * Returns the `fallbackComponent` given to {@link localessInit}: the component, `false` when such a block renders
+ * nothing, or `undefined` if none is set.
  *
  * Called internally by {@link LocalessComponent} and {@link LocalessServerComponent}
  * when a schema key has no matching component in the registry.
  *
- * @returns The fallback React component, or `undefined`.
+ * @returns The fallback React component, `false`, or `undefined`.
  */
-export function getFallbackComponent(): React.ElementType | undefined {
+export function getFallbackComponent(): React.ElementType | false | undefined {
   return _fallbackComponent;
 }
 

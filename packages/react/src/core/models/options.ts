@@ -50,13 +50,17 @@ export type LocalessOptions = LocalessClientOptions & {
    */
   components?: Record<string, AnyLocalessComponent>;
   /**
-   * Component rendered for a block whose schema has no component in `components`, such as a schema added in
-   * Localess after the app was built. It receives the same props as a schema component: `data`, `links`,
-   * `references`, `assets` and `locale`. Without it, a message naming the schema is rendered and logged as a warning.
+   * What a block renders when its schema has no component in `components`, such as a schema added in Localess
+   * after the app was built:
    *
-   * In the Vite plugin (`@localess/react/vite`) the option is `fallbackComponentPath`, a path to the component's file.
+   * - **a component**: that component, with the same props as a schema component (`data`, `links`, `references`,
+   *   `assets` and `locale`);
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
+   *
+   * The Vite plugin (`@localess/react/vite`) takes the path of the component's file instead of the component.
    */
-  fallbackComponent?: AnyLocalessComponent;
+  fallbackComponent?: AnyLocalessComponent | false;
   /**
    * When `true`, injects the Localess Visual Editor sync script (`sync-v1.js`) into
    * `<head>` so that `input` and `change` events from the editor reach the app.

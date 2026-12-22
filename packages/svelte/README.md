@@ -66,7 +66,8 @@ Call `localessInit()` once in your root layout, registering the components that 
 > `+page.server.ts` — see below.
 
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of the "No component for schema …"
-message. Call `localessInit()` in server-rendered apps too: it holds the component registry. Every option: [setup.md](./docs/setup.md).
+message; `false` renders nothing. Call `localessInit()` in server-rendered apps too: it holds the component registry. Every option:
+[setup.md](./docs/setup.md).
 
 ---
 
