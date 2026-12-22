@@ -20,7 +20,7 @@ function link(href: string): Marks {
 
 /**
  * Every node and mark of the rich text model, as in the Localess demo space's Home page, with nesting, text to escape and a
- * `javascript:` link, which renders with an empty `href`.
+ * `javascript:` link, which renders as its text.
  */
 export const richText: ContentRichText = {
   type: 'doc',
@@ -63,7 +63,7 @@ export const richText: ContentRichText = {
 
 /**
  * Every construct `parseMarkdownToRichText` supports, then what the rich text model has no place for: raw HTML and an image stay as
- * text, a table keeps its cells' text, and a `javascript:` link has an empty `href`.
+ * text, a table keeps its cells' text, and a `javascript:` link renders as its text.
  */
 export const markdown = `# Markdown H1
 

@@ -53,13 +53,12 @@ export function markdownHtml(source: string): string {
   return richTextHtml(parseMarkdownToRichText(source).doc);
 }
 
-/** HTML without what differs between frameworks for one DOM: their comments, `<hr/>`, `href` for `href=""`, and which quotes a text escapes. */
+/** HTML without what differs between frameworks for one DOM: their comments, `<hr/>`, and which quotes and `>` a text escapes. */
 export function comparableHtml(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<hr\s*\/>/g, '<hr>')
-    .replace(/=""(?=[\s/>])/g, '')
-    .replace(/&(quot|apos|#39|#x27);/g, (_, name: string) => ENTITIES[name]);
+    .replace(/&(quot|apos|gt|#39|#x27);/g, (_, name: string) => ENTITIES[name]);
 }
 
 function llId(block: { _id: string }): string {

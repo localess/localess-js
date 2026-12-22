@@ -148,7 +148,7 @@ each playground with `npm run build`, one after another, and checks:
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark (Home and `fields/plain` show it) and a
   markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the playgrounds parse and show with their
   `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it, comments and equivalent spellings aside. Both
-  also hold a `javascript:` link, and the markdown raw HTML: the link must have an empty `href`, and the HTML must show as text.
+  also hold a `javascript:` link, and the markdown raw HTML: both must show as text.
 - **The field kinds.** The same playgrounds prerendered `fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`,
   `fields/edge-cases-legacy` and the four targets in every locale. Each playground has the same components, written for its framework, which
   mark what they show with `data-e2e="<name>"`; the check reads each marked element's text, or its `href`, `src` or `data-url`, and compares

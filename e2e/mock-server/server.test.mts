@@ -60,7 +60,7 @@ describe('fixture rich text', () => {
     assert.deepEqual([...richTextTypes(richText)].sort(), [...richTextTypes(realistic.input)].sort());
   });
 
-  it('renders the types that must show as markup, and its unsafe link without a URL', () => {
+  it('renders the types that must show as markup, and its unsafe link as text', () => {
     const html = richTextHtml(richText);
     for (const part of [
       '<h1>H1</h1>',
@@ -76,8 +76,8 @@ describe('fixture rich text', () => {
       '<blockquote><p>Quote</p><ul>',
       '<hr>',
       'href="https://example.com/rich-text">Link</a>',
-      'href>Unsafe link</a>',
-      '&lt;b&gt;1 &lt; 2 &amp; 3&lt;/b&gt;',
+      '<p>Unsafe link</p>',
+      '&lt;b>1 &lt; 2 &amp; 3&lt;/b>',
     ]) {
       assert.ok(html.includes(part), `${part} in ${html}`);
     }
@@ -97,8 +97,8 @@ describe('fixture rich text', () => {
       '<h1>Markdown H1</h1>',
       '<h2>Setext heading</h2>',
       '<ol start="3">',
-      '<a href>unsafe link</a>',
-      '&lt;script&gt;window.e2eInjected = true&lt;/script&gt;',
+      '</a> and unsafe link</p>',
+      '&lt;script>window.e2eInjected = true&lt;/script>',
       '&lt;img src="x"',
     ]) {
       assert.ok(html.includes(part), `${part} in ${html}`);
