@@ -1,6 +1,6 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), items 1 and 4 done · **Spans:** platform; the SDK side is done unless an item says
+**Status:** Suggestions for the platform (`localess`), items 1, 2 and 4 done · **Spans:** platform; the SDK side is done unless an item says
 otherwise · **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line
 numbers are at platform commit `6fd84ab`.
 
@@ -13,16 +13,10 @@ Done on 2026-12-22, by a prefix instead of a list: every fixed component starts 
 name may ([type-name-namespacing.md](type-name-namespacing.md)). A stored schema that has such a name keeps it, and gets a component with a
 number (`LocalessAssets2`).
 
-## 2. Map `_schema` values to components in the `LocalessContentData` discriminator
+## 2. Map `_schema` values to components in the `LocalessContentData` discriminator — done
 
-**Where:** `open-api.ts:445-455`.
-
-`LocalessContentData` is a `oneOf` of the root schemas with `discriminator: { propertyName: '_schema' }` and no `mapping`. Without a
-mapping, OpenAPI 3.0 takes the property's value as the component name. But the value is the schema id (`docArticle`), and the component is
-the capitalized id (`DocArticle`), so they never match and generators can't choose the type from `_schema`.
-
-**Suggestion:** add `mapping: { docArticle: '#/components/schemas/DocArticle', … }`, one entry per root schema, built in the same loop that
-builds `rootSchemas`.
+Done on 2026-12-22: `LocalessContentData` and every `schema` and `schemas` field have the `mapping` from the schema's id (`docArticle`), the
+value of `_schema`, to its component (`DocArticle`).
 
 ## 3. Name schema components with `schemaTypeName`
 
