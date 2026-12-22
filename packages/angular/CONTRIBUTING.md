@@ -37,14 +37,26 @@ re-exports of the same names in `@localess/client`, so consumers of this package
 client drops them.
 
 The same discipline applies to `@localess/richtext` (ADR 007): **`src/pipes/rich-text.pipe.ts` and
-`src/components/localess-rich-text.component.ts` are the only files allowed to import `@localess/richtext` values** (`renderRichTextToHtml`,
-plus the `LocalessRichTextInput`/`LocalessRichTextRenderers` types they need; `rich-text.pipe.ts` also re-exports `escapeAttr`,
-`escapeHtml`, and `sanitizeUrl` to consumers); `src/models/index.ts` re-exports the richtext model **types** (`LocalessRichTextDocument`,
-`LocalessRichTextInput`, `LocalessRichTextMark`, `LocalessRichTextNode`) for everything else.
+`src/components/localess-rich-text.component.ts` are the only files allowed to import `@localess/richtext` values** (`renderRichTextToHtml`
+and `buildRichTextTree`, plus the types they need; `rich-text.pipe.ts` also re-exports `escapeAttr`, `escapeHtml`, and `sanitizeUrl` to
+consumers); `src/models/index.ts` re-exports the richtext model **types** (`LocalessRichTextDocument`, `LocalessRichTextInput`,
+`LocalessRichTextMark`, `LocalessRichTextNode`) for everything else, and `src/models/rich-text.ts` builds the type of the `components` input
+and the tree types from them.
+
+`ll-rich-text` renders `buildRichTextTree`'s result through the internal directives in `src/directives/rich-text-nodes.directive.ts`, which
+`public-api.ts` does not export:
+
+- **One `ng-template` per tag, picked by name.** Angular has no dynamic tags. A `@switch` over them hydrates too, but leaves a comment in
+  the DOM for every `@case` of every node: 54,612 nodes for 900 elements, against 4,250. A new tag in the render maps needs a template; a
+  test compares them, and until then the element's content renders without it.
+- **Children go to a component as a `TemplateRef` input.** With hydration on, the server throws NG0503 for a component created with
+  `projectableNodes`.
+- **Views are reused by index**, so a component keeps its state through live edits.
+- **No whitespace inside the tag templates**, `pre` above all: the template is `prettier-ignore`d.
 
 Quick audit:
 `grep -rn "from '@localess/client'\|from '@localess/richtext'\|from '@localess/live-preview'" src --include=*.ts --exclude=*.test.ts` should
-list only `models/index.ts`, `utils/index.ts`, `services/client.service.ts`, `pipes/rich-text.pipe.ts`,
+list only `models/index.ts`, `utils/index.ts`, `services/client.service.ts`, `pipes/rich-text.pipe.ts`, `models/rich-text.ts` (types),
 `components/localess-rich-text.component.ts`, and `public-api.ts`.
 
 ## Build

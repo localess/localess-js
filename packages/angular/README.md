@@ -126,12 +126,13 @@ More in [components.md](./docs/components.md).
 ```html
 <a [href]="findLink(data().link)">{{ data().label }}</a>
 <img [ngSrc]="data().image | llAsset" width="800" height="600" alt="" />
-<div [innerHTML]="data().body | llRichText"></div>
+<ll-rich-text [content]="data().body" />
 ```
 
 `findLink`, `findReference` and `findAsset` read the maps a fetch with `resolveLink`, `resolveReference` and `resolveAsset` fills.
-`provideLocaless()` sets Angular's image loader, so `NgOptimizedImage` resizes Localess assets. Transform parameters, custom rich text
-renderers: [content-helpers.md](./docs/content-helpers.md).
+`provideLocaless()` sets Angular's image loader, so `NgOptimizedImage` resizes Localess assets. `<ll-rich-text>` (`LocalessRichText`) takes
+`[attributes]` to add classes and `[components]` to replace an element with your own component. More, with the transform parameters:
+[content-helpers.md](./docs/content-helpers.md).
 
 ## Visual Editor sync
 
@@ -157,7 +158,7 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 | [components.md](./docs/components.md)           | `<ll-document>`, `[llComponent]`, writing a `SchemaComponent`, editor attributes                |
 | [rendering-modes.md](./docs/rendering-modes.md) | SSR, prerendering a static site, AnalogJS                                                       |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `LocalessSyncService`                 |
-| [content-helpers.md](./docs/content-helpers.md) | Links, references, asset URLs and `NgOptimizedImage`, rich text and custom renderers            |
+| [content-helpers.md](./docs/content-helpers.md) | Links, references, asset URLs and `NgOptimizedImage`, rich text and its components              |
 | [api-reference.md](./docs/api-reference.md)     | Every export                                                                                    |
 
 Guides on the Localess website: [Angular](https://localess.app/docs/frameworks/angular),

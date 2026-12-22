@@ -40,8 +40,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `NgOptimizedImage` resizes Localess assets with no setup.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
-- **Rich text:** `llRichText` or `<ll-rich-text>`; never `llSafeHtml` on HTML from elsewhere.
-  Custom string renderers escape with `escapeHtml` and `escapeAttr`.
+- **Rich text:** `<ll-rich-text [content]>`; never `llSafeHtml` on HTML from elsewhere. `attributes` adds
+  a class to its elements; `components` replaces one with your component, whose content is a
+  `children` input (`TemplateRef`), not `<ng-content>`.
 - **AnalogJS:** add `ssr.noExternal: ['@localess/angular']` to `vite.config.ts`.
 
 ## Docs

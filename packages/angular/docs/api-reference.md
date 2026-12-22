@@ -39,10 +39,13 @@ export { LocalessAssetService }; // link(asset, params?), originalLink(asset), d
 export { findLink }; // (links, link) => string; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
-export { LocalessRichTextPipe }; // value | llRichText: renderers => SafeHtml
-export { LocalessRichText }; // <ll-rich-text [content] [renderers]>
+export { LocalessRichTextPipe }; // value | llRichText: renderers : attributes => SafeHtml
+export { LocalessRichText }; // <ll-rich-text [content] [components] [attributes]>
+export type { LocalessAngularRichTextComponents }; // `components`: node or mark type => Angular component, with a `children` input
+export type { LocalessRichTextComponentProps }; // the inputs each type's component can declare; from @localess/richtext
 export { SafeHtmlPipe }; // html | llSafeHtml: trusted HTML only
-export { escapeHtml, escapeAttr, sanitizeUrl }; // for custom renderers; from @localess/richtext
+export { escapeHtml, escapeAttr, sanitizeUrl }; // for the string `renderers` of llRichText; from @localess/richtext
+export type { LocalessRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type; from @localess/richtext
 export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
 
 // Visual Editor (docs/visual-editor.md)

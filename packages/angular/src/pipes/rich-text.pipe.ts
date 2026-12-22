@@ -1,6 +1,11 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { type LocalessRichTextInput, type LocalessRichTextRenderers, renderRichTextToHtml } from '@localess/richtext';
+import {
+  type LocalessRichTextAttributes,
+  type LocalessRichTextInput,
+  type LocalessRichTextRenderers,
+  renderRichTextToHtml,
+} from '@localess/richtext';
 
 export { escapeAttr, escapeHtml, sanitizeUrl } from '@localess/richtext';
 
@@ -18,7 +23,11 @@ export { escapeAttr, escapeHtml, sanitizeUrl } from '@localess/richtext';
 export class LocalessRichTextPipe implements PipeTransform {
   private readonly sanitizer = inject(DomSanitizer);
 
-  transform(value: LocalessRichTextInput, renderers?: LocalessRichTextRenderers<string>): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(renderRichTextToHtml(value, { renderers }));
+  transform(
+    value: LocalessRichTextInput,
+    renderers?: LocalessRichTextRenderers<string>,
+    attributes?: LocalessRichTextAttributes
+  ): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(renderRichTextToHtml(value, { renderers, attributes }));
   }
 }

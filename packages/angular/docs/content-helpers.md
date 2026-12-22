@@ -99,43 +99,124 @@ for each width of its `srcset`, and the loader adds `w`. Pass other parameters t
 
 ## Rich text
 
-A rich text field holds the editor's JSON (TipTap format). Render it with the `llRichText` pipe or the `<ll-rich-text>` component, built on
-`@localess/richtext`, with no TipTap at runtime:
+A rich text field holds the editor's JSON (TipTap format). Render it with the `<ll-rich-text>` component, built on `@localess/richtext`,
+with no TipTap at runtime:
 
 ```html
-<div [innerHTML]="data().body | llRichText"></div> <ll-rich-text [content]="data().body" />
+<ll-rich-text [content]="data().body" />
 ```
 
-- Both take the field value, a node, an array of nodes, or `null`/`undefined`, which render nothing.
-- The pipe is synchronous and returns `SafeHtml`: no `| async`, no `| llSafeHtml` after it.
-- Link `href`s are sanitized: a `javascript:` or `data:` URL becomes `''`.
+`content` takes the field value, a node, an array of nodes, or `null`/`undefined`, which render nothing. It renders Angular elements, which
+hydrate, and updates them in place when `content` changes. A link without a usable URL (empty, or a `javascript:` or `data:` one) renders as
+its text. For an HTML string, see the [`llRichText` pipe](#an-html-string-llrichtext).
 
-### Overriding a node or mark
+### Adding a class or attribute
 
-Both take renderers, a map of node or mark type to a function that returns HTML: `data().body | llRichText: renderers`, or
-`<ll-rich-text [content]="data().body" [renderers]="renderers" />`. A renderer gets `{ type, attrs, text, marks, children }`, with
-`children` already rendered:
+`attributes` keeps the default elements and adds to them, at every depth. Pass a field of your class:
 
 ```typescript
-import { escapeAttr, LocalessRichText, SchemaComponent } from '@localess/angular';
-
-type Rendered = { attrs?: Record<string, any>; children: string };
+import { LocalessRichText, type LocalessRichTextAttributes, SchemaComponent } from '@localess/angular';
 
 @Component({
   selector: 'app-article',
   imports: [LocalessRichText],
-  template: `<ll-rich-text [content]="data().body" [renderers]="renderers" />`,
+  template: `<ll-rich-text [content]="data().body" [attributes]="attributes" />`,
 })
 export class ArticleComponent extends SchemaComponent<Article> {
-  readonly renderers = {
-    paragraph: ({ children }: Rendered) => `<p class="lead">${children}</p>`,
-    link: ({ attrs, children }: Rendered) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
+  readonly attributes: LocalessRichTextAttributes = {
+    link: { class: 'link' },
+    heading: ({ level }) => ({ class: `title-${level}` }),
   };
 }
 ```
 
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class` is added to the one set in the editor, any other value replaces the editor's, and `null`
+leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked like the editor's. A
+heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `components` ignores
+`attributes`. Values are strings or numbers, and are escaped for you. Styles scoped to your component do not reach these elements: use a
+utility class or a global one.
+
+### Overriding a node or mark
+
+`components` maps a node or mark type to an Angular component, which applies at every depth (a list inside a list too). Each input it
+declares gets the prop of that name, and `children` gets the content, as a template to insert with `ngTemplateOutlet`:
+
+```typescript
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, input, type TemplateRef } from '@angular/core';
+
+@Component({
+  selector: 'a[app-rich-link]',
+  imports: [NgTemplateOutlet],
+  host: { '[attr.href]': 'href()', '[attr.target]': 'target()', class: 'link' },
+  template: '<ng-container [ngTemplateOutlet]="children()" />',
+})
+export class RichLink {
+  readonly href = input.required<string>();
+  readonly target = input<string>();
+  readonly children = input.required<TemplateRef<unknown>>();
+}
+```
+
+```typescript
+import { type LocalessAngularRichTextComponents, LocalessRichText, SchemaComponent } from '@localess/angular';
+
+@Component({
+  selector: 'app-article',
+  imports: [LocalessRichText],
+  template: `<ll-rich-text [content]="data().body" [components]="components" />`,
+})
+export class ArticleComponent extends SchemaComponent<Article> {
+  readonly components: LocalessAngularRichTextComponents = { link: RichLink };
+}
+```
+
+- **Take the content through `children`, not `<ng-content>`,** which stays empty: Angular cannot hydrate content projected into a component
+  created in code.
+- **The selector decides the host element.** Angular creates `<a>` for `a[app-rich-link]`, and an extra `<app-rich-link>` around your
+  template for `app-rich-link`. Use `li[…]` for a `listItem`: a `<ul>` may hold only `<li>`.
+- **Keep block elements out of a `link`** or another mark: it sits inside a `<p>`, where the browser moves a `<div>` or `<dialog>` out of
+  the server's HTML, and hydration fails. Create them when they open.
+
+| Type                         | Inputs besides `children`                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+An input you do not declare is left out. Declare those marked `?` with `input<string>()`, not `input.required`.
+`LocalessRichTextComponentProps[type]` types the values: `input.required<LocalessRichTextComponentProps['heading']['level']>()`.
+
+### An HTML string: `llRichText`
+
+The `llRichText` pipe returns the same HTML as `SafeHtml`, synchronously: no `| async`, no `| llSafeHtml` after it. The browser builds it
+again on hydration, and an edit replaces all of it.
+
+```html
+<div [innerHTML]="data().body | llRichText"></div>
+```
+
+Its arguments are `renderers` and `attributes` (`data().body | llRichText: renderers : attributes`). A renderer is a function that returns
+HTML instead of a component. It gets `{ type, attrs, text, marks, children }`, with `children` already rendered:
+
+```typescript
+import { escapeAttr } from '@localess/angular';
+
+type Rendered = { attrs?: Record<string, any>; children: string };
+
+const renderers = {
+  link: ({ attrs, children }: Rendered) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
+};
+```
+
 What a renderer returns is trusted as is, so escape what you insert: `escapeHtml` for text, `escapeAttr` for attribute values, `sanitizeUrl`
-for a URL. A link's `attrs.href` is already sanitized.
+for a URL. A link's `attrs.href` is already checked, and never empty.
 
 ### `llSafeHtml`
 
