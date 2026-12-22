@@ -57,6 +57,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 | `src/shared/utils/route.ts`               | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                  |
 | `src/shared/components/content-link.tsx`  | `ContentLink`: a content link through `next/link`, or a plain `<a>` for a URL outside the site                                                                                                                                                                           |
 | `src/components/localess/`                | The schema components, on `@localess/react`: `page.tsx`, `button.tsx`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields.tsx`, `card.tsx`, `level.tsx`, `target.tsx` and `edgecases.tsx` |
+| `src/shared/components/rich-text/`        | Rich text and markdown with this app's own elements (`SiteRichText`, on `/en/fields/plain`): a link that asks before leaving the site, a code block with a caption, heading anchors and classes                                                                          |
 
 ## Learn more
 

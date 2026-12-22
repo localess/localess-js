@@ -130,12 +130,52 @@ function text(values: Record<string, string[]>): Marker[] {
   return Object.entries(values).map(([name, shown]) => ({ name, values: shown }));
 }
 
+type RichTextPart = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: RichTextPart[]; content?: RichTextPart[] };
+
+/** The nodes and marks of `type` in rich texts, in page order, with their text. */
+function richTextParts(nodes: RichTextPart[], type: string): { attrs?: Record<string, unknown>; text: string }[] {
+  return nodes.flatMap(node => {
+    const own = [node, ...(node.marks ?? [])]
+      .filter(part => part.type === type)
+      .map(part => ({ attrs: part.attrs, text: plainText(node) }));
+    return [...own, ...richTextParts(node.content ?? [], type)];
+  });
+}
+
+function plainText(node: RichTextPart): string {
+  return node.text ?? (node.content ?? []).map(plainText).join('');
+}
+
+/**
+ * What `SiteRichText`, the playgrounds' own overrides, shows for `contents`: links to other sites as `leave-link`, the others as
+ * `site-link` (the unsafe one as its text), the language of each code block, and an anchor per heading.
+ */
+function customRichTextCheck(...contents: RichTextPart[]): Required<Pick<PageCheck, 'contains' | 'markers'>> {
+  const hrefs = richTextParts(contents, 'link').map(link => String(link.attrs?.href));
+  const isLeaving = (href: string) => href.startsWith('https://example.com/');
+  const languages = richTextParts(contents, 'codeBlock').flatMap(block => block.attrs?.language ?? []);
+  const headings = richTextParts(contents, 'heading');
+  return {
+    contains: [
+      ...headings.map(heading => `id="${heading.text.toLowerCase().replaceAll(' ', '-')}"`),
+      ...(headings.length > 0 ? ['class="text-teal-600 dark:text-teal-400"'] : []),
+      ...(richTextParts(contents, 'blockquote').length > 0 ? ['<blockquote class="border-teal-500"'] : []),
+    ],
+    markers: [
+      { name: 'leave-link', attr: 'href', values: hrefs.filter(isLeaving) },
+      { name: 'site-link', attr: 'href', values: hrefs.filter(href => /^(https:|\/)/.test(href) && !isLeaving(href)) },
+      { name: 'code-language', values: languages.map(String) },
+    ],
+  };
+}
+
 /** `fields/plain` and `fields/translated`: every field kind, rendered by one component for `fieldsplain` and `fieldsi18n`. */
 function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
   const data = published<Fields>(document, locale);
   const blocks = [data.block, ...data.blocks];
+  const custom = customRichTextCheck(data.richtext as RichTextPart, parseMarkdownToRichText(data.markdown).doc as RichTextPart);
   return {
-    contains: [llId(data), ...blocks.map(llId)],
+    contains: [llId(data), ...blocks.map(llId), ...custom.contains],
     richTexts: [richTextHtml(data.richtext), markdownHtml(data.markdown)],
     markers: [
       ...text({
@@ -158,6 +198,7 @@ function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck,
       }),
       { name: 'link', attr: 'href', values: [data.link.type === 'url' ? data.link.uri : `/${locale}${linkedSlug(data.link.uri)}`] },
       { name: 'asset', attr: 'src', values: [`${ASSET_BASE}${data.asset.uri}`] },
+      ...custom.markers,
     ],
   };
 }

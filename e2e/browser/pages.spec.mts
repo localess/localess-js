@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { beta, blueAsset, plain, redAsset } from '../mock-server/fixtures/fields.mts';
+import { alpha, beta, blueAsset, plain, redAsset } from '../mock-server/fixtures/fields.mts';
 import { HOME_TITLES } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
 import type { Fields, Target } from '../mock-server/fixtures/schemas.mts';
@@ -77,6 +77,63 @@ test.describe('in a browser', () => {
     });
     expect(problems, 'rich text and markdown of the fields page').toEqual([]);
     expect(await renderedOnce(page, '/de/home', { '[data-ll-field="content"]': richTextHtml(richText) }), 'rich text of Home').toEqual([]);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
+  for (const [name, href] of [
+    ['rich text', 'https://example.com/rich-text'],
+    ['markdown', 'https://example.com/markdown'],
+  ] as const) {
+    test(`asks before a ${name} link of the overridden rendering leaves the site`, async ({ page, context }) => {
+      const watched = watch(page);
+      const left: string[] = [];
+      await context.route('https://example.com/**', route => {
+        left.push(route.request().url());
+        return route.fulfill({ contentType: 'text/html', body: '<title>Another site</title>' });
+      });
+      await page.goto('/de/fields/plain');
+      await settle(page);
+      const link = page.locator(`[data-e2e="leave-link"][href="${href}"]`);
+      const dialog = page.locator('[data-e2e="leave-dialog"]');
+      const ask = async () => {
+        await link.click();
+        await expect(dialog).toBeVisible();
+      };
+      const closed = async () => {
+        await expect(dialog).toBeHidden();
+        await expect(dialog, "the dialog, which stays in Astro's layout only").toHaveCount(
+          test.info().project.name.startsWith('astro') ? 1 : 0
+        );
+      };
+
+      await ask();
+      await expect(dialog).toContainText(href);
+      await page.locator('[data-e2e="leave-stay"]').click();
+      await closed();
+
+      await ask();
+      await page.keyboard.press('Escape');
+      await closed();
+      expect(left, 'left the site without a yes').toEqual([]);
+      expect(context.pages()).toHaveLength(1);
+
+      await ask();
+      const opened = context.waitForEvent('page');
+      await page.locator('[data-e2e="leave-continue"]').click();
+      await expect(await opened).toHaveURL(href);
+      await closed();
+      expect(new URL(page.url()).pathname, 'the page left behind').toBe('/de/fields/plain');
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+  }
+
+  test('opens an internal link of the overridden rendering without asking', async ({ page }) => {
+    const watched = watch(page);
+    await page.goto('/de/fields/plain');
+    await settle(page);
+    await page.locator('[data-e2e="custom-richtext"] [data-e2e="site-link"][href="/en/targets/alpha"]').click();
+    await page.waitForURL('**/en/targets/alpha');
+    await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(alpha, 'en').title);
     expect(watched.errors, 'console errors').toEqual([]);
   });
 

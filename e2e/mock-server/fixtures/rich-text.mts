@@ -19,8 +19,8 @@ function link(href: string): Marks {
 }
 
 /**
- * Every node and mark of the rich text model, as in the Localess demo space's Home page, with nesting, text to escape and a
- * `javascript:` link, which renders as its text.
+ * Every node and mark of the rich text model, as in the Localess demo space's Home page, with nesting, text to escape and links to
+ * another site, to a host the playgrounds trust, to a page of the site, and to `javascript:`, which renders as its text.
  */
 export const richText: ContentRichText = {
   type: 'doc',
@@ -40,6 +40,8 @@ export const richText: ContentRichText = {
     ),
     paragraph(text('Escaped: <b>1 < 2 & 3</b>')),
     paragraph(text('Link', link('https://example.com/rich-text'))),
+    paragraph(text('Trusted link', link('https://localess.app/rich-text'))),
+    paragraph(text('Internal link', [{ type: 'link', attrs: { href: '/en/targets/alpha', target: null, rel: null, class: null } }])),
     paragraph(text('Unsafe link', link('javascript:window.e2eInjected=true'))),
     paragraph(),
     paragraph(text('Ordered List')),
@@ -83,7 +85,7 @@ Setext heading
 **Bold**, *italic*, ~~strike~~, \`code\` and **bold with *italic* inside**.
 A soft-wrapped line, and \\*escaped stars\\*.
 
-[Link](https://example.com/markdown) and [unsafe link](javascript:window.e2eInjected=true)
+[Link](https://example.com/markdown), [trusted link](https://localess.app/markdown), [internal link](/en/targets/alpha) and [unsafe link](javascript:window.e2eInjected=true)
 
 1. First
 2. Second

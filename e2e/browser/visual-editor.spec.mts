@@ -516,6 +516,8 @@ test.describe('in the Visual Editor', () => {
       await send(page, { type: 'input', documentId: translated.id, data: { ...fields, richtext, markdown } });
       await expect.poll(() => shown('[data-ll-field="richtext"]'), 'the rich text').toBe(richTextHtml(richtext));
       await expect.poll(() => shown('[data-e2e="markdown"]'), 'the markdown').toBe(markdownHtml(markdown));
+      const leaving = frame.locator('[data-e2e="custom-richtext"] [data-e2e="leave-link"]');
+      await expect(leaving, "the overridden rendering's links to other sites").toHaveCount(richtext === richText ? 1 : 0);
     }
 
     expect(await wasReloaded(frame), 'reloaded the page').toBe(false);

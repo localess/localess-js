@@ -74,12 +74,13 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 
 ## Key files
 
-| File                                      | Shows                                                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `vite.config.ts`                          | `static: true` + `prerender.routes` enumerating every locale × slug via `@localess/client`              |
-| `src/app/shared/utils/localess-config.ts` | Connection settings shared by app and build                                                             |
-| `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                             |
-| `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page |
+| File                                      | Shows                                                                                                                                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite.config.ts`                          | `static: true` + `prerender.routes` enumerating every locale × slug via `@localess/client`                                                                                                               |
+| `src/app/shared/utils/localess-config.ts` | Connection settings shared by app and build                                                                                                                                                              |
+| `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                                                                                                                              |
+| `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                  |
+| `src/app/shared/components/rich-text/`    | Rich text and markdown with this app's own elements (`SiteRichTextComponent`, on `/en/fields/plain`): a link that asks before leaving the site, a code block with a caption, heading anchors and classes |
 
 ## Learn more
 

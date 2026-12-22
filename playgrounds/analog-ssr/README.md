@@ -63,14 +63,15 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 
 ## Key files
 
-| File                                      | Shows                                                                                                       |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                                 |
-| `src/app/app.config.ts`                   | `provideFileRouter()` alongside `provideLocaless()` / `withLocalessComponents()`                            |
-| `src/app/shared/utils/localess-config.ts` | Connection settings, shared with the static playground's build step                                         |
-| `src/app/shared/utils/route.ts`           | `resolveLocaleAndSlug` + `segmentsFromUrl`, and `localeHref()`, which gives content links the page's locale |
-| `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page     |
-| `vite.config.ts`                          | Analog plugin, plus the monorepo-only `@localess/angular` alias                                             |
+| File                                      | Shows                                                                                                                                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                                                                                                                              |
+| `src/app/app.config.ts`                   | `provideFileRouter()` alongside `provideLocaless()` / `withLocalessComponents()`                                                                                                                         |
+| `src/app/shared/utils/localess-config.ts` | Connection settings, shared with the static playground's build step                                                                                                                                      |
+| `src/app/shared/utils/route.ts`           | `resolveLocaleAndSlug` + `segmentsFromUrl`, and `localeHref()`, which gives content links the page's locale                                                                                              |
+| `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                  |
+| `vite.config.ts`                          | Analog plugin, plus the monorepo-only `@localess/angular` alias                                                                                                                                          |
+| `src/app/shared/components/rich-text/`    | Rich text and markdown with this app's own elements (`SiteRichTextComponent`, on `/en/fields/plain`): a link that asks before leaving the site, a code block with a caption, heading anchors and classes |
 
 ## Two things worth knowing
 

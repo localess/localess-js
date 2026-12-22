@@ -66,6 +66,7 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | `src/app/shared/utils/navigation.ts`       | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                    |
 | `src/app/shared/services/theme.service.ts` | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                      |
 | `src/app/shared/components/localess/`      | The registered schema components: `page` and `button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields`, `card`, `level`, `target` and `edgecases`, registered lazily in `app.config.ts` |
+| `src/app/shared/components/rich-text/`     | Rich text and markdown with this app's own elements (`SiteRichTextComponent`, on `/en/fields/plain`): a link that asks before leaving the site, a code block with a caption, heading anchors and classes                                                                   |
 
 ## Learn more
 

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { getLocalessClient } from '@localess/astro';
+import LeaveSiteDialog from '../components/rich-text/LeaveSiteDialog.astro';
 import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from '../shared/utils/locales';
 
 export interface Props {
@@ -53,6 +54,7 @@ const translations = await getLocalessClient().getTranslations(locale ?? SPACE_D
       </header>
       <slot />
     </div>
+    <LeaveSiteDialog />
 
     <script>
       const STORAGE_KEY = 'theme';

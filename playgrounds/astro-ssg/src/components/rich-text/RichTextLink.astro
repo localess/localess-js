@@ -1,0 +1,18 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+import { leavesSite } from '../../shared/utils/rich-text';
+
+/** A link in a rich text: one to another site opens the layout's `LeaveSiteDialog` first, any other works as usual. */
+export type Props = LocalessRichTextComponentProps['link'];
+
+const { href, target, rel } = Astro.props;
+const leaves = leavesSite(href);
+---
+
+<a
+  href={href}
+  target={target}
+  rel={rel}
+  data-leave-site={leaves ? '' : undefined}
+  data-e2e={leaves ? 'leave-link' : 'site-link'}
+  class={leaves ? 'text-teal-600 dark:text-teal-400' : undefined}><slot /></a>

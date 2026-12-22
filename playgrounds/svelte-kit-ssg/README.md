@@ -50,18 +50,19 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default 
 
 ## Key files
 
-| File                                   | Shows                                                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/lib/server/localess.ts`           | The server's client, with the secret token                                                                 |
-| `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                              |
-| `src/routes/[...slug]/+page.server.ts` | Build-time fetch with a secret token, `entries()` listing every page, locale/slug resolution, 404 handling |
-| `src/routes/+layout.ts`                | `prerender = true` for every page                                                                          |
-| `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                    |
-| `src/routes/+layout.svelte`            | `localessInit()` with a public token, component registration, active-locale nav + theme toggle             |
-| `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                             |
-| `vite.config.ts`                       | `sveltekit()` with `adapter-static` writing to `build/`, `strict`, no crawling                             |
-| `src/lib/components/localess/`         | The same schema components as `svelte-kit-ssr`, registered for their schemas in `+layout.svelte`           |
-| `package.json`                         | `imports` declares SvelteKit 3's `#lib` alias                                                              |
+| File                                   | Shows                                                                                                                                                                                           |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/server/localess.ts`           | The server's client, with the secret token                                                                                                                                                      |
+| `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                                                                                                                   |
+| `src/routes/[...slug]/+page.server.ts` | Build-time fetch with a secret token, `entries()` listing every page, locale/slug resolution, 404 handling                                                                                      |
+| `src/routes/+layout.ts`                | `prerender = true` for every page                                                                                                                                                               |
+| `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                         |
+| `src/routes/+layout.svelte`            | `localessInit()` with a public token, component registration, active-locale nav + theme toggle                                                                                                  |
+| `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                                                                                                                  |
+| `vite.config.ts`                       | `sveltekit()` with `adapter-static` writing to `build/`, `strict`, no crawling                                                                                                                  |
+| `src/lib/components/localess/`         | The same schema components as `svelte-kit-ssr`, registered for their schemas in `+layout.svelte`                                                                                                |
+| `package.json`                         | `imports` declares SvelteKit 3's `#lib` alias                                                                                                                                                   |
+| `src/lib/components/rich-text/`        | Rich text and markdown with this app's own elements (`SiteRichText`, on `/en/fields/plain`): a link that asks before leaving the site, a code block with a caption, heading anchors and classes |
 
 ## Learn more
 

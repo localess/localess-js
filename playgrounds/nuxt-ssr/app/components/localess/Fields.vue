@@ -14,6 +14,7 @@ import {
 
 import type { Fieldsi18n, Fieldsplain, Target } from '#shared/models/localess';
 
+import SiteRichText from '~/components/rich-text/SiteRichText.vue';
 import { localeHref } from '#shared/utils/route';
 
 /** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
@@ -33,6 +34,12 @@ const markdown = computed(() => parseMarkdownToRichText(props.data.markdown).doc
     </div>
     <div data-e2e="markdown" class="prose dark:prose-invert">
       <LocalessRichText :content="markdown" />
+    </div>
+    <div data-e2e="custom-richtext" class="prose dark:prose-invert">
+      <SiteRichText :content="props.data.richtext" />
+    </div>
+    <div data-e2e="custom-markdown" class="prose dark:prose-invert">
+      <SiteRichText :content="markdown" />
     </div>
     <p data-e2e="number">{{ props.data.number }}</p>
     <p data-e2e="color" :style="{ color: props.data.color }">{{ props.data.color }}</p>
