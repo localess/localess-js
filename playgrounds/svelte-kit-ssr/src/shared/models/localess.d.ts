@@ -242,6 +242,18 @@ export type Edgecases = {
 };
 
 /**
+ * A rich text and a markdown field, for the page that shows every way to render them
+ */
+export type RichTextPage = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'rich-text-page';
+  markdown?: string;
+  richtext?: ContentRichText;
+};
+
+/**
 * ContentData defined Object to connect all possible root Schemas.
 */
-export type ContentData = Page | Fieldsplain | Fieldsi18n | Nestedpage | Target | Targetref | Edgecases;
+export type ContentData = Page | Fieldsplain | Fieldsi18n | Nestedpage | Target | Targetref | Edgecases | RichTextPage;

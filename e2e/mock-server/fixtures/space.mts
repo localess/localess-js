@@ -15,6 +15,7 @@ import {
   plain,
   readmeAsset,
   redAsset,
+  richTextPage,
   targetsFolder,
   translated,
 } from './fields.mts';
@@ -99,6 +100,7 @@ export const space: FixtureSpace = {
     plain,
     translated,
     nested,
+    richTextPage,
     edgeCases,
     edgeCasesLegacy,
   ],

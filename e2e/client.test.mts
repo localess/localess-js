@@ -65,6 +65,7 @@ describe('@localess/client against the mock Localess API', () => {
           'fields/translated',
           'home',
           'nested',
+          'rich-text',
           'targets',
           'targets/alpha',
           'targets/beta',

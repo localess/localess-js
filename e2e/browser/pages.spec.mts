@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { alpha, beta, blueAsset, plain, redAsset } from '../mock-server/fixtures/fields.mts';
+import { alpha, beta, blueAsset, plain, redAsset, richTextPage } from '../mock-server/fixtures/fields.mts';
 import { HOME_TITLES } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
-import type { Fields, Target } from '../mock-server/fixtures/schemas.mts';
+import type { Fields, RichTextPage, Target } from '../mock-server/fixtures/schemas.mts';
 import { localeNames, space } from '../mock-server/fixtures/space.mts';
 import { comparableHtml, contentProblems, LOCALES, markdownHtml, MISSING_PATHS, pageChecks, richTextHtml } from '../page-checks.mts';
+import { richTextVariants } from '../rich-text-variants.mts';
 import { currentPlayground, MOCK_API, published, richTextOf, settle, watch } from './helpers.mts';
 
 /** The console errors a failed read leaves in any app: the browser's own, and the client's report, after its color code. */
@@ -80,6 +81,20 @@ test.describe('in a browser', () => {
     expect(watched.errors, 'console errors').toEqual([]);
   });
 
+  test('replaces and changes every element of a rich text and a markdown, as the reference renderer does, once hydrated', async ({
+    page,
+  }) => {
+    const watched = watch(page);
+    const expected = Object.entries(richTextVariants(published<RichTextPage>(richTextPage, 'de')));
+    const problems = await renderedOnce(
+      page,
+      '/de/rich-text',
+      Object.fromEntries(expected.map(([name, html]) => [`[data-e2e="${name}"]`, comparableHtml(html)]))
+    );
+    expect(problems, 'renderings of the rich text page').toEqual([]);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
   for (const [name, href] of [
     ['rich text', 'https://example.com/rich-text'],
     ['markdown', 'https://example.com/markdown'],
@@ -91,7 +106,7 @@ test.describe('in a browser', () => {
         left.push(route.request().url());
         return route.fulfill({ contentType: 'text/html', body: '<title>Another site</title>' });
       });
-      await page.goto('/de/fields/plain');
+      await page.goto('/de/rich-text');
       await settle(page);
       const link = page.locator(`[data-e2e="leave-link"][href="${href}"]`);
       const dialog = page.locator('[data-e2e="leave-dialog"]');
@@ -122,16 +137,16 @@ test.describe('in a browser', () => {
       await page.locator('[data-e2e="leave-continue"]').click();
       await expect(await opened).toHaveURL(href);
       await closed();
-      expect(new URL(page.url()).pathname, 'the page left behind').toBe('/de/fields/plain');
+      expect(new URL(page.url()).pathname, 'the page left behind').toBe('/de/rich-text');
       expect(watched.errors, 'console errors').toEqual([]);
     });
   }
 
   test('opens an internal link of the overridden rendering without asking', async ({ page }) => {
     const watched = watch(page);
-    await page.goto('/de/fields/plain');
+    await page.goto('/de/rich-text');
     await settle(page);
-    await page.locator('[data-e2e="custom-richtext"] [data-e2e="site-link"][href="/en/targets/alpha"]').click();
+    await page.locator('[data-e2e="site-richtext"] [data-e2e="site-link"][href="/en/targets/alpha"]').click();
     await page.waitForURL('**/en/targets/alpha');
     await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(alpha, 'en').title);
     expect(watched.errors, 'console errors').toEqual([]);

@@ -3,7 +3,6 @@ import type {LocalessSchemaProps} from "@localess/react";
 import {parseMarkdownToRichText} from "@localess/richtext/markdown-parser";
 import type {Fieldsi18n, Fieldsplain, Target} from "../../models/localess";
 import {ContentLink} from "../content-link";
-import {SiteRichText} from "../rich-text/site-rich-text";
 import {localeHref} from "../../utils/route";
 
 export type FieldsLocalessProps = LocalessSchemaProps<Fieldsplain | Fieldsi18n>
@@ -23,12 +22,6 @@ export function FieldsLocaless({data, links, references, assets, locale}: Fields
       )}
       <div data-e2e="markdown" className="prose dark:prose-invert">
         <LocalessRichText content={parseMarkdownToRichText(data.markdown).doc} />
-      </div>
-      <div data-e2e="custom-richtext" className="prose dark:prose-invert">
-        <SiteRichText content={data.richtext} />
-      </div>
-      <div data-e2e="custom-markdown" className="prose dark:prose-invert">
-        <SiteRichText content={parseMarkdownToRichText(data.markdown).doc} />
       </div>
       <p data-e2e="number">{data.number}</p>
       <p data-e2e="color" style={{color: data.color}}>{data.color}</p>

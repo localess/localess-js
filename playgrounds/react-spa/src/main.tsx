@@ -9,6 +9,7 @@ import Edgecases from "./components/localess/edgecases";
 import Fields from "./components/localess/fields";
 import Level from "./components/localess/level";
 import Page from "./components/localess/page";
+import RichTextPage from "./components/localess/rich-text-page";
 import Target from "./components/localess/target";
 import { router } from "./router";
 import "./app.css";
@@ -37,6 +38,7 @@ localessInit({
     target: Target,
     targetref: Target,
     edgecases: Edgecases,
+    "rich-text-page": RichTextPage,
   },
 });
 

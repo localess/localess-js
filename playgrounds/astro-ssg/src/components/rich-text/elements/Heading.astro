@@ -1,0 +1,10 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['heading'];
+
+const { level } = Astro.props;
+const Tag = `h${level}` as const;
+---
+
+<Tag data-override="heading" class="text-teal-600"><slot /></Tag>

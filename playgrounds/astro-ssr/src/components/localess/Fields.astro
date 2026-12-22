@@ -4,7 +4,6 @@ import type { LocalessSchemaProps } from '@localess/astro';
 import LocalessComponent from '@localess/astro/LocalessComponent.astro';
 import LocalessRichText from '@localess/astro/LocalessRichText.astro';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
-import SiteRichText from '../rich-text/SiteRichText.astro';
 import type { Fieldsi18n, Fieldsplain, Target } from '@/shared/models/localess';
 import { localeHref } from '@/shared/utils/route';
 
@@ -26,12 +25,6 @@ const asset = findAsset(assets, data.asset);
   )}
   <div data-e2e="markdown" class="prose dark:prose-invert">
     <LocalessRichText content={parseMarkdownToRichText(data.markdown).doc} />
-  </div>
-  <div data-e2e="custom-richtext" class="prose dark:prose-invert">
-    <SiteRichText content={data.richtext} />
-  </div>
-  <div data-e2e="custom-markdown" class="prose dark:prose-invert">
-    <SiteRichText content={parseMarkdownToRichText(data.markdown).doc} />
   </div>
   <p data-e2e="number">{data.number}</p>
   <p data-e2e="color" style={{ color: data.color }}>{data.color}</p>

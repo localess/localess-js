@@ -18,3 +18,22 @@ export function headingId(text: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '')
 }
+
+const MARK_CLASSES: Record<string, string> = {
+  bold: 'font-bold',
+  italic: 'italic',
+  strike: 'line-through',
+  underline: 'underline',
+  code: 'font-mono',
+  link: 'text-teal-600',
+}
+
+/** The classes for a text's marks: a component that replaces `text` applies its formatting itself. */
+export function markClasses(marks: { type: string }[] = []): string | undefined {
+  return (
+    marks
+      .map((mark) => MARK_CLASSES[mark.type])
+      .filter(Boolean)
+      .join(' ') || undefined
+  )
+}

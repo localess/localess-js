@@ -16,15 +16,17 @@ import {
   plain,
   readmeAsset,
   redAsset,
+  richTextPage,
   targetsFolder,
   translated,
 } from './mock-server/fixtures/fields.mts';
 import { DRAFT_SUFFIX, HOME_TITLES } from './mock-server/fixtures/home.mts';
 import { richText } from './mock-server/fixtures/rich-text.mts';
-import type { Fields, Level, NestedPage, Page, Target, TargetRef } from './mock-server/fixtures/schemas.mts';
+import type { Fields, Level, NestedPage, Page, RichTextPage, Target, TargetRef } from './mock-server/fixtures/schemas.mts';
 import { localeNames, space } from './mock-server/fixtures/space.mts';
 import type { FixtureAsset, FixtureDocument, FixtureFolder } from './mock-server/types.mts';
 import type { Blocks } from './playgrounds.mts';
+import { richTextVariants } from './rich-text-variants.mts';
 
 const MOCK_PORT = 4400;
 
@@ -53,11 +55,23 @@ export function markdownHtml(source: string): string {
   return richTextHtml(parseMarkdownToRichText(source).doc);
 }
 
-/** HTML without what differs between frameworks for one DOM: their comments, `<hr/>`, and which quotes and `>` a text escapes. */
+/** What a framework adds to the elements of a component (Vue's server, an empty class for none), and Angular's elements around them. */
+const FRAMEWORK_ATTRIBUTE = /^(app-|ng|jsaction|class=""$)/;
+const FRAMEWORK_TAG = /<\/?(?:app-|ll-)[\w-]+(?:\s[^>]*)?>/g;
+
+/**
+ * HTML without what differs between frameworks for one DOM: their comments, elements and attributes, the order of the attributes,
+ * `<hr/>`, and which quotes and `>` a text escapes.
+ */
 export function comparableHtml(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<hr\s*\/>/g, '<hr>')
+    .replace(FRAMEWORK_TAG, '')
+    .replace(/<([a-z][a-z0-9]*)((?:\s+[^\s=<>"/]+(?:="[^"]*")?)+)(?=\s*\/?>)/g, (_, tag: string, attributes: string) => {
+      const kept = [...attributes.matchAll(/[^\s=<>"/]+(?:="[^"]*")?/g)].map(([attribute]) => attribute);
+      return [`<${tag}`, ...kept.filter(attribute => !FRAMEWORK_ATTRIBUTE.test(attribute)).sort()].join(' ');
+    })
+    .replace(/<hr([^>]*?)\s*\/>/g, '<hr$1>')
     .replace(/&(quot|apos|gt|#39|#x27);/g, (_, name: string) => ENTITIES[name]);
 }
 
@@ -173,9 +187,8 @@ function customRichTextCheck(...contents: RichTextPart[]): Required<Pick<PageChe
 function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
   const data = published<Fields>(document, locale);
   const blocks = [data.block, ...data.blocks];
-  const custom = customRichTextCheck(data.richtext as RichTextPart, parseMarkdownToRichText(data.markdown).doc as RichTextPart);
   return {
-    contains: [llId(data), ...blocks.map(llId), ...custom.contains],
+    contains: [llId(data), ...blocks.map(llId)],
     richTexts: [richTextHtml(data.richtext), markdownHtml(data.markdown)],
     markers: [
       ...text({
@@ -198,7 +211,23 @@ function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck,
       }),
       { name: 'link', attr: 'href', values: [data.link.type === 'url' ? data.link.uri : `/${locale}${linkedSlug(data.link.uri)}`] },
       { name: 'asset', attr: 'src', values: [`${ASSET_BASE}${data.asset.uri}`] },
-      ...custom.markers,
+    ],
+  };
+}
+
+/** `rich-text`: a rich text and a markdown, in every way the playgrounds render them. */
+function richTextPageCheck(locale: string): Omit<PageCheck, 'path'> {
+  const data = published<RichTextPage>(richTextPage, locale);
+  const site = customRichTextCheck(data.richtext as RichTextPart, parseMarkdownToRichText(data.markdown).doc as RichTextPart);
+  return {
+    contains: [llId(data), ...site.contains],
+    richTexts: Object.values(richTextVariants(data)).map(comparableHtml),
+    markers: [
+      {
+        name: 'variant',
+        values: ['Default elements', 'Every element replaced', 'Every element with attributes', 'Text replaced', "This site's overrides"],
+      },
+      ...site.markers,
     ],
   };
 }
@@ -274,6 +303,7 @@ export function pageChecks(blocks: Blocks): PageCheck[] {
       { path: `${prefix}${plain.fullSlug}`, ...fieldsCheck(plain, locale) },
       { path: `${prefix}${translated.fullSlug}`, ...fieldsCheck(translated, locale) },
       { path: `${prefix}${nested.fullSlug}`, ...nestedCheck(locale) },
+      { path: `${prefix}${richTextPage.fullSlug}`, ...richTextPageCheck(locale) },
       { path: `${prefix}${edgeCases.fullSlug}`, ...edgeCasesCheck(edgeCases, locale) },
       { path: `${prefix}${edgeCasesLegacy.fullSlug}`, ...edgeCasesCheck(edgeCasesLegacy, locale) },
       ...[alpha, beta, gamma, delta].map(target => ({ path: `${prefix}${target.fullSlug}`, ...targetCheck(target, locale) }))

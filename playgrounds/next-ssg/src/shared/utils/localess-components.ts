@@ -4,6 +4,7 @@ import {CardLocaless} from "@/components/localess/card";
 import {EdgecasesLocaless} from "@/components/localess/edgecases";
 import {FieldsLocaless} from "@/components/localess/fields";
 import {LevelLocaless} from "@/components/localess/level";
+import {RichTextPageLocaless} from "@/components/localess/rich-text-page";
 import {TargetLocaless} from "@/components/localess/target";
 
 /** The schema components, registered by the browser's `localessInit()` in `page-client.tsx`. The server's needs none: it only fetches. */
@@ -23,4 +24,5 @@ export const components = {
   'target': TargetLocaless,
   'targetref': TargetLocaless,
   'edgecases': EdgecasesLocaless,
+  'rich-text-page': RichTextPageLocaless,
 }

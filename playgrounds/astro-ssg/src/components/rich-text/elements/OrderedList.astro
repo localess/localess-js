@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['orderedList'];
+
+const { start } = Astro.props;
+---
+
+<ol data-override="orderedList" {start} class="list-[upper-roman]"><slot /></ol>

@@ -41,6 +41,8 @@ export const appConfig: ApplicationConfig = {
         target: () => import('./shared/components/localess/target/target.component').then(m => m.TargetComponent),
         targetref: () => import('./shared/components/localess/target/target.component').then(m => m.TargetComponent),
         edgecases: () => import('./shared/components/localess/edgecases/edgecases.component').then(m => m.EdgecasesComponent),
+        'rich-text-page': () =>
+          import('./shared/components/localess/rich-text-page/rich-text-page.component').then(m => m.RichTextPageComponent),
       })
     ),
   ],

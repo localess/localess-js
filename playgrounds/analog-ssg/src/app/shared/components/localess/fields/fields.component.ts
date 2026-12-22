@@ -5,12 +5,11 @@ import { LocalessComponentDirective, LocalessRichText, SchemaComponent } from '@
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import { Fieldsi18n, Fieldsplain, Target } from '../../../models/localess';
 import { isRouterPath, localeHref } from '../../../utils/route';
-import { SiteRichTextComponent } from '../../rich-text/site-rich-text.component';
 
 /** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
 @Component({
   selector: 'app-fields',
-  imports: [LocalessComponentDirective, LocalessRichText, RouterLink, SiteRichTextComponent],
+  imports: [LocalessComponentDirective, LocalessRichText, RouterLink],
   template: `
     @let d = data();
     <main class="flex flex-col gap-2">
@@ -23,12 +22,6 @@ import { SiteRichTextComponent } from '../../rich-text/site-rich-text.component'
       }
       <div data-e2e="markdown" class="prose dark:prose-invert">
         <ll-rich-text [content]="markdown()" />
-      </div>
-      <div data-e2e="custom-richtext" class="prose dark:prose-invert">
-        <app-site-rich-text [content]="d.richtext" />
-      </div>
-      <div data-e2e="custom-markdown" class="prose dark:prose-invert">
-        <app-site-rich-text [content]="markdown()" />
       </div>
       <p data-e2e="number">{{ d.number }}</p>
       <p data-e2e="color" [style.color]="d.color">{{ d.color }}</p>

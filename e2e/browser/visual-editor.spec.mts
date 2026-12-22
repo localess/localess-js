@@ -1,10 +1,11 @@
 import { expect, type Frame, type Page, test } from '@playwright/test';
 
-import { translated } from '../mock-server/fixtures/fields.mts';
+import { richTextPage, translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
-import type { Card, Fields, Page as HomePage } from '../mock-server/fixtures/schemas.mts';
+import type { Card, Fields, Page as HomePage, RichTextPage } from '../mock-server/fixtures/schemas.mts';
 import { comparableHtml, markdownHtml, richTextHtml } from '../page-checks.mts';
+import { richTextVariants } from '../rich-text-variants.mts';
 import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, richTextOf, settle, watch } from './helpers.mts';
 
 const PATH = '/de/fields/translated';
@@ -33,13 +34,13 @@ function expectedSdk(name: string): string {
 
 /**
  * Shows `url` the way the Visual Editor does, in the iframe of the mock's editor stand-in, a page on another origin, and
- * returns the iframe's frame once the page in it has rendered its fields.
+ * returns the iframe's frame once the page in it has rendered its fields, the element marked `rendered` first.
  */
-async function openInEditor(page: Page, url: string): Promise<Frame> {
+async function openInEditor(page: Page, url: string, rendered = 'text'): Promise<Frame> {
   await page.goto(`${EDITOR_PAGE}?src=${encodeURIComponent(url)}`);
   const frame = await (await page.locator('#preview').elementHandle())?.contentFrame();
   if (!frame) throw new Error('The iframe has no frame');
-  await frame.locator('[data-e2e="text"]').first().waitFor();
+  await frame.locator(`[data-e2e="${rendered}"]`).first().waitFor();
   return frame;
 }
 
@@ -516,8 +517,52 @@ test.describe('in the Visual Editor', () => {
       await send(page, { type: 'input', documentId: translated.id, data: { ...fields, richtext, markdown } });
       await expect.poll(() => shown('[data-ll-field="richtext"]'), 'the rich text').toBe(richTextHtml(richtext));
       await expect.poll(() => shown('[data-e2e="markdown"]'), 'the markdown').toBe(markdownHtml(markdown));
-      const leaving = frame.locator('[data-e2e="custom-richtext"] [data-e2e="leave-link"]');
-      await expect(leaving, "the overridden rendering's links to other sites").toHaveCount(richtext === richText ? 1 : 0);
+    }
+
+    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
+  test('applies live edits to every way a page renders a rich text and a markdown', async ({ page, baseURL }) => {
+    const playground = currentPlayground();
+    test.skip(playground.liveEditing !== true && playground.liveEditing !== undefined, 'applies no edit');
+    const watched = watch(page);
+    const frame = await openInEditor(page, `${baseURL}/de/${richTextPage.fullSlug}`, 'default-richtext');
+    await markLoaded(frame);
+    await connected(page, frame);
+    const data = published<RichTextPage>(richTextPage, 'de');
+    const edited: Partial<RichTextPage> = {
+      richtext: {
+        type: 'doc',
+        content: [
+          { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Now a heading' }] },
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Now ' },
+              { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+              { type: 'text', text: ' and a ' },
+              { type: 'text', text: 'link', marks: [{ type: 'link', attrs: { href: 'https://example.com/edited' } }] },
+            ],
+          },
+        ],
+      },
+      markdown: '1. Now *italic*\n2. and `code`\n\n> [quoted](https://example.com/quoted)',
+    };
+
+    for (const fields of [{ ...data, ...edited }, data]) {
+      await expect(async () => {
+        await send(page, { type: 'input', documentId: richTextPage.id, data: fields });
+        await expect(frame.locator('[data-e2e="default-richtext"]')).toContainText(fields === data ? 'H1' : 'Now a heading', {
+          timeout: 1000,
+        });
+      }, 'an input event, once the page listens').toPass();
+      for (const [name, html] of Object.entries(richTextVariants(fields))) {
+        const shown = async () => comparableHtml(await frame.locator(`[data-e2e="${name}"]`).evaluate(richTextOf));
+        await expect.poll(shown, name).toBe(comparableHtml(html));
+      }
+      const leaving = frame.locator('[data-e2e^="site-"] [data-e2e="leave-link"]');
+      await expect(leaving, "links to other sites in the site's own rendering").toHaveCount(2);
     }
 
     expect(await wasReloaded(frame), 'reloaded the page').toBe(false);

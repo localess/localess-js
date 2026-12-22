@@ -3,14 +3,14 @@ import type { ContentRichText } from '@localess/model';
 import type { FixtureAsset, FixtureDocument, FixtureFolder } from '../types.mts';
 import { IDS } from './ids.mts';
 import { markdown, richText } from './rich-text.mts';
-import type { Card, EdgeCases, Fields, Level, NestedPage, Target, TargetRef } from './schemas.mts';
+import type { Card, EdgeCases, Fields, Level, NestedPage, RichTextPage, Target, TargetRef } from './schemas.mts';
 
 /*
  * The platform's "Contents (all fields)" test template (`contents_fields`, in the Localess repository's
  * apps/server/src/modules/spaces/templates/contents-fields.template.ts), served as published: the same schemas, values
  * and rules, so what the mock serves can be compared with a space created from that template. Its locales are en, de
  * and fr; the mock's other locales fall back to en, the template's default values. Then documents of our own for the
- * cases the template has no document for: `fields/edge-cases`, `targets/delta` and `targets/draft-only`.
+ * cases the template has no document for: `rich-text`, `fields/edge-cases`, `targets/delta` and `targets/draft-only`.
  */
 
 const CREATED = '2026-12-10T09:00:00.000Z';
@@ -198,6 +198,11 @@ export const nested = document(
     child: level(1, locale),
   }))
 );
+
+const richTextPageFields: RichTextPage = { _id: 'e2e-rich-text-page', _schema: 'rich-text-page', richtext: richText, markdown };
+
+/** `rich-text` (`rich-text-page`): every kind of rich text and markdown, the same in every locale. */
+export const richTextPage = document(IDS.richText, 'Rich text', 'rich-text', { en: richTextPageFields });
 
 /**
  * `fields/edge-cases` (`edgecases`): what a link, reference or asset field holds when the CDN has nothing to resolve.

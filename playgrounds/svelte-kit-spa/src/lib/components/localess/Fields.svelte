@@ -16,8 +16,6 @@
 
   import { localeHref } from '#lib/route.js';
 
-  import SiteRichText from '../rich-text/SiteRichText.svelte';
-
   /** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
   let { data, links, references, assets, locale }: LocalessSchemaProps<Fieldsplain | Fieldsi18n> = $props();
   const client = getLocaless();
@@ -36,12 +34,6 @@
   {/if}
   <div data-e2e="markdown" class="prose dark:prose-invert">
     <LocalessRichText content={markdown} />
-  </div>
-  <div data-e2e="custom-richtext" class="prose dark:prose-invert">
-    <SiteRichText content={data.richtext} />
-  </div>
-  <div data-e2e="custom-markdown" class="prose dark:prose-invert">
-    <SiteRichText content={markdown} />
   </div>
   <p data-e2e="number">{data.number}</p>
   <p data-e2e="color" style:color={data.color}>{data.color}</p>

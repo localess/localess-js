@@ -5,6 +5,7 @@ import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import { richTextFixtures } from '@localess/richtext/test-utils';
 
 import { markdownHtml, richTextHtml } from '../page-checks.mts';
+import { richTextVariants } from '../rich-text-variants.mts';
 import { markdown, richText } from './fixtures/rich-text.mts';
 import { ANY_PREVIEW_TOKEN, space } from './fixtures/space.mts';
 import { type Fault, type MockServer, type RecordedRequest, startMockServer } from './server.mts';
@@ -75,7 +76,7 @@ describe('fixture rich text', () => {
       '<pre><code class="language-typescript">',
       '<blockquote><p>Quote</p><ul>',
       '<hr>',
-      'href="https://example.com/rich-text">Link</a>',
+      '<a href="https://example.com/rich-text" rel="noopener noreferrer nofollow" target="_blank">Link</a>',
       '<p>Unsafe link</p>',
       '&lt;b>1 &lt; 2 &amp; 3&lt;/b>',
     ]) {
@@ -103,6 +104,20 @@ describe('fixture rich text', () => {
     ]) {
       assert.ok(html.includes(part), `${part} in ${html}`);
     }
+  });
+});
+
+describe('the rich text page', () => {
+  it('replaces every node and mark of the model, and gives every element an attribute', () => {
+    const variants = richTextVariants({ richtext: richText, markdown });
+    const types = [...richTextTypes(richText)].filter(type => type !== 'doc' && type !== 'text');
+    const overridden = new Set([...variants['replaced-richtext'].matchAll(/data-override="(\w+)"/g)].map(([, type]) => type));
+    assert.deepEqual([...overridden].sort(), [...types, 'h1'].sort());
+    for (const name of ['attributes-richtext', 'attributes-markdown']) {
+      const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>)[a-z][a-z0-9]*>/g) ?? [];
+      assert.deepEqual(bare, [], `elements without an attribute in ${name}`);
+    }
+    for (const name of ['text-richtext', 'text-markdown']) assert.doesNotMatch(variants[name], /<(strong|em|s|u|a)\b/);
   });
 });
 

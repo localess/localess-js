@@ -28,6 +28,7 @@ export const IDS = {
   edgeCases: uuid(0x23),
   edgeCasesLegacy: uuid(0x25),
   nested: uuid(0x24),
+  richText: uuid(0x26),
   redAsset: uuid(0x30),
   blueAsset: uuid(0x31),
   readmeAsset: uuid(0x32),

@@ -64,6 +64,9 @@ export type Fields = Block & {
   blocks: Card[];
 };
 
+/** `rich-text-page`: a rich text and a markdown, which its page renders in every way the playgrounds show. */
+export type RichTextPage = Block & { _schema: 'rich-text-page'; richtext: ContentRichText; markdown: string };
+
 /** `level1` … `level5`: a block holding the next level in its `child` field. */
 export type Level = Block & { _schema: `level${1 | 2 | 3 | 4 | 5}`; title: string; child?: Level };
 

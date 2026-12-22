@@ -5,6 +5,7 @@ import {CardLocaless} from "@/components/localess/card";
 import {EdgecasesLocaless} from "@/components/localess/edgecases";
 import {FieldsLocaless} from "@/components/localess/fields";
 import {LevelLocaless} from "@/components/localess/level";
+import {RichTextPageLocaless} from "@/components/localess/rich-text-page";
 import {TargetLocaless} from "@/components/localess/target";
 
 export const localessClient = localessInit({
@@ -29,6 +30,7 @@ export const localessClient = localessInit({
     'target': TargetLocaless,
     'targetref': TargetLocaless,
     'edgecases': EdgecasesLocaless,
+    'rich-text-page': RichTextPageLocaless,
   }
 })
 

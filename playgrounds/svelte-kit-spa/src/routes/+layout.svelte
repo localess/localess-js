@@ -9,6 +9,7 @@
   import Fields from '#lib/components/localess/Fields.svelte';
   import Level from '#lib/components/localess/Level.svelte';
   import Page from '#lib/components/localess/Page.svelte';
+  import RichTextPage from '#lib/components/localess/RichTextPage.svelte';
   import Target from '#lib/components/localess/Target.svelte';
   import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from '#lib/locales.js';
   import { resolveLocaleAndSlug } from '#lib/route.js';
@@ -40,6 +41,7 @@
       target: Target,
       targetref: Target,
       edgecases: Edgecases,
+      'rich-text-page': RichTextPage,
     },
   });
 
