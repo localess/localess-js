@@ -27,11 +27,15 @@ export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @loc
 export { resolveAsset }; // (asset, params?) => string: a rendition URL, on the server
 export { resolveAssetOriginal }; // (asset) => string: the uploaded bytes, inline
 export { resolveAssetDownload }; // (asset) => string: the uploaded bytes, as a download
-export { renderRichTextToHtml }; // (content, { renderers? }) => string
+export { renderRichTextToHtml }; // (content, { renderers?, attributes? }) => string
 export { renderLocalessRichTextToHtml }; // the same function, older name
-export { escapeHtml, escapeAttr, sanitizeUrl }; // for custom renderers; from @localess/richtext
-export type { LocalessRichTextRenderers }; // LocalessRichTextRenderers<string>: the renderers prop; from @localess/richtext
-export type { LocalessRichTextHtmlOptions }; // { renderers? }: renderRichTextToHtml's second argument; from @localess/richtext
+export { escapeHtml, escapeAttr, sanitizeUrl }; // for the string `renderers` of renderRichTextToHtml; from @localess/richtext
+export type { LocalessRichTextRenderers }; // LocalessRichTextRenderers<string>: renderRichTextToHtml's `renderers`; from @localess/richtext
+export type { LocalessRichTextHtmlOptions }; // { renderers?, attributes? }: renderRichTextToHtml's second argument; from @localess/richtext
+export type { LocalessAstroRichTextComponents }; // `components` of LocalessRichText: node or mark type => LocalessAstroRichTextComponent
+export type { LocalessAstroRichTextComponent }; // <TProps>: the default export of an .astro file
+export type { LocalessRichTextComponentProps }; // the props of each type's component: LocalessRichTextComponentProps['link']; from @localess/richtext
+export type { LocalessRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type; from @localess/richtext
 export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
 
 // Visual Editor (docs/visual-editor.md)
@@ -59,7 +63,7 @@ whose own docs ship in its package.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `@localess/astro/LocalessDocument.astro`  | `document: Content`                                                                        |
 | `@localess/astro/LocalessComponent.astro` | `LocalessComponentProps`: `data`, `links?`, `references?`, `assets?`, `locale?`, any other |
-| `@localess/astro/LocalessRichText.astro`  | `content: LocalessRichTextInput`, `renderers?`                                             |
+| `@localess/astro/LocalessRichText.astro`  | `content: LocalessRichTextInput`, `components?`, `attributes?`                             |
 | `@localess/astro/FallbackComponent.astro` | `LocalessSchemaProps`                                                                      |
 
 ## The integration's entry points

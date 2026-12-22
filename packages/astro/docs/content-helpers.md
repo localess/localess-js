@@ -116,38 +116,84 @@ const { data } = Astro.props;
 ```
 
 `content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). It supports headings, paragraphs,
-bold, italic, strike, underline, code, lists, code blocks, blockquotes, horizontal rules and links. Link `href`s are sanitized: a
-`javascript:` or `data:` URL becomes `''`. An unknown node type is skipped with a warning (none when `NODE_ENV === 'production'`), unless a
-renderer handles it.
+bold, italic, strike, underline, code, lists, code blocks, blockquotes, horizontal rules and links. A link without a usable URL (empty, or a
+`javascript:` or `data:` one) renders as its text. An unknown node type is skipped with a warning (none when `NODE_ENV === 'production'`),
+unless `components` has one for it.
+
+### Adding a class or attribute
+
+`attributes` keeps the default elements and adds to them, at every depth:
+
+```astro
+<LocalessRichText
+  content={data.body}
+  attributes={{ link: { class: 'link' }, heading: ({ level }) => ({ class: `title-${level}` }) }}
+/>
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class` is added to the one set in the editor, any other value replaces the editor's, and `null`
+leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked like the editor's. A
+heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `components` ignores
+`attributes`. Values are strings or numbers, and are escaped for you. `LocalessRichTextAttributes` types the map. Styles scoped to your
+component do not reach this HTML: use a utility class, a global one, or `:global()`.
 
 ### Overriding a node or mark
 
-`renderers` maps a node or mark type to a function that returns an HTML string. It gets `{ type, attrs, text, marks, content, children }`,
-with `children` already rendered. Type the map with `LocalessRichTextRenderers<string>`:
+`components` maps a node or mark type to an Astro component, which applies at every depth (a list inside a list too). It gets plain props,
+and its children in the default slot. Its own `<style>` and `<script>` work as in any component:
 
 ```astro
 ---
-import { escapeAttr, type LocalessRichTextRenderers, type LocalessSchemaProps } from '@localess/astro';
-import LocalessRichText from '@localess/astro/LocalessRichText.astro';
-import type { Article } from '../../../.localess/localess';
+// src/components/RichLink.astro
+import type { LocalessRichTextComponentProps } from '@localess/astro';
 
-export type Props = LocalessSchemaProps<Article>;
+type Props = LocalessRichTextComponentProps['link'];
 
-const { data } = Astro.props;
-
-const renderers: LocalessRichTextRenderers<string> = {
-  paragraph: ({ children }) => `<p class="lead">${children}</p>`,
-  link: ({ attrs, children }) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
-};
+const { href, target, rel } = Astro.props;
 ---
 
-<LocalessRichText content={data.body} renderers={renderers} />
+<a href={href} target={target} rel={rel} class="link"><slot /></a>
 ```
 
-What a renderer returns is trusted as is, so escape what you insert: `escapeHtml` for text, `escapeAttr` for attribute values, `sanitizeUrl`
-for a URL. A link's `attrs.href` is already sanitized.
+```astro
+---
+import LocalessRichText from '@localess/astro/LocalessRichText.astro';
+import RichLink from '../RichLink.astro';
+---
+
+<LocalessRichText content={data.body} components={{ link: RichLink }} />
+```
+
+| Type                         | Props besides the slot                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+`LocalessRichTextComponentProps[type]` types a component's props, `LocalessAstroRichTextComponents` the map.
+
+For an interactive React, Vue or Svelte component, wrap it in an Astro component that sets the `client:*` directive, and pass the slot on:
+`<Dialog client:load href={href}><slot /></Dialog>`. Given to `components` directly, it renders as HTML only, without its JavaScript.
 
 ### Without the component
 
-`renderRichTextToHtml(content, { renderers })` returns the HTML string, for an endpoint, an RSS feed or a `set:html` of your own; its
-options are a `LocalessRichTextHtmlOptions`. `renderLocalessRichTextToHtml` is the same function under its older name.
+`renderRichTextToHtml(content, options?)` returns an HTML string, for an endpoint or an RSS feed. Its options
+(`LocalessRichTextHtmlOptions`) are `attributes`, and `renderers`: functions instead of components, typed with
+`LocalessRichTextRenderers<string>`. `renderLocalessRichTextToHtml` is the same function under its older name.
+
+```typescript
+import { escapeAttr, renderRichTextToHtml } from '@localess/astro';
+
+const html = renderRichTextToHtml(content.data?.body, {
+  renderers: { link: ({ attrs, children }) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>` },
+});
+```
+
+What a renderer returns is trusted as is, so escape what you insert: `escapeHtml` for text, `escapeAttr` for attribute values, `sanitizeUrl`
+for a URL. In a component, use `LocalessRichText`, not `set:html` with this string.

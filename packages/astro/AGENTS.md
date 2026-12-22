@@ -38,8 +38,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `getLivePayload(Astro, content.id)`; `enableSync` reloads after a save. Only on the deployment
   editors use, with a variable of your own.
 - **Asset URLs:** `resolveAsset(field, params)`, not the `resolveAsset: true` fetch option.
-- **Rich text:** `<LocalessRichText>`, not `set:html` of your own HTML. String renderers escape
-  with `escapeHtml` and `escapeAttr`.
+- **Rich text:** `<LocalessRichText>`, not `set:html` of your own HTML. `attributes` adds a class to its
+  elements; `components` replaces one with your Astro component.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
 

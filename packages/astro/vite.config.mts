@@ -19,6 +19,7 @@ export default defineConfig({
         'dev-toolbar/toolbar-app': resolve(import.meta.dirname, 'src/dev-toolbar/toolbar-app.ts'),
         'live-preview/middleware': resolve(import.meta.dirname, 'src/live-preview/middleware.ts'),
         'lib/missing-component': resolve(import.meta.dirname, 'src/lib/missing-component.ts'),
+        richtext: resolve(import.meta.dirname, 'src/richtext.ts'),
       },
       formats: ['es'],
     },

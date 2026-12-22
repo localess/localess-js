@@ -1,17 +1,21 @@
 ---
 import {
+  buildRichTextTree,
+  type LocalessAstroRichTextComponent,
+  type LocalessAstroRichTextComponents,
+  type LocalessRichTextAttributes,
   type LocalessRichTextInput,
-  type LocalessRichTextRenderers,
-  renderRichTextToHtml,
 } from '../richtext';
+import RichTextNodes from './RichTextNodes.astro';
 
 export interface Props {
   content: LocalessRichTextInput;
-  renderers?: LocalessRichTextRenderers<string>;
+  components?: LocalessAstroRichTextComponents;
+  attributes?: LocalessRichTextAttributes;
 }
 
-const { content, renderers } = Astro.props;
-const html = renderRichTextToHtml(content, { renderers });
+const { content, components, attributes } = Astro.props;
+const nodes = buildRichTextTree<LocalessAstroRichTextComponent>(content, { components, attributes });
 ---
 
-<Fragment set:html={html} />
+<RichTextNodes nodes={nodes} />

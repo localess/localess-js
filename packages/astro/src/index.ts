@@ -5,6 +5,8 @@ export * from './models/index.js';
 export {
   escapeAttr,
   escapeHtml,
+  type LocalessAstroRichTextComponent,
+  type LocalessAstroRichTextComponents,
   type LocalessRichTextHtmlOptions,
   type LocalessRichTextRenderers,
   renderLocalessRichTextToHtml,

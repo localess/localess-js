@@ -3,4 +3,11 @@ export type { LocalessComponentProps } from './localess-component-props.js';
 export type { LocalessSchemaProps } from './localess-schema-props.js';
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export type { EventToApp } from '@localess/live-preview';
-export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';
+export type {
+  LocalessRichTextAttributes,
+  LocalessRichTextComponentProps,
+  LocalessRichTextDocument,
+  LocalessRichTextInput,
+  LocalessRichTextMark,
+  LocalessRichTextNode,
+} from '@localess/richtext';

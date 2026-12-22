@@ -29,11 +29,18 @@ Note the package uses two of rule 7's three roles: there is no `utils` module an
 call in TypeScript source — the client is constructed inside the generated `virtual:localess-init` module. The `.astro` components import
 `localessEditable` from `'../'` and types from `'../models'`.
 
-For `@localess/richtext` (ADR 007), exactly two files import it: **`src/richtext.ts`** (the pass-through re-export of
-`renderRichTextToHtml`, its `renderLocalessRichTextToHtml` alias, the `escapeHtml`/`escapeAttr`/`sanitizeUrl` helpers, and the
-`LocalessRichTextInput`/`LocalessRichTextRenderers`/`LocalessRichTextHtmlOptions` types; `LocalessRichText.astro` imports through
-`../richtext`) and **`src/models/index.ts`** (richtext model _types_ only). `src/index.ts` re-exports all of it except
-`LocalessRichTextInput`, whose public export comes through `src/models/index.ts`.
+For `@localess/richtext` (ADR 007), exactly two files import it: **`src/richtext.ts`** (`buildRichTextTree`, `renderRichTextToHtml` with its
+`renderLocalessRichTextToHtml` alias, the escape helpers, and the types of the `components` prop, which it builds) and
+**`src/models/index.ts`** (richtext _types_ only). `src/index.ts` re-exports what is public of `src/richtext.ts`; `buildRichTextTree` is
+not.
+
+`LocalessRichText.astro` resolves the content with `buildRichTextTree`, and `RichTextNodes.astro`, which is internal and has no `exports`
+subpath, renders the result by calling itself. Two things to keep:
+
+- **No whitespace between the tags in `RichTextNodes.astro`.** An app compiles these files with its own `compressHTML`, and with `false`
+  every line break in the template lands in the text. `vitest.config.mts` sets `false`, so the fixture tests fail on one.
+- **`src/richtext.ts` is an entry in `vite.config.mts`**, as is `src/lib/missing-component.ts`: `.astro` files are copied, not bundled, so
+  the build does not see what they import and would drop `buildRichTextTree` from `dist/richtext.js`.
 
 ## Adding a New Component
 

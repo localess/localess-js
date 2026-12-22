@@ -147,6 +147,9 @@ const { data, links, references, assets, locale } = Astro.props;
 Nested blocks go back through `<LocalessComponent>`, which looks each one up by its `_schema` — so `Page` never needs to know what a
 `Button` is. Pass `links`, `references`, `assets` and `locale` down so they stay available at any depth.
 
+`<LocalessRichText>` takes `attributes={{ link: { class: 'link' } }}` to add classes, and `components={{ link: RichLink }}` to replace an
+element with your own Astro component: [content-helpers.md](./docs/content-helpers.md#rich-text).
+
 ---
 
 ## Live preview
@@ -192,7 +195,7 @@ get the original file back.
 | [fetching.md](./docs/fetching.md)               | Pages rendered on request or built ahead of time, locales, translations, missing pages, drafts and caching                               |
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, the component registry and which schema a file serves, writing a schema component, the fallback |
 | [visual-editor.md](./docs/visual-editor.md)     | `livePreview` and `enableSync`, `getLivePayload`, a preview deployment, letting the editor frame your site                               |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers                                                     |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                                                       |
 | [api-reference.md](./docs/api-reference.md)     | Every export                                                                                                                             |
 
 Guide on the Localess website: [Astro](https://localess.app/docs/frameworks/astro).
