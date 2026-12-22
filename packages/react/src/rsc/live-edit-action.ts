@@ -1,34 +1,34 @@
 'use server';
 
 import { isSyncConfigured } from '../core/client.js';
+import type { LiveEdit } from '../core/models/index.js';
 import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache.js';
 
 const EVENT_TYPES: ReadonlySet<string> = new Set(['input', 'change', 'save', 'publish', 'unpublish']);
 const MAX_PATH_LENGTH = 2048;
 
-export type LocalessLiveEditActionInput = {
+/** An `input` or `change` event's {@link LiveEdit}, or none of it for the other events. */
+export type LocalessLiveEditActionInput = Partial<LiveEdit> & {
   /** The content's top-level `id` (`Content.id`), used as the live-edit cache key. */
   id: string;
   /** The current page path, passed to `revalidatePath`. */
   path: string;
   type: 'input' | 'change' | 'save' | 'publish' | 'unpublish';
-  /** The edited content data — present for `input`/`change`, absent otherwise. */
-  data?: unknown;
 };
 
 /**
  * Server Action shipped inside `@localess/react/rsc` — consumers never author or call
  * this directly; {@link LiveEditListener} calls it on every Visual Editor sync event.
  *
- * On `input`/`change`, stashes the edited (unsaved) data in the in-process live-edit
- * cache. On `save`/`publish`/`unpublish`, clears it instead, since the CMS API is the
+ * On `input`/`change`, stashes the edited (unsaved) data and what it points to in the
+ * in-process live-edit cache. On `save`/`publish`/`unpublish`, clears it instead, since the CMS API is the
  * source of truth again. Always calls `revalidatePath` so Next.js refreshes the
  * Server Component tree, which re-renders using the cache and the server's own
  * component registry.
  *
  * A Server Action is a public endpoint, so every call is checked server-side and dropped
  * unless the server's `localessInit()` set `enableSync: true`, the `id` belongs to a
- * document this server rendered, and `type`, `path` and `data` are well-formed.
+ * document this server rendered, and `type`, `path`, `data` and the maps are well-formed.
  */
 export async function localessLiveEditAction(input: LocalessLiveEditActionInput): Promise<void> {
   if (!isSyncConfigured()) {
@@ -43,13 +43,14 @@ export async function localessLiveEditAction(input: LocalessLiveEditActionInput)
     console.error('[Localess] localessLiveEditAction: rejected invalid id, type or path');
     return;
   }
-  if ((input.type === 'input' || input.type === 'change') && !isPlainObject(input.data)) {
-    console.error('[Localess] localessLiveEditAction: rejected, data must be an object');
-    return;
-  }
 
   if (input.type === 'input' || input.type === 'change') {
-    setLiveEdit(input.id, input.data);
+    const { data, links, references, assets } = input;
+    if (!isPlainObject(data) || ![links, references, assets].every(map => map === undefined || isPlainObject(map))) {
+      console.error('[Localess] localessLiveEditAction: rejected, data, links, references and assets must be objects');
+      return;
+    }
+    setLiveEdit(input.id, { data, links, references, assets });
   } else {
     clearLiveEdit(input.id);
   }

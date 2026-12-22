@@ -7,7 +7,7 @@ vi.mock('./live-edit-action.js', () => ({ localessLiveEditAction: localessLiveEd
 
 import type { LiveEditListenerProps } from './live-edit-listener.js';
 
-type LocalessEvent = { type: string; documentId?: string; data?: unknown };
+type LocalessEvent = { type: string; documentId?: string; data?: unknown; links?: unknown; references?: unknown; assets?: unknown };
 type LocalessEventListener = (event: LocalessEvent) => void;
 
 const SCRIPT_ID = 'localess-js-sync';
@@ -119,6 +119,26 @@ describe('LiveEditListener', () => {
         data: { title: 'Updated' },
       })
     );
+  });
+
+  it('sends the links, references and assets of an edit, and those of the edit before when it has none', async () => {
+    enterEditorFrame();
+    const bridge = mockWindowLocaless();
+    render(<LiveEditListener id="doc-1" origin={ORIGIN} enableSync={true} />);
+    await vi.waitFor(() => expect(bridge.listenerCount()).toBe(2));
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } }, assets: { a1: { id: 'a1' } } };
+    const call = { id: 'doc-1', path: window.location.pathname, type: 'input' };
+
+    bridge.emit({ type: 'input', documentId: 'doc-1', data: { title: 'First' }, ...maps });
+    bridge.emit({ type: 'input', documentId: 'doc-1', data: { title: 'Second' } });
+    bridge.emit({ type: 'input', documentId: 'doc-1', data: { title: 'Third' }, links: {}, references: {}, assets: {} });
+
+    await vi.waitFor(() => expect(localessLiveEditActionMock).toHaveBeenCalledTimes(3));
+    expect(localessLiveEditActionMock.mock.calls.map(([input]) => input)).toEqual([
+      { ...call, data: { title: 'First' }, ...maps },
+      { ...call, data: { title: 'Second' }, ...maps },
+      { ...call, data: { title: 'Third' }, links: {}, references: {}, assets: {} },
+    ]);
   });
 
   it.each(['save', 'publish', 'unpublish'])('calls localessLiveEditAction without data on %s', async type => {

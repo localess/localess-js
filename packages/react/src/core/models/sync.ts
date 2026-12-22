@@ -1,1 +1,1 @@
-export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';
+export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LiveEdit, LocalessSync } from '@localess/live-preview';

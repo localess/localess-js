@@ -76,7 +76,8 @@ They always return their attributes, whether or not sync is on. Outside the Visu
 ## `LocalessDocument`
 
 Takes the whole `Content<T>` your server fetched as `document`, renders `document.data` with `LocalessComponent` (passing `links`,
-`references`, `assets` and `document.locale`), and applies live edits to it. It does not fetch.
+`references`, `assets` and `document.locale`), and applies live edits to it, with the links, references and assets they
+[point to](visual-editor.md#links-references-and-assets-in-an-edit). It does not fetch.
 
 | Prop       | Type                                                      | Required |
 | ---------- | --------------------------------------------------------- | -------- |
@@ -168,7 +169,8 @@ useLocaless<T extends ContentData = ContentData>(
 - Returns `undefined` while the fetch for the current slug and options runs, and if it fails (the error is logged). It never returns the
   previous slug's document.
 - `options` is compared by value, so an inline object does not refetch on every render.
-- Applies `input` / `change` events only for the fetched document's `id`.
+- Applies `input` / `change` events only for the fetched document's `id`: its `data`, and the `links`, `references` and `assets` you asked
+  for.
 - It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser and must use a public token.
 
 ```tsx

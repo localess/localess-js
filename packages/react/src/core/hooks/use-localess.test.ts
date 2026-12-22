@@ -84,7 +84,7 @@ describe('useLocaless', () => {
     // Filtering by id is covered by the sync controller's tests.
     expect(subscription!.documentId).toBe('c1');
 
-    act(() => subscription!.callback({ title: 'Edited' }));
+    act(() => subscription!.callback({ title: 'Edited' }, { type: 'input', documentId: 'c1', data: { title: 'Edited' } }));
     expect(result.current?.data).toEqual({ title: 'Edited' });
   });
 

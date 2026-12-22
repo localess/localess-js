@@ -62,10 +62,11 @@ Merge these sources into your existing policy rather than adding a second header
 the listener loads the sync script and, on each `input`, `change`, `save`, `publish` or `unpublish` event for its own `document.id`, calls a
 Server Action that ships with the SDK:
 
-- On `input` / `change`, the action keeps the edited data in an in-process cache, keyed by the document's `id`.
+- On `input` / `change`, the action keeps the edited data, with the links, references and assets it points to, in an in-process cache, keyed
+  by the document's `id`.
 - On `save` / `publish` / `unpublish`, it clears that entry: the API is the source of truth again.
 - It then calls `revalidatePath` from `next/cache`, and Next.js re-renders the Server Component tree. `LocalessDocument` uses the cached
-  edit once, with the server's component registry.
+  edit once, with the server's component registry and [`applyLiveEdit`'s rules](#links-references-and-assets-in-an-edit).
 
 The listeners on a page share one sync script and keep each document's latest edit, so a page reached by client-side navigation runs the
 action with an edit the editor sent before it at once, instead of showing published content until the next edit.
@@ -74,7 +75,8 @@ So the server-side `localessInit({ components, enableSync })` is all the setup n
 
 **Security.** A Server Action is a public endpoint. The action drops a call unless the server-side `localessInit()` set `enableSync: true`,
 the `id` is a document this server rendered through `/rsc`'s `LocalessDocument` with sync on, the event type is known, the `path` is a
-same-site absolute path, and `data` is an object for `input` / `change`. With sync off, `LocalessDocument` ignores the cache.
+same-site absolute path, and for `input` / `change`, `data` is an object and so are `links`, `references` and `assets` when sent. With sync
+off, `LocalessDocument` ignores the cache.
 
 **Limits.**
 
@@ -82,6 +84,23 @@ same-site absolute path, and `data` is an object for `input` / `change`. With sy
   [prerendering.md](prerendering.md#live-editing-on-a-static-export).
 - The cache is process memory. On a `default`-mode deployment with several serverless instances, an edit can miss until a later edit reaches
   the same instance. `standalone` deployments and local development run one process and are not affected.
+- Next.js refuses a Server Action call over 1 MB, and an edit carries the whole document with everything it points to. If an edit of a large
+  document logs `Body exceeded 1 MB limit`, raise the limit on the editor deployment, in `next.config.ts`:
+  `experimental: { serverActions: { bodySizeLimit: '4mb' } }`.
+
+## Links, references and assets in an edit
+
+An author who points a button to another document, picks a reference or swaps an image changes ids in the data. The editor sends each edit
+with the `links`, `references` and `assets` those ids stand for, so they show before the document is saved. `LocalessDocument` (both),
+`useLocalessContent` and `useLocaless` apply them:
+
+- **Only those the page asked for.** Each is replaced only if the document was fetched with it (`resolveLink`, `resolveReference`,
+  `resolveAsset`). A page that forgot `resolveLink` shows the same `/not-found` link in the editor as it does to visitors.
+- An edit without them, sent when the editor could not read them, keeps those of the edit before.
+
+In code of your own, apply an edit with `applyLiveEdit(content, event)`: it returns the content with the new data and the three maps, by the
+same rules. Apply each edit to the result of the one before, as pattern C does. Setting only the new `data` leaves the maps of the first
+fetch, where a new id is missing.
 
 ## Patterns for a server-fetched page
 
@@ -151,19 +170,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale?: 
 // app/[locale]/page-client.tsx
 'use client';
 import { useEffect, useState } from 'react';
-import { LocalessComponent, localessEditable, localessSyncOnDocument } from '@localess/react/rsc';
+import { applyLiveEdit, LocalessComponent, localessEditable, localessSyncOnDocument } from '@localess/react/rsc';
 import type { Content } from '@localess/react';
 import type { Page } from '../../.localess/localess';
 
 export function PageClient({ initialContent }: { initialContent: Content<Page> }) {
-  const [pageData, setPageData] = useState(initialContent.data);
+  const [content, setContent] = useState(initialContent);
 
-  useEffect(() => localessSyncOnDocument(initialContent.id, data => setPageData(data)), [initialContent.id]);
+  useEffect(
+    () => localessSyncOnDocument(initialContent.id, (_data, event) => setContent(current => applyLiveEdit(current, event))),
+    [initialContent.id]
+  );
 
   return (
-    <main {...localessEditable(pageData)}>
-      {pageData?.body?.map(item => (
-        <LocalessComponent key={item._id} data={item} links={initialContent.links} references={initialContent.references} />
+    <main {...localessEditable(content.data)}>
+      {content.data?.body?.map(item => (
+        <LocalessComponent key={item._id} data={item} links={content.links} references={content.references} />
       ))}
     </main>
   );
@@ -182,7 +204,7 @@ All of them do nothing unless `isSyncEnabled()` is true, wait for the sync scrip
 return from `useEffect`.
 
 - `localessSyncOnDocument(documentId, callback)`: `input` / `change` events for one document; calls `callback(data, event)` with the edited
-  data.
+  data and the event, which `applyLiveEdit(content, event)` takes.
 - `localessSyncOn(event | event[], callback)`: any editor event, for every document.
 - `localessSyncOnChange(callback)`: `input` and `change` for every document.
 - `localessSyncReady()`: resolves when the sync script has loaded, at once when sync is off. Never rejects.
@@ -202,6 +224,6 @@ Editor events: `input` (typing), `change` (a value confirmed), `save`, `publish`
 ## Re-rendering on the server instead (advanced)
 
 To avoid registering components in the browser for a client-side pattern, re-render on the server and patch the page: on an `input` /
-`change` event, `POST` the edited `data` to a route handler that renders the page with it and returns HTML, then patch `document.body` with
-a DOM-diffing library such as `morphdom`, keyed by `data-ll-id`. This needs a running server, not `output: 'export'`. `/rsc`'s
-`LocalessDocument` already works this way, so most apps don't need it.
+`change` event, `POST` the event to a route handler that renders the page with `applyLiveEdit(content, event)` and returns HTML, then patch
+`document.body` with a DOM-diffing library such as `morphdom`, keyed by `data-ll-id`. This needs a running server, not `output: 'export'`.
+`/rsc`'s `LocalessDocument` already works this way, so most apps don't need it.

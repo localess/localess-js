@@ -1,9 +1,11 @@
 import { expect, type Frame, type Page, test } from '@playwright/test';
 
-import { richTextPage, translated } from '../mock-server/fixtures/fields.mts';
+import { delta, draftOnly, gamma, readmeAsset, redAsset, richTextPage, translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
 import type { Card, Fields, Page as HomePage, RichTextPage } from '../mock-server/fixtures/schemas.mts';
+import { metadataOf } from '../mock-server/server.mts';
+import type { FixtureDocument } from '../mock-server/types.mts';
 import { comparableHtml, markdownHtml, richTextHtml } from '../page-checks.mts';
 import { richTextVariants } from '../rich-text-variants.mts';
 import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, richTextOf, settle, watch } from './helpers.mts';
@@ -523,6 +525,57 @@ test.describe('in the Visual Editor', () => {
       await expect.poll(() => shown('[data-ll-field="richtext"]'), 'the rich text').toBe(richTextHtml(richtext));
       await expect.poll(() => shown('[data-e2e="markdown"]'), 'the markdown').toBe(markdownHtml(markdown));
     }
+
+    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
+  test('resolves the links, references and assets an edit points to, without a save', async ({ page, baseURL }) => {
+    const { liveEditing, name } = currentPlayground();
+    test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
+    test.skip(expectedSdk(name) !== '@localess/react', 'React only so far: docs/roadmap/F28-live-edit-resolved-maps.md');
+    const watched = watch(page);
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+    await markLoaded(frame);
+    await typeOnceListening(page, frame);
+
+    const draftOf = (item: FixtureDocument) => ({ ...metadataOf(item), locale: 'de', data: item.draft['de'] ?? item.draft['en'] });
+    const edited: Fields = {
+      ...fields,
+      text: 'Text (new targets)',
+      link: { kind: 'link', type: 'content', target: '_self', uri: gamma.id },
+      reference: { kind: 'reference', uri: draftOnly.id },
+      references: [
+        { kind: 'reference', uri: delta.id },
+        { kind: 'reference', uri: draftOnly.id },
+      ],
+      asset: { kind: 'asset', uri: redAsset.uri },
+      assets: [
+        { kind: 'asset', uri: readmeAsset.uri },
+        { kind: 'asset', uri: redAsset.uri },
+      ],
+    };
+    const maps = {
+      links: { [gamma.id]: metadataOf(gamma) },
+      references: { [delta.id]: draftOf(delta), [draftOnly.id]: draftOf(draftOnly) },
+      assets: { [redAsset.uri]: redAsset.metadata, [readmeAsset.uri]: readmeAsset.metadata },
+    };
+    const showsNewTargets = async (text: string) => {
+      const shown = (marker: string) => frame.locator(`[data-e2e="${marker}"]`);
+      await expect(shown('text').first()).toHaveText(text);
+      await expect(shown('link').first(), 'the link').toHaveAttribute('href', `/de/${gamma.fullSlug}`);
+      await expect(shown('reference').first(), 'the reference').toHaveText('Draft only (en)');
+      await expect(shown('references'), 'the references').toHaveText(['Delta (de)', 'Draft only (en)']);
+      await expect(shown('asset').first(), 'the image').toHaveAttribute('src', new RegExp(`/assets/${redAsset.uri}`));
+      await expect(shown('asset').first(), 'its width').toHaveAttribute('width', String(redAsset.metadata.width));
+      await expect(shown('asset-name').first(), 'its name').toHaveText(redAsset.metadata.name);
+      await expect(shown('assets'), 'the assets').toHaveText([readmeAsset.metadata.name, redAsset.metadata.name]);
+    };
+
+    await send(page, { type: 'change', documentId: translated.id, data: edited, ...maps });
+    await showsNewTargets('Text (new targets)');
+    await send(page, { type: 'input', documentId: translated.id, data: { ...edited, text: 'Text (without maps)' } });
+    await showsNewTargets('Text (without maps)');
 
     expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
     expect(watched.errors, 'console errors').toEqual([]);

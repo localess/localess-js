@@ -21,6 +21,7 @@ export { isSyncEnabled }; // enableSync && in the browser && inside any iframe
 export { isSyncConfigured }; // the enableSync flag alone
 export { isSyncDebug }; // the debug flag, when sync is on; readable on the server
 export { localessSyncReady, localessSyncOn, localessSyncOnChange, localessSyncOnDocument };
+export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets
 export { localessEditable, localessEditableField }; // data-ll-* attributes for a block / one of its fields
 export { loadLocalessSync }; // (origin, options?): adds the sync script; no-op outside a browser iframe
 export { createSyncController }; // a SyncController of its own, apart from the shared one localessInit() set up
@@ -56,6 +57,7 @@ export type { ContentAsset, ContentRichText, ContentLink, ContentReference };
 export type { Assets, Links, References, Translations };
 export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode };
 export type { LocalessSync, EventToApp, EventToAppOf, EventCallback, EventToAppType };
+export type { LiveEdit }; // what an input or change event carries: { data, links?, references?, assets? }
 ```
 
 ```typescript
@@ -79,7 +81,7 @@ export {
   localessTokenProblem,
   localessTokenWarning,
 };
-export { localessEditable, localessEditableField, loadLocalessSync, createSyncController };
+export { localessEditable, localessEditableField, loadLocalessSync, createSyncController, applyLiveEdit };
 export { isBrowser, isServer, isIframe };
 export { LocalessApiError };
 export type { LocalessServerComponentProps, LocalessServerDocumentProps };

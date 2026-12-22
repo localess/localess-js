@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { getLocalessClient, localessSyncOnDocument } from '../client.js';
 import { type ContentFetchParams, LocalessApiError } from '../models/index.js';
+import { applyLiveEdit } from '../utils/index.js';
 
 /**
  * Options for {@link useLocalessContent}: the fetch parameters of `getContentBySlug`.
@@ -86,9 +87,11 @@ export const useLocalessContent = <T extends ContentData = ContentData>(
         // arrived after the newer one.
         if (cancelled) return;
         setState({ key, client, result: { status: 'ready', content } });
-        unsubscribe = localessSyncOnDocument<T>(content.id, data =>
-          setState({ key, client, result: { status: 'ready', content: { ...content, data } } })
-        );
+        let edited = content;
+        unsubscribe = localessSyncOnDocument<T>(content.id, (_data, event) => {
+          edited = applyLiveEdit(edited, event);
+          setState({ key, client, result: { status: 'ready', content: edited } });
+        });
       },
       (error: unknown) => {
         if (cancelled) return;

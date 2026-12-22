@@ -46,6 +46,8 @@ Import boundaries (CLAUDE.md rule 7) and the step-by-step for adding a component
 - **`/rsc` live editing re-renders on the server** through a Server Action and `revalidatePath`, so no component registry ships to the
   browser. The action accepts only ids this server rendered with sync on; the cache is one-shot per render. See the security paragraph in
   `visual-editor.md`.
+- **Live edits go through `applyLiveEdit`** of `@localess/live-preview` in the client `LocalessDocument`, `useLocalessContent` and the
+  `/rsc` `LocalessDocument`, so a new link, reference or image resolves before a save.
 - **The Vite plugin matches a component file to a schema by schema type name** (`schemaTypeName` from `@localess/model`;
   [ADR 016](decisions/016-component-folders.md), superseding ADR 012's `componentNaming` for it). `componentsDir` has no default,
   `components` entries always win, and the generated `virtual:localess-components` registry is a `Proxy` that looks `data._schema` up

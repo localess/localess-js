@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 
+import type { LiveEdit } from '../core/models/index.js';
 import { createSyncController, isBrowser, isIframe } from '../core/utils/index.js';
 
 export type LiveEditListenerProps = {
@@ -23,10 +24,10 @@ function initSync(origin: string, debug: boolean | undefined): void {
   sync.init(origin, true, debug);
 }
 
-async function runLiveEditAction(id: string, type: 'input' | 'change' | 'save' | 'publish' | 'unpublish', data: unknown): Promise<void> {
+async function runLiveEditAction(id: string, type: 'input' | 'change' | 'save' | 'publish' | 'unpublish', edit?: LiveEdit): Promise<void> {
   try {
     const { localessLiveEditAction } = await import('./live-edit-action.js');
-    await localessLiveEditAction({ id, path: window.location.pathname, type, data });
+    await localessLiveEditAction({ ...edit, id, path: window.location.pathname, type });
   } catch (error) {
     console.error('[Localess] LiveEditListener: failed to run live edit action', error);
   }
@@ -46,9 +47,20 @@ export function LiveEditListener({ id, origin, enableSync, debug }: LiveEditList
   useEffect(() => {
     if (!(enableSync && isBrowser() && isIframe())) return;
     initSync(origin, debug);
-    const offEdits = sync.onDocument(id, (data, event) => runLiveEditAction(id, event.type, data));
+    let edit: LiveEdit | undefined;
+    const offEdits = sync.onDocument(id, (data, event) => {
+      edit = {
+        data,
+        links: event.links ?? edit?.links,
+        references: event.references ?? edit?.references,
+        assets: event.assets ?? edit?.assets,
+      };
+      runLiveEditAction(id, event.type, edit);
+    });
     const offSaves = sync.on(['save', 'publish', 'unpublish'], event => {
-      if (event.documentId === id) runLiveEditAction(id, event.type, undefined);
+      if (event.documentId !== id) return;
+      edit = undefined;
+      runLiveEditAction(id, event.type);
     });
     return () => {
       offEdits();

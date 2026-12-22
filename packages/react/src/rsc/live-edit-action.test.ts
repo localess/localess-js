@@ -31,7 +31,7 @@ describe('localessLiveEditAction', () => {
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Updated' } });
 
-    expect(consumeLiveEdit('doc-1')).toEqual({ title: 'Updated' });
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' } });
     expect(revalidatePathMock).toHaveBeenCalledWith('/home');
   });
 
@@ -40,13 +40,22 @@ describe('localessLiveEditAction', () => {
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'change', data: { title: 'Updated' } });
 
-    expect(consumeLiveEdit('doc-1')).toEqual({ title: 'Updated' });
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' } });
     expect(revalidatePathMock).toHaveBeenCalledWith('/home');
+  });
+
+  it('caches the links, references and assets sent with the data', async () => {
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } }, assets: {} } as any;
+
+    await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'change', data: { title: 'Updated' }, ...maps });
+
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' }, ...maps });
   });
 
   it('clears the cache entry and still revalidates on a save event', async () => {
     const { localessLiveEditAction } = await import('./live-edit-action.js');
-    setLiveEdit('doc-1', { title: 'Stale' });
+    setLiveEdit('doc-1', { data: { title: 'Stale' } });
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'save' });
 
@@ -118,6 +127,17 @@ describe('localessLiveEditAction', () => {
       const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data });
+
+      expect(consumeLiveEdit('doc-1')).toBeUndefined();
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['links', 'references', 'assets'])('when input %s are not an object', async map => {
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
+
+      for (const value of [null, 'text', ['a']]) {
+        await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Injected' }, [map]: value });
+      }
 
       expect(consumeLiveEdit('doc-1')).toBeUndefined();
       expect(revalidatePathMock).not.toHaveBeenCalled();

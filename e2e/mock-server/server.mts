@@ -219,7 +219,8 @@ function transformQueryError(query: URLSearchParams): Reply | undefined {
   return undefined;
 }
 
-function metadataOf(item: FixtureDocument | FixtureFolder): ContentMetadata {
+/** A document's or folder's metadata, as the `links` map holds it. */
+export function metadataOf(item: FixtureDocument | FixtureFolder): ContentMetadata {
   const metadata: ContentMetadata = {
     id: item.id,
     kind: item.kind,

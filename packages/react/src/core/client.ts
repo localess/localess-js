@@ -227,19 +227,24 @@ export function localessSyncOnChange(callback: (event: EventToAppOf<'change' | '
 
 /**
  * Subscribes to the live edits (`input` and `change`) of one document and calls `callback` with
- * the edited content. Edits to other documents on the page — a shared header, or the previous page
+ * the edited data and the event. Edits to other documents on the page — a shared header, or the previous page
  * after a link was clicked in the preview — are ignored.
  *
  * The usual way to apply live edits yourself; {@link LocalessDocument} and {@link useLocaless}
  * use it internally. No-op if sync isn't enabled or usable (see {@link isSyncEnabled}).
  *
  * @param documentId - The rendered document's `Content.id`.
- * @param callback - Called with the edited content data, and the raw event.
+ * @param callback - Called with the edited content data, and the event: `applyLiveEdit(content, event)` applies its data and
+ *   the links, references and assets it points to.
  * @returns A function that removes the subscription — return it from `useEffect`.
  *
  * @example
  * ```ts
- * useEffect(() => localessSyncOnDocument(content.id, data => setPageData(data)), [content.id]);
+ * const [content, setContent] = useState(initial);
+ * useEffect(
+ *   () => localessSyncOnDocument(initial.id, (_data, event) => setContent(current => applyLiveEdit(current, event))),
+ *   [initial.id]
+ * );
  * ```
  */
 export function localessSyncOnDocument<T extends ContentData = ContentData>(

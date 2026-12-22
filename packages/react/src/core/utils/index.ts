@@ -6,6 +6,7 @@
  */
 export { buildAssetQueryString, localessCacheTags, localessTokenProblem, localessTokenType, localessTokenWarning } from '@localess/client';
 export {
+  applyLiveEdit,
   createSyncController,
   isBrowser,
   isIframe,

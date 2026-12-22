@@ -459,6 +459,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   saved. The two event types have them, all optional (type `LiveEdit`). New `applyLiveEdit(document, edit)` returns the fetched document
   with the edit's data and maps; a map the page did not ask for (no `resolveLink`, …) is not added, so the preview shows what visitors would
   see.
+- **`@localess/react`: a link, reference or image picked in the editor shows before it is saved.** Both `LocalessDocument`s,
+  `useLocalessContent` and `useLocaless` apply the links, references and assets an edit carries, for the ones the document was fetched with;
+  before, a new link led to `/not-found` and a new reference was missing until the page was fetched again. `applyLiveEdit` and `LiveEdit`
+  are exported for pages that subscribe with `localessSyncOnDocument` themselves. In Next.js an edit is sent to a Server Action, whose body
+  is limited to 1 MB unless `experimental.serverActions.bodySizeLimit` raises it.
 - **`Content.links`, `references` and `assets` are `{}` when asked for and empty**, as Localess 5 now answers them; before, an empty one was
   left out as if it had not been asked for.
 - **`@localess/richtext`: `parseMarkdownToRichText` converts tables, images, line breaks and underlines.** The Localess Markdown editor

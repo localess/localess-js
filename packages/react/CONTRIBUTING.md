@@ -23,8 +23,8 @@ Each has one job:
   `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema components.
 - `core/utils/` — every `@localess/client` plain **function** the package needs (`buildAssetQueryString`, `localessCacheTags`). Not
   `localessClient` — see below. It is also the only boundary to the **functions** of `@localess/live-preview` (ADR 013): `isBrowser`,
-  `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, and to the helpers of
-  `@localess/model`: `findLink`, `findReference`, `findAsset`, `schemaTypeName`.
+  `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, `applyLiveEdit`, and to
+  the helpers of `@localess/model`: `findLink`, `findReference`, `findAsset`, `schemaTypeName`.
 - `core/client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry +
   Visual Editor sync state) that the rest of the package reads through `localessInit()`/`getLocalessClient()`. `localessClient` is a
   callable factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `core/models` or
@@ -59,13 +59,15 @@ The same discipline applies to `@localess/richtext` (ADR 007): **`src/core/richt
 | `@localess/react/vite/virtual-modules` | `src/vite/virtual-modules.d.ts` | Ambient `declare module` for `virtual:localess-init` / `virtual:localess-components`. Types only: its `exports` entry has no `default`                                                      |
 
 `src/rsc/` is the Server-Action-driven live-edit pipeline: `localess-document.tsx` (a Server Component — reads any pending edit from
-`live-edit-cache.ts` via `consumeLiveEdit(document.id)`, renders `LocalessComponent`, and mounts `LiveEditListener`),
-`live-edit-listener.tsx` (`'use client'` — subscribes to `input`/`change`/`save`/`publish`/`unpublish` and calls the action, through one
-module-level sync controller shared by every listener on the page, whose `onDocument` replays an edit sent before a listener mounted),
-`live-edit-action.ts` (`'use server'` — writes/clears the `globalThis` cache and calls `next/cache`'s `revalidatePath` when
-`process.env.NEXT_RUNTIME` is set), and `live-edit-cache.ts`. `next` is an optional peer dependency and `next/cache.js` is a build external,
-imported dynamically: Next.js has no `exports` map, so an ES module names the file. The `/rsc` entry deliberately does **not** re-export
-`core/components/localess-document.tsx` (the client-side `LocalessDocument`); that one is only on the default export.
+`live-edit-cache.ts` via `consumeLiveEdit(document.id)`, applies it with `applyLiveEdit`, renders `LocalessComponent`, and mounts
+`LiveEditListener`), `live-edit-listener.tsx` (`'use client'` — subscribes to `input`/`change`/`save`/`publish`/`unpublish` and calls the
+action, through one module-level sync controller shared by every listener on the page, whose `onDocument` replays an edit sent before a
+listener mounted; it sends an edit without maps with those of the edit before, since the page fetches its document again for each edit and
+the cache is read once), `live-edit-action.ts` (`'use server'` — writes/clears the `globalThis` cache and calls `next/cache`'s
+`revalidatePath` when `process.env.NEXT_RUNTIME` is set), and `live-edit-cache.ts`. `next` is an optional peer dependency and
+`next/cache.js` is a build external, imported dynamically: Next.js has no `exports` map, so an ES module names the file. The `/rsc` entry
+deliberately does **not** re-export `core/components/localess-document.tsx` (the client-side `LocalessDocument`); that one is only on the
+default export.
 
 ## Adding a New Component
 

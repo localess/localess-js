@@ -122,11 +122,12 @@ describe('useLocalessContent', () => {
   });
 
   it('applies the edits of the fetched document, and unsubscribes on unmount', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(document('c1', 'Hello'))));
-    let subscription: { documentId: string; callback: (data: unknown) => void } | undefined;
+    const fetched = { ...document('c1', 'Hello'), links: { old: { id: 'old' } }, references: {} };
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(fetched)));
+    let subscription: { documentId: string; callback: (data: unknown, event: unknown) => void } | undefined;
     let active = 0;
     vi.spyOn(state, 'localessSyncOnDocument').mockImplementation((documentId, callback) => {
-      subscription = { documentId, callback: callback as (data: unknown) => void };
+      subscription = { documentId, callback: callback as (data: unknown, event: unknown) => void };
       active++;
       return () => active--;
     });
@@ -135,8 +136,15 @@ describe('useLocalessContent', () => {
     await waitFor(() => expect(subscription).toBeDefined());
     expect(subscription!.documentId).toBe('c1');
 
-    act(() => subscription!.callback({ title: 'Edited' }));
-    expect(result.current).toMatchObject({ status: 'ready', content: { id: 'c1', data: { title: 'Edited' } } });
+    const edit = (sent: { data: unknown; links?: unknown; references?: unknown; assets?: unknown }) =>
+      act(() => subscription!.callback(sent.data, { type: 'input', documentId: 'c1', ...sent }));
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } } };
+
+    edit({ data: { title: 'Edited' }, ...maps, assets: { a1: { id: 'a1' } } });
+    expect(result.current).toEqual({ status: 'ready', content: { ...fetched, data: { title: 'Edited' }, ...maps } });
+
+    edit({ data: { title: 'Edited again' } });
+    expect(result.current).toEqual({ status: 'ready', content: { ...fetched, data: { title: 'Edited again' }, ...maps } });
 
     unmount();
     expect(active).toBe(0);
