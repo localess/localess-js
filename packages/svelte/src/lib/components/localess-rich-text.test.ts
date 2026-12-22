@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import RichLink from '../__fixtures__/rich-link.svelte';
 import RichNode from '../__fixtures__/rich-node.svelte';
 import RichTitle from '../__fixtures__/rich-title.svelte';
+import type { LocalessSvelteRichTextAttributes } from '../models/index.js';
 import LocalessRichText from './LocalessRichText.svelte';
 
 function domNormalize(html: string): string {
@@ -133,6 +134,19 @@ describe('LocalessRichText attributes', () => {
       expect(contentHtml(container)).toBe(domNormalize(expected));
     });
   }
+
+  it('types the values by element', () => {
+    const attributes: LocalessSvelteRichTextAttributes = {
+      link: ({ href }) => ({ download: href }),
+      orderedList: { type: 'A' },
+      image: ({ alt }) => ({ loading: 'lazy', title: alt }),
+      tableHeader: { scope: 'col' },
+      tableCell: ({ align }) => ({ headers: align, align: null }),
+      // @ts-expect-error not an attribute of a paragraph
+      paragraph: { scope: 'col' },
+    };
+    expect(attributes).toBeDefined();
+  });
 
   it('sets an event handler', async () => {
     const onclick = vi.fn((event: Event) => event.preventDefault());

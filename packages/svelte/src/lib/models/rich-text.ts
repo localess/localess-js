@@ -1,6 +1,14 @@
 import type { LocalessRichTextComponentProps, LocalessRichTextMark } from '@localess/richtext';
 import type { Component, Snippet } from 'svelte';
-import type { HTMLAnchorAttributes, HTMLAttributes, HTMLOlAttributes } from 'svelte/elements';
+import type {
+  HTMLAnchorAttributes,
+  HTMLAttributes,
+  HTMLImgAttributes,
+  HTMLOlAttributes,
+  HTMLTableAttributes,
+  HTMLTdAttributes,
+  HTMLThAttributes,
+} from 'svelte/elements';
 
 type Children<K> = K extends LocalessRichTextMark['type'] ? { children: Snippet } : { children?: Snippet };
 
@@ -32,11 +40,16 @@ export interface LocalessSvelteRichTextComponents extends KnownComponents {
   [type: string]: Component<any> | undefined;
 }
 
-type ElementAttributes<K> = K extends 'link'
-  ? HTMLAnchorAttributes
-  : K extends 'orderedList'
-    ? HTMLOlAttributes
-    : HTMLAttributes<HTMLElement>;
+interface AttributesByType {
+  link: HTMLAnchorAttributes;
+  orderedList: HTMLOlAttributes;
+  image: HTMLImgAttributes;
+  table: HTMLTableAttributes;
+  tableHeader: HTMLThAttributes;
+  tableCell: HTMLTdAttributes;
+}
+
+type ElementAttributes<K> = K extends keyof AttributesByType ? AttributesByType[K] : HTMLAttributes<HTMLElement>;
 
 type AttributeValues<K> = Omit<ElementAttributes<K>, 'children' | 'class'> & { class?: string | null };
 
