@@ -3,7 +3,11 @@ import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/
 import type React from 'react';
 
 import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessOptions } from './models/index.js';
+import { logLocalessConfig } from './utils/config-message.js';
 import { buildAssetQueryString, createSyncController } from './utils/index.js';
+
+/** `@localess/react/vite` sets it in the call it generates: it printed the configuration in the terminal. */
+type GeneratedOptions = { __configPrinted?: boolean };
 
 let _origin: string | undefined = undefined;
 let _client: LocalessClient | undefined = undefined;
@@ -23,6 +27,9 @@ let _assetPathPrefix = '';
  * - Registers the component map and optional fallback component.
  * - When `enableSync` is `true` and the page is running inside the Visual Editor iframe,
  *   injects the Localess sync script into `<head>` to enable live editing events.
+ *
+ * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
+ * `debug: true` prints it in production too.
  *
  * **Exception — the root entry point's client-side `LocalessDocument` fallback** (used under
  * Next.js `output: 'export'`, which cannot run `@localess/react/rsc`'s `LocalessDocument`
@@ -52,7 +59,7 @@ let _assetPathPrefix = '';
  * ```
  */
 export function localessInit(options: LocalessOptions): LocalessClient {
-  const { components, fallbackComponent, enableSync, ...restOptions } = options;
+  const { components, fallbackComponent, enableSync, __configPrinted, ...restOptions } = options as LocalessOptions & GeneratedOptions;
   _client = localessClient(restOptions);
   _origin = restOptions.origin;
 
@@ -62,6 +69,15 @@ export function localessInit(options: LocalessOptions): LocalessClient {
   _components = components || {};
   _fallbackComponent = fallbackComponent;
   _sync.init(restOptions.origin, enableSync, restOptions.debug);
+  if (!__configPrinted) {
+    logLocalessConfig({
+      ...restOptions,
+      sdk: '@localess/react',
+      enableSync,
+      components: { registered: Object.keys(_components).length },
+      fallbackComponent: fallbackComponent && (fallbackComponent.displayName || fallbackComponent.name || 'your component'),
+    });
+  }
   return _client;
 }
 

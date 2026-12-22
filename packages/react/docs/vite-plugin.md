@@ -151,7 +151,26 @@ the registry on the server and in the browser.
 | `components`                                 | none                   | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |
 | `fallbackComponent`                          | none                   | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`. `false` renders nothing for such a block, and logs no warning: to keep the message for the people who edit the site, set it in the public build only. |
 
-`localess()` returns two Vite plugins. They generate two virtual modules:
+When the dev server or a build starts, `localess()` prints its configuration in the terminal, so a build log shows which token type and
+fallback a deployment used. The browser's console does not get it:
+
+```
+[Localess] @localess/react 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Public, published content only
+  Version         published (default)
+  Components      12 from src/components/localess, 3 set by hand
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+A `⚠` marks a likely mistake, such as a `componentsDir` that does not exist. Vite's `logLevel: 'warn'` or `'silent'` hides the message.
+
+`localess()` returns three Vite plugins. One prints that message; the other two generate a virtual module each:
 
 - `virtual:localess-components`: the `components` entries, then every `.tsx` / `.jsx` file under `componentsDir`, in subfolders too, without
   `*.test.*`, `*.spec.*` and `*.stories.*` files; and the fallback component.

@@ -51,7 +51,7 @@ export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
         code: `
           import { localessInit } from "@localess/react";
           import { localessComponents, localessFallbackComponent } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
-          localessInit({ ...${JSON.stringify(options)}, components: localessComponents, fallbackComponent: localessFallbackComponent });
+          localessInit({ ...${JSON.stringify(options)}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
         `,
         moduleType: 'js',
       };

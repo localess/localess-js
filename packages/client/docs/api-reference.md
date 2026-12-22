@@ -21,6 +21,10 @@ export type { LocalessTokenType }; // 'public' | 'preview' | 'management'
 export type { LocalessRuntime }; // 'server' | 'browser'
 export type { LocalessTokenCheckOptions }; // runtime, version
 
+// Configuration message, for framework packages (docs/setup.md)
+export { logLocalessConfig }; // (config: LocalessConfigMessage, log?: (message: string) => void) => void; prints once, in development or with debug, or through log
+export type { LocalessConfigMessage }; // sdk, origin, spaceId, token (its type is printed), components, fallbackComponent, enableSync, …
+
 // Content helpers (docs/fetching.md, docs/assets.md)
 export { findLink }; // (links: Links | undefined, link: ContentLink | undefined) => string; from @localess/model
 export { findReference }; // <T>(references: References | undefined, reference: ContentReference | undefined) => Content<T> | undefined; from @localess/model

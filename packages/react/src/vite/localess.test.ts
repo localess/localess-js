@@ -5,12 +5,14 @@ import { localess } from './localess.js';
 const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_publictoken' };
 
 describe('localess', () => {
-  it('returns the components plugin and the init plugin, in that order', () => {
+  it('returns the components plugin, the init plugin and the one that prints the configuration', () => {
     const plugins = localess(baseOptions);
 
-    expect(plugins).toHaveLength(2);
-    expect(plugins[0].name).toBe('vite-plugin-localess-components');
-    expect(plugins[1].name).toBe('vite-plugin-localess-init');
+    expect(plugins.map(plugin => plugin.name)).toEqual([
+      'vite-plugin-localess-components',
+      'vite-plugin-localess-init',
+      'vite-plugin-localess-config-message',
+    ]);
   });
 
   it('reads no folder without componentsDir', async () => {

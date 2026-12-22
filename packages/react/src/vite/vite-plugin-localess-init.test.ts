@@ -19,7 +19,7 @@ describe('vitePluginLocalessInit', () => {
     expect(loaded.code).toContain(`import { localessInit } from "@localess/react";`);
     expect(loaded.code).toContain(`import { localessComponents, localessFallbackComponent } from "virtual:localess-components";`);
     expect(loaded.code).toContain('"token":"pub_publictoken"');
-    expect(loaded.code).toContain('components: localessComponents, fallbackComponent: localessFallbackComponent');
+    expect(loaded.code).toContain('components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true');
   });
 
   it('generates a client-graph module using the same Public token', async () => {

@@ -88,13 +88,35 @@ ones:
 | `timeoutMs`         | `15000`                                                                                              | milliseconds per attempt; `false` waits forever                                                                                                                                                                                                                              |
 | `retry`             | `{ attempts: 3, baseDelayMs: 300, maxDelayMs: 5000, retryStatuses: [408, 429, 500, 502, 503, 504] }` | `LocalessRetryOptions`, or `false` for one attempt. `attempts` counts the first request, so 2 retries is `attempts: 3`; omitted fields keep their defaults. A timeout or network failure is retried like a listed status, and a `Retry-After` is honoured up to `maxDelayMs` |
 | `fetch`             | the global `fetch`                                                                                   | a replacement, for instrumentation or tests                                                                                                                                                                                                                                  |
-| `debug`             | `false`                                                                                              | logs each request URL                                                                                                                                                                                                                                                        |
+| `debug`             | `false`                                                                                              | Logs each request URL, and prints the configuration in production too                                                                                                                                                                                                        |
 | `enableSync`        | `false`                                                                                              | loads the Visual Editor sync script; see [visual-editor.md](visual-editor.md)                                                                                                                                                                                                |
 | `components`        | none                                                                                                 | the registry: schema id → component                                                                                                                                                                                                                                          |
 | `fallbackComponent` | none                                                                                                 | Component rendered for a schema with no registered component; `false` renders nothing and logs no warning. Without it, a message naming the schema                                                                                                                           |
 
 Cache keys leave out the token, so **never share one `cache` between a Public-token and a Preview-token client**: the Public one would be
 served drafts the Preview one stored. With retries, a call can take about `attempts × timeoutMs`, plus the backoff, before it throws.
+
+## Check the configuration
+
+In development, `localessInit()` prints how it is configured, with `(default)` on what you did not set and `⚠` on a likely mistake:
+
+```
+[Localess] @localess/react 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Public, published content only
+  Version         published (default)
+  Components      12 registered
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+It prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. It shows the token's type,
+never its value. In production it prints with `debug: true` only. `@localess/react/vite` prints it in the terminal instead
+([vite-plugin.md](vite-plugin.md)).
 
 ## The component registry
 

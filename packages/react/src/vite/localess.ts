@@ -2,6 +2,7 @@ import type { Plugin } from 'vite';
 
 import { localessTokenProblem, localessTokenWarning } from '../core/utils/index.js';
 import { vitePluginLocalessComponents } from './vite-plugin-localess-components.js';
+import { vitePluginLocalessConfigMessage } from './vite-plugin-localess-config-message.js';
 import { type LocalessInitOptions, vitePluginLocalessInit } from './vite-plugin-localess-init.js';
 
 export interface LocalessOptions extends LocalessInitOptions {
@@ -87,5 +88,9 @@ export function localess(options: LocalessOptions): Plugin[] {
 
   const { componentsDir, components, fallbackComponent, ...initOptions } = options;
 
-  return [vitePluginLocalessComponents({ componentsDir, components, fallbackComponent }), vitePluginLocalessInit(initOptions)];
+  return [
+    vitePluginLocalessComponents({ componentsDir, components, fallbackComponent }),
+    vitePluginLocalessInit(initOptions),
+    vitePluginLocalessConfigMessage(options),
+  ];
 }

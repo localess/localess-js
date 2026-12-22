@@ -64,5 +64,8 @@ The module map, and the step-by-step for adding an API method, are in
   time. `runtime: 'browser'` is the check for any token a browser will read, wherever the code doing the check runs. Pass
   `dangerouslyAllowPreviewTokenInBrowser` through, and print `localessTokenWarning()` where a build puts an allowed Preview token in a
   bundle.
+- **Printing a framework's configuration in its own words.** Every framework package goes through `logLocalessConfig()`
+  (`src/config-message.ts`), so the rows, their order and wording stay the same. It prints a token's type only, once per process or page
+  load, and outside development only with `debug` or a build tool's logger. It skips Next.js's worker processes (`IS_NEXT_WORKER`).
 - **Changing the public surface without the upstream check** (CLAUDE.md rule 5): the framework packages and `@localess/cli` consume it
   through their `models` / `utils` / client files.

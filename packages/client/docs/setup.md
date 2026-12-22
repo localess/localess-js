@@ -89,6 +89,13 @@ request never hits it.
 | `retry`                                 | `LocalessRetryOptions \| false` | 3 attempts     | Retries of failed requests; `false` turns them off (`docs/errors.md`)                                                                                  |
 | `fetch`                                 | `typeof fetch`                  | global `fetch` | A replacement `fetch`, for instrumentation, tests or a custom runtime                                                                                  |
 
+## The configuration message of a framework package
+
+`logLocalessConfig(config, log?)` prints how a framework package is set up: each setting, whether it is on, off or at its default, and a `⚠`
+on a likely mistake. `localessClient()` does not call it. It prints a token's type, never its value, and the same text once per process or
+page load. Without `log` it prints to the console, in development or with `debug: true` only; with `log`, such as a build tool's logger, it
+always prints.
+
 ## A preview deployment
 
 The site the Visual Editor opens, or a staging site that shows unpublished changes, reads drafts and must see every edit at once:

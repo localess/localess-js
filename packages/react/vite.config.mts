@@ -34,6 +34,7 @@ export default defineConfig({
         '@localess/richtext',
         'next/cache.js',
         'vite',
+        /^node:/,
       ],
       plugins: [preserveDirectives()],
       output: {

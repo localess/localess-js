@@ -1,0 +1,146 @@
+import type { LocalessClientOptions } from './client.js';
+import { localessTokenType } from './token.js';
+
+/** The settings {@link logLocalessConfig} prints. A setting left out is shown with its default. */
+export type LocalessConfigMessage = Pick<
+  LocalessClientOptions,
+  'origin' | 'spaceId' | 'version' | 'cacheTTL' | 'cache' | 'fetchInit' | 'debug'
+> & {
+  /** The package that was set up, such as `@localess/react`. */
+  sdk: string;
+  /** The token's value: only its type is printed. */
+  token?: string;
+  /** The token a server reads with, where a package takes one apart from `token`. Only its type is printed. */
+  serverToken?: string;
+  /** Whether the Visual Editor sync script loads. */
+  enableSync?: boolean;
+  /** The registered schema components. */
+  components: {
+    /** How many were registered by hand. */
+    registered: number;
+    /** The folder components are read from, as the user wrote it. */
+    dir?: string;
+    /** How many component files {@link LocalessConfigMessage.components.dir} holds; `undefined` when it does not exist. */
+    files?: number;
+  };
+  /** The fallback component's name or path, `false` when it is turned off, or `undefined` when none is set. */
+  fallbackComponent?: string | false;
+};
+
+const PRINTED = Symbol.for('localess.config.printed');
+const TOKEN_LABELS = {
+  public: 'Public, published content only',
+  preview: 'Preview, can read drafts',
+  management: 'Management ⚠ for @localess/cli only',
+};
+
+/** `true` only where a framework or bundler says so: a bundler replaces the whole expression, and a browser has no `process`. */
+function isDevelopment(): boolean {
+  try {
+    return process.env.NODE_ENV === 'development';
+  } catch {
+    return false;
+  }
+}
+
+/** Next.js renders in short-lived worker processes besides its server, each of which would print the configuration again. */
+function isNextWorker(): boolean {
+  try {
+    return process.env.IS_NEXT_WORKER === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function tokenLabel(token: string | undefined): string {
+  if (!token) return 'not set';
+  const type = localessTokenType(token);
+  return type ? TOKEN_LABELS[type] : '⚠ not a Localess API token';
+}
+
+function toggleLabel(value: boolean | undefined): string {
+  if (value === undefined) return 'disabled (default)';
+  return value ? 'enabled' : 'disabled';
+}
+
+function durationLabel(seconds: number): string {
+  const [amount, unit] = seconds > 0 && seconds % 60 === 0 ? [seconds / 60, 'minute'] : [seconds, 'second'];
+  return `${amount} ${unit}${amount === 1 ? '' : 's'}`;
+}
+
+function cacheLabel({ cache, cacheTTL, fetchInit }: LocalessConfigMessage): string {
+  if (fetchInit?.next !== undefined || fetchInit?.cache !== undefined) return 'left to `fetchInit`';
+  if (cache) return 'your own `cache`';
+  if (cacheTTL === false) return 'disabled';
+  return cacheTTL === undefined ? '5 minutes (default)' : durationLabel(cacheTTL);
+}
+
+function componentsLabel({ registered, dir, files }: LocalessConfigMessage['components']): string {
+  if (dir !== undefined) {
+    const byHand = registered > 0 ? `, ${registered} set by hand` : '';
+    if (files === undefined) return `⚠ the folder ${dir} does not exist${byHand}`;
+    if (files > 0 || registered > 0) return `${files} from ${dir}${byHand}`;
+    return `⚠ none found in ${dir}: no block has a component to render it`;
+  }
+  return registered > 0 ? `${registered} registered` : '⚠ none registered: no block has a component to render it';
+}
+
+function fallbackLabel(fallback: string | false | undefined): string {
+  if (fallback === undefined) return 'message naming the schema (default)';
+  return fallback === false ? 'disabled: unknown blocks render nothing' : fallback;
+}
+
+function configRows(config: LocalessConfigMessage): [label: string, value: string][] {
+  return [
+    ['Origin', config.origin],
+    ['Space', config.spaceId],
+    ['Token', tokenLabel(config.token)],
+    ...('serverToken' in config ? [['Server token', tokenLabel(config.serverToken)] as [string, string]] : []),
+    ['Version', config.version ?? 'published (default)'],
+    ['Components', componentsLabel(config.components)],
+    ['Fallback', fallbackLabel(config.fallbackComponent)],
+    ['Visual Editor', toggleLabel(config.enableSync)],
+    ['Cache', cacheLabel(config)],
+    ['Debug', toggleLabel(config.debug)],
+  ];
+}
+
+/**
+ * Prints how the SDK is configured: each setting, whether it is on, off or at its default, and a `⚠` on a likely mistake.
+ * A token's type is printed, never its value. Each framework package calls it once it is set up; the same text prints once
+ * per process or page load.
+ *
+ * Without `log` it prints to the console, in development (`NODE_ENV` is `development`) or with `debug: true` only, so
+ * visitors do not see it: as text on a server, as a collapsed group in a browser.
+ *
+ * @param config the settings to print
+ * @param log where to print instead, whatever `NODE_ENV` is: a build tool's logger
+ *
+ * @example
+ * ```ts
+ * logLocalessConfig({ sdk: '@localess/react', origin, spaceId, token, components: { registered: 12 }, enableSync: true });
+ * ```
+ */
+export function logLocalessConfig(config: LocalessConfigMessage, log?: (message: string) => void): void {
+  if (!log && (isNextWorker() || !(config.debug || isDevelopment()))) return;
+
+  const title = `[Localess] ${config.sdk} ${__LOCALESS_VERSION__}`;
+  const rows = configRows(config);
+  const width = Math.max(...rows.map(([label]) => label.length)) + 3;
+  const body = rows.map(([label, value]) => `  ${label.padEnd(width)}${value}`).join('\n');
+
+  const store = globalThis as { [PRINTED]?: Set<string> };
+  const printed = (store[PRINTED] ??= new Set());
+  if (printed.has(title + body)) return;
+  printed.add(title + body);
+
+  if (log) {
+    log(`${title}\n\n${body}\n`);
+  } else if (typeof window === 'undefined') {
+    console.log(`${title}\n\n${body}\n`);
+  } else {
+    console.groupCollapsed(`${title} configuration${body.includes('⚠') ? ' ⚠' : ''}`);
+    console.log(body);
+    console.groupEnd();
+  }
+}

@@ -69,6 +69,9 @@ export type Blocks = {
   nuxt?: boolean;
 };
 
+/** The line of the configuration message a build prints about its components, read from `dir` and 10 set by hand. */
+const configMessage = (dir: string) => `from ${dir}, 10 set by hand`;
+
 const SERVER_COMPONENT_WARNING = '[@localess/nuxt] Server components are not registered';
 
 export const PLAYGROUNDS: Playground[] = [
@@ -96,18 +99,21 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssr',
     public: ['build/client'],
     serve: ['react-router-serve', './build/server/index.js'],
+    output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder', fallback: 'component' },
   },
   {
     name: 'react-router-ssg',
     public: ['build/client'],
     pages: 'build/client',
+    output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder' },
   },
   {
     name: 'tanstack-start-ssr',
     public: ['dist/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder' },
     lint: ['lint', 'check'],
   },
@@ -115,6 +121,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'tanstack-start-ssg',
     public: ['dist/client'],
     pages: 'dist/client',
+    output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder', fallback: 'hidden' },
     lint: ['lint', 'check'],
   },

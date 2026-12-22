@@ -40,6 +40,43 @@ describe('client', () => {
     expect(state.getOrigin()).toBe(baseOptions.origin);
   });
 
+  describe('in development', () => {
+    beforeEach(() => {
+      delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+      vi.stubEnv('NODE_ENV', 'development');
+    });
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('localessInit prints the configuration once, without the token', async () => {
+      const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const state = await import('./client.js');
+      const UnknownBlock = () => null;
+      const options = { ...baseOptions, components: { page: () => null }, fallbackComponent: UnknownBlock, enableSync: true };
+
+      state.localessInit(options);
+      state.localessInit(options);
+
+      expect(group).toHaveBeenCalledTimes(1);
+      expect(group.mock.calls[0][0]).toMatch(/^\[Localess\] @localess\/react \S+ configuration$/);
+      const [message] = log.mock.calls[0];
+      expect(message).toMatch(/ Components +1 registered\n/);
+      expect(message).toMatch(/ Fallback +UnknownBlock\n/);
+      expect(message).toMatch(/ Visual Editor +enabled\n/);
+      expect(message).not.toContain('token123');
+    });
+
+    it('localessInit prints nothing when the Vite plugin printed it', async () => {
+      const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+      const state = await import('./client.js');
+
+      state.localessInit({ ...baseOptions, __configPrinted: true } as any);
+
+      expect(group).not.toHaveBeenCalled();
+    });
+  });
+
   it('resolveAsset returns no URL before localessInit', async () => {
     const state = await import('./client.js');
     expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' })).toBe('');

@@ -1,6 +1,7 @@
 export * from './cache.js';
 export * from './cache-tags.js';
 export * from './client.js';
+export * from './config-message.js';
 export * from './token.js';
 export * from './utils/index.js';
 export type * from '@localess/model';
