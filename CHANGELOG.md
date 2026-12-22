@@ -221,6 +221,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   returns the attributes, as `localessEditableField` and `@localess/react`'s `localessEditable` do, and they follow the block when it
   changes. Replace `use:localessEditable={data}` with `{...localessEditable(data)}`.
 
+- **`@localess/react` and `@localess/vue` (and `@localess/nuxt`): the rich text option `renderers` is now `components`, and a component gets
+  flat, typed props.** Rename the prop of `LocalessRichText` and the option of `renderRichText` and `useLocalessRichText`; `renderers` stays
+  for functions that return an HTML string (`renderRichTextToHtml`, `useLocalessRichTextHtml`, Angular's `llRichText` pipe), which keep
+  their `{ attrs, children }`. A component received the stored node (`attrs`, `type`, `marks`, `content`, `context`); it now gets what its
+  element needs, so `link: props => <a {...props} className="link" />` works: `href`, `target`, `rel` and `className` (`class` in Vue) for a
+  link, `level` and `text` for a heading, `language` and `text` for a code block, `start` for an ordered list. A type the SDK does not know
+  gets its attributes as one `attrs` object. Replace `attrs.href` with `href`, `attrs.level` with `level`, and so on; `context` is gone.
+  `LocalessReactRichTextRenderers` is now `LocalessReactRichTextComponents`, `LocalessVueRichTextRenderers` is
+  `LocalessVueRichTextComponents`. New types: `LocalessReactRichTextComponentProps`, and `LocalessRichTextComponentProps` from
+  `@localess/richtext` and `@localess/vue`; new `componentProps()` in `@localess/richtext` for renderers of other frameworks.
+- **`@localess/svelte`: `LocalessRichText` takes Svelte components.** Its `renderers` prop, functions that returned an HTML string, is
+  replaced by `components`: node or mark type to Svelte component, with the same flat props as above and a `children` snippet, so a link can
+  open a dialog or read context. The content renders as Svelte elements instead of `{@html}`. Turn each function into a component, or call
+  `renderRichTextToHtml(content, { renderers })`, now exported, where you need a string. New types: `LocalessSvelteRichTextComponents`,
+  `LocalessSvelteRichTextComponentProps`, `LocalessSvelteRichTextAttributes` (which allows event handlers).
+- **`@localess/astro`: `LocalessRichText.astro` takes Astro components.** Its `renderers` prop is replaced by `components`: node or mark
+  type to `.astro` component, with the same flat props and the children in the default slot, so a link can have its own `<style>`,
+  `<script>` or island. `renderRichTextToHtml(content, { renderers })` still takes string functions. New types:
+  `LocalessAstroRichTextComponents`, `LocalessAstroRichTextComponent`, `LocalessRichTextComponentProps`.
+- **`@localess/angular`: `ll-rich-text` takes Angular components.** Its `renderers` input is replaced by `components`: node or mark type to
+  component, whose inputs get the same flat props, and whose `children` input gets the content as a `TemplateRef` for `ngTemplateOutlet`. It
+  renders Angular elements instead of `[innerHTML]`: hydration keeps the server's elements, and a live edit updates them in place. The
+  public `html()` signal of the component is gone. The `llRichText` pipe still returns HTML and takes string `renderers`. New types:
+  `LocalessAngularRichTextComponents`, `LocalessRichTextComponentProps`.
+- **Rich text: a link without a usable URL renders as its text**, in every package. An empty, `javascript:` or `data:` `href` rendered
+  `<a href="">`, which reloads the page when clicked. A custom `link` renderer is not called for it, so its `href` is never empty.
+
 ### Changed
 
 - **`@localess/angular` shares one client per server process.** Angular bootstraps a new application for every request and prerendered page,
@@ -416,6 +443,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **Rich text: `h1` to `h6` override one heading level**, in `components`, `renderers` and `attributes`, next to `heading` for every level.
+  A component or renderer of the level is used before `heading`; attributes of both apply, and the level's win.
+- **Rich text: `attributes` adds classes and other attributes to the default elements**, in every package: `LocalessRichText`,
+  `renderRichText`, `renderRichTextToHtml`, the Vue composables and Angular's `ll-rich-text` and `llRichText` pipe (second argument). Until
+  now a class on a link meant replacing the whole tag. `attributes={{ link: { class: 'link' }, heading: ({ level }) => ({ class: … }) }}`:
+  an object per node or mark type, or a function of the element's props. A class is added to the editor's, any other value replaces it,
+  `null` or `undefined` leaves the attribute out. React also takes `className` and its own attribute names, Vue anything it can bind. New
+  types: `LocalessRichTextAttributes`, `LocalessReactRichTextAttributes`, `LocalessVueRichTextAttributes`; new `resolveAttributes()`,
+  `mergeAttributes()`, `resolveOverride()`, `buildRichTextTree()` and `richTextAttributesFixtures` in `@localess/richtext` for renderers of
+  other frameworks.
 - **`@localess/react`: `useLocalessContent(slug, options)`**, a browser hook that says whether the document is `loading`, `ready` (with
   `content`, live edits applied), `not-found` (a `404`) or failed (`error`, for an outage, the network or a token problem). A
   client-rendered app can now show its missing page and an error message; `useLocaless` returns `undefined` in every one of those cases.
@@ -518,6 +555,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **Rich text: a custom renderer did not apply inside itself.** With a custom `bulletList`, a list inside a list rendered as a plain `<ul>`;
+  nested blockquotes and list items too. A renderer now applies at every depth, in every package.
+- **`@localess/react/rsc`: a client component for a rich text type next to a server-side one failed the render** with "Functions cannot be
+  passed directly to Client Components", because every renderer was passed the whole map.
+- **`@localess/vue`: a custom rich text renderer put `type` and other node fields on its root element** as attributes, such as
+  `<a type="link">`, unless it declared them.
 - **`@localess/react`: `useLocaless` kept the previous slug's document.** When the slug or options changed, it went on returning the
   previous document until the new one arrived, and for good if that fetch failed, so a client-rendered app showed the old page under a
   missing page's URL. It returns `undefined` while the new slug loads now.

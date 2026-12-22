@@ -53,6 +53,9 @@ Import boundaries, the package layout and the step-by-step for adding a store ar
   spread renders on the server, and Svelte re-evaluates it when the block changes. `svelte-kit-ssg`'s page checks catch a regression.
 - **`LocalessDocument` re-reads `document.data` when `document` changes**, because SvelteKit reuses the page component across client-side
   navigations, and re-subscribes to its own document's edits.
+- **Rich text renders as Svelte elements, not `{@html}`** (since 5.0.0), so `components` takes Svelte components with state, events and
+  context, which an HTML string cannot hold. `buildRichTextTree` from `@localess/richtext` decides what to render; the component only walks
+  it.
 - **Rendering only.** Server-side fetching is the app's: `localessClient` is re-exported so that code never imports `@localess/client`.
   `localessInit()`'s token reaches the browser, so it is a Public token by contract; making it optional is on the roadmap
   ([roadmap/browser-token-split.md](roadmap/browser-token-split.md)).

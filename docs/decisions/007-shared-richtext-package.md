@@ -75,3 +75,37 @@ pattern TipTap already had for the parity test.
 **Both parsers are documented subsets.** Not HTML5-conformant, not CommonMark. The model has no tables, images, or blockquotes, so most of
 either spec maps to nodes that do not exist. A hand-written HTML tokenizer was chosen over branching on `DOMParser` so behaviour is
 identical across browsers, Node, and edge runtimes.
+
+---
+
+## Amendment — 2026-12-22 (custom renderers)
+
+- **Component renderers get flat props.** In `@localess/react` and `@localess/vue` a renderer receives `componentProps(element)`: `href`,
+  `target`, `rel` and `class` (`className` in React) for a link, `level` and `text` for a heading, and so on
+  (`LocalessRichTextComponentProps`), instead of the stored node with `attrs` and `context`. So `props => <a {...props} className="link" />`
+  works, and in Vue undeclared props fall through to the root element as valid attributes. `context.renderers` is gone there: React cannot
+  pass a map holding server-side functions to a client component, so any such map failed the render.
+- **Known types get a fixed set; an unknown type gets one `attrs` object.** Flat props invite spreading, and spreading whatever the content
+  holds could set `dangerouslySetInnerHTML` or `innerHTML`.
+- **An override applies at every depth.** Children were rendered with the map without the current type, so a list inside a custom list fell
+  back to the default. Only `context.renderers`, which string renderers keep, leaves the type out.
+- **A link without a usable `href` renders as its text**, in every renderer. It was `<a href="">`, which reloads the page when clicked.
+- **`attributes` adds to the default element, `components` or `renderers` replaces it.** Most overrides only wanted a class, and rewriting
+  the tag for it loses `target` and `rel`. One option works the same in every package, resolved by `resolveAttributes`, and
+  `richTextAttributesFixtures` holds every renderer to the same output. A replaced type ignores `attributes`, so one of the two owns the
+  element.
+- **Svelte and Astro render natively too, from a resolved tree.** `buildRichTextTree` applies the marks, overrides and attributes and
+  returns text, elements and components; `LocalessRichText.svelte` walks it with a recursive snippet, Astro's `RichTextNodes.astro` by
+  calling itself. A template cannot call the helpers mid-way as React's and Vue's render functions do, and with the rules outside it, there
+  is nothing in the template to get wrong. String `renderers` are gone from both components, since a string cannot hold a component with
+  state or a click handler; `renderRichTextToHtml` is exported for feeds and emails.
+- **Angular too, with children as a `TemplateRef` input.** `<ng-content>` would be the usual way, but Angular throws on the server (NG0503)
+  for projected nodes of a component created in code when hydration is on. Rebuilding the content in the browser, as Storyblok's renderer
+  does, loses component state on hydration and on every edit. A template hydrates, and the server's DOM is kept. The `llRichText` pipe keeps
+  string `renderers`, since a pipe returns HTML.
+- **The option is `components` where it takes components, `renderers` where it takes string functions.** Storyblok, react-markdown, MDX,
+  Portable Text and Prismic use the same word for the same thing.
+- **Keys are the names in the stored JSON, not HTML tags.** Markdown libraries key by tag; CMS and editor libraries (Storyblok, TipTap,
+  Strapi, Payload, Contentful) by name. A name says what the content is, whatever renders it, tells inline `code` from `codeBlock`, and
+  exists for `text` and for types with no tag. Headings are the exception, since styling differs per level: `h1` to `h6` work next to
+  `heading`. No other tag is accepted, so there is one way to write each entry.

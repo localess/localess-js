@@ -34,11 +34,13 @@ The module map and the step-by-step for adding a node or mark type are in
 - **A closed model.** The unions hold exactly what the editor produces. Unknown types are skipped with a warning (once per type per call,
   silent in production), and a custom renderer keyed by an unknown type string is the forward-compatibility seam. Past ~15 node types,
   revisit ADR 007's note about generating the render map from the TipTap schema.
-- **One algorithm, many renderers.** `normalizeInput`, `buildMarkTree`, `processAttrs`, `sanitizeElement` and the render maps encode every
-  rule once; React and Vue walk the tree with them, Svelte, Astro and Angular call `renderRichTextToHtml`. Every renderer runs the fixture
-  corpus from `./test-utils`, a separate entry so fixtures never reach a bundle.
+- **One algorithm, many renderers.** `normalizeInput`, `buildMarkTree`, `processAttrs`, `sanitizeElement`, `componentProps`,
+  `resolveAttributes`, `resolveOverride` and the render maps encode every rule once; React and Vue walk the content with them, Svelte, Astro
+  and Angular walk `buildRichTextTree`'s result, which has them applied; `renderRichTextToHtml` is for strings. Every renderer runs the
+  fixture corpus from `./test-utils`, a separate entry so fixtures never reach a bundle.
 - **Escaping floor (never relax):** text `& < >`, attributes `& " < >`, link `href`s through the `sanitizeUrl` allowlist after WHATWG-style
-  normalization. Custom renderers receive `sanitizeElement`'s copy, so they never see a raw `href`.
+  normalization. A link without a usable `href` renders as its text. Custom renderers receive `sanitizeElement`'s copy (strings) or
+  `componentProps` (components), so they never see a raw `href`, and content of an unknown type never becomes props.
 - **Parsers report, not just warn.** Both return `{ doc, unsupported }`, so a migration can show "347 tables were unwrapped" before writing.
   They are subset parsers, hand-written so they behave the same everywhere with no dependency; differential tests against `happy-dom` and
   `markdown-it` cover the supported subsets, and a round-trip test covers render → parse → render.

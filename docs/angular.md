@@ -89,5 +89,9 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
 - **The `IMAGE_LOADER` rewrites only Localess asset URLs**, matched on the origin with trailing slashes stripped (as `@localess/client`
   builds them), under `/api/cdn/v1/` and the pre-5.0 `/api/v1/` alias. It sends Angular's width, never its derived height, which would
   switch the API to a crop.
+- **`ll-rich-text` renders Angular elements, not `[innerHTML]`** (since 5.0.0), so `components` takes Angular components and hydration keeps
+  the server's DOM, which `innerHTML` rebuilt. `buildRichTextTree` from `@localess/richtext` decides what to render. Measured on 300
+  paragraphs with bold text and a link: 38 KB of HTML against 31 KB (2.4 against 2.1 KB gzipped), 32 ms to start against 17. The
+  `llRichText` pipe still returns HTML. How it is built: [`packages/angular/CONTRIBUTING.md`](../packages/angular/CONTRIBUTING.md).
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.

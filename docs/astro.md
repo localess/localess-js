@@ -64,6 +64,9 @@ Import boundaries and the step-by-step for adding a component, an integration op
   others); the middleware accepts it only same-origin (`Sec-Fetch-Site`) with the configured `spaceId` (the editor's iframe URL carries no
   query parameter to check), and `getLivePayload` returns the draft of the `documentId` it is given. morphdom keys on `data-ll-id` and keeps
   the sync script's snackbar container and `ll-hover-highlight` class.
+- **Rich text renders as Astro components, not `set:html`** (since 5.0.0), so `components` takes `.astro` files with their own styles,
+  scripts and islands. `buildRichTextTree` from `@localess/richtext` decides what to render; `RichTextNodes.astro` walks it. 1,000
+  paragraphs with a link and bold text take about 20 ms, against 2 ms as one string.
 - **`LocalessComponent` and `LocalessDocument` have no unit tests**: they import `virtual:*` modules that resolve only inside a real Astro
   build, and `AstroContainer` cannot add Vite plugins. Verify changes against `playgrounds/astro-ssr` and `playgrounds/astro-ssg`.
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
