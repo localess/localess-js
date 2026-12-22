@@ -1,8 +1,8 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), items 1 to 6 done · **Spans:** platform; the SDK side is done unless an item says
-otherwise · **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line
-numbers are at platform commit `6fd84ab`.
+**Status:** All done in the platform (`localess`) on 2026-12-22 · **Spans:** platform; the SDK side is done unless an item says otherwise ·
+**Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line numbers are
+at platform commit `6fd84ab`.
 
 Each item is a place where the platform and what the SDK now assumes disagree. The first three change what a spec consumer gets; the rest
 are smaller.
@@ -38,13 +38,7 @@ Done on 2026-12-22: a refused body answers `details: { issues: [{ path, message 
 `ZodError`. A field is checked by its `kind` and a schema by its `type`, so an issue names the value that is wrong instead of
 `Invalid input` for the whole schema.
 
-## 7. Spec examples that show old shapes
+## 7. Spec examples that show old shapes — done
 
-**Where:** `open-api.ts:258`, and the asset ids at `open-api.ts:33`, `101`, `106`.
-
-- The `Content` example's `data` has `schema: 'docArticle'`; content carries `_schema`.
-- Asset ids are UUIDs (a legacy Firebase id only redirects to the UUID URL), but the `AssetMetadata` and `ContentAsset` examples use the
-  Firebase-style `WLWc4vOACzG1QjK9AEo9`. `ContentAsset.uri` is also declared `format: 'uri'`, though it holds the asset's id, not a URI.
-
-**Suggestion:** `_schema: 'docArticle'`; a UUID in the asset examples (the SDK docs use `0193a5b2-7c1e-7d4a-9f3e-2b8c6d1e4f5a`);
-`format: 'uuid'` on `ContentAsset.uri`.
+Done on 2026-12-22: the examples have `_schema`, UUIDs for every space, document and asset, and every required key. The ids of a content and
+an asset are declared `format: 'uuid'`; a link's, asset's or reference's `uri` has no format, since a link's may be a URL or a path.
