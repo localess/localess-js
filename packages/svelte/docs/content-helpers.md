@@ -86,31 +86,65 @@ at runtime:
 <LocalessRichText content={data.body} />
 ```
 
-`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). It renders HTML with `{@html}` and
-re-renders when `content` changes, so live edits show. Link `href`s are sanitized: a `javascript:` or `data:` URL becomes `''`.
+`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). It renders Svelte elements, on the
+server too, and re-renders when `content` changes, so live edits show. A link without a usable URL (empty, or a `javascript:` or `data:`
+one) renders as its text.
+
+### Adding a class or attribute
+
+`attributes` keeps the default elements and adds to them, at every depth:
+
+```svelte
+<LocalessRichText
+  content={data.body}
+  attributes={{ link: { class: 'link' }, heading: ({ level }) => ({ class: `title-${level}` }) }}
+/>
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class` (a string) is added to the one set in the editor, any other value replaces the editor's,
+and `null` leaves the attribute out (`target: null`). An event handler such as `onclick` works. A code block's attributes go on its `<pre>`,
+and a link's `href` is checked like the editor's. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A
+type with an entry in `components` ignores `attributes`. `LocalessSvelteRichTextAttributes` types the map. Styles scoped to your component
+do not reach these elements: use a utility class, a global one, or `:global()`.
 
 ### Overriding a node or mark
 
-`renderers` maps a node or mark type to a function that returns HTML. It gets `{ type, attrs, text, marks, content, children }`, with
-`children` already rendered:
+`components` maps a node or mark type to a Svelte component, which applies at every depth (a list inside a list too). It gets plain props,
+and its children as the `children` snippet:
 
 ```svelte
+<!-- RichLink.svelte -->
 <script lang="ts">
-  import { escapeAttr, LocalessRichText, type LocalessSchemaProps } from '@localess/svelte';
-  import type { Article } from '../../../../.localess/localess';
+  import type { LocalessSvelteRichTextComponentProps } from '@localess/svelte';
 
-  let { data }: LocalessSchemaProps<Article> = $props();
-
-  type Rendered = { attrs?: Record<string, any>; children: string };
-
-  const renderers = {
-    paragraph: ({ children }: Rendered) => `<p class="lead">${children}</p>`,
-    link: ({ attrs, children }: Rendered) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
-  };
+  let { children, href, target, rel }: LocalessSvelteRichTextComponentProps['link'] = $props();
 </script>
 
-<LocalessRichText content={data.body} {renderers} />
+<a {href} {target} {rel} class="link">{@render children()}</a>
 ```
 
-What a renderer returns is trusted as is, so escape what you insert: `escapeHtml` for text, `escapeAttr` for attribute values, `sanitizeUrl`
-for a URL. A link's `attrs.href` is already sanitized.
+```svelte
+<LocalessRichText content={data.body} components={{ link: RichLink }} />
+```
+
+| Type                         | Props besides `children`                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+A mark always has `children`; a node has none when it is empty, so render a node's with `{@render children?.()}`.
+`LocalessSvelteRichTextComponentProps[type]` types a component's props, `LocalessSvelteRichTextComponents` the map.
+
+### An HTML string
+
+For a feed or an email, `renderRichTextToHtml(content, options?)` returns the same HTML as a string. Its options
+(`LocalessRichTextHtmlOptions`) are `attributes`, with strings and numbers as values, and `renderers`: functions
+`({ children, attrs }) => string` instead of components, which must escape what they insert with `escapeHtml` for text, `escapeAttr` for
+attribute values and `sanitizeUrl` for a URL. In a component, use `LocalessRichText`, not `{@html}` with this string.

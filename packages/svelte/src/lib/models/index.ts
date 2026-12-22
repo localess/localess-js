@@ -6,7 +6,18 @@
  */
 export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components.js';
 export type { LocalessSvelteInitOptions } from './options.js';
+export type {
+  LocalessSvelteRichTextAttributes,
+  LocalessSvelteRichTextComponentProps,
+  LocalessSvelteRichTextComponents,
+} from './rich-text.js';
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType } from '@localess/live-preview';
-export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';
+export type {
+  LocalessRichTextDocument,
+  LocalessRichTextHtmlOptions,
+  LocalessRichTextInput,
+  LocalessRichTextMark,
+  LocalessRichTextNode,
+} from '@localess/richtext';

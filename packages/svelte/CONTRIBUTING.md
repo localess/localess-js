@@ -34,7 +34,11 @@ scattered across every component and store.
 
 The same discipline applies to `@localess/richtext` (ADR 007): **`src/lib/components/LocalessRichText.svelte` is the only file allowed to
 import `@localess/richtext` values**; `src/lib/models/index.ts` re-exports the richtext model **types** (`LocalessRichTextNode` etc.) for
-everything else.
+everything else, and `src/lib/models/rich-text.ts` builds the types of the `components` and `attributes` props from them.
+
+`LocalessRichText.svelte` holds no rendering rules: `buildRichTextTree` resolves the content, overrides and attributes, and the template
+walks its result with a recursive snippet. A void or empty element has a branch of its own, since `<svelte:element>` with children warns in
+development for a void tag. The tests run the shared fixtures in the browser build and in the server build.
 
 `@localess/svelte`'s `client.ts` (client/registry/sync state) is a hand-ported near-duplicate of `@localess/vue`'s equivalent module — same
 function names and behavior, Vue's `Component` type swapped for Svelte's. ADR 005 forbids extracting this into a shared package, so keep

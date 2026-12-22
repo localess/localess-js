@@ -40,8 +40,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `{...localessEditableField<T>('title')}` render on the server too. `use:localessEditable` was removed in 5.0.0.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
-- **Rich text:** `<LocalessRichText>`, not `{@html}` of your own HTML. String renderers escape with
-  `escapeHtml` and `escapeAttr`.
+- **Rich text:** `<LocalessRichText>`, not `{@html}` of your own HTML. `attributes` adds a class to its
+  elements; `components` replaces one with your Svelte component.
 
 ## Docs
 

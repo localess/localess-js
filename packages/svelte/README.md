@@ -170,7 +170,8 @@ attribute the editor quietly ignores.
 ## Rich text
 
 `<LocalessRichText content={…} />` renders the Studio editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at
-runtime**. Custom renderers, links, references and asset URLs: [content-helpers.md](./docs/content-helpers.md).
+runtime**. Add classes with `attributes={{ link: { class: 'link' } }}`, or replace an element with your own Svelte component:
+`components={{ link: RichLink }}`. Both, with links, references and asset URLs: [content-helpers.md](./docs/content-helpers.md).
 
 ---
 
@@ -197,7 +198,7 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 | [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages      |
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes             |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument` |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers               |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                 |
 | [api-reference.md](./docs/api-reference.md)     | Every export                                                                                       |
 
 Guide on the Localess website: [SvelteKit](https://localess.app/docs/frameworks/sveltekit).
