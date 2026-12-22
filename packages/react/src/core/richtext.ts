@@ -1,6 +1,7 @@
 import {
   buildMarkTree,
   componentProps,
+  isInlineNode,
   type LocalessRichTextComponentProps,
   type LocalessRichTextInput,
   type LocalessRichTextNodeWithKey,
@@ -17,9 +18,11 @@ import React, { type AllHTMLAttributes, type ComponentType, type ReactNode } fro
 
 export { sanitizeUrl } from '@localess/richtext';
 
-const REACT_ATTR_MAP = { class: 'className' };
+const REACT_ATTR_MAP = { class: 'className', colspan: 'colSpan', rowspan: 'rowSpan' } as const;
 
-type ReactProps<T> = Omit<T, 'class'> & ('class' extends keyof T ? { className?: string } : unknown) & { children?: ReactNode };
+type ReactName<K> = K extends keyof typeof REACT_ATTR_MAP ? (typeof REACT_ATTR_MAP)[K] : K;
+
+type ReactProps<T> = { [K in keyof T as ReactName<K>]: T[K] } & { children?: ReactNode };
 
 /**
  * The props a custom component gets for each node and mark type. They are safe to spread onto an element.
@@ -101,19 +104,24 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): ReactNode[
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
-    if (node.type === 'text' && !ctx.components?.text) {
-      const run: Array<Extract<LocalessRichTextNodeWithKey, { type: 'text' }>> = [];
-      while (i < nodes.length && nodes[i].type === 'text') {
-        run.push(nodes[i] as (typeof run)[number]);
+    if (inRun(node, ctx)) {
+      const run: LocalessRichTextNodeWithKey[] = [];
+      while (i < nodes.length && inRun(nodes[i], ctx)) {
+        run.push(nodes[i]);
         i++;
       }
-      out.push(...renderSegments(buildMarkTree(run), ctx, run[0]._key ?? 'text'));
+      out.push(...renderSegments(buildMarkTree(run), ctx, `run-${node._key}`));
     } else {
       out.push(renderNode(node, ctx));
       i++;
     }
   }
   return out;
+}
+
+/** A `text` with a component of its own is not part of a run: the component applies its marks. */
+function inRun(node: LocalessRichTextNodeWithKey, ctx: Ctx): boolean {
+  return isInlineNode(node) && !(node.type === 'text' && ctx.components?.text);
 }
 
 function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
@@ -157,10 +165,11 @@ function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
   );
 }
 
-function renderSegments(segments: MarkTreeSegment[], ctx: Ctx, keyPrefix: string): ReactNode[] {
+function renderSegments(segments: MarkTreeSegment<LocalessRichTextNodeWithKey>[], ctx: Ctx, keyPrefix: string): ReactNode[] {
   return segments.map((segment, index) => {
     const key = `${keyPrefix}-${index}`;
     if (segment.kind === 'text') return segment.text;
+    if (segment.kind === 'node') return renderNode(segment.node, ctx);
     const children = renderSegments(segment.children, ctx, key);
     const custom = resolveOverride<ComponentType<any>>(segment.mark, ctx.components)?.override;
     if (custom) {

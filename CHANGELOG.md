@@ -448,6 +448,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   space. New nodes `table`, `tableRow`, `tableHeader`, `tableCell`, `image` and `hardBreak`, with types `LocalessRichTextImageAttrs` and
   `LocalessRichTextTableCellAttrs`; `renderRichTextToHtml` renders them, and `renderers` and `attributes` take their names. An image's `src`
   is checked as a link's `href` is; one that is refused renders as its `alt`.
+- **`@localess/react`, `@localess/vue` (and `@localess/nuxt`): images, line breaks and tables of parsed Markdown.** `LocalessRichText` and
+  `renderRichText` render the new nodes, inside a link too, and `components` and `attributes` take their names. React gets `colSpan` and
+  `rowSpan`.
 - **`@localess/richtext`: `target` says what a parsed document is for.** `'display'` (the default of `parseMarkdownToRichText`) converts
   tables, images and line breaks; `'field'` (the default of `parseHtmlToRichText`) leaves them out, as before. **Pass `target: 'field'` when
   you store parsed Markdown in a rich text field:** its editor opens a document with one of these nodes as empty.

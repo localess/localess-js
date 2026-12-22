@@ -109,16 +109,18 @@ const components: LocalessReactRichTextComponents = {
 <LocalessRichText content={data.body} components={components} />;
 ```
 
-| Type                         | Props besides `children`                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `className?`             |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
-| `orderedList`                | `start?`, absent when the list starts at 1                                         |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
-| every other node or mark     | none                                                                               |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+| Type                         | Props besides `children`                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `className?`                |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
+| `orderedList`                | `start?`, absent when the list starts at 1                                            |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colSpan?`, `rowSpan?`                    |
+| every other node or mark     | none                                                                                  |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
 
 `LocalessReactRichTextComponentProps['link']` types the props of a component you write in its own file. An empty value (`target: null`) is
 left out. In a Server Component, a component that needs the browser (`onClick`, state) goes in a `'use client'` file; it can share the map
@@ -156,6 +158,22 @@ Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underli
 blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without
 calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with
 a warning in development, unless you give a component for it.
+
+### Markdown
+
+A `markdown` field holds a string. Parse it with `@localess/richtext`, which you add to your `dependencies`, and render the document like a
+rich text field, with the same `components` and `attributes`:
+
+```tsx
+import { LocalessRichText } from '@localess/react';
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+
+<LocalessRichText content={parseMarkdownToRichText(data.text).doc} attributes={{ image: { loading: 'lazy' } }} />;
+```
+
+Markdown can also hold images, line breaks and tables, which a rich text field cannot: the types `image`, `hardBreak`, `table`, `tableRow`,
+`tableHeader` and `tableCell`. An image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`,
+shows as text.
 
 ## Assets: `resolveAsset`, `resolveAssetOriginal`, `resolveAssetDownload`
 

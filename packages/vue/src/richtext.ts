@@ -3,6 +3,7 @@ import {
   componentProps,
   escapeAttr,
   escapeHtml,
+  isInlineNode,
   type LocalessRichTextAttributes,
   type LocalessRichTextComponentProps,
   type LocalessRichTextHtmlOptions,
@@ -83,13 +84,13 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): VNodeChild
   let i = 0;
   while (i < nodes.length) {
     const node = nodes[i];
-    if (node.type === 'text' && !ctx.components?.text) {
-      const run: Array<Extract<LocalessRichTextNodeWithKey, { type: 'text' }>> = [];
-      while (i < nodes.length && nodes[i].type === 'text') {
-        run.push(nodes[i] as (typeof run)[number]);
+    if (inRun(node, ctx)) {
+      const run: LocalessRichTextNodeWithKey[] = [];
+      while (i < nodes.length && inRun(nodes[i], ctx)) {
+        run.push(nodes[i]);
         i++;
       }
-      out.push(...renderSegments(buildMarkTree(run), ctx, run[0]._key ?? 'text'));
+      out.push(...renderSegments(buildMarkTree(run), ctx, `run-${node._key}`));
     } else {
       const rendered = renderNode(node, ctx);
       // Skipped (unknown) nodes return null — dropping them avoids Vue's `<!---->` comment placeholders.
@@ -98,6 +99,11 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): VNodeChild
     }
   }
   return out;
+}
+
+/** A `text` with a component of its own is not part of a run: the component applies its marks. */
+function inRun(node: LocalessRichTextNodeWithKey, ctx: Ctx): boolean {
+  return isInlineNode(node) && !(node.type === 'text' && ctx.components?.text);
 }
 
 function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): VNodeChild {
@@ -137,10 +143,11 @@ function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): VNodeChild {
   return h(tag, { key, ...mergeProps(attrs, ...added) }, children);
 }
 
-function renderSegments(segments: MarkTreeSegment[], ctx: Ctx, keyPrefix: string): VNodeChild[] {
+function renderSegments(segments: MarkTreeSegment<LocalessRichTextNodeWithKey>[], ctx: Ctx, keyPrefix: string): VNodeChild[] {
   return segments.map((segment, index) => {
     const key = `${keyPrefix}-${index}`;
     if (segment.kind === 'text') return createTextVNode(segment.text);
+    if (segment.kind === 'node') return renderNode(segment.node, ctx);
     const children = renderSegments(segment.children, ctx, key);
     const custom = resolveOverride<Component>(segment.mark, ctx.components)?.override;
     if (custom) {

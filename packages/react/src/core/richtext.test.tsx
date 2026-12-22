@@ -1,7 +1,12 @@
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { LocalessRichText } from './components/localess-rich-text.js';
 import {
@@ -12,13 +17,19 @@ import {
   sanitizeUrl,
 } from './richtext.js';
 
-/** React serializes void elements XHTML-style (`<hr/>`); the fixtures use the HTML form. */
-const toHtmlVoid = (markup: string) => markup.replace(/<hr([^>]*)\/>/g, '<hr$1>');
+/**
+ * React writes a void element as `<hr/>` and `colspan` as `colSpan`, and preloads images; the fixtures use the HTML form.
+ */
+const toHtml = (markup: string) =>
+  markup
+    .replace(/<link rel="preload"[^>]*>/g, '')
+    .replace(/<(hr|br|img)([^>]*)\/>/g, '<$1$2>')
+    .replace(/ (col|row)Span=/g, ' $1span=');
 
 describe('renderRichText fixture parity', () => {
-  for (const fixture of richTextFixtures) {
+  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(fixture.title, () => {
-      expect(toHtmlVoid(renderToStaticMarkup(<>{renderRichText(fixture.input)}</>))).toBe(fixture.expected);
+      expect(toHtml(renderToStaticMarkup(<>{renderRichText(fixture.input)}</>))).toBe(fixture.expected);
     });
   }
 });
@@ -95,6 +106,37 @@ describe('renderRichText overrides', () => {
     expect(html(doc(heading(1), heading(2)), { h1: components.h1 })).toBe('<h1 class="big">H1</h1><h2>H2</h2>');
   });
 
+  it('gives an image and a table cell props to spread onto their elements, inside a link too', () => {
+    const link = { type: 'link', attrs: { href: '/a' } };
+    const image = { type: 'image', attrs: { src: '/a.png', alt: null, title: 'T' }, marks: [link] };
+    const cell = { type: 'tableCell', attrs: { colspan: 2, rowspan: 3, align: 'right' }, content: [p(text('go ', [link]), image)] };
+    const input = doc({ type: 'table', content: [{ type: 'tableRow', content: [cell] }] });
+    expect(
+      html(input, {
+        link: props => <a {...props} className="x" />,
+        image: ({ children, ...props }) => <img {...props} loading="lazy" />,
+        tableCell: ({ colSpan, rowSpan, align, children }) => (
+          <td colSpan={colSpan} rowSpan={rowSpan} className={align}>
+            {children}
+          </td>
+        ),
+      })
+    ).toBe(
+      '<table><tbody><tr><td colSpan="2" rowSpan="3" class="right"><a href="/a" class="x">go ' +
+        '<img src="/a.png" alt="" title="T" loading="lazy"/></a></td></tr></tbody></table>'
+    );
+  });
+
+  it('gives every sibling a key, and React no attribute it does not know', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    for (const { input } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+      renderToStaticMarkup(<div>{renderRichText(input)}</div>);
+      renderToStaticMarkup(<div>{renderRichText(input, { components: { text: ({ text }) => <>{text}</> } })}</div>);
+    }
+    expect(error.mock.calls).toEqual([]);
+    error.mockRestore();
+  });
+
   it('gives an unknown type its attributes as one object, so content cannot set props', () => {
     const input = doc({ type: 'video', attrs: { src: '/a.mp4', dangerouslySetInnerHTML: { __html: 'x' } } });
     const seen: any[] = [];
@@ -136,10 +178,10 @@ describe('sanitizeUrl re-export', () => {
 });
 
 describe('attributes', () => {
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       const html = renderToStaticMarkup(<LocalessRichText content={input} attributes={attributes as LocalessReactRichTextAttributes} />);
-      expect(toHtmlVoid(html)).toBe(expected);
+      expect(toHtml(html)).toBe(expected);
     });
   }
 

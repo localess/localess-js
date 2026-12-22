@@ -62,5 +62,5 @@ Open only the file the task needs.
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |
 | `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router v7, TanStack Start or Next.js |
 | `docs/vite-plugin.md` | set up `@localess/react/vite`; a complete page route; components from a folder; `fallbackComponent` |
-| `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; render rich text; build asset URLs; `findAsset` |
+| `docs/content-helpers.md` | resolve links with `findLink`; read references with `findReference`; render rich text and Markdown; build asset URLs; `findAsset` |
 | `docs/api-reference.md` | look up every export by entry point |

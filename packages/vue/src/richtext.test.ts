@@ -1,4 +1,9 @@
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';
@@ -19,7 +24,7 @@ function domNormalize(html: string): string {
 }
 
 describe('renderRichText (vue) fixture parity', () => {
-  for (const fixture of richTextFixtures) {
+  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(fixture.title, () => {
       expect(renderedHtml(fixture.input)).toBe(domNormalize(fixture.expected));
     });
@@ -78,6 +83,18 @@ describe('vue overrides', () => {
     expect(renderedHtml(doc(heading(1), heading(2)), components)).toBe('<h1 class="big">H1</h1><b>H2</b>');
   });
 
+  it('puts the props of an image and a table cell on their elements, inside a link too', () => {
+    const link = { type: 'link', attrs: { href: '/a' } };
+    const image = { type: 'image', attrs: { src: '/a.png', alt: null, title: 'T' }, marks: [link] };
+    const cell = { type: 'tableCell', attrs: { colspan: 2, align: 'right' }, content: [p(text('go ', [link]), image)] };
+    const input = doc({ type: 'table', content: [{ type: 'tableRow', content: [cell] }] });
+    const components = { link: element('a', { class: 'x' }), image: element('img', { loading: 'lazy' }), tableCell: element('td') };
+    expect(renderedHtml(input, components)).toBe(
+      '<table><tbody><tr><td colspan="2" align="right"><a class="x" href="/a">go ' +
+        '<img loading="lazy" src="/a.png" alt="" title="T"></a></td></tr></tbody></table>'
+    );
+  });
+
   it('gives a heading its level and text, and an unknown type its attributes as one object', () => {
     const Heading = {
       props: ['level', 'text'],
@@ -113,7 +130,7 @@ describe('LocalessRichText component', () => {
 describe('attributes', () => {
   const html = (props: any) => (mount({ render: () => h('div', h(LocalessRichText, props)) }).element as HTMLElement).innerHTML;
 
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       expect(html({ content: input, attributes })).toBe(domNormalize(expected));
     });

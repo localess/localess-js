@@ -58,5 +58,5 @@ Open only the file the task needs.
 | `docs/ssr.md` | fetch on the server with a secret token in Vue SSR or a Nuxt app without `@localess/nuxt` |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; drafts; `useLocalessSync` and `localessSyncOnDocument` |
 | `docs/vite-plugin.md` | register components from a folder with `@localess/vue/vite`; which schema a file serves |
-| `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; asset URLs and `findAsset`; render rich text |
+| `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; asset URLs and `findAsset`; render rich text and Markdown |
 | `docs/api-reference.md` | look up every export of both entry points |
