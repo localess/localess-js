@@ -85,7 +85,7 @@ function named(block: { _schema: string }): string {
 function blockCheck(blocks: Blocks): Omit<PageCheck, 'path'> {
   const page = components.published?.en as Page;
   const contains = [llId(page)];
-  const excludes = [llId(newBlock)];
+  const excludes = [];
   const missing = [newBlock, ...(blocks.nuxt ? [chart] : [clientNote, chart, richTextBlock])];
   if (blocks.registry === 'folder') {
     contains.push(llId(teaserCard), `>${teaserCard.title}</`);
@@ -93,7 +93,14 @@ function blockCheck(blocks: Blocks): Omit<PageCheck, 'path'> {
     excludes.push(llId(teaserCard));
     missing.push(teaserCard);
   }
-  contains.push('No component for schema', ...missing.map(named));
+  contains.push(...missing.map(named));
+  if (blocks.fallback) {
+    contains.push('data-e2e="fallback"', ...missing.map(llId));
+    excludes.push('No component for schema');
+  } else {
+    contains.push('No component for schema');
+    excludes.push('data-e2e="fallback"', llId(newBlock));
+  }
   if (blocks.nuxt) {
     contains.push(llId(clientNote), llId(richTextBlock), 'data-rich-text-block', '<p>The page rich text.</p>');
     excludes.push('data-client-note', 'data-chart');

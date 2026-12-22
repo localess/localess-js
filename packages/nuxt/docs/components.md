@@ -48,7 +48,7 @@ localess: {
 }
 ```
 
-### A fallback: `fallbackComponent`
+### A fallback: `fallbackComponentPath`
 
 A block whose schema has no component renders the "No component for schema …" message, which a schema added in Localess after the site was
 built would show to visitors. Give the module a component to render instead, as a path like a `components` entry (`#Name` takes a named
@@ -56,7 +56,7 @@ export):
 
 ```typescript
 localess: {
-  fallbackComponent: 'Fallback.vue',
+  fallbackComponentPath: 'Fallback.vue',
 }
 ```
 

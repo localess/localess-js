@@ -26,8 +26,8 @@ identifies a schema in its space. The CLI names generated types with it.
 
 1. **`componentsDir` has no default.** Unset, no folder is read; the app names the folder.
 2. **`components` always wins.** A hand-written entry is never replaced by a file found in the folder; such a file is skipped silently.
-   Paths in `components`, and in `fallbackComponent`, are relative to `componentsDir`, or to the project root without one. A path that does
-   not resolve fails the build.
+   Paths in `components`, and in `fallbackComponentPath`, are relative to `componentsDir`, or to the project root without one. A path that
+   does not resolve fails the build.
 3. **A file and a schema match by schema type name.** `schemaTypeName` in `@localess/model` gives it; the registry keys files and
    `components` entries by it, and looks `data._schema` up through it. Any file naming convention works without configuration:
    `hero-banner.tsx` and `HeroBanner.tsx` both serve `hero-banner` and `HeroBanner`. **`componentNaming` is removed** from the
@@ -48,7 +48,10 @@ identifies a schema in its space. The CLI names generated types with it.
    component rendered through a variable cannot take a `client:*` directive.
 
 5. **One fallback option, `fallbackComponent`,** a path like a `components` entry, exported apart from the registry so no schema id can
-   reach it. Astro's `enableFallbackComponent` and `customFallbackComponent` become `fallbackComponent: true | '<path>'`.
+   reach it. Astro's `enableFallbackComponent` and `customFallbackComponent` become `fallbackComponent: true | '<path>'`. _Update
+   (2026-12-22):_ `true` and the package's `FallbackComponent.astro` are removed before 5.0.0: it showed the default message in a box, and
+   no other package has one. The option is a path only, and named `fallbackComponentPath` in `@localess/react/vite`, `@localess/nuxt` and
+   `@localess/astro`: `fallbackComponent` is the component itself, where the setup is app code (`localessInit()`, Vue's plugin).
 
 ## Consequences
 

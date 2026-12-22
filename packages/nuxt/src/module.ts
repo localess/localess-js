@@ -61,7 +61,7 @@ export function resolveComponentsDir(
 }
 
 /**
- * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `baseDir`,
+ * Resolves a `components` or `fallbackComponentPath` path, `#ExportName` split off, against `baseDir`,
  * failing the build when the file does not exist, rather than leaving Vite to report an unresolved import.
  */
 export function resolveComponentPath(option: string, rawPath: string, baseDir: string): { importPath: string; exportName?: string } {
@@ -225,7 +225,9 @@ export default defineNuxtModule<ModuleOptions>({
 
     const componentsDir = resolveComponentsDir(options.componentsDir, nuxt.options.rootDir, nuxt.options.alias);
     const baseDir = componentsDir ?? nuxt.options.rootDir;
-    const fallback = options.fallbackComponent ? resolveComponentPath('fallbackComponent', options.fallbackComponent, baseDir) : undefined;
+    const fallback = options.fallbackComponentPath
+      ? resolveComponentPath('fallbackComponentPath', options.fallbackComponentPath, baseDir)
+      : undefined;
     const overrides: ComponentOverride[] = Object.entries(options.components ?? {}).map(([key, rawPath]) => ({
       key,
       ...resolveComponentPath(`components.${key}`, rawPath, baseDir),

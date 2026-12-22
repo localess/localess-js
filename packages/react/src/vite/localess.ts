@@ -21,10 +21,20 @@ export interface LocalessOptions extends LocalessInitOptions {
    */
   components?: Record<string, string>;
   /**
-   * Path of the component a block whose schema has no component renders, instead of the "No component for schema"
-   * message, as in {@link LocalessOptions.components}. It receives the same props as a schema component.
+   * Path of the file whose component is rendered for a block whose schema has no component, such as a schema added in
+   * Localess after the app was built. Written as in {@link LocalessOptions.components}: relative to `componentsDir`, or to
+   * the project root without one, with `#ExportName` for a named export. The build fails when it does not resolve.
+   *
+   * The component receives the same props as a schema component: `data`, `links`, `references`, `assets` and `locale`.
+   * Its file is not registered for a schema, even inside `componentsDir`. Without it, a message naming the schema is
+   * rendered and logged as a warning.
+   *
+   * @example
+   * ```ts
+   * localess({ componentsDir: 'src/components/localess', fallbackComponentPath: 'Fallback.tsx' });
+   * ```
    */
-  fallbackComponent?: string;
+  fallbackComponentPath?: string;
 }
 
 /**
@@ -72,7 +82,7 @@ export function localess(options: LocalessOptions): Plugin[] {
   const warning = localessTokenWarning(options.token, tokenCheck);
   if (warning) console.warn(`[@localess/react/vite] ⚠ localess() "token": ${warning}`);
 
-  const { componentsDir, components, fallbackComponent, ...initOptions } = options;
+  const { componentsDir, components, fallbackComponentPath, ...initOptions } = options;
 
-  return [vitePluginLocalessComponents({ componentsDir, components, fallbackComponent }), vitePluginLocalessInit(initOptions)];
+  return [vitePluginLocalessComponents({ componentsDir, components, fallbackComponentPath }), vitePluginLocalessInit(initOptions)];
 }

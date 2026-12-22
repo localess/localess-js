@@ -87,9 +87,9 @@ Rules:
 
 `AstroContainer.renderToString` requires a real `AstroComponentFactory` — Astro's renderer checks
 `Component.isAstroComponentFactory === true`, which only the `.astro` compiler sets. A hand-rolled mock object throws `NoMatchingRenderer`.
-Render the package's own `.astro` files directly (as `FallbackComponent.test.ts` and `LocalessRichText.test.ts` do); if a test needs a
-throwaway component, add a real `.astro` fixture file rather than a mock. `vitest.config.mts` uses `getViteConfig` from `astro/config` so
-`.astro` imports compile in tests. A component that imports the integration's virtual modules (`virtual:localess-options`,
+Render the package's own `.astro` files directly (as `LocalessRichText.test.ts` does); if a test needs a throwaway component, add a real
+`.astro` file in `src/__fixtures__/` rather than a mock (as `LocalessComponent.test.ts` does). `vitest.config.mts` uses `getViteConfig` from
+`astro/config` so `.astro` imports compile in tests. A component that imports the integration's virtual modules (`virtual:localess-options`,
 `virtual:import-localess-components`) is rendered with `vi.mock` factories for them, as `LocalessComponent.test.ts` does.
 
 ```typescript

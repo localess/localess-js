@@ -4,7 +4,7 @@ import type { Assets, ContentData, Links, References } from '@localess/model';
  * Props for the built-in {@link LocalessComponent} renderer.
  *
  * Kept independent from {@link LocalessSchemaProps} (the contract schema components registered
- * via `components`/`componentsDir` or `fallbackComponent` must accept) so the renderer's
+ * via `components`/`componentsDir` or `fallbackComponentPath` must accept) so the renderer's
  * props can evolve without changing the schema-component contract. Type your own registered
  * components with `LocalessSchemaProps<T>`.
  *

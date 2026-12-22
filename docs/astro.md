@@ -1,9 +1,9 @@
 # @localess/astro — contributor notes
 
 Astro integration for Localess: the `localess()` integration (client, component registry, Visual Editor sync), the `.astro` components
-`LocalessDocument`, `LocalessComponent`, `LocalessRichText` and `FallbackComponent`, asset and live-preview helpers, and rich text. Built
-with Vite in library mode; the `.astro` files are copied to `dist/components/` as they are. Peer dependency: Astro `^6.0.0 || ^7.0.0`. Its
-architecture follows `@storyblok/astro`'s ([ADR 006](decisions/006-astro-integration-architecture.md)).
+`LocalessDocument`, `LocalessComponent` and `LocalessRichText`, asset and live-preview helpers, and rich text. Built with Vite in library
+mode; the `.astro` files are copied to `dist/components/` as they are. Peer dependency: Astro `^6.0.0 || ^7.0.0`. Its architecture follows
+`@storyblok/astro`'s ([ADR 006](decisions/006-astro-integration-architecture.md)).
 
 **The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/astro/docs/`](../packages/astro/docs),
 indexed by [`packages/astro/AGENTS.md`](../packages/astro/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
@@ -57,7 +57,7 @@ Import boundaries and the step-by-step for adding a component, an integration op
   reaches it, and its own file is left out of the folder. Values are loaders, and static imports are read through a getter to avoid a
   temporal-dead-zone error when many components import each other.
 - **A missing component never throws at render**: a schema added in Localess after the build must not fail the page. A `components` or
-  `fallbackComponent` path that does not resolve always fails the build.
+  `fallbackComponentPath` path that does not resolve always fails the build.
 - **Two sync tiers.** `enableSync` reloads on `save`/`publish`/`unpublish` and ignores `input`/`change` (the editor sends `change` on
   connect, so reloading on it loops). `livePreview` POSTs to the page the latest edit of every document edited since it loaded
   (`{ edits: { [documentId]: { data, links?, references?, assets? } }, spaceId }`, since the server keeps nothing between requests and an
@@ -78,4 +78,5 @@ Import boundaries and the step-by-step for adding a component, an integration op
 - **Changed in v4:** `componentNaming` defaults to `'exact'` (it was camelCase), and the asset `download` parameter became
   `resolveAssetDownload`.
 - **Changed in v5:** `componentNaming`, `toCamelCase()` and `normalizeComponentKey` are removed (files match by schema type name),
-  `componentsDir` has no default, and `enableFallbackComponent` with `customFallbackComponent` became `fallbackComponent: true | '<path>'`.
+  `componentsDir` has no default, and `enableFallbackComponent` with `customFallbackComponent` became one path, `fallbackComponentPath`,
+  with no built-in component.

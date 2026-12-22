@@ -50,9 +50,11 @@ export type LocalessOptions = LocalessClientOptions & {
    */
   components?: Record<string, AnyLocalessComponent>;
   /**
-   * Fallback React component rendered when `_schema` has no match in the registry.
-   * Receives the same `data`, `links`, and `references` props as any registered component.
-   * If omitted, a message naming the schema and the component it needs is rendered instead.
+   * Component rendered for a block whose schema has no component in `components`, such as a schema added in
+   * Localess after the app was built. It receives the same props as a schema component: `data`, `links`,
+   * `references`, `assets` and `locale`. Without it, a message naming the schema is rendered and logged as a warning.
+   *
+   * In the Vite plugin (`@localess/react/vite`) the option is `fallbackComponentPath`, a path to the component's file.
    */
   fallbackComponent?: AnyLocalessComponent;
   /**

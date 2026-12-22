@@ -51,7 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     (it registered the module object, which failed at render).
   - `*.test.*`, `*.spec.*` and `*.stories.*` files are no longer registered.
   - `components` paths are relative to `componentsDir`, or to the project root without one; an entry always wins over a file in the folder.
-  - New `fallbackComponent` option, a path like a `components` entry: an app using the plugin could not give `localessInit()` a fallback
+  - New `fallbackComponentPath` option, a path like a `components` entry: an app using the plugin could not give `localessInit()` a fallback
     component. A fallback file inside `componentsDir` is not registered for a schema.
   - `normalizeComponentKey`, `createComponentIndex`, `formatComponentKeyCollisions` and the `ComponentNamingStrategy` type are no longer
     exported by `@localess/react`, `/ssr` or `/rsc`: nothing in the package used them, and a hand-written registry keeps the keys you chose.
@@ -79,8 +79,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - Nuxt's suffixes are dropped from a name (`Map.client.vue` serves `Map`), and a `.client.vue` component renders on the client only, as in
     Nuxt. `.server.vue` and `.island.vue` files are not registered, with a build warning.
   - Files Nuxt ignores (`ignore`, `-` prefixed names) and Histoire stories (`*.story.vue`) are skipped.
-  - `components` and `fallbackComponent` paths are relative to `componentsDir`, or to the project root without one; a `components` path that
-    does not exist now fails the build, naming the entry.
+  - `components` and `fallbackComponentPath` paths are relative to `componentsDir`, or to the project root without one; a `components` path
+    that does not exist now fails the build, naming the entry.
   - In `nuxt dev`, adding or removing a file in the folder regenerates the registry again: Nuxt 4 passes the watcher absolute paths, which
     the module read as relative to the project root, so it never matched.
 - **`@localess/astro`: components from a folder are opt-in and matched by schema type name**
@@ -91,9 +91,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     `hero-section.astro` and `HeroSection.astro` both serve `hero-section` and `HeroSection`.
   - `toCamelCase()` (deprecated since v4) and `normalizeComponentKey` and the `ComponentNamingStrategy` type are no longer exported. Use
     `schemaTypeName`.
-  - `enableFallbackComponent` and `customFallbackComponent` are replaced by one option, `fallbackComponent`: `true` for the built-in
-    `FallbackComponent.astro`, or the path of your own. It is exported apart from the registry, so a schema named `FallbackComponent` no
-    longer renders it, and a custom fallback inside `componentsDir` is not registered as a schema component.
+  - `enableFallbackComponent` and `customFallbackComponent` are replaced by one option, `fallbackComponentPath`, the path of your own
+    component, as in `@localess/react/vite` and `@localess/nuxt` (`fallbackComponent` is the component itself, where the setup is app code).
+    It is exported apart from the registry, so no schema renders it by name, even when its file is inside `componentsDir`.
+  - The built-in `FallbackComponent.astro` is removed: it showed the message `LocalessComponent` renders by default in a styled box. Drop
+    `enableFallbackComponent`, or set `fallbackComponentPath` to a component of yours.
   - A `components` path that does not resolve now always fails the build; with the fallback on it was skipped silently. Paths are relative
     to `componentsDir`, or to the project root without one.
 - **`@localess/client`: the component-naming helpers are removed** ([ADR 016](docs/decisions/016-component-folders.md), superseding ADR
@@ -268,12 +270,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **One message for a block whose schema has no component, in every framework package.** Without a fallback component, `LocalessComponent`
   (and `LocalessServerComponent` in `@localess/react/ssr`) renders "No component for schema **teaser-card**. Add a **TeaserCard** component
   to `componentsDir`, or register one for **teaser-card** in `components`." in `@localess/react`, `@localess/vue` (so `@localess/nuxt`) and
-  `@localess/astro`, whose `FallbackComponent.astro` shows the same text; `@localess/svelte` and `@localess/angular`, which have no
-  `componentsDir`, render "No component for schema **teaser-card**. Register a component for **teaser-card**.". It replaces
-  "LocalessComponent could not find component with key …" (React's read "could not found"). The same text is logged with `console.warn`,
-  once per schema, and only when no fallback renders: React and Angular logged a `console.error` on every lookup, even when the fallback
-  rendered, and Vue and Svelte logged nothing. **`@localess/angular` now renders the message** (`<ll-missing-component>`) where it rendered
-  nothing.
+  `@localess/astro`; `@localess/svelte` and `@localess/angular`, which have no `componentsDir`, render "No component for schema
+  **teaser-card**. Register a component for **teaser-card**.". It replaces "LocalessComponent could not find component with key …" (React's
+  read "could not found"). The same text is logged with `console.warn`, once per schema, and only when no fallback renders: React and
+  Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing.
+  **`@localess/angular` now renders the message** (`<ll-missing-component>`) where it rendered nothing.
 - **The packages are built with TypeScript 6.0** (was 5.9). A project on TypeScript 5.9 still type-checks against their declarations.
 - **The packages are tested with Vitest 5, and on SvelteKit 3, AnalogJS 3, Next.js 16.5 and Astro 7.5.** No peer range changes:
   `@localess/svelte` does not depend on SvelteKit, so SvelteKit 2 apps keep working. The docs follow the new majors: SvelteKit 3's `#lib`
@@ -299,9 +300,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   (`references?.[uri]?.data`), or enable `noUncheckedIndexedAccess`, which types a lookup as `T | undefined` and keeps `Object.values`
   non-optional.
 
-- **`@localess/astro`: `LocalessComponent` no longer throws for a schema without a component**: without `enableFallbackComponent` it renders
-  an inline "could not find component with key …" message and logs a warning, as `@localess/vue` and `@localess/svelte` do. A block of a
-  schema added in Localess after the site was built failed the whole page before.
+- **`@localess/astro`: `LocalessComponent` no longer throws for a schema without a component**: without a fallback component it renders an
+  inline "could not find component with key …" message and logs a warning, as `@localess/vue` and `@localess/svelte` do. A block of a schema
+  added in Localess after the site was built failed the whole page before.
 - **`@localess/schema`: an app bundle leaves out schema files imported only for their types**, even without `import type`. `defineEnum`,
   `defineField`, `defineSchema` and `defineConfig` are marked free of side effects (`/* @__NO_SIDE_EFFECTS__ */`), so Rollup, Rolldown and
   Vite drop a definition the app never reads at run time. Before, a plain `import { Page }` kept by `verbatimModuleSyntax` bundled every
@@ -535,9 +536,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   and `@localess/angular`'s `SchemaComponent` gains `findReference(reference)` and `findAsset(asset)` methods. All three helpers check the
   map with `Object.hasOwn`, so a `uri` such as `toString` misses instead of returning an `Object.prototype` member. `@localess/model` now
   ships these pure functions besides its types (ADR 009 amendment).
-- **`@localess/nuxt`: a `fallbackComponent` option**, the component a block whose schema has no component renders instead of the "could not
-  find component" message, as `@localess/vue`'s plugin already allowed. It is a path like a `components` entry (`#Name` for a named export);
-  the build fails when the file does not exist.
+- **`@localess/nuxt`: a `fallbackComponentPath` option**, the component a block whose schema has no component renders instead of the "could
+  not find component" message, as `@localess/vue`'s plugin already allowed. It is a path like a `components` entry (`#Name` for a named
+  export); the build fails when the file does not exist.
 - **`@localess/nuxt`: `findLink` is auto-imported**, like `localessEditable`, so a schema component resolves a link field without importing
   it from `@localess/vue`.
 - **`@localess/nuxt`: a `version` option**, as the other framework packages have. `version: 'draft'` in `nuxt.config.ts` makes

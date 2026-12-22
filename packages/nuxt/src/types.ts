@@ -63,12 +63,21 @@ export interface ModuleOptions {
    */
   components?: Record<string, string>;
   /**
-   * Component rendered for a block whose schema has no component, instead of the "No component
-   * for schema" message: a path as in {@link ModuleOptions.components}, with `#ExportName` for a
-   * named export. It receives the same props as a schema component. The file is not registered under
-   * its own name, and the build fails when it does not exist.
+   * Path of the file whose component is rendered for a block whose schema has no component, such as a
+   * schema added in Localess after the site was built. Written as in {@link ModuleOptions.components}:
+   * relative to `componentsDir`, or to the project root without one, with `#ExportName` for a named
+   * export. The build fails when the file does not exist.
+   *
+   * The component receives the same props as a schema component: `data`, `links`, `references`,
+   * `assets` and `locale`. Its file is not registered for a schema, even inside `componentsDir`. Without
+   * it, a message naming the schema is rendered and logged as a warning.
+   *
+   * @example
+   * ```ts
+   * localess: { componentsDir: '~/components/localess', fallbackComponentPath: 'Fallback.vue' }
+   * ```
    */
-  fallbackComponent?: string;
+  fallbackComponentPath?: string;
   /**
    * Loads the Visual Editor sync script so edits in Localess Studio update the
    * running app. Only has an effect inside the Studio iframe.

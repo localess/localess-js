@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import FallbackComponent from './FallbackComponent.astro';
+import PropsProbe from '../__fixtures__/PropsProbe.astro';
 import LocalessComponent from './LocalessComponent.astro';
 
 const registry = vi.hoisted(() => ({
@@ -11,6 +11,19 @@ const registry = vi.hoisted(() => ({
 
 vi.mock('virtual:import-localess-components', () => registry);
 
+const props = {
+  data: { _id: '1', _schema: 'NewBlock', title: 'Title' },
+  links: { l1: { id: 'l1' } },
+  references: { r1: { id: 'r1' } },
+  assets: { a1: { name: 'image' } },
+  locale: 'de',
+};
+
+/** What {@link PropsProbe} was given. */
+function probed(html: string) {
+  return JSON.parse(html.slice(html.indexOf('{'), html.lastIndexOf('}') + 1));
+}
+
 describe('LocalessComponent', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -19,12 +32,12 @@ describe('LocalessComponent', () => {
   });
 
   it('renders the component registered for the schema', async () => {
-    registry.localessComponents = { Hero: async () => FallbackComponent };
+    registry.localessComponents = { NewBlock: async () => PropsProbe };
     const container = await AstroContainer.create();
 
-    const html = await container.renderToString(LocalessComponent, { props: { data: { _id: '1', _schema: 'Hero' } } });
+    const html = await container.renderToString(LocalessComponent, { props });
 
-    expect(html).toContain('No component for schema <b');
+    expect(probed(html)).toEqual({ ...props, 'data-ll-id': '1', 'data-ll-schema': 'NewBlock' });
   });
 
   it('renders a message instead of failing the page when no component and no fallback match the schema', async () => {
@@ -55,12 +68,23 @@ describe('LocalessComponent', () => {
 
   it('renders the fallback component for a schema with no component, without a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    registry.localessFallbackComponent = async () => FallbackComponent;
+    registry.localessFallbackComponent = async () => PropsProbe;
     const container = await AstroContainer.create();
 
-    const html = await container.renderToString(LocalessComponent, { props: { data: { _id: '1', _schema: 'NewBlock' } } });
+    const html = await container.renderToString(LocalessComponent, { props });
 
-    expect(html).toContain('No component for schema <b');
+    expect(probed(html)).toEqual({ ...props, 'data-ll-id': '1', 'data-ll-schema': 'NewBlock' });
+    expect(html).not.toContain('No component for schema');
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('prefers the component registered for the schema to the fallback component', async () => {
+    registry.localessComponents = { NewBlock: async () => PropsProbe };
+    registry.localessFallbackComponent = async () => {
+      throw new Error('The fallback was loaded');
+    };
+    const container = await AstroContainer.create();
+
+    expect(probed(await container.renderToString(LocalessComponent, { props })).data).toEqual(props.data);
   });
 });

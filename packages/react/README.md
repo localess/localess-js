@@ -240,7 +240,7 @@ Each schema becomes a type named after its id (`HeroSection`). Import the schema
 | [components.md](./docs/components.md)           | `LocalessComponent`, `LocalessDocument`, `useLocaless`, `useLocalessContent`, schema components, editor attributes |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                     |
 | [prerendering.md](./docs/prerendering.md)       | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                              |
-| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/react/vite`, components from a folder, `fallbackComponent`                                              |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/react/vite`, components from a folder, `fallbackComponentPath`                                          |
 | [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                           |
 | [api-reference.md](./docs/api-reference.md)     | Every export of every entry point                                                                                  |
 

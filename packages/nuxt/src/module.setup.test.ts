@@ -313,15 +313,15 @@ describe('module setup — component registry', () => {
   it('imports the fallback component and leaves it out of the registry', async () => {
     await writeFile(join(dir, 'Fallback.vue'), '');
 
-    const code = await registryContents({ fallbackComponent: 'Fallback.vue', components: { Hero: 'sections/Hero.vue' } });
+    const code = await registryContents({ fallbackComponentPath: 'Fallback.vue', components: { Hero: 'sections/Hero.vue' } });
 
     expect(code).toContain(`import __fallback_component__ from ${specifier(join(dir, 'Fallback.vue'))};`);
     expect(code).not.toContain('"Fallback"');
   });
 
   it('fails the build when the fallback component does not exist', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'prv_s', componentsDir: dir, fallbackComponent: 'Missing.vue' })).rejects.toThrow(
-      /fallbackComponent.*Missing\.vue/
+    await expect(setup({ ...baseOptions, serverToken: 'prv_s', componentsDir: dir, fallbackComponentPath: 'Missing.vue' })).rejects.toThrow(
+      /fallbackComponentPath.*Missing\.vue/
     );
   });
 

@@ -9,7 +9,6 @@ its own import path and a default export; they cannot come from `@localess/astro
 import LocalessComponent from '@localess/astro/LocalessComponent.astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import LocalessRichText from '@localess/astro/LocalessRichText.astro';
-import FallbackComponent from '@localess/astro/FallbackComponent.astro';
 ---
 ```
 
@@ -35,7 +34,7 @@ and `data-ll-schema` as props.
 
 A schema with no component never fails the page: a block whose schema was added in Localess after the site was built must still render.
 `LocalessComponent` renders a message naming the schema and the component it needs, and logs it as a warning once per schema, or renders the
-fallback component when you turned it on.
+fallback component when you set one.
 
 ## The component registry
 
@@ -129,13 +128,14 @@ Spread them (`{...localessEditable(data)}`). They are plain attributes, harmless
 ```js
 localess({
   // ...
-  fallbackComponent: true, // or your own: 'Fallback' -> src/components/localess/Fallback.astro
+  componentsDir: 'src/components/localess',
+  fallbackComponentPath: 'Fallback', // src/components/localess/Fallback.astro
 });
 ```
 
 A block whose schema has no component renders a message, and logs it as a warning once per schema: "No component for schema **teaser-card**.
-Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`." `fallbackComponent: true` renders
-the built-in `FallbackComponent.astro` instead, the same message in a styled box, with no warning; a path, resolved like a `components`
-entry, renders your own. Yours gets the same props as a schema component: type it with `LocalessSchemaProps`. It is never registered for a
-schema, even inside `componentsDir`, and a path that does not resolve fails the build. Either way the page renders: a schema added in
-Localess after the build never fails it. A custom fallback that renders nothing hides a missing component in production.
+Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`." With `fallbackComponentPath`, a
+path resolved like a `components` entry, your component renders instead, with no warning. It gets the same props as a schema component: type
+it with `LocalessSchemaProps`, and put `localessEditable(data)` on its element so an author can select the block in the Visual Editor. It is
+never registered for a schema, even inside `componentsDir`, and a path that does not resolve fails the build. Either way the page renders: a
+schema added in Localess after the build never fails it. A custom fallback that renders nothing hides a missing component in production.

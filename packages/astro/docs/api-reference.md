@@ -67,7 +67,6 @@ whose own docs ship in its package.
 | `@localess/astro/LocalessDocument.astro`  | `document: Content`                                                                        |
 | `@localess/astro/LocalessComponent.astro` | `LocalessComponentProps`: `data`, `links?`, `references?`, `assets?`, `locale?`, any other |
 | `@localess/astro/LocalessRichText.astro`  | `content: LocalessRichTextInput`, `components?`, `attributes?`, `assetLink?`               |
-| `@localess/astro/FallbackComponent.astro` | `LocalessSchemaProps`                                                                      |
 
 ## The integration's entry points
 

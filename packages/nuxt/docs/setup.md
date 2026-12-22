@@ -46,7 +46,7 @@ Under the `localess` key.
 | `version`                               | `'draft'`                | published | Content version the server client reads; `'draft'` needs a Preview `serverToken` (`docs/visual-editor.md`)                                   |
 | `componentsDir`                         | `string`                 | none      | Folder of schema components, e.g. `'~/components/localess'` (`~` is the app folder, `app/`); unset, no folder is read (`docs/components.md`) |
 | `components`                            | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root; always wins over a file (`docs/components.md`)               |
-| `fallbackComponent`                     | `string`                 |           | Path, as in `components`, of the component a block with no component renders (`docs/components.md`)                                          |
+| `fallbackComponentPath`                 | `string`                 |           | Path, as in `components`, of the component a block with no component renders (`docs/components.md`)                                          |
 | `enableSync`                            | `boolean`                | `false`   | Live editing inside the Visual Editor (`docs/visual-editor.md`)                                                                              |
 | `cacheTTL`                              | `number \| false`        | `300`     | Lifetime of the server client's cached responses, in **seconds**; `false` turns the cache off                                                |
 | `debug`                                 | `boolean`                | `false`   | Logs each client's requests to the console                                                                                                   |
@@ -99,7 +99,7 @@ from a matching `NUXT_` variable, so one build can serve more than one deploymen
 
 Nuxt parses each value, so `NUXT_LOCALESS_CACHE_TTL=false` turns the cache off and `60` sets a minute. A `cacheTTL` that is neither a number
 of seconds (0 or more) nor `false` is ignored with a warning, and the server client caches for the default 300 seconds. The component
-options (`componentsDir`, `components`, `fallbackComponent`) are build time only.
+options (`componentsDir`, `components`, `fallbackComponentPath`) are build time only.
 
 Because the build output holds the tokens it was built with, keep it as private as the tokens, or build without `serverToken` and set it
 with `NUXT_LOCALESS_SERVER_TOKEN` where the server runs: the build then only warns.

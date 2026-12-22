@@ -21,12 +21,12 @@ describe('localess', () => {
     expect(loaded.code).not.toContain('import.meta.glob');
   });
 
-  it('passes componentsDir, components and fallbackComponent to the components plugin', async () => {
+  it('passes componentsDir, components and fallbackComponentPath to the components plugin', async () => {
     const plugins = localess({
       ...baseOptions,
       componentsDir: 'app/localess',
       components: { hero: 'Hero.tsx' },
-      fallbackComponent: 'Fallback.tsx',
+      fallbackComponentPath: 'Fallback.tsx',
     });
     const ctx = { resolve: async (id: string) => ({ id }) };
     const loaded = await (plugins[0].load as any).call(ctx, '\0virtual:localess-components');

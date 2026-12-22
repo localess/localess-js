@@ -18,6 +18,13 @@ import { createSyncController } from './utils/index.js';
 export type LocalessVueInitOptions = Omit<LocalessClientOptions, 'token'> & {
   token?: string;
   components?: Record<string, Component>;
+  /**
+   * Component rendered for a block whose schema has no component in `components`, such as a schema added in
+   * Localess after the app was built. It receives the same props as a schema component: `data`, `links`,
+   * `references`, `assets` and `locale`. Without it, a message naming the schema is rendered and logged as a warning.
+   *
+   * In `@localess/nuxt` the option is `fallbackComponentPath`, a path to the component's file.
+   */
   fallbackComponent?: Component;
   enableSync?: boolean;
 };

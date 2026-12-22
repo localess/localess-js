@@ -22,7 +22,8 @@ import { LocalessComponent } from '@localess/react';
 1. It reads `data._schema` and looks up the registered component.
 2. Found: it renders that component with `data`, `links`, `references`, `assets`, `locale`, any extra props you pass, and the `data-ll-id` /
    `data-ll-schema` attributes the Visual Editor uses.
-3. Not found: it renders `fallbackComponent` with the same props, minus the `data-ll-*` attributes.
+3. Not found: it renders `fallbackComponent` (`fallbackComponentPath` in the Vite plugin) with the same props, minus the `data-ll-*`
+   attributes.
 4. No fallback: it renders a message naming the schema and the component it needs ("No component for schema **teaser-card**. Add a
    **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`."), and warns the same in the console,
    once per schema.

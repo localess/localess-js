@@ -45,10 +45,14 @@ describe('localessIntegration', () => {
     };
 
     expect(await registryCode({})).not.toContain('import.meta.glob');
-    const code = await registryCode({ componentsDir: 'src/components/localess', components: { hero: 'Hero' }, fallbackComponent: true });
+    const code = await registryCode({
+      componentsDir: 'src/components/localess',
+      components: { hero: 'Hero' },
+      fallbackComponentPath: 'Fallback',
+    });
     expect(code).toContain('"/src/components/localess/**/*.astro"');
     expect(code).toContain('import __manual_component_0__ from "/src/components/localess/Hero.astro";');
-    expect(code).toContain('@localess/astro/FallbackComponent.astro');
+    expect(code).toContain('import __fallback_component__ from "/src/components/localess/Fallback.astro";');
   });
 
   it('injects the client instance via the page-ssr stage only', () => {

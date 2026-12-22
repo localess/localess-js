@@ -31,7 +31,6 @@ export default defineConfig({
       level5: 'Level',
       targetref: 'Target',
     },
-    fallbackComponent: true,
   }), react()],
   vite: {
     plugins: [tailwindcss()],

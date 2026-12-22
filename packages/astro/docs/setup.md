@@ -66,22 +66,22 @@ export default defineConfig({
 
 `localess()` takes `LocalessOptions`: the `localessClient` options of `@localess/client`, without `fetch` and `cache`, plus the Astro ones.
 
-| Option              | Type                            | Default    | What it does                                                                                              |
-| ------------------- | ------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------- |
-| `origin`            | `string`                        | required   | The Localess instance URL, with protocol                                                                  |
-| `spaceId`           | `string`                        | required   | The space ID. Not a secret                                                                                |
-| `token`             | `string`                        | required   | The API token, kept on the server (above)                                                                 |
-| `version`           | `'draft'`                       | published  | Fetch the latest drafts; needs a Preview token                                                            |
-| `debug`             | `boolean`                       | `false`    | Log requests; also turns on the sync script's messages                                                    |
-| `cacheTTL`          | `number \| false`               | `300`      | Seconds a response is cached; `false` turns the cache off                                                 |
-| `timeoutMs`         | `number \| false`               | `15000`    | Time limit per request attempt, in milliseconds                                                           |
-| `retry`             | `LocalessRetryOptions \| false` | 3 attempts | Retries of a failed request                                                                               |
-| `fetchInit`         | `LocalessFetchInit`             |            | `fetch`'s `cache` mode (or Next.js `next`) for every request; setting it turns the client's own cache off |
-| `componentsDir`     | `string`                        | none       | The folder whose `.astro` files are registered as schema components; unset, no folder is read             |
-| `components`        | `Record<string, string>`        |            | Components registered by hand, by path relative to `componentsDir` (or the project root)                  |
-| `fallbackComponent` | `boolean \| string`             |            | What a schema with no component renders: `true` for the built-in one, or a path to yours                  |
-| `enableSync`        | `boolean`                       | `false`    | Visual Editor: reload after a save or publish                                                             |
-| `livePreview`       | `boolean`                       | `false`    | Visual Editor: show edits as they are typed; needs `output: 'server'`                                     |
+| Option                  | Type                            | Default    | What it does                                                                                              |
+| ----------------------- | ------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------- |
+| `origin`                | `string`                        | required   | The Localess instance URL, with protocol                                                                  |
+| `spaceId`               | `string`                        | required   | The space ID. Not a secret                                                                                |
+| `token`                 | `string`                        | required   | The API token, kept on the server (above)                                                                 |
+| `version`               | `'draft'`                       | published  | Fetch the latest drafts; needs a Preview token                                                            |
+| `debug`                 | `boolean`                       | `false`    | Log requests; also turns on the sync script's messages                                                    |
+| `cacheTTL`              | `number \| false`               | `300`      | Seconds a response is cached; `false` turns the cache off                                                 |
+| `timeoutMs`             | `number \| false`               | `15000`    | Time limit per request attempt, in milliseconds                                                           |
+| `retry`                 | `LocalessRetryOptions \| false` | 3 attempts | Retries of a failed request                                                                               |
+| `fetchInit`             | `LocalessFetchInit`             |            | `fetch`'s `cache` mode (or Next.js `next`) for every request; setting it turns the client's own cache off |
+| `componentsDir`         | `string`                        | none       | The folder whose `.astro` files are registered as schema components; unset, no folder is read             |
+| `components`            | `Record<string, string>`        |            | Components registered by hand, by path relative to `componentsDir` (or the project root)                  |
+| `fallbackComponentPath` | `string`                        |            | Path, as in `components`, of the component a schema with no component renders, instead of a message       |
+| `enableSync`            | `boolean`                       | `false`    | Visual Editor: reload after a save or publish                                                             |
+| `livePreview`           | `boolean`                       | `false`    | Visual Editor: show edits as they are typed; needs `output: 'server'`                                     |
 
 Every option is written into the build with `JSON.stringify`, so each value must survive it: no functions, no class instances. That is why
 `fetch` and `cache` are not accepted. The registry options are in `docs/components.md`, the sync options in `docs/visual-editor.md`.

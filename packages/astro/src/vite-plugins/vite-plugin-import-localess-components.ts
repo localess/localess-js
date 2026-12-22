@@ -5,7 +5,6 @@ import { normalizePath } from '../utils/normalize-path.js';
 
 const VIRTUAL_MODULE_ID = 'virtual:import-localess-components';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
-const BUILT_IN_FALLBACK_COMPONENT = '@localess/astro/FallbackComponent.astro';
 const COLLISION_HEADER = '[@localess/astro] Two components resolve to one schema name, so only the first is registered:';
 const COLLISION_FOOTER = '\nRename or remove the ignored one: a schema has one component.';
 
@@ -19,7 +18,7 @@ export interface ManualComponentRegistration {
 export interface ComponentsPluginOptions {
   componentsDir?: string;
   components?: Record<string, string>;
-  fallbackComponent?: boolean | string;
+  fallbackComponentPath?: string;
 }
 
 /** The `import.meta.glob` pattern for `componentsDir`: every `.astro` file, subfolders included. */
@@ -28,7 +27,7 @@ export function componentsGlob(componentsDir: string): string {
 }
 
 /**
- * Resolves a `components` or `fallbackComponent` path against `componentsDir`, or the project root
+ * Resolves a `components` or `fallbackComponentPath` path against `componentsDir`, or the project root
  * without one. The `.astro` extension is optional.
  */
 export function componentPath(componentsDir: string | undefined, rawPath: string): string {
@@ -128,12 +127,11 @@ export function generateComponentsModuleCode(
 
 /**
  * Vite plugin exposing `virtual:import-localess-components`: the `components` entries, the `.astro`
- * files of `componentsDir` when it is set, and the fallback component. `fallbackComponent: true` is
- * the package's `FallbackComponent.astro`; a path, like a `components` path, is your own. A path
- * that does not resolve fails the build.
+ * files of `componentsDir` when it is set, and the fallback component. A `components` or
+ * `fallbackComponentPath` path that does not resolve fails the build.
  */
 export function vitePluginImportLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
-  const { componentsDir, components = {}, fallbackComponent } = options;
+  const { componentsDir, components = {}, fallbackComponentPath } = options;
   return {
     name: 'vite-plugin-import-localess-components',
 
@@ -163,10 +161,9 @@ export function vitePluginImportLocalessComponents(options: ComponentsPluginOpti
 
       let fallbackImportPath: string | undefined;
       const excludedFiles: string[] = [];
-      if (fallbackComponent === true) fallbackImportPath = BUILT_IN_FALLBACK_COMPONENT;
-      else if (typeof fallbackComponent === 'string' && fallbackComponent) {
-        const path = componentPath(componentsDir, fallbackComponent);
-        fallbackImportPath = await resolvePath('fallbackComponent', path);
+      if (fallbackComponentPath) {
+        const path = componentPath(componentsDir, fallbackComponentPath);
+        fallbackImportPath = await resolvePath('fallbackComponentPath', path);
         excludedFiles.push(path);
       }
 

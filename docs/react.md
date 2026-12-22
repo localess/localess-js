@@ -15,7 +15,7 @@ copy:
 | `LocalessComponent`, `LocalessDocument`, `useLocaless`, `useLocalessContent`, schema components, editor attributes | [`components.md`](../packages/react/docs/components.md)           |
 | Live editing, how `/rsc` live sync works, patterns A/B/C, sync functions                                           | [`visual-editor.md`](../packages/react/docs/visual-editor.md)     |
 | `/ssr`, live editing on a static export, prerendering with two clients                                             | [`prerendering.md`](../packages/react/docs/prerendering.md)       |
-| `@localess/react/vite`, components from a folder, `fallbackComponent`                                              | [`vite-plugin.md`](../packages/react/docs/vite-plugin.md)         |
+| `@localess/react/vite`, components from a folder, `fallbackComponentPath`                                          | [`vite-plugin.md`](../packages/react/docs/vite-plugin.md)         |
 | `findLink`, `findReference`, `findAsset`, rich text, asset URLs                                                    | [`content-helpers.md`](../packages/react/docs/content-helpers.md) |
 | Every export of every entry point                                                                                  | [`api-reference.md`](../packages/react/docs/api-reference.md)     |
 

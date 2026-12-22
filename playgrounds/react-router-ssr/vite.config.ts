@@ -27,6 +27,8 @@ export default defineConfig({
         level5: "level.tsx",
         targetref: "target.tsx",
       },
+      // A block whose schema has no component renders this one. Without it, a message names the schema, as in react-router-ssg.
+      fallbackComponentPath: "fallback.tsx",
     }),
     reactRouter(),
   ],

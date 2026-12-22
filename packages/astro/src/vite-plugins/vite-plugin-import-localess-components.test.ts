@@ -182,30 +182,25 @@ describe('vitePluginImportLocalessComponents', () => {
     expect(loaded.code).not.toContain('import.meta.glob');
   });
 
-  it('uses the built-in fallback component for fallbackComponent: true', async () => {
-    const loaded = await load({ fallbackComponent: true }, () => null);
-
-    expect(loaded.code).toContain('import __fallback_component__ from "@localess/astro/FallbackComponent.astro";');
-  });
-
-  it('resolves a fallbackComponent path like a components entry, and leaves the file out of the folder', async () => {
-    const loaded = await load({ componentsDir: 'src', fallbackComponent: 'Fallback' }, id => ({ id }));
+  it('resolves a fallbackComponentPath path like a components entry, and leaves the file out of the folder', async () => {
+    const loaded = await load({ componentsDir: 'src', fallbackComponentPath: 'Fallback' }, id => ({ id }));
 
     expect(loaded.code).toContain('import __fallback_component__ from "/src/Fallback.astro";');
     expect(loaded.code).toContain('new Set(["/src/Fallback.astro"])');
   });
 
   it('fails the build when a components entry does not resolve, with or without a fallback', async () => {
-    for (const fallbackComponent of [undefined, true]) {
-      await expect(load({ componentsDir: 'src', components: { hero: 'Missing' }, fallbackComponent }, () => null)).rejects.toThrow(
+    const resolve = (id: string) => (id === '/src/Fallback.astro' ? { id } : null);
+    for (const fallbackComponentPath of [undefined, 'Fallback']) {
+      await expect(load({ componentsDir: 'src', components: { hero: 'Missing' }, fallbackComponentPath }, resolve)).rejects.toThrow(
         '[@localess/astro] components.hero: "/src/Missing.astro" does not exist.'
       );
     }
   });
 
   it('fails the build when the fallback component does not resolve', async () => {
-    await expect(load({ fallbackComponent: 'Missing' }, () => null)).rejects.toThrow(
-      '[@localess/astro] fallbackComponent: "/Missing.astro" does not exist.'
+    await expect(load({ fallbackComponentPath: 'Missing' }, () => null)).rejects.toThrow(
+      '[@localess/astro] fallbackComponentPath: "/Missing.astro" does not exist.'
     );
   });
 });

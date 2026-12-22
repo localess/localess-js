@@ -59,6 +59,11 @@ export type Playground = {
 export type Blocks = {
   /** `folder`: its `componentsDir` holds a `TeaserCard` component. `hand`: it registers `Page` and `Button` only. */
   registry: 'folder' | 'hand';
+  /**
+   * It has a fallback component, `[data-e2e="fallback"]` with the block's `data-ll-*` attributes and schema name. Without
+   * one, a block with no component shows the "No component for schema" message.
+   */
+  fallback?: true;
   /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
   nuxt?: boolean;
 };
@@ -90,7 +95,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssr',
     public: ['build/client'],
     serve: ['react-router-serve', './build/server/index.js'],
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', fallback: true },
   },
   {
     name: 'react-router-ssg',
@@ -117,7 +122,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.output/public'],
     output: [SERVER_COMPONENT_WARNING],
     serve: ['node', '.output/server/index.mjs'],
-    blocks: { registry: 'folder', nuxt: true },
+    blocks: { registry: 'folder', nuxt: true, fallback: true },
   },
   {
     name: 'nuxt-ssg',
@@ -138,7 +143,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'astro-ssr',
     public: ['dist/client'],
     serve: ['node', 'dist/server/entry.mjs'],
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', fallback: true },
     saveEvents: 'reload',
   },
   {

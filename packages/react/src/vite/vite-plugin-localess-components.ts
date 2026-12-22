@@ -21,7 +21,7 @@ export interface ManualComponentRegistration extends ComponentImport {
 export interface ComponentsPluginOptions {
   componentsDir?: string;
   components?: Record<string, string>;
-  fallbackComponent?: string;
+  fallbackComponentPath?: string;
 }
 
 /**
@@ -34,7 +34,7 @@ export function componentsGlob(componentsDir: string): string[] {
 }
 
 /**
- * Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `componentsDir`, or against
+ * Resolves a `components` or `fallbackComponentPath` path, `#ExportName` split off, against `componentsDir`, or against
  * the project root when there is none.
  */
 export function componentPath(componentsDir: string | undefined, rawPath: string): ComponentImport {
@@ -151,7 +151,7 @@ export function generateComponentsModuleCode(
  * project root without one, with `#ExportName` for a named export; one that does not resolve fails the build.
  */
 export function vitePluginLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
-  const { componentsDir, components = {}, fallbackComponent } = options;
+  const { componentsDir, components = {}, fallbackComponentPath } = options;
   let root = process.cwd();
   return {
     name: 'vite-plugin-localess-components',
@@ -181,7 +181,7 @@ export function vitePluginLocalessComponents(options: ComponentsPluginOptions = 
       for (const [key, rawPath] of Object.entries(components)) {
         manualRegistrations.push({ key, ...(await resolveComponent(`components.${key}`, rawPath)) });
       }
-      const fallback = fallbackComponent ? await resolveComponent('fallbackComponent', fallbackComponent) : undefined;
+      const fallback = fallbackComponentPath ? await resolveComponent('fallbackComponentPath', fallbackComponentPath) : undefined;
       const excludedFiles = fallback ? [globKeyOf(root, fallback.importPath)].filter(key => key !== undefined) : [];
 
       return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, fallback, excludedFiles), moduleType: 'js' };

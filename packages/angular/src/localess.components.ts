@@ -69,7 +69,9 @@ export type LocalessFeature = { ɵkind: 'components'; ɵproviders: Provider[] };
  * `data()._schema`, ignoring `links`/`references`/`assets`.
  *
  * @param components - Map of schema keys to eager components or lazy loaders.
- * @param fallback - Optional component rendered when a schema key has no match.
+ * @param fallback - Component rendered for a block whose schema has no component in `components`, such
+ *   as a schema added in Localess after the app was built. It receives the same inputs as a schema
+ *   component. Without it, a message naming the schema is rendered and logged as a warning.
  *
  * @example
  * ```ts

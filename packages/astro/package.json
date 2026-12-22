@@ -39,7 +39,6 @@
     "./LocalessComponent.astro": "./dist/components/LocalessComponent.astro",
     "./LocalessDocument.astro": "./dist/components/LocalessDocument.astro",
     "./LocalessRichText.astro": "./dist/components/LocalessRichText.astro",
-    "./FallbackComponent.astro": "./dist/components/FallbackComponent.astro",
     "./toolbarApp": {
       "types": "./dist/dev-toolbar/toolbar-app.d.ts",
       "default": "./dist/dev-toolbar/toolbar-app.js"

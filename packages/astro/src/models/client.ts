@@ -38,13 +38,21 @@ export type LocalessOptions = Omit<LocalessClientOptions, 'fetch' | 'cache'> & {
    */
   components?: Record<string, string>;
   /**
-   * What `LocalessComponent` renders for a block whose schema has no component, instead of the
-   * "No component for schema" message: `true` for the package's `FallbackComponent.astro`, or the
-   * path of your own, as in {@link LocalessOptions.components}. It receives the same props as a schema
-   * component, and is never registered for a schema. A path that does not resolve fails the build.
-   * Either way the page renders: a schema added in Localess after the build never fails it.
+   * Path of the `.astro` file rendered for a block whose schema has no component, such as a schema
+   * added in Localess after the site was built. Written as in {@link LocalessOptions.components}:
+   * relative to `componentsDir`, or to the project root without one, the extension optional. The build
+   * fails when it does not resolve.
+   *
+   * The component receives the same props as a schema component: `data`, `links`, `references`,
+   * `assets` and `locale`. Its file is not registered for a schema, even inside `componentsDir`. Without
+   * it, a message naming the schema is rendered and logged as a warning.
+   *
+   * @example
+   * ```js
+   * localess({ componentsDir: 'src/components/localess', fallbackComponentPath: 'Fallback' });
+   * ```
    */
-  fallbackComponent?: boolean | string;
+  fallbackComponentPath?: string;
   /**
    * Enables the default Visual Editor sync tier: on `save`/`publish`/`unpublish`, debounce (~500ms)
    * then reload the page. Unsaved `input`/`change` edits are not shown — use `livePreview` for that.

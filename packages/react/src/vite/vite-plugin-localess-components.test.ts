@@ -228,13 +228,13 @@ describe('vitePluginLocalessComponents', () => {
   });
 
   it('resolves the fallback component like a components entry', async () => {
-    const loaded = await load({ componentsDir: 'src', fallbackComponent: 'Fallback.tsx' }, id => ({ id }));
+    const loaded = await load({ componentsDir: 'src', fallbackComponentPath: 'Fallback.tsx' }, id => ({ id }));
 
     expect(loaded.code).toContain(`import __fallback_component__ from "/src/Fallback.tsx";`);
   });
 
   it('leaves a fallback component inside componentsDir out of the folder, even when its path has no extension', async () => {
-    const plugin = vitePluginLocalessComponents({ componentsDir: 'src/components', fallbackComponent: 'Fallback' });
+    const plugin = vitePluginLocalessComponents({ componentsDir: 'src/components', fallbackComponentPath: 'Fallback' });
     (plugin.configResolved as any)({ root: '/app' });
 
     const loaded = await (plugin.load as any).call(
@@ -253,8 +253,8 @@ describe('vitePluginLocalessComponents', () => {
   });
 
   it('fails the build when the fallback component does not resolve', async () => {
-    await expect(load({ fallbackComponent: 'Missing.tsx' }, () => null)).rejects.toThrow(
-      '[@localess/react/vite] fallbackComponent: "/Missing.tsx" does not exist.'
+    await expect(load({ fallbackComponentPath: 'Missing.tsx' }, () => null)).rejects.toThrow(
+      '[@localess/react/vite] fallbackComponentPath: "/Missing.tsx" does not exist.'
     );
   });
 });

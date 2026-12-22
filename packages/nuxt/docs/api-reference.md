@@ -11,7 +11,7 @@ export type { PrivateModuleOptions } // runtimeConfig.localess: { serverToken?, 
 // Used by the module and its tests; not for app code
 export { generateComponentsTemplate } // builds the component registry module from the discovered files
 export { resolveComponentsDir }       // resolves componentsDir's aliases (`~`, `@`, `~~`) from the project root
-export { resolveComponentPath }       // resolves a `components` or `fallbackComponent` path; fails when it does not exist
+export { resolveComponentPath }       // resolves a `components` or `fallbackComponentPath` path; fails when it does not exist
 ```
 
 ## `#localess/server` (also `@localess/nuxt/server`)
@@ -59,5 +59,5 @@ Import everything else from `@localess/vue`: `localessSyncOnDocument`, `applyLiv
 | `cacheTTL`                              | `number \| false`        | `300`                   | private        | `NUXT_LOCALESS_CACHE_TTL`                                         |
 | `componentsDir`                         | `string`                 | none: no folder is read |                | build time only                                                   |
 | `components`                            | `Record<string, string>` | `{}`                    |                | build time only                                                   |
-| `fallbackComponent`                     | `string`                 |                         |                | build time only                                                   |
+| `fallbackComponentPath`                 | `string`                 |                         |                | build time only                                                   |
 | `devtools`                              | `boolean`                | `true`                  |                | development only                                                  |

@@ -15,7 +15,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | You are writing | Import from |
 |---|---|
 | `astro.config.mjs`, frontmatter, `.ts` files: functions and types | `@localess/astro` |
-| The components, as default imports | `@localess/astro/LocalessDocument.astro`, `/LocalessComponent.astro`, `/LocalessRichText.astro`, `/FallbackComponent.astro` |
+| The components, as default imports | `@localess/astro/LocalessDocument.astro`, `/LocalessComponent.astro`, `/LocalessRichText.astro` |
 
 `@localess/astro/middleware` and `@localess/astro/toolbarApp` are for the integration; never import them.
 
