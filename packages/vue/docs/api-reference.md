@@ -38,6 +38,7 @@ export { renderRichTextToHtml }; // (content, options?) => string
 export { escapeHtml, escapeAttr, sanitizeUrl }; // for string renderers
 export type { LocalessVueRichTextComponents }; // the `components` map: type to Vue component
 export type { LocalessRichTextComponentProps }; // the props a component gets per type; from @localess/richtext
+export type { LocalessRichTextInput }; // the `content` of LocalessRichText; from @localess/richtext
 export type { LocalessVueRichTextOptions }; // { components?, attributes? }
 export type { LocalessRichTextHtmlOptions }; // { renderers?, attributes? } of the HTML forms; from @localess/richtext
 export type { LocalessVueRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type

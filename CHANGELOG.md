@@ -467,6 +467,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/vue/vite/virtual-modules`: types for `virtual:localess-vue-components`.** Add it to `compilerOptions.types`, as with
   `@localess/react/vite/virtual-modules`, instead of declaring the module in your own `.d.ts`. A types-only entry: there is nothing to
   import at run time.
+- **`@localess/vue` exports `LocalessRichTextInput`**, the type of `LocalessRichText`'s `content`, for a component of yours that wraps it.
+  The other framework packages already did.
 - **`@localess/astro` exports `LocalessRichTextRenderers` and `LocalessRichTextHtmlOptions`.** The `renderers` prop of `LocalessRichText`
   could only be typed with a hand-written shape; type it as `LocalessRichTextRenderers<string>`, and `renderRichTextToHtml`'s options as
   `LocalessRichTextHtmlOptions`, both imported from `@localess/astro`.
