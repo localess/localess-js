@@ -1,7 +1,17 @@
 # Mock the Management API for `@localess/cli`
 
-**Status:** Backlog (not started) · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, from the
-review of what the e2e mock covers.
+**Status:** Steps 1 to 3 done 2026-12-22; step 4 (generated playground types) is open · **Spans:** SDK (this repo) only, so it has no
+platform F-number **Recorded:** 2026-12-21, from the review of what the e2e mock covers.
+
+## As built (steps 1 to 3)
+
+- The mock answers the routes in the table below ([`e2e/README.md`](../../e2e/README.md#the-management-api)). What a write may hold is
+  decided by a committed bundle of the platform's own rules, so there is no second copy of them to keep right by hand.
+- The schema fixtures are in `e2e/mock-server/fixtures/schema-exports.mts`, and a test checks every content fixture against them.
+- `e2e/cli.test.mts` runs the built command, in `npm run test:e2e` and so in CI.
+- The fixtures' `Page.blocks` lists the schemas it allows. The playgrounds' hand-written types say `{ _id: string; _schema: string }[]`, as
+  for a field that allows none, but Localess 5 refuses a push of such a field, and its editor could add no block to it. Step 4 therefore
+  changes that type in every playground.
 
 ## Problem
 
@@ -40,7 +50,6 @@ Schema fixtures and content fixtures can drift apart unnoticed.
    `npm run test:playgrounds` fails when a committed one differs from what it generates. The content fixtures are then type-checked against
    the types generated from the schema fixtures.
 
-## Open questions
+## Open questions (step 4)
 
 - Whether `type generate` should run in `test:playgrounds`, or in its own script that the CI job runs first.
-- Whether the mock's Management API should also cover routes the CLI does not call yet, as the platform adds them.

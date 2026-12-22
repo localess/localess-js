@@ -16,6 +16,7 @@ console.log(`  LOCALESS_ORIGIN=${server.origin}`);
 console.log(`  LOCALESS_SPACE_ID=${server.space.id}`);
 console.log(`  LOCALESS_TOKEN=${server.space.publicToken}`);
 console.log(`  LOCALESS_PREVIEW_TOKEN=${server.space.previewToken}`);
+console.log(`For @localess/cli: LOCALESS_SPACE=${server.space.id} LOCALESS_TOKEN=${server.space.managementToken}`);
 
 const stop = async () => {
   await server.close();

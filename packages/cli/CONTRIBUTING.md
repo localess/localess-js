@@ -289,7 +289,11 @@ Run tests:
 
 ```bash
 npm test --workspace=@localess/cli
+npm run build:cli && node --test e2e/cli.test.mts   # the built command against the mock Localess API, from the repo root
 ```
+
+A new command, or a new call to the Management API, also gets a test in `e2e/cli.test.mts`, and its route in the mock
+([`e2e/mock-server/management.mts`](../../e2e/mock-server/management.mts)).
 
 ## Build
 

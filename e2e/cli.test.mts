@@ -1,0 +1,453 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+
+import type { SchemaExport } from '@localess/model';
+
+import { type MockServer, startMockServer } from './mock-server/server.mts';
+
+/*
+ * The built `localess` command against the mock's Management API. Each test runs it in a directory of its own, inside
+ * this repository so that the schema files it reads and writes find `@localess/schema`.
+ */
+
+const ROOT = resolve(import.meta.dirname, '..');
+const CLI = join(ROOT, 'packages/cli/dist/index.mjs');
+const TSC = join(ROOT, 'node_modules/typescript/bin/tsc');
+const WORK = join(import.meta.dirname, '.cli');
+
+let server: MockServer;
+let cwd: string;
+
+type Result = { code: number; stdout: string; stderr: string };
+
+function node(args: string[], env: Record<string, string> = {}): Promise<Result> {
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('LOCALESS_') && name !== 'FORCE_COLOR');
+  return new Promise(done => {
+    const child = execFile(
+      process.execPath,
+      args,
+      { cwd, env: { ...Object.fromEntries(inherited), CI: '1', NO_COLOR: '1', ...env } },
+      (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, stdout, stderr })
+    );
+    child.stdin?.end();
+  });
+}
+
+const credentials = (origin = server.origin) => ({
+  LOCALESS_ORIGIN: origin,
+  LOCALESS_SPACE: server.space.id,
+  LOCALESS_TOKEN: server.space.managementToken,
+});
+
+/** Runs `localess` with the mock's credentials. */
+const localess = (...args: string[]) => node([CLI, ...args], credentials());
+
+/** Runs `localess`, which must succeed, and answers what it printed. */
+async function succeeds(...args: string[]): Promise<string> {
+  const { code, stdout, stderr } = await localess(...args);
+  assert.equal(code, 0, `localess ${args.join(' ')} exited ${code}\n${stdout}${stderr}`);
+  return stdout;
+}
+
+/** Type-checks `file` and what it imports, as a project with `strict` on would. */
+async function typeChecks(file: string): Promise<void> {
+  const flags = ['--noEmit', '--strict', '--skipLibCheck', '--ignoreConfig', '--allowImportingTsExtensions', '--module', 'esnext'];
+  const { code, stdout } = await node([TSC, ...flags, '--moduleResolution', 'bundler', file]);
+  assert.equal(code, 0, stdout);
+}
+
+const write = (file: string, content: unknown) =>
+  writeFileSync(join(cwd, file), typeof content === 'string' ? content : JSON.stringify(content));
+const read = (file: string) => readFileSync(join(cwd, file), 'utf8');
+const readJson = (file: string) => JSON.parse(read(file)) as Record<string, unknown>;
+
+/** An entry file for `schema push` and `schema diff`, holding `schemas` as they are. */
+const writeConfig = (schemas: SchemaExport[]) => write('config.ts', `export default ${JSON.stringify({ schemas })};\n`);
+
+const management = (path: string, init: RequestInit = {}) =>
+  fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {
+    ...init,
+    headers: { authorization: `Bearer ${server.space.managementToken}`, 'content-type': 'application/json' },
+  });
+
+/** The writes the mock was asked for. */
+const writes = () => server.requests.filter(request => request.method === 'POST');
+
+/** The translations the CDN serves for `locale`. */
+async function served(locale: string, version: 'published' | 'draft'): Promise<Record<string, string>> {
+  const url = `${server.origin}/api/cdn/v1/spaces/${server.space.id}/translations/${locale}`;
+  return (await (await fetch(`${url}?version=${version}&token=${server.space.previewToken}`)).json()) as Record<string, string>;
+}
+
+before(async () => {
+  assert.ok(existsSync(CLI), 'build @localess/cli first: npm run build');
+  mkdirSync(WORK, { recursive: true });
+  server = await startMockServer();
+});
+
+after(async () => {
+  await server.close();
+  rmSync(WORK, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  cwd = mkdtempSync(join(WORK, 'run-'));
+  server.reset();
+  server.clearRequests();
+});
+
+afterEach(() => {
+  server.clearFaults();
+});
+
+describe('localess login', () => {
+  const login = (token = server.space.managementToken, space = server.space.id) =>
+    node([CLI, 'login', '--origin', server.origin, '--space', space, '--token', token]);
+
+  it('saves credentials the next commands use, until logout', async () => {
+    const { code, stdout } = await login();
+    assert.equal(code, 0);
+    assert.match(stdout, /Successfully logged in to space: E2E space \(e2e-space\)/);
+    assert.equal(statSync(join(cwd, '.localess/credentials.json')).mode & 0o777, 0o600);
+    assert.match(read('.gitignore'), /^\.localess$/m);
+
+    assert.equal((await node([CLI, 'type', 'generate'])).code, 0);
+    assert.ok(existsSync(join(cwd, '.localess/localess.d.ts')));
+
+    assert.match((await node([CLI, 'logout'])).stdout, /Successfully logged out/);
+    const loggedOut = await node([CLI, 'type', 'generate']);
+    assert.equal(loggedOut.code, 1);
+    assert.match(loggedOut.stderr, /Not logged in/);
+  });
+
+  it('sends the token in the Authorization header only', async () => {
+    await login();
+    const [request] = server.requests;
+    assert.deepEqual([request.path, request.status, request.query], ['/api/management/v1/spaces/e2e-space', 200, {}]);
+    assert.equal(request.headers.authorization, 'Bearer ***');
+    assert.equal(request.headers['x-localess-agent'], 'Localess-CLI-Client');
+  });
+
+  it('saves nothing for a token of another type, an unknown token or another space', async () => {
+    for (const attempt of [login(server.space.publicToken), login(`mgt_${'x'.repeat(38)}`), login(undefined, 'another-space')]) {
+      const { code, stderr } = await attempt;
+      assert.equal(code, 1);
+      assert.match(stderr, /401 Unauthorized/);
+      assert.match(stderr, /Login failed/);
+    }
+    assert.ok(!existsSync(join(cwd, '.localess')));
+    assert.match((await login(server.space.publicToken)).stderr, /does not look like a Management token/);
+  });
+});
+
+describe('localess and the platform version', () => {
+  it('stops before the command on a platform of another major version', async () => {
+    const old = await startMockServer({ platformVersion: '4.2.0' });
+    try {
+      const blocked = await node([CLI, 'type', 'generate'], credentials(old.origin));
+      assert.equal(blocked.code, 1);
+      assert.match(blocked.stderr, /Incompatible versions — type generate aborted/);
+      write('de.json', {});
+      assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], credentials(old.origin))).code, 2);
+      assert.deepEqual([...new Set(old.requests.map(request => request.path))], ['/assets/version.json']);
+    } finally {
+      await old.close();
+    }
+  });
+});
+
+describe('localess when the API fails', () => {
+  it('tries a server error again', async () => {
+    server.addFaults([{ api: 'management', path: 'schemas', status: 500, times: 1 }]);
+    await succeeds('type', 'generate');
+    assert.deepEqual(
+      server.requests.filter(request => request.path.endsWith('/schemas')).map(request => request.status),
+      [500, 200]
+    );
+  });
+
+  it('does not wait for a space being imported (503 with Retry-After)', async () => {
+    server.addFaults([{ api: 'management', path: 'schemas', status: 503, retryAfter: 60 }]);
+    const { code, stderr } = await localess('type', 'generate');
+    assert.equal(code, 1);
+    assert.match(stderr, /Try again later/);
+    assert.equal(server.requests.filter(request => request.path.endsWith('/schemas')).length, 1);
+  });
+});
+
+describe('localess schema', () => {
+  const pull = (path = 'schemas') => succeeds('schema', 'pull', '--path', path);
+
+  it('pulls every schema into files that type-check, validate and show no difference', async () => {
+    await pull();
+    assert.equal(readdirSync(join(cwd, 'schemas')).length, server.space.schemas.length + 1);
+    assert.match(await succeeds('schema', 'validate', 'schemas/index.ts'), /Valid: 24 schemas, 0 issues/);
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    assert.match(await succeeds('schema', 'push', 'schemas/index.ts'), /No schemas to create or update \(24 unchanged\)/);
+    assert.deepEqual(writes(), []);
+
+    await typeChecks('schemas/index.ts');
+  });
+
+  it('pushes a new and a changed schema, which a pull then reads back', async () => {
+    await pull();
+    write(
+      'schemas/quote.ts',
+      `import { defineField, defineSchema } from '@localess/schema';
+
+export const Quote = defineSchema({
+  id: 'quote',
+  type: 'node',
+  displayName: 'Quote',
+  fields: [defineField({ name: 'text', kind: 'text', required: true })],
+});
+`
+    );
+    write('schemas/target.ts', read('schemas/target.ts').replace("displayName: 'Target'", "displayName: 'Link target'"));
+    const index = read('schemas/index.ts').replace('schemas: [', 'schemas: [Quote, ');
+    write('schemas/index.ts', index.replace(/^import/m, "import { Quote } from './quote';\nimport"));
+
+    const diff = await localess('schema', 'diff', 'schemas/index.ts');
+    assert.equal(diff.code, 1);
+    assert.match(diff.stdout, /\+ quote/);
+    assert.match(diff.stdout, /~ target/);
+
+    assert.match(await succeeds('schema', 'push', 'schemas/index.ts', '--dry-run'), /would create 1, update 1 schemas \(23 unchanged\)/);
+    assert.deepEqual(writes(), []);
+
+    assert.match(await succeeds('schema', 'push', 'schemas/index.ts'), /Created 1, updated 1 schemas \(23 unchanged\)/);
+    assert.equal(writes().length, 1);
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+
+    await pull('again');
+    assert.match(read('again/quote.ts'), /id: 'quote'/);
+    assert.match(read('again/target.ts'), /displayName: 'Link target'/);
+  });
+
+  it('keeps the schemas the code leaves out', async () => {
+    writeConfig([{ id: 'quote', type: 'node', fields: [{ name: 'text', kind: 'text' }] }]);
+    const { stdout, stderr } = await localess('schema', 'push', 'config.ts');
+    assert.match(stdout, /Created 1, updated 0 schemas \(0 unchanged\)/);
+    assert.match(stderr, /24 schemas only in Localess are kept/);
+    assert.equal(((await (await management('/schemas')).json()) as unknown[]).length, 25);
+  });
+
+  /** Pushes that pass `validate()` and that only the space's own schemas make wrong. */
+  const refusedByTheSpace: Record<string, SchemaExport[]> = {
+    'a type change': [{ id: 'Button', type: 'root' }],
+    'a taken type name': [{ id: 'button', type: 'node' }],
+    'a type name that differs only in case': [{ id: 'Richtext', type: 'node' }],
+    'several at once': [
+      { id: 'Target', type: 'node' },
+      { id: 'colour', type: 'node' },
+      { id: 'teaserCard', type: 'node' },
+    ],
+  };
+  for (const [name, schemas] of Object.entries(refusedByTheSpace)) {
+    it(`refuses ${name} before sending, with the words of the platform`, async () => {
+      writeConfig(schemas);
+      const { code, stderr } = await localess('schema', 'push', 'config.ts');
+      assert.equal(code, 1);
+      assert.deepEqual(writes(), []);
+
+      const answer = await management('/schemas', { method: 'POST', body: JSON.stringify({ schemas }) });
+      const { details } = (await answer.json()) as { details: { errors: string[] } };
+      assert.deepEqual(
+        stderr.split('\n').filter(line => line.startsWith("Schema '")),
+        details.errors
+      );
+    });
+  }
+
+  /** Pushes that are wrong in themselves: the platform refuses each, so `validate()` must too. */
+  const text = { name: 'text', kind: 'text' } as const;
+  const refusedInThemselves: Record<string, SchemaExport[]> = {
+    'an id with a space': [{ id: 'my quote', type: 'node' }],
+    'an id one character long': [{ id: 'q', type: 'node' }],
+    'the reserved prefix': [{ id: 'localess-quote', type: 'node' }],
+    'two ids with one type name': [
+      { id: 'my-quote', type: 'node' },
+      { id: 'MyQuote', type: 'node' },
+    ],
+    'two type names that differ only in case': [
+      { id: 'my-quote', type: 'node' },
+      { id: 'myquote', type: 'node' },
+    ],
+    'a display name too long': [{ id: 'quote', type: 'node', displayName: 'x'.repeat(51) }],
+    'a label with a space': [{ id: 'quote', type: 'node', labels: ['two words'] }],
+    'a field name with a capital first': [{ id: 'quote', type: 'node', fields: [{ ...text, name: 'Text' }] }],
+    'a reserved field name': [{ id: 'quote', type: 'node', fields: [{ ...text, name: '_id' }] }],
+    'a field name twice': [{ id: 'quote', type: 'node', fields: [text, text] }],
+    'a range no value fits': [{ id: 'quote', type: 'node', fields: [{ ...text, minLength: 5, maxLength: 2 }] }],
+    'a preview field that is not there': [{ id: 'quote', type: 'node', previewField: 'title', fields: [text] }],
+    'a preview field of a kind without a preview': [
+      { id: 'quote', type: 'node', previewField: 'image', fields: [{ name: 'image', kind: 'asset' }] },
+    ],
+    'a blocks field that allows no schema': [{ id: 'quote', type: 'node', fields: [{ name: 'blocks', kind: 'schemas' }] }],
+    'a block that does not exist': [{ id: 'quote', type: 'node', fields: [{ name: 'block', kind: 'schema', schemas: ['nowhere'] }] }],
+    'an enum value twice': [
+      {
+        id: 'sizes',
+        type: 'enum',
+        values: [
+          { name: 'Small', value: 'small' },
+          { name: 'Little', value: 'small' },
+        ],
+      },
+    ],
+    'an enum value with a space': [{ id: 'sizes', type: 'enum', values: [{ name: 'Small', value: 'very small' }] }],
+  };
+  it('refuses in validate() what the platform refuses', async () => {
+    for (const [name, schemas] of Object.entries(refusedInThemselves)) {
+      const answer = await management('/schemas', { method: 'POST', body: JSON.stringify({ schemas }) });
+      assert.equal(answer.status, 400, `the platform takes ${name}`);
+    }
+    const results = await Promise.all(
+      Object.entries(refusedInThemselves).map(async ([name, schemas], index) => {
+        const file = `refused-${index}.ts`;
+        write(file, `export default ${JSON.stringify({ schemas })};\n`);
+        const { code, stdout, stderr } = await localess('schema', 'validate', file);
+        return { name, refused: code === 1 && /^ERROR (schema|field|enum)\//m.test(stdout + stderr) };
+      })
+    );
+    assert.deepEqual(
+      results.filter(({ refused }) => !refused),
+      []
+    );
+  });
+});
+
+describe('localess type generate', () => {
+  it('writes types that the content fixtures fit', async () => {
+    assert.match(await succeeds('type', 'generate', '--path', 'localess.d.ts'), /Types for 24 schemas written to localess\.d\.ts/);
+    write(
+      'check.mts',
+      `import type * as fixture from '../../mock-server/fixtures/schemas.mts';
+import type * as generated from './localess.d.ts';
+
+type Fits<T extends U, U> = T;
+type Of<T, Name extends string> = Omit<T, '_schema'> & { _schema: Name };
+
+export type Checks = [
+  Fits<fixture.Button, generated.Button>,
+  Fits<Omit<fixture.Page, 'blocks'>, Omit<generated.Page, 'blocks'>>,
+  Fits<fixture.TeaserCard, generated.TeaserCard>,
+  Fits<fixture.RichTextPage, generated.RichTextPage>,
+  Fits<fixture.Target, generated.Target>,
+  Fits<fixture.TargetRef, generated.Targetref>,
+  Fits<Of<fixture.Card, 'card'>, generated.Card>,
+  // @ts-expect-error a schema's name is part of its type
+  Fits<Of<fixture.Card, 'cardplain'>, generated.Card>,
+  // @ts-expect-error a Page is no Button
+  Fits<fixture.Page, generated.Button>,
+];
+export const page: generated.LocalessContentData = {
+  _id: '1',
+  _schema: 'Page',
+  blocks: [{ _id: '2', _schema: 'teaser-card', title: 'Title', text: 'Text' }],
+};
+export const colours: generated.Colour[] = ['red', 'green', 'blue'];
+`
+    );
+    await typeChecks('check.mts');
+  });
+});
+
+describe('localess translation', () => {
+  const pull = (locale: string, ...options: string[]) => succeeds('translation', 'pull', locale, '--path', `${locale}.json`, ...options);
+  const push = (locale: string, ...options: string[]) => localess('translation', 'push', locale, '--path', `${locale}.json`, ...options);
+
+  it('pulls a locale, flat or nested, that then shows no difference', async () => {
+    for (const format of ['flat', 'nested']) {
+      await pull('de', '--format', format);
+      const locale = format === 'flat' ? readJson('de.json')['locale.de'] : (readJson('de.json').locale as Record<string, string>).de;
+      assert.equal(locale, 'Deutsch (draft)');
+      assert.match(await succeeds('translation', 'diff', 'de', '--path', 'de.json', '--format', format), /In sync/);
+    }
+  });
+
+  it('adds new keys, which the CDN serves as drafts, the other locales falling back to the default one', async () => {
+    await pull('en');
+    write('en.json', { ...readJson('en.json'), bye: 'Bye', hello: 'Changed too' });
+
+    const diff = await localess('translation', 'diff', 'en', '--path', 'en.json');
+    assert.equal(diff.code, 1);
+    assert.match(diff.stdout, /\+ bye/);
+
+    assert.match((await push('en', '--dry-run')).stdout, /would add 1 translation in locale "en"/);
+    assert.deepEqual(writes(), []);
+
+    const { code, stdout } = await push('en');
+    assert.equal(code, 0);
+    assert.match(stdout, /1 key created/);
+    assert.equal((await served('en', 'draft')).bye, 'Bye');
+    assert.equal((await served('de', 'draft')).bye, 'Bye');
+    assert.equal((await served('en', 'draft')).hello, 'Hello', 'add-missing leaves existing keys alone');
+    assert.ok(!('bye' in (await served('en', 'published'))), 'a push publishes nothing');
+    assert.ok(!('bye' in ((await (await management('/translations/de')).json()) as object)), 'de stores no value');
+  });
+
+  it('updates changed values with --yes, and asks without it', async () => {
+    await pull('de');
+    write('de.json', { ...readJson('de.json'), hello: 'Moin', unknown: 'Neu' });
+
+    const asked = await push('de', '--type', 'update-existing');
+    assert.equal(asked.code, 1);
+    assert.match(asked.stderr, /the prompt got no answer/);
+    assert.deepEqual(writes(), []);
+
+    const { code, stdout } = await push('de', '--type', 'update-existing', '--yes');
+    assert.equal(code, 0);
+    assert.match(stdout, /1 key updated/);
+    assert.equal((await served('de', 'draft')).hello, 'Moin');
+    assert.equal((await served('en', 'draft')).hello, 'Hello');
+    assert.ok(!('unknown' in (await served('de', 'draft'))));
+  });
+
+  it("deletes keys in every locale, from the default locale's file only", async () => {
+    await pull('en');
+    await pull('de');
+    for (const locale of ['en', 'de']) {
+      const values = readJson(`${locale}.json`);
+      delete values.car;
+      write(`${locale}.json`, values);
+    }
+
+    const other = await push('de', '--type', 'delete-missing-key', '--yes');
+    assert.equal(other.code, 1);
+    assert.match(other.stderr, /run it with "en"/);
+    assert.deepEqual(writes(), []);
+
+    const { code, stdout } = await push('en', '--type', 'delete-missing-key', '--yes');
+    assert.equal(code, 0);
+    assert.match(stdout, /1 key deleted/);
+    for (const locale of ['en', 'de']) assert.ok(!('car' in (await served(locale, 'draft'))), locale);
+    assert.equal((await served('de', 'published')).car, 'Auto');
+  });
+
+  it('explains a locale the space does not have', async () => {
+    const pulled = await localess('translation', 'pull', 'it', '--path', 'it.json');
+    assert.equal(pulled.code, 1);
+    assert.match(pulled.stderr, /Locale it is not in space locales/);
+    write('it.json', { ciao: 'Ciao' });
+    const pushed = await push('it');
+    assert.equal(pushed.code, 1);
+    assert.match(pushed.stderr, /Its locales: en, de, ro, ru, fr, es/);
+  });
+
+  it('refuses keys Localess refuses', async () => {
+    const values = { '1st': 'One', 'ends-': 'Two', fine: 'Three' };
+    write('en.json', values);
+    const { code, stderr } = await push('en');
+    assert.equal(code, 1);
+    assert.deepEqual(writes(), []);
+
+    const answer = await management('/translations/en/create', { method: 'POST', body: JSON.stringify({ values }) });
+    const { details } = (await answer.json()) as { details: { keys: string[] } };
+    assert.deepEqual(details.keys, ['1st', 'ends-']);
+    assert.match(stderr, new RegExp(`Invalid translation keys: ${details.keys.join(', ')}\\.`));
+  });
+});

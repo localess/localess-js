@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import type { Space } from '@localess/model';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import { richTextFixtures } from '@localess/richtext/test-utils';
 
@@ -9,6 +10,7 @@ import { ASSET_BASE, richTextVariants } from '../rich-text-variants.mts';
 import { IDS } from './fixtures/ids.mts';
 import { markdown, richText } from './fixtures/rich-text.mts';
 import { ANY_PREVIEW_TOKEN, space } from './fixtures/space.mts';
+import { planSchemaPush, zSchemaPush } from './platform-rules.mjs';
 import { type Fault, type MockServer, type RecordedRequest, startMockServer } from './server.mts';
 
 let server: MockServer;
@@ -23,7 +25,9 @@ after(async () => {
 
 describe('fixture tokens', () => {
   it('have the platform shape', () => {
-    for (const token of [space.publicToken, space.previewToken]) assert.match(token, /^(pub|prv)_[A-Za-z0-9]{38}$/);
+    for (const token of [space.publicToken, space.previewToken, space.managementToken]) {
+      assert.match(token, /^(pub|prv|mgt)_[A-Za-z0-9]{38}$/);
+    }
   });
 
   it('finds any Preview token in a page, and nothing that only looks like one', () => {
@@ -113,6 +117,62 @@ describe('fixture rich text', () => {
   });
 });
 
+describe('the schema fixtures', () => {
+  const schemas = new Map(space.schemas.map(schema => [schema.id, schema]));
+
+  type Block = Record<string, unknown> & { _schema: string };
+
+  /** What is wrong with a block against its schema: the block, the blocks in it, then the next. */
+  function problems(block: Block, path: string): string[] {
+    const schema = schemas.get(block._schema);
+    if (!schema || schema.type === 'enum') return [`${path}: no schema ${block._schema}`];
+    const fields = new Map((schema.fields ?? []).map(field => [field.name, field]));
+    const missing = [...fields.values()].filter(field => field.required && block[field.name] === undefined);
+    return [
+      ...missing.map(field => `${path}: ${field.name} is required`),
+      ...Object.entries(block).flatMap(([name, value]): string[] => {
+        if (name === '_id' || name === '_schema') return [];
+        const at = `${path}.${name}`;
+        const field = fields.get(name);
+        if (!field) return [`${at}: no such field in ${schema.id}`];
+        const values = (Array.isArray(value) ? value : [value]) as unknown[];
+        if (field.kind === 'schema' || field.kind === 'schemas') {
+          return (values as Block[]).flatMap(item =>
+            field.schemas?.includes(item._schema) ? problems(item, at) : [`${at}: ${item._schema} is not allowed`]
+          );
+        }
+        if (field.kind === 'option' || field.kind === 'options') {
+          const source = schemas.get(field.source);
+          const allowed = source?.type === 'enum' ? (source.values ?? []).map(it => it.value) : [];
+          return values.filter(item => !allowed.includes(item as string)).map(item => `${at}: ${item} is not in ${field.source}`);
+        }
+        if (['link', 'reference', 'asset'].includes(field.kind.replace(/s$/, ''))) {
+          const kinds = (values as { kind?: string }[]).map(item => item.kind);
+          return kinds.filter(kind => kind !== field.kind.replace(/s$/, '')).map(kind => `${at}: a ${kind}, not a ${field.kind}`);
+        }
+        return [];
+      }),
+    ];
+  }
+
+  it('are what the documents are made of', () => {
+    const found = space.documents.flatMap(document =>
+      [document.published ?? {}, document.draft].flatMap(versions =>
+        Object.entries(versions).flatMap(([locale, data]) => {
+          const root = schemas.get(data._schema)?.type === 'root' ? [] : [`${document.fullSlug}: ${data._schema} is no root schema`];
+          return [...root, ...problems(data, `${document.fullSlug} (${locale})`)];
+        })
+      )
+    );
+    assert.deepEqual(found, []);
+  });
+
+  it('are what Localess would take in a push', () => {
+    assert.equal(zSchemaPush.safeParse({ schemas: space.schemas }).success, true);
+    assert.deepEqual(planSchemaPush(new Map(), space.schemas).errors, []);
+  });
+});
+
 describe('the rich text page', () => {
   it('replaces every node and mark of the model, and gives every element an attribute', () => {
     const variants = richTextVariants({ richtext: richText, markdown });
@@ -189,6 +249,80 @@ describe('mock server', () => {
 
     const write = await fetch(`${server.origin}/api/cdn/v1/spaces/${server.space.id}/links`, { method: 'POST' });
     assert.equal(write.status, 405);
+  });
+
+  it('names its platform version', async () => {
+    const { version } = (await (await fetch(`${server.origin}/assets/version.json`)).json()) as { version: string };
+    assert.match(version, /^\d+\.\d+\.\d+/);
+  });
+
+  describe('Management API', () => {
+    const management = (path = '', init: RequestInit = {}) =>
+      fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {
+        ...init,
+        headers: { authorization: `Bearer ${server.space.managementToken}`, ...init.headers },
+      });
+
+    afterEach(() => {
+      server.reset();
+    });
+
+    it('takes the management token in the Authorization header only, and is never cached', async () => {
+      const space = await management();
+      assert.equal(space.status, 200);
+      assert.equal(space.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(((await space.json()) as Space).defaultLocale, { id: 'en', name: 'English' });
+
+      for (const authorization of [
+        '',
+        server.space.managementToken,
+        `Bearer ${server.space.previewToken}`,
+        `Bearer mgt_${'x'.repeat(38)}`,
+      ]) {
+        const refused = await management(`?token=${server.space.managementToken}`, { headers: { authorization } });
+        assert.equal(refused.status, 401, authorization);
+        assert.equal(refused.headers.get('www-authenticate'), 'Bearer');
+        assert.deepEqual(await refused.json(), { message: 'Missing or invalid API token', status: 'UNAUTHENTICATED' });
+      }
+    });
+
+    it('lets no web page read it', async () => {
+      const response = await management('/schemas', { headers: { origin: 'http://localhost:5173' } });
+      assert.equal(response.headers.get('access-control-allow-origin'), null);
+    });
+
+    it('says which values of a body are wrong', async () => {
+      const body = { schemas: [{ id: 'quote', type: 'node', fields: [{ name: 'text', kind: 'sound' }] }] };
+      const response = await management('/schemas', { method: 'POST', body: JSON.stringify(body) });
+      assert.equal(response.status, 400);
+      const { message, details } = (await response.json()) as {
+        message: string;
+        details: { issues: { path: unknown[]; message: string }[] };
+      };
+      assert.equal(message, 'Bad request body');
+      assert.deepEqual(details.issues[0].path, ['schemas', 0, 'fields', 0, 'kind']);
+      assert.match(details.issues[0].message, /^Field kind must be one of: /);
+    });
+
+    it('keeps its writes until a reset, and never changes the fixtures', async () => {
+      const count = async () => ((await (await management('/schemas')).json()) as unknown[]).length;
+      const push = () => management('/schemas', { method: 'POST', body: JSON.stringify({ schemas: [{ id: 'quote', type: 'node' }] }) });
+      const before = space.schemas.length;
+      assert.equal((await push()).status, 200);
+      assert.equal(await count(), before + 1);
+      assert.equal((await fetch(`${server.origin}/__e2e/reset`, { method: 'POST' })).status, 200);
+      assert.equal(await count(), before);
+      assert.equal(space.schemas.length, before);
+    });
+
+    it('fails on a fault of its own, not on one of the CDN API', async () => {
+      server.addFaults([{ path: 'translations/de', status: 500 }]);
+      assert.equal((await management('/translations/de')).status, 200);
+      server.clearFaults();
+      server.addFaults([{ api: 'management', path: 'translations/de', status: 500 }]);
+      assert.equal((await management('/translations/de')).status, 500);
+      server.clearFaults();
+    });
   });
 
   describe('faults', () => {

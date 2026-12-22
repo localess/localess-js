@@ -13,7 +13,7 @@ npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALES
 
 ## The mock server
 
-`mock-server/server.mts` exports `startMockServer({ port?, host?, space? })`. It serves the routes the SDK calls:
+`mock-server/server.mts` exports `startMockServer({ port?, host?, space?, faults?, platformVersion? })`. It serves the routes the SDK calls:
 
 | Route                                                                     | Answer                                                                                                                                     |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -23,8 +23,11 @@ npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALES
 | `GET /api/cdn/v1/spaces/{spaceId}/translations/{locale}`                  | The translations of that locale                                                                                                            |
 | `GET /api/cdn/v1/spaces/{spaceId}/assets/{uri}`, `/original`, `/download` | The asset's bytes; `download` as an attachment. No token, as in Localess                                                                   |
 | `GET /scripts/sync-v1.js`                                                 | The Visual Editor sync script: a copy of the platform's (below)                                                                            |
+| `GET /assets/version.json`                                                | The platform's version, which the CLI checks before a command: this repository's, or `platformVersion`                                     |
+| `/api/management/v1/spaces/{spaceId}/…`                                   | The Management API routes `@localess/cli` calls ([below](#the-management-api))                                                             |
 | `GET /__e2e/requests`, `DELETE /__e2e/requests`                           | The requests answered so far, tokens masked; `DELETE` clears them                                                                          |
 | `GET`, `POST`, `DELETE /__e2e/faults`                                     | The faults set (below); `POST` adds a JSON array of them, `DELETE` removes them all                                                        |
+| `POST /__e2e/reset`                                                       | Undoes every write made through the Management API                                                                                         |
 | `GET /__e2e/editor?src={url}`                                             | A stand-in for the Visual Editor's page: the site at `src` in an iframe, the handshake answered, and `window.e2eEditor` (below)            |
 
 The sync script is the platform's own, `packages/visual-editor-sync/src/sync-v1.ts` in the Localess repository, its types stripped, in
@@ -58,11 +61,41 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
   and `/download` refuse them.
 - **CORS**, so an app in a browser can call it: it reflects the request's `Origin` and allowed headers.
 
+### The Management API
+
+`mock-server/management.mts` answers what `@localess/cli` calls, for the space the CDN routes serve, with
+`mgt_E2eManagementToken00000000000000000000` in `Authorization: Bearer`:
+
+| Route                                                                                                   | Answer                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `GET` (the space itself)                                                                                | Its name, locales and default locale                                                  |
+| `GET /schemas`, `POST /schemas`                                                                         | The schemas; a push, which creates and updates, all or nothing                        |
+| `GET /translations/keys`, `GET /translations/{locale}`                                                  | Every key; the values stored for one locale, without the default locale's in the gaps |
+| `POST /translations/{locale}/create`, `POST /translations/{locale}/update`, `POST /translations/delete` | New keys, changed values, deleted keys; what was not written is in `skipped`          |
+
+**What a write may hold is decided by the platform's own code**, not by a copy written here:
+[`mock-server/platform-rules.mjs`](mock-server/platform-rules.mjs) is a bundle of its request schemas and its push plan (`zSchemaPush`,
+`planSchemaPush`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as the sync script;
+`node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails when a checkout
+next to this repository holds newer rules.
+
+Writes change the running mock, never the fixtures: a pull reads a push back, and new translations are in the CDN's drafts at once, but not
+in what is published, as in Localess. `reset()` and `POST /__e2e/reset` undo them. The API sends no CORS headers, so no web page can call
+it. Not covered: the `open-api` route and the limit on a request's size.
+
+To try the CLI by hand, start `npm run e2e:mock` and set the credentials it prints:
+
+```bash
+export LOCALESS_ORIGIN=http://127.0.0.1:4400 LOCALESS_SPACE=e2e-space LOCALESS_TOKEN=mgt_E2eManagementToken00000000000000000000
+npx localess schema pull
+```
+
 ### Faults
 
-A fault makes the mock fail the CDN requests it matches, to check what the SDK and the apps do when Localess fails. It matches the path
-after `/api/cdn/v1/spaces/{spaceId}/` exactly (`links`, `translations/de`, `contents/slugs/blog/hello-world`), and the `locale` query
-parameter when it names one; `times` limits it to the first N matching requests. It then does one of three things:
+A fault makes the mock fail the API requests it matches, to check what the SDK and the apps do when Localess fails. It matches the path
+after `/api/cdn/v1/spaces/{spaceId}/` (or, with `api: 'management'`, after `/api/management/v1/spaces/{spaceId}/`) exactly (`links`,
+`translations/de`, `contents/slugs/blog/hello-world`), and the `locale` query parameter when it names one; `times` limits it to the first N
+matching requests. It then does one of three things:
 
 - `{ status, retryAfter? }` answers that status in the API's error shape (`503` is `UNAVAILABLE`, `429` `RESOURCE_EXHAUSTED`, …), with a
   `Retry-After` in seconds when given;
@@ -76,7 +109,7 @@ for a `5xx` from the mock skip the failures they asked for.
 ## Fixtures
 
 Hand-written, in `mock-server/fixtures/`, and type-checked against `@localess/model`: a model change that the fixtures no longer match fails
-`npm run test:e2e`. The id `e2e-space` and both tokens are made up. Document, folder and asset ids are UUIDs, as Localess gives them
+`npm run test:e2e`. The id `e2e-space` and its three tokens are made up. Document, folder and asset ids are UUIDs, as Localess gives them
 (`fixtures/ids.mts`); a block's `_id` stays readable (`e2e-home-page`).
 
 | Fixture                                                                                                                   | What it covers                                                                                                                                                                                                                     |
@@ -100,6 +133,10 @@ Hand-written, in `mock-server/fixtures/`, and type-checked against `@localess/mo
 
 Home's text comes from the Localess demo space. Add a fixture when a test needs a case these don't cover, and keep `fixtures/schemas.mts` in
 line with the types in the playgrounds' `shared/models/localess.d.ts`.
+
+`fixtures/schema-exports.mts` holds the schemas of all these documents as the Management API exports them, the platform template's included.
+`mock-server/server.test.mts` checks every document against them (a field its schema lacks, a block a field does not allow, a value no enum
+has), so a content fixture and its schema can't drift apart.
 
 ## The playgrounds
 
@@ -296,11 +333,12 @@ A failed test keeps a trace and a screenshot in `browser/.results/` (`npx playwr
 
 ## Tests
 
-| File                          | What it checks                                                                                                                                                                                                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `client.test.mts`             | `@localess/client` against the mock: links and their filters, content by slug and id, locales, resolving, drafts, the `401`/`403`/`404` errors, translations, asset URLs, the SDK's request headers; every field kind per locale, the resolution rules, the `cv` redirect and the query rules |
-| `resilience.test.mts`         | `@localess/client` against a failing mock: a `503` retried (through the `cv` redirect) or given up after three attempts, `Retry-After`, no retry for `400`/`401`/`403`/`404`, a dropped connection, a timeout, no failure cached, no token in any error                                       |
-| `mock-server/server.test.mts` | What only the mock does: CORS preflight, the request log, unknown routes, faults and their route, the editor stand-in and the sync script                                                                                                                                                     |
+| File                          | What it checks                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.test.mts`             | `@localess/client` against the mock: links and their filters, content by slug and id, locales, resolving, drafts, the `401`/`403`/`404` errors, translations, asset URLs, the SDK's request headers; every field kind per locale, the resolution rules, the `cv` redirect and the query rules                                                                                                                    |
+| `resilience.test.mts`         | `@localess/client` against a failing mock: a `503` retried (through the `cv` redirect) or given up after three attempts, `Retry-After`, no retry for `400`/`401`/`403`/`404`, a dropped connection, a timeout, no failure cached, no token in any error                                                                                                                                                          |
+| `cli.test.mts`                | The built `localess` command against the mock's Management API: login and logout, the platform version check, retries; `schema pull` → `diff` → `push` → `pull`; pushes refused by the CLI in the platform's words, and by `validate()` whenever the platform refuses them; `type generate`, whose types the content fixtures fit; `translation pull`, `diff` and every kind of `push`, seen in the CDN's drafts |
+| `mock-server/server.test.mts` | What only the mock does: CORS preflight, the request log, unknown routes, faults and their route, the editor stand-in, the sync script, the Management API's token, errors and reset; the content fixtures against the schema fixtures                                                                                                                                                                           |
 
 Tests use `node:test` and run as TypeScript directly (Node 24 strips the types), so code here uses only erasable syntax: no `enum`, no
 parameter properties.

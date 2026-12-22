@@ -4,7 +4,10 @@ import type { AddressInfo } from 'node:net';
 
 import type { AssetMetadata, Content, ContentData, ContentMetadata, Links, References, Translations } from '@localess/model';
 
+import packageJson from '../../package.json' with { type: 'json' };
 import { space as defaultSpace } from './fixtures/space.mts';
+import { MANAGEMENT_PREFIX, MockManagement } from './management.mts';
+import { apiError, ID_PATTERN, json, type Reply, TOKEN_PATTERN } from './replies.mts';
 import type { FixtureDocument, FixtureFolder, FixtureSpace } from './types.mts';
 
 /** A request the mock server answered, with its token masked. */
@@ -20,12 +23,14 @@ export type RecordedRequest = {
 };
 
 /**
- * A failure the mock applies to the CDN requests it matches. `status` answers that status in the platform's error shape
+ * A failure the mock applies to the API requests it matches. `status` answers that status in the platform's error shape
  * (with `Retry-After`, in seconds, when `retryAfter` is set); `drop` closes the connection without an answer; `delayMs`
  * answers normally, that much later.
  */
 export type Fault = {
-  /** The request's path after `/api/cdn/v1/spaces/{spaceId}/`, matched exactly: `links`, `translations/de`, `contents/slugs/home`. */
+  /** The API whose requests it matches: the CDN API when left out. */
+  api?: 'cdn' | 'management';
+  /** The request's path after `/api/{api}/v1/spaces/{spaceId}/`, matched exactly: `links`, `translations/de`, `contents/slugs/home`. */
   path: string;
   /** Matches only a request for this `locale` query parameter. */
   locale?: string;
@@ -43,6 +48,8 @@ export type MockServerOptions = {
   space?: FixtureSpace;
   /** Faults to apply from the start. */
   faults?: Fault[];
+  /** The platform version `/assets/version.json` names. Defaults to this repository's, which a CLI built from it accepts. */
+  platformVersion?: string;
 };
 
 /** A running mock server. */
@@ -57,16 +64,17 @@ export type MockServer = {
   addFaults(faults: Fault[]): void;
   /** Removes every fault, spent or not. */
   clearFaults(): void;
+  /** Undoes every write made through the Management API. */
+  reset(): void;
   close(): Promise<void>;
 };
 
 type Version = 'published' | 'draft';
 
-type Reply = { status: number; body: unknown; headers?: Record<string, string> };
-
 type BytesReply = { status: number; bytes: Uint8Array; headers: Record<string, string> };
 
 const CDN_PREFIX = '/api/cdn/v1/spaces/';
+const VERSION_ASSET = '/assets/version.json';
 const RECORDED_HEADERS = ['x-localess-agent', 'x-localess-agent-version', 'origin', 'accept'];
 
 /**
@@ -121,20 +129,9 @@ const EDITOR_PAGE = `<!doctype html>
  */
 const SYNC_SCRIPT = readFileSync(new URL('./sync-v1.js', import.meta.url), 'utf8');
 
-function json(status: number, body: unknown, headers?: Record<string, string>): Reply {
-  return headers ? { status, body, headers } : { status, body };
-}
-
-function apiError(status: number, code: string, message: string, details?: unknown, headers?: Record<string, string>): Reply {
-  return json(status, details === undefined ? { message, status: code } : { details, message, status: code }, headers);
-}
-
 function badRequest(message: string, details?: string): Reply {
   return apiError(400, 'INVALID_ARGUMENT', message, details);
 }
-
-/** The shape of a Localess 5 API token, as the platform checks it before any lookup. Its checksum is not checked here. */
-const TOKEN_PATTERN = /^(pub|prv|mgt)_[A-Za-z0-9]{38}$/;
 
 function unauthenticated(): Reply {
   return apiError(401, 'UNAUTHENTICATED', 'Missing or invalid API token');
@@ -165,9 +162,6 @@ const FAULT_CODES: Record<number, string> = {
   503: 'UNAVAILABLE',
   504: 'DEADLINE_EXCEEDED',
 };
-
-/** Ids in a request path: a UUID, or a Firestore id that imported content still uses. */
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** Ids a document's data points to resolve only when they are UUIDs, as every id Localess 5 writes is. */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -275,9 +269,11 @@ const time = (iso: string) => Date.parse(iso);
  */
 class MockSpace {
   readonly space: FixtureSpace;
+  readonly management: MockManagement;
 
   constructor(space: FixtureSpace) {
     this.space = space;
+    this.management = new MockManagement(space);
   }
 
   localeFor(requested: string | null): string {
@@ -409,11 +405,11 @@ class MockSpace {
   }
 
   translations(base: string, requested: string, query: URLSearchParams, version: Version): Reply {
-    const all = version === 'draft' ? this.space.translations.draft : this.space.translations.published;
-    if (Object.keys(all).length === 0) {
+    const { published, publishedAt } = this.space.translations;
+    if (version === 'published' && Object.keys(published).length === 0) {
       return apiError(404, 'NOT_FOUND', 'Translations not found', 'This space has not published its translations yet.');
     }
-    const current = time(version === 'draft' ? this.space.translations.draftAt : this.space.translations.publishedAt);
+    const current = time(version === 'draft' ? this.management.translationsChangedAt : publishedAt);
     const redirect = this.redirect(query, current, () => {
       let url = `${base}/translations/${encodeURIComponent(requested)}?cv=${current}`;
       if (query.has('version')) url += `&version=${encodeURIComponent(query.get('version') ?? '')}`;
@@ -421,7 +417,7 @@ class MockSpace {
     });
     if (redirect) return redirect;
     const locale = this.localeFor(requested);
-    const values: Translations = all[locale] ?? {};
+    const values: Translations = version === 'draft' ? this.management.draftTranslations(locale) : (published[locale] ?? {});
     return json(200, values, { 'Content-Language': locale });
   }
 
@@ -506,23 +502,40 @@ function maskedQuery(query: URLSearchParams): Record<string, string> {
   return masked;
 }
 
+async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** The JSON of a request's body, or `undefined` when it has none or it does not parse. */
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  try {
+    return JSON.parse(await readBody(request));
+  } catch {
+    return undefined;
+  }
+}
+
 function recordedHeaders(request: IncomingMessage): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const name of RECORDED_HEADERS) {
     const value = request.headers[name];
     if (typeof value === 'string') headers[name] = value;
   }
+  if (request.headers.authorization) headers.authorization = request.headers.authorization.replace(/\S+$/, '***');
   return headers;
 }
 
 /**
- * Starts a mock of the Localess CDN API on a local port: the routes `@localess/client` and the framework packages call
- * (`links`, `contents/slugs/*`, `contents/{id}`, `translations/{locale}`, `assets/{uri}` with `/original` and
- * `/download`) and the Visual Editor sync script (`/scripts/sync-v1.js`, the platform's), all answered from fixtures.
+ * Starts a mock of Localess on a local port, answered from fixtures: the CDN API routes `@localess/client` and the
+ * framework packages call (`links`, `contents/slugs/*`, `contents/{id}`, `translations/{locale}`, `assets/{uri}` with
+ * `/original` and `/download`), the Management API routes `@localess/cli` calls ({@link MockManagement}), the platform's
+ * version (`/assets/version.json`) and its Visual Editor sync script (`/scripts/sync-v1.js`).
  *
  * Also serves `GET /__e2e/requests` (the recorded requests, tokens masked) and `DELETE /__e2e/requests` (clears them),
  * and `GET`, `POST` (adds a JSON array of {@link Fault}s) and `DELETE` (removes them all) on `/__e2e/faults`, for checks
- * from outside the process, and `GET /__e2e/editor?src=<url>`, a stand-in for the Visual Editor's page.
+ * from outside the process, `POST /__e2e/reset` (undoes the Management API's writes), and `GET /__e2e/editor?src=<url>`, a stand-in for the Visual Editor's page.
  */
 export async function startMockServer(options: MockServerOptions = {}): Promise<MockServer> {
   const mock = new MockSpace(options.space ?? defaultSpace);
@@ -532,9 +545,13 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     for (const fault of added) faults.push({ fault, left: fault.times ?? Infinity });
   };
   addFaults(options.faults ?? []);
-  const takeFault = (path: string, query: URLSearchParams): Fault | undefined => {
+  const takeFault = (api: Fault['api'], path: string, query: URLSearchParams): Fault | undefined => {
     const entry = faults.find(
-      ({ fault, left }) => left > 0 && fault.path === path && (fault.locale === undefined || fault.locale === query.get('locale'))
+      ({ fault, left }) =>
+        left > 0 &&
+        (fault.api ?? 'cdn') === api &&
+        fault.path === path &&
+        (fault.locale === undefined || fault.locale === query.get('locale'))
     );
     if (entry) entry.left--;
     return entry?.fault;
@@ -543,7 +560,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url ?? '/', 'http://mock.localess');
     const method = request.method ?? 'GET';
-    const cors = corsHeaders(request);
+    const cors = url.pathname.startsWith(MANAGEMENT_PREFIX) ? {} : corsHeaders(request);
 
     let faulted = false;
     const record = (status: number) => {
@@ -574,15 +591,9 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     if (url.pathname === '/__e2e/faults') {
       if (method === 'DELETE') faults.length = 0;
       if (method === 'POST') {
-        const chunks: Buffer[] = [];
-        for await (const chunk of request) chunks.push(chunk as Buffer);
-        try {
-          const added: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-          if (!Array.isArray(added)) return sendReply(badRequest('Send a JSON array of faults.'));
-          addFaults(added as Fault[]);
-        } catch {
-          return sendReply(badRequest('Send a JSON array of faults.'));
-        }
+        const added = await readJson(request);
+        if (!Array.isArray(added)) return sendReply(badRequest('Send a JSON array of faults.'));
+        addFaults(added as Fault[]);
       }
       return sendReply(
         json(
@@ -591,19 +602,30 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
         )
       );
     }
+    if (url.pathname === '/__e2e/reset' && method === 'POST') {
+      mock.management.reset();
+      return sendReply(json(200, {}));
+    }
     if (url.pathname === '/__e2e/editor') {
       return send(200, { 'Content-Type': 'text/html; charset=utf-8' }, EDITOR_PAGE);
     }
-    if (method === 'OPTIONS') return send(204, {});
-    if (method !== 'GET' && method !== 'HEAD') return sendReply(apiError(405, 'METHOD_NOT_ALLOWED', `${method} is not supported`));
+    const management = url.pathname.startsWith(MANAGEMENT_PREFIX);
+    if (method === 'OPTIONS' && !management) return send(204, {});
+    if (method !== 'GET' && method !== 'HEAD' && !management)
+      return sendReply(apiError(405, 'METHOD_NOT_ALLOWED', `${method} is not supported`));
 
     if (url.pathname === '/scripts/sync-v1.js') {
       return send(200, { 'Content-Type': 'text/javascript; charset=utf-8' }, SYNC_SCRIPT);
     }
-    if (!url.pathname.startsWith(CDN_PREFIX)) return sendReply(apiError(404, 'NOT_FOUND', 'Not found'));
+    if (url.pathname === VERSION_ASSET) return sendReply(json(200, { version: options.platformVersion ?? packageJson.version }));
+    if (!management && !url.pathname.startsWith(CDN_PREFIX)) return sendReply(apiError(404, 'NOT_FOUND', 'Not found'));
 
-    const segments = url.pathname.slice(CDN_PREFIX.length).split('/').filter(Boolean).map(decodeURIComponent);
-    const fault = takeFault(segments.slice(1).join('/'), url.searchParams);
+    const segments = url.pathname
+      .slice((management ? MANAGEMENT_PREFIX : CDN_PREFIX).length)
+      .split('/')
+      .filter(Boolean)
+      .map(decodeURIComponent);
+    const fault = takeFault(management ? 'management' : 'cdn', segments.slice(1).join('/'), url.searchParams);
     if (fault) {
       faulted = true;
       if ('drop' in fault) {
@@ -618,6 +640,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       await new Promise(resolve => setTimeout(resolve, fault.delayMs));
       if (response.destroyed) return;
     }
+    if (management) return sendReply(mock.management.handle(method, segments, request.headers.authorization, await readJson(request)));
     const reply = mock.handle(`http://${request.headers.host ?? 'localhost'}`, segments, url.searchParams);
     if ('bytes' in reply) return send(reply.status, reply.headers, reply.bytes);
     return sendReply(reply);
@@ -641,6 +664,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     clearFaults: () => {
       faults.length = 0;
     },
+    reset: () => mock.management.reset(),
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();

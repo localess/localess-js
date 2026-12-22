@@ -21,6 +21,7 @@ import {
 } from './fields.mts';
 import { home } from './home.mts';
 import { IDS } from './ids.mts';
+import { schemaExports } from './schema-exports.mts';
 
 /** A 1×1 transparent PNG. */
 const PIXEL_PNG = Uint8Array.from(
@@ -81,8 +82,12 @@ export const ANY_PREVIEW_TOKEN = /(?<![A-Za-z0-9_])prv_[A-Za-z0-9]{38}(?![A-Za-z
  */
 export const space: FixtureSpace = {
   id: 'e2e-space',
+  name: 'E2E space',
+  createdAt: '2025-04-17T07:58:46.492Z',
+  updatedAt: '2026-09-01T08:00:00.000Z',
   publicToken: 'pub_E2ePublicToken000000000000000000000000',
   previewToken: 'prv_E2ePreviewToken00000000000000000000000',
+  managementToken: 'mgt_E2eManagementToken00000000000000000000',
   locales: ['en', 'de', 'ro', 'ru', 'fr', 'es'],
   defaultLocale: 'en',
   folders: [blogFolder, archiveFolder, targetsFolder, fieldsFolder],
@@ -105,6 +110,7 @@ export const space: FixtureSpace = {
     edgeCasesLegacy,
   ],
   assets: [hero, redAsset, blueAsset, readmeAsset],
+  schemas: schemaExports,
   translations: {
     published: translations,
     draft: Object.fromEntries(

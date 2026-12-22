@@ -20,8 +20,9 @@ copy:
 index, or the inlined part of `AGENTS.md` goes over 4096 bytes. How to add a command, the I/O boundary (`src/file.ts`, `src/http.ts`) and
 the `--verbose` rule are in [`packages/cli/CONTRIBUTING.md`](../packages/cli/CONTRIBUTING.md).
 
-The e2e mock (`e2e/`) answers the CDN API only, so no command runs end to end in CI yet: the commands call the Management API, which only
-the unit tests' stubbed `fetch` stands in for ([roadmap/management-api-mock.md](roadmap/management-api-mock.md)).
+`e2e/cli.test.mts` (`npm run test:e2e`) runs the built command end to end against the mock's Management API, which refuses a push by the
+platform's own rules ([e2e/README.md](../e2e/README.md#the-management-api)). It also checks that `schema push` finds a refusal before
+sending, in the platform's words, and that `validate()` refuses what the platform refuses: extend it when a rule is added on either side.
 
 ## Platform compatibility matrix
 

@@ -175,3 +175,6 @@ dist
 # Playwright traces and screenshots of failed browser checks
 e2e/browser/.results/
 playwright-report/
+
+# Where the CLI e2e tests run the built CLI
+e2e/.cli/
