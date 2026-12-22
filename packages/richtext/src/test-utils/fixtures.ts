@@ -185,6 +185,85 @@ export const richTextFixtures: RichTextFixture[] = [
   },
 ];
 
+const img = (attrs: object, marks?: any[]): any => ({ type: 'image', attrs, ...(marks ? { marks } : {}) });
+const br = (marks?: any[]): any => ({ type: 'hardBreak', ...(marks ? { marks } : {}) });
+const row = (...content: any[]): any => ({ type: 'tableRow', content });
+const th = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableHeader', ...(attrs ? { attrs } : {}), content });
+const td = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableCell', ...(attrs ? { attrs } : {}), content });
+const table = (...content: any[]): any => ({ type: 'table', content });
+const plainLink = { type: 'link', attrs: { href: '/a', target: null, rel: null, class: null } };
+
+/**
+ * The nodes a rich text field cannot hold but Markdown can: images, line breaks and tables. As
+ * {@link richTextFixtures}, for a renderer that supports them.
+ */
+export const richTextMarkdownFixtures: RichTextFixture[] = [
+  {
+    title: 'an image that is a block, with a title',
+    input: doc(p(t('Above')), img({ src: '/a.png', alt: 'A', title: 'T' })),
+    expected: '<p>Above</p><img src="/a.png" alt="A" title="T">',
+    parity: true,
+  },
+  {
+    title: 'an image and a line break within text',
+    input: doc(p(t('one '), img({ src: '/a.png', alt: 'A' }), br(), t('two'))),
+    expected: '<p>one <img src="/a.png" alt="A"><br>two</p>',
+    parity: true,
+  },
+  {
+    title: 'an image without alt gets an empty one, for screen readers to skip it',
+    input: doc(img({ src: '/a.png', alt: null, title: null })),
+    expected: '<img src="/a.png" alt="">',
+    parity: false,
+  },
+  {
+    title: 'one link around text, an image and a line break',
+    input: doc(p(t('go ', [plainLink]), img({ src: '/a.png', alt: 'A' }, [plainLink]), br([plainLink]), t('now', [plainLink]), t('.'))),
+    expected: '<p><a href="/a">go <img src="/a.png" alt="A"><br>now</a>.</p>',
+    parity: true,
+  },
+  {
+    title: 'an image whose src is refused renders as its alt text, marks kept',
+    input: doc(
+      img({ src: 'javascript:alert(1)', alt: 'A' }, [plainLink]),
+      p(t('x '), img({ src: 'data:image/png,x', alt: '<B>' })),
+      img({ src: '' })
+    ),
+    expected: '<p><a href="/a">A</a></p><p>x &lt;B&gt;</p>',
+    parity: false,
+  },
+  {
+    title: 'a table with a header row, alignment and marks',
+    input: doc(
+      table(
+        row(th(undefined, p(t('Name'))), th({ align: 'right' }, p(t('Price')))),
+        row(td(undefined, p(t('Tea', [{ type: 'bold' }]))), td({ align: 'right' }, p(t('2')))),
+        row(td(undefined), td({ align: 'right' }, p(t('3'), br(), t('4'))))
+      )
+    ),
+    expected:
+      '<table><thead><tr><th>Name</th><th align="right">Price</th></tr></thead>' +
+      '<tbody><tr><td><strong>Tea</strong></td><td align="right">2</td></tr><tr><td></td><td align="right">3<br>4</td></tr></tbody></table>',
+    parity: false,
+  },
+  {
+    title: 'a table without a header row, with a header column, spans and blocks in a cell',
+    input: doc(
+      table(
+        row(th({ rowspan: 2, colspan: 1 }, p(t('H'))), td({ colspan: 2, align: 'diagonal' }, p(t('a')), p(t('b')))),
+        row(
+          td({ align: 'left' }, { type: 'bulletList', content: [li(p(t('c')))] }),
+          td({ align: 'center' }, img({ src: '/a.png', alt: 'A' }))
+        )
+      )
+    ),
+    expected:
+      '<table><tbody><tr><th rowspan="2">H</th><td colspan="2"><p>a</p><p>b</p></td></tr>' +
+      '<tr><td align="left"><ul><li><p>c</p></li></ul></td><td align="center"><img src="/a.png" alt="A"></td></tr></tbody></table>',
+    parity: false,
+  },
+];
+
 /** One `attributes` option, rendered over a document. Every Localess renderer must produce exactly `expected`. */
 export interface RichTextAttributesFixture {
   title: string;
@@ -251,5 +330,28 @@ export const richTextAttributesFixtures: RichTextAttributesFixture[] = [
     input: doc(p(t('x', [editorLink]))),
     attributes: { link: { href: 'javascript:alert(1)', title: '"<b>' } },
     expected: '<p><a target="_blank" rel="nofollow" class="editor" title="&quot;&lt;b&gt;">x</a></p>',
+  },
+];
+
+/** The `attributes` option on the nodes of {@link richTextMarkdownFixtures}. */
+export const richTextMarkdownAttributesFixtures: RichTextAttributesFixture[] = [
+  {
+    title: 'adds attributes to every part of a table, but its thead and tbody',
+    input: doc(table(row(th({ align: 'right' }, p(t('a')))), row(td({ align: 'right' }, p(t('b')))))),
+    attributes: {
+      table: { class: 'table' },
+      tableRow: { class: 'row' },
+      tableHeader: { scope: 'col' },
+      tableCell: ({ align }) => ({ align: null, class: `to-${align}` }),
+    },
+    expected:
+      '<table class="table"><thead><tr class="row"><th align="right" scope="col">a</th></tr></thead>' +
+      '<tbody><tr class="row"><td class="to-right">b</td></tr></tbody></table>',
+  },
+  {
+    title: 'adds attributes to an image and a line break, and checks the src of an image',
+    input: doc(p(img({ src: '/a.png', alt: 'A' }), br())),
+    attributes: { image: ({ alt }) => ({ loading: 'lazy', src: 'javascript:alert(1)', 'data-alt': alt }), hardBreak: { class: 'break' } },
+    expected: '<p><img alt="A" loading="lazy" data-alt="A"><br class="break"></p>',
   },
 ];

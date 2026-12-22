@@ -7,10 +7,10 @@ import { parseMarkdownToRichText } from './index.js';
 /**
  * Differential test against `markdown-it`, on the supported subset only.
  *
- * The parser does not claim CommonMark compliance — the model has no tables
- * or images — so this compares only constructs the model can
- * represent, and normalizes away formatting `markdown-it` emits that the model
- * deliberately drops (newlines between blocks, `<li>` without a wrapping `<p>`).
+ * The parser does not claim CommonMark compliance, so this compares only
+ * constructs the model can represent, and normalizes away formatting
+ * `markdown-it` emits that the model deliberately drops (newlines between blocks,
+ * `<li>` without a wrapping `<p>`) or writes another way (a cell's alignment).
  *
  * `markdown-it` is a devDependency only; the package still has exactly one
  * production dependency.
@@ -21,6 +21,8 @@ const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
 function normalize(html: string): string {
   return html
     .replace(/\n/g, '')
+    .replaceAll('&quot;', '"')
+    .replace(/ style="text-align:(\w+)"/g, ' align="$1"')
     .replace(/<li>(?!<p>)([\s\S]*?)<\/li>/g, '<li><p>$1</p></li>')
     .replace(/\s+</g, '<')
     .replace(/>\s+/g, '>')
@@ -46,6 +48,21 @@ describe('agrees with markdown-it on the supported subset', () => {
     '> > deep',
     'a\n\n---\n\nb',
     '* * *',
+    'snake_case_name and https://e.com/a_b_c',
+    'un*frigging*believable, un_frigging_believable',
+    '2 * 3 * 4 and _a snake_case b_',
+    '"_quoted_", (*in parentheses*) and _this_.',
+    '**bold *and italic***',
+    'a*"b"*c and _(d)_e',
+    'one  \ntwo',
+    'one\\\ntwo',
+    'See ![a **b**](/i.png "T") here',
+    '[a ![b](/b.png)](/x)',
+    'a &lt; b &amp; c',
+    '| a | b |\n| :-- | --: |\n| **1** | 2 |',
+    'a | b\n:-: | -\n1\n1 | 2 | 3\n\ntext',
+    'text\n\n| a \\| b |\n| --- |\n| `c \\| d` |\n> quote',
+    'a | b\n---',
   ];
 
   for (const markdown of cases) {
@@ -58,6 +75,11 @@ describe('agrees with markdown-it on the supported subset', () => {
 });
 
 describe('documented divergences', () => {
+  it('has no paragraph around an image on its own', () => {
+    expect(renderRichTextToHtml(parseMarkdownToRichText('![a](/a.png)').doc)).toBe('<img src="/a.png" alt="a">');
+    expect(normalize(md.render('![a](/a.png)'))).toBe('<p><img src="/a.png" alt="a"></p>');
+  });
+
   it('drops a link title that markdown-it keeps', () => {
     const ours = renderRichTextToHtml(parseMarkdownToRichText('[x](/a "T")').doc);
 

@@ -1,9 +1,17 @@
 import type { LocalessRichTextDocument } from './model.js';
 
 /**
+ * What the document is for.
+ *
+ * - `display` — render it. Tables, images and line breaks are converted.
+ * - `field` — store it in a rich text field. The field's editor has no tables, images or line breaks,
+ *   and opens a document that holds one as empty, so they are not converted.
+ */
+export type RichTextParseTarget = 'display' | 'field';
+
+/**
  * What to do with input that has no representation in the Localess rich text
- * model — the model is closed and matches the Studio editor exactly, so a
- * `<table>` or an `<img>` has nowhere to go.
+ * model, such as a `<video>`, or a `<table>` in a document for a field.
  *
  * - `unwrap` — keep the text content, drop the wrapper (default)
  * - `skip` — drop the element and everything inside it
@@ -14,6 +22,12 @@ export type RichTextUnsupportedPolicy = 'unwrap' | 'skip' | 'throw';
 /** Options accepted by both parsers. */
 export interface RichTextParseOptions {
   /**
+   * What the document is for: `display` to render it, `field` to store it in a rich text field.
+   *
+   * @default 'display' for `parseMarkdownToRichText`, 'field' for `parseHtmlToRichText`
+   */
+  target?: RichTextParseTarget;
+  /**
    * Handling for elements the model cannot represent.
    *
    * @default 'unwrap'
@@ -23,7 +37,7 @@ export interface RichTextParseOptions {
 
 /** One unsupported element type, and what the parser did with it. */
 export interface RichTextUnsupportedReport {
-  /** Element or construct name, e.g. `table`, `img`. */
+  /** Element or construct name, e.g. `table`, `video`. */
   element: string;
   action: 'unwrapped' | 'skipped';
   /** How many times it occurred in this parse. */
@@ -66,11 +80,14 @@ export class RichTextParseError extends Error {
  * type per render and stays silent in production.
  */
 export class UnsupportedTracker {
+  /** Whether the document is only rendered, so it may hold what a rich text field cannot. */
+  readonly forDisplay: boolean;
   private readonly policy: RichTextUnsupportedPolicy;
   private readonly counts = new Map<string, number>();
   private readonly warned = new Set<string>();
 
-  constructor(options: RichTextParseOptions = {}) {
+  constructor(options: RichTextParseOptions, defaultTarget: RichTextParseTarget) {
+    this.forDisplay = (options.target ?? defaultTarget) === 'display';
     this.policy = options.unsupported ?? 'unwrap';
   }
 

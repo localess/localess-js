@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { renderRichTextToHtml } from '../render-html.js';
-import { richTextFixtures } from '../test-utils/fixtures.js';
+import { richTextFixtures, richTextMarkdownFixtures } from '../test-utils/fixtures.js';
 import { parseHtmlToRichText } from './index.js';
 
 /**
@@ -17,6 +17,16 @@ describe('HTML round-trip over the fixture corpus', () => {
       const { doc } = parseHtmlToRichText(html);
 
       expect(renderRichTextToHtml(doc)).toBe(html);
+    });
+  }
+
+  for (const fixture of richTextMarkdownFixtures) {
+    it(`round-trips for display: ${fixture.title}`, () => {
+      const html = renderRichTextToHtml(fixture.input);
+      const { doc, unsupported } = parseHtmlToRichText(html, { target: 'display' });
+
+      expect(renderRichTextToHtml(doc)).toBe(html);
+      expect(unsupported).toEqual([]);
     });
   }
 

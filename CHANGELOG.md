@@ -443,6 +443,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **`@localess/richtext`: `parseMarkdownToRichText` converts tables, images, line breaks and underlines.** The Localess Markdown editor
+  keeps them, but a site showed `![alt](src)` and `<u>word</u>` as source text, a table as a line of words per row, and a line break as a
+  space. New nodes `table`, `tableRow`, `tableHeader`, `tableCell`, `image` and `hardBreak`, with types `LocalessRichTextImageAttrs` and
+  `LocalessRichTextTableCellAttrs`; `renderRichTextToHtml` renders them, and `renderers` and `attributes` take their names. An image's `src`
+  is checked as a link's `href` is; one that is refused renders as its `alt`.
+- **`@localess/richtext`: `target` says what a parsed document is for.** `'display'` (the default of `parseMarkdownToRichText`) converts
+  tables, images and line breaks; `'field'` (the default of `parseHtmlToRichText`) leaves them out, as before. **Pass `target: 'field'` when
+  you store parsed Markdown in a rich text field:** its editor opens a document with one of these nodes as empty.
+- **`@localess/richtext`, for renderers of other frameworks:** `isInlineNode()`, and `buildMarkTree()` takes images and line breaks too
+  (`MarkTreeNode`); `normalizeInput(input, { withKeys: true })` arranges tables for rendering; new fixtures `richTextMarkdownFixtures` and
+  `richTextMarkdownAttributesFixtures`.
 - **Rich text: `h1` to `h6` override one heading level**, in `components`, `renderers` and `attributes`, next to `heading` for every level.
   A component or renderer of the level is used before `heading`; attributes of both apply, and the level's win.
 - **Rich text: `attributes` adds classes and other attributes to the default elements**, in every package: `LocalessRichText`,
@@ -657,9 +668,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   tag for the life of the page, so every later call, and every framework package component that mounted afterwards, got the same failure. A
   failed load now removes its tag, and the next call loads the script again, for example when React's `/rsc` `LocalessDocument` mounts
   again, or a sync controller's `init` is called again.
+- **`@localess/richtext`: `parseMarkdownToRichText` showed `&lt;`, `&gt;` and `&amp;` as written.** The Localess Markdown editor writes `<`,
+  `>` and `&` in text that way, so `a < b` showed as `a &lt; b` on the site.
+- **`@localess/richtext`: `parseMarkdownToRichText` read `_` inside a word, and `*` between spaces, as emphasis.** `snake_case_name` and
+  `https://example.com/a_b_c` lost their underscores, and `2 * 3 * 4` its asterisks. Emphasis now opens and closes where CommonMark says.
+- **`@localess/richtext`: `parseMarkdownToRichText` lost a paragraph that repeated the heading before it** (`# Title`, then `Title`).
 - **`@localess/richtext`: `parseMarkdownToRichText` turned an image into a link.** `![alt](src)` gave the text `!` and a link to the image
-  file labelled `alt`, though images are documented to stay as literal text. They now do: the whole `![alt](src)` is kept as text, also
-  inside a link label (`[![badge](/b.svg)](https://x.com)`).
+  file labelled `alt`. It is an image now, also inside a link label (`[![badge](/b.svg)](https://x.com)`), and with `target: 'field'` the
+  whole `![alt](src)` stays as text.
 - **`@localess/richtext`: `parseHtmlToRichText` left text nodes directly in the document.** Inline content outside any block
   (`hello <b>world</b>` gave a paragraph and then a bare bold text node), and the text of an unwrapped `<table>` or `<div>`, ended up in
   `doc.content` next to the blocks, which the Localess editor never produces. Each run of adjacent loose text now becomes one paragraph, a

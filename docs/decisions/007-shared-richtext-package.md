@@ -109,3 +109,27 @@ identical across browsers, Node, and edge runtimes.
   Strapi, Payload, Contentful) by name. A name says what the content is, whatever renders it, tells inline `code` from `codeBlock`, and
   exists for `text` and for types with no tag. Headings are the exception, since styling differs per level: `h1` to `h6` work next to
   `heading`. No other tag is accepted, so there is one way to write each entry.
+
+---
+
+## Amendment — 2026-12-22 (tables, images and line breaks)
+
+The Markdown editor of Localess keeps tables, images and line breaks, and writes an underline as `<u>`, but the parser had no node for them:
+sites showed an image or an underline as source text and a table as a line of words per row. The model gains `table`, `tableRow`,
+`tableHeader`, `tableCell`, `image` and `hardBreak`, with TipTap's names and shape.
+
+- **The model is no longer exactly the rich text editor's.** That editor has none of these nodes, and TipTap opens a document with a node it
+  does not know as an empty one, which the next save makes permanent. So a parser is told what the document is for: `target: 'display'`
+  converts them, `target: 'field'` treats them as before. The defaults follow the main use of each parser, `display` for Markdown (a
+  `markdown` field on a page) and `field` for HTML (importing content). When the rich text editor gets these nodes, `field` can convert them
+  too.
+- **Tables differ from TipTap's output, on purpose.** TipTap writes `<colgroup>`, puts the header row in `<tbody>`, and every cell's text in
+  a `<p>`. We write a `<thead>`, which screen readers and styles rely on, and no `<p>` around a cell's only paragraph, whose margins nobody
+  wants. Images and line breaks keep parity, except that an image always has an `alt`.
+- **The arranging is one step, before any renderer.** `normalizeInput` groups the rows, unwraps the cells and replaces an image without a
+  usable `src` by its `alt`, so no renderer has a rule of its own for tables.
+- **Alignment is the `align` attribute**, as in GitHub's specification, not a `style`: it needs no conversion for React and no exception in
+  a content security policy.
+- **An image alone in its Markdown paragraph is a block**, where CommonMark puts it in a `<p>`. A component for it can then render a
+  `<figure>`, which a `<p>` cannot hold: the browser would close the `<p>`, and hydration would fail.
+- **Task lists stay out.** Their text is readable as it is, and they need two more nodes in every renderer.

@@ -102,9 +102,9 @@ function renderNodes(nodes: LocalessRichTextNodeWithKey[], ctx: Ctx): ReactNode[
   while (i < nodes.length) {
     const node = nodes[i];
     if (node.type === 'text' && !ctx.components?.text) {
-      const run: any[] = [];
+      const run: Array<Extract<LocalessRichTextNodeWithKey, { type: 'text' }>> = [];
       while (i < nodes.length && nodes[i].type === 'text') {
-        run.push(nodes[i]);
+        run.push(nodes[i] as (typeof run)[number]);
         i++;
       }
       out.push(...renderSegments(buildMarkTree(run), ctx, run[0]._key ?? 'text'));
@@ -125,7 +125,7 @@ function renderNode(node: LocalessRichTextNodeWithKey, ctx: Ctx): ReactNode {
     return React.createElement(custom, { key, ...props }, children.length > 0 ? children : undefined);
   }
   if (node.type === 'text') {
-    return renderSegments(buildMarkTree([node as any]), ctx, key ?? 'text');
+    return renderSegments(buildMarkTree([node]), ctx, key ?? 'text');
   }
   const spec = NODE_RENDER_MAP[node.type];
   if (spec === undefined) {

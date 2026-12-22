@@ -52,4 +52,21 @@ describe('normalizeInput', () => {
     normalizeInput(doc, { withKeys: true });
     expect(doc.content[0]._key).toBeUndefined();
   });
+  it('arranges a table for rendering, and leaves an arranged one as it is', () => {
+    const cell = (type: string) => ({ type, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] });
+    const table = {
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [cell('tableHeader')] },
+        { type: 'tableRow', content: [cell('tableCell')] },
+      ],
+    };
+    const once = normalizeInput(table, { withKeys: true }) as any[];
+    expect(once[0].content.map((section: any) => [section.type, section._key])).toEqual([
+      ['thead', 'thead-1'],
+      ['tbody', 'tbody-1'],
+    ]);
+    expect(once[0].content[1].content[0].content[0].content).toEqual([{ type: 'text', text: 'x', _key: 'text-2' }]);
+    expect(normalizeInput(once, { withKeys: true })).toEqual(once);
+  });
 });

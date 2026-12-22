@@ -30,8 +30,11 @@ The module map and the step-by-step for adding a node or mark type are in
 - **No TipTap at runtime.** The editor's JSON is modelled as plain types and rendered by a hand-written renderer. TipTap is a
   `devDependency`, used only by `src/tiptap-parity.test.ts`, which asserts byte-identical output to `generateHTML` (the editor's extension
   list) for every `parity: true` fixture. **Parity is normative:** a formatting difference is fixed in our output, never by loosening the
-  test. The only allowed differences are security ones (`sanitizeUrl`), kept as `parity: false` fixtures.
-- **A closed model.** The unions hold exactly what the editor produces. Unknown types are skipped with a warning (once per type per call,
+  test. The only allowed differences are security ones (`sanitizeUrl`), an `alt` on every image, and tables (a `<thead>`, no `<p>` around a
+  cell's only paragraph), kept as `parity: false` fixtures.
+- **A closed model.** The unions hold what the rich text editor produces, plus what only the Markdown editor can hold (`image`, `hardBreak`,
+  the tables). The rich text editor opens a document with one of those as empty, so `parseHtmlToRichText` leaves them out by default and
+  `parseMarkdownToRichText` with `target: 'field'` (ADR 007's amendment). Unknown types are skipped with a warning (once per type per call,
   silent in production), and a custom renderer keyed by an unknown type string is the forward-compatibility seam. Past ~15 node types,
   revisit ADR 007's note about generating the render map from the TipTap schema.
 - **One algorithm, many renderers.** `normalizeInput`, `buildMarkTree`, `processAttrs`, `sanitizeElement`, `componentProps`,

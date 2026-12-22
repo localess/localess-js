@@ -5,7 +5,7 @@ export interface RichTextRenderSpec {
   resolve?: (attrs: Record<string, any> | undefined) => string;
   /** Render children inside this element. */
   content?: boolean;
-  /** Void element (`<hr>`): no children, no closing tag. */
+  /** Void element (`<hr>`, `<img>`, `<br>`): no children, no closing tag. */
   void?: boolean;
   /** Static nested structure; node attrs attach to the child with `content: true`. */
   children?: Array<{ tag: string; content?: boolean }>;
@@ -24,7 +24,10 @@ function byType<T>(specs: Record<string, T>): Record<string, T> {
   return Object.assign(Object.create(null), specs);
 }
 
-/** `null` = transparent (render children only, no element). Missing key = unknown type. */
+/**
+ * `thead` and `tbody` are not content: `normalizeInput` groups a table's rows under them.
+ * `null` = transparent (render children only, no element). Missing key = unknown type.
+ */
 export const NODE_RENDER_MAP: Record<string, RichTextRenderSpec | null> = byType<RichTextRenderSpec | null>({
   doc: null,
   text: null,
@@ -36,6 +39,14 @@ export const NODE_RENDER_MAP: Record<string, RichTextRenderSpec | null> = byType
   codeBlock: { tag: 'pre', children: [{ tag: 'code', content: true }] },
   blockquote: { tag: 'blockquote', content: true },
   horizontalRule: { tag: 'hr', void: true },
+  table: { tag: 'table', content: true },
+  thead: { tag: 'thead', content: true },
+  tbody: { tag: 'tbody', content: true },
+  tableRow: { tag: 'tr', content: true },
+  tableHeader: { tag: 'th', content: true },
+  tableCell: { tag: 'td', content: true },
+  image: { tag: 'img', void: true },
+  hardBreak: { tag: 'br', void: true },
 });
 
 export const MARK_RENDER_MAP: Record<string, RichTextRenderSpec> = byType({

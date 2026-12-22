@@ -16,7 +16,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 |---|---|
 | In an app of React, Vue, Nuxt, Svelte, Astro or Angular | that framework's `@localess/*` package, not this one: each has a `LocalessRichText` component and re-exports what you need |
 | Rendering HTML elsewhere: an email, a feed, a server without a framework | `@localess/richtext` |
-| Importing HTML or Markdown into Localess | `@localess/richtext/html-parser`, `@localess/richtext/markdown-parser` |
+| Rendering a `markdown` field, or importing HTML or Markdown | `@localess/richtext/html-parser`, `@localess/richtext/markdown-parser` |
 | Building a renderer for another framework | `@localess/richtext` (the walker helpers), `@localess/richtext/test-utils` (the fixtures) |
 
 ## Rules
@@ -24,16 +24,18 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Render with `renderRichTextToHtml(field)`**, never with HTML of your own built from the JSON. It
   takes the field value as fetched (`ContentRichText`) without a cast; `null` renders `''`.
 - **Its output is safe to insert** (`innerHTML`, `set:html`, `{@html}`): text and attributes are
-  escaped, and a link's `href` passes an allowlist (`http:`, `https:`, `mailto:`, `tel:`, relative).
+  escaped, and a link's `href` and an image's `src` pass an allowlist (`http:`, `https:`, `mailto:`, `tel:`, relative).
 - **What a custom renderer returns is inserted as is.** Escape what you put in it: `escapeHtml`
   for text, `escapeAttr` for attribute values, `sanitizeUrl` for a URL of your own.
-- **The model is closed:** it holds exactly what the Localess editor produces (no images, tables or
-  line breaks). An unknown type is skipped with a warning, unless a custom renderer handles it.
+- **A `richtext` field cannot hold tables, images or line breaks:** its editor opens such a document as
+  empty. To store a parsed document, pass `target: 'field'` (the default for HTML, **not** for
+  Markdown); to render it, `target: 'display'` (the default for Markdown).
+- **The model is closed:** an unknown type is skipped with a warning, unless a custom renderer handles it.
 - **A parser returns `{ doc, unsupported }`:** report `unsupported` to the user; a non-empty list
   means content was unwrapped or dropped. Use `unsupported: 'throw'` to stop instead.
 - **The parsers are subsets,** not HTML5 or CommonMark: check the lists in `docs/parsing.md`.
-- **Type a document you build with `LocalessRichTextDocument`**, which only allows nodes and marks
-  the editor knows; `ContentRichText` accepts any shape.
+- **Type a document you build with `LocalessRichTextDocument`**, which only allows known nodes and
+  marks; `ContentRichText` accepts any shape.
 
 ## Docs
 
@@ -43,6 +45,6 @@ Open only the file the task needs.
 |---|---|
 | `docs/rendering.md` | render to HTML; what each node becomes; links and escaping; custom renderers |
 | `docs/model.md` | the node and mark types; type or build a document |
-| `docs/parsing.md` | turn HTML or Markdown into a document; the supported subsets; the `unsupported` report |
+| `docs/parsing.md` | turn HTML or Markdown into a document; the supported subsets; `target`; the `unsupported` report |
 | `docs/walkers.md` | build a renderer for another framework; the shared fixtures |
 | `docs/api-reference.md` | look up every export |

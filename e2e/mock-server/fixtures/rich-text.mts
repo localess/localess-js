@@ -1,5 +1,7 @@
 import type { ContentRichText } from '@localess/model';
 
+import { IDS } from './ids.mts';
+
 type Marks = ContentRichText['marks'];
 
 function text(value: string, marks?: Marks): ContentRichText {
@@ -63,9 +65,12 @@ export const richText: ContentRichText = {
   ],
 };
 
+/** The address of `redAsset` on the mock, as an author copies it from Localess. */
+const pixel = `http://127.0.0.1:4400/api/cdn/v1/spaces/e2e-space/assets/${IDS.redAsset}`;
+
 /**
- * Every construct `parseMarkdownToRichText` supports, then what the rich text model has no place for: raw HTML and an image stay as
- * text, a table keeps its cells' text, and a `javascript:` link renders as its text.
+ * Every construct `parseMarkdownToRichText` supports, with an underline and characters as the Localess editor writes them. Raw HTML stays
+ * as text, a `javascript:` link renders as its text, and an image with an unsafe address as its `alt`.
  */
 export const markdown = `# Markdown H1
 
@@ -82,8 +87,9 @@ export const markdown = `# Markdown H1
 Setext heading
 --------------
 
-**Bold**, *italic*, ~~strike~~, \`code\` and **bold with *italic* inside**.
-A soft-wrapped line, and \\*escaped stars\\*.
+**Bold**, *italic*, ~~strike~~, <u>underline</u>, \`code\` and **bold with *italic* inside**.
+A soft-wrapped line, and \\*escaped stars\\*, 1 &lt; 2 &amp; 3.${'  '}
+A line after a break.
 
 [Link](https://example.com/markdown), [trusted link](https://localess.app/markdown), [internal link](/en/targets/alpha) and [unsafe link](javascript:window.e2eInjected=true)
 
@@ -110,9 +116,14 @@ const ok = 1 < 2;
 
 <script>window.e2eInjected = true</script>
 
-Raw <img src="x" onerror="window.e2eInjected=true"> and ![image](https://example.com/image.png)
+Raw <img src="x" onerror="window.e2eInjected=true"> and ![unsafe image](javascript:window.e2eInjected=true)
 
-| Name | Value |
-| ---- | ----- |
-| Cell | 42    |
+Inline ![dot](${pixel}), then an image of its own:
+
+![Red pixel](${pixel} "Image title")
+
+| Name     | Value |  Note  |
+| -------- | ----: | :----: |
+| **Cell** |    42 | a \\| b |
+| Short    |
 `;

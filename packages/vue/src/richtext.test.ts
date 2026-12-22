@@ -86,18 +86,18 @@ describe('vue overrides', () => {
         return h(`h${level}`, { id }, $slots.default());
       },
     };
-    const Image = {
+    const Video = {
       props: ['attrs'],
       render() {
-        return h('img', { src: (this as any).attrs.src });
+        return h('video', { src: (this as any).attrs.src });
       },
     };
     const input = doc(
       { type: 'heading', attrs: { level: 2 }, content: [text('Hello '), text('you', [{ type: 'bold' }])] },
-      { type: 'image', attrs: { src: '/a.png', innerHTML: 'x' } }
+      { type: 'video', attrs: { src: '/a.mp4', innerHTML: 'x' } }
     );
-    expect(renderedHtml(input, { heading: Heading, image: Image })).toBe(
-      '<h2 id="Hello you">Hello <strong>you</strong></h2><img src="/a.png">'
+    expect(renderedHtml(input, { heading: Heading, video: Video })).toBe(
+      '<h2 id="Hello you">Hello <strong>you</strong></h2><video src="/a.mp4"></video>'
     );
   });
 });

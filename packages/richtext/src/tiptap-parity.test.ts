@@ -4,9 +4,11 @@ import { BulletList } from '@tiptap/extension-bullet-list';
 import { Code } from '@tiptap/extension-code';
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import { Document } from '@tiptap/extension-document';
+import { HardBreak } from '@tiptap/extension-hard-break';
 import { Heading } from '@tiptap/extension-heading';
 import { History } from '@tiptap/extension-history';
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule';
+import { Image } from '@tiptap/extension-image';
 import { Italic } from '@tiptap/extension-italic';
 import { Link } from '@tiptap/extension-link';
 import { ListItem } from '@tiptap/extension-list-item';
@@ -19,7 +21,7 @@ import { generateHTML } from '@tiptap/html';
 import { describe, expect, it } from 'vitest';
 
 import { renderRichTextToHtml } from './render-html.js';
-import { richTextFixtures } from './test-utils/index.js';
+import { richTextFixtures, richTextMarkdownFixtures } from './test-utils/index.js';
 
 /** Mirrors the Localess Studio editor's extension list exactly. */
 const CMS_EXTENSIONS = [
@@ -42,10 +44,19 @@ const CMS_EXTENSIONS = [
   Link,
 ];
 
+/** The Markdown editor's, for what Markdown can hold and a rich text field cannot. Tables are not compared: see ADR 007. */
+const MARKDOWN_EXTENSIONS = [...CMS_EXTENSIONS, HardBreak, Image.configure({ inline: true })];
+
 describe('byte parity with TipTap generateHTML', () => {
   for (const fixture of richTextFixtures.filter(f => f.parity)) {
     it(fixture.title, () => {
       expect(renderRichTextToHtml(fixture.input)).toBe(generateHTML(fixture.input as any, CMS_EXTENSIONS));
+    });
+  }
+
+  for (const fixture of richTextMarkdownFixtures.filter(f => f.parity)) {
+    it(fixture.title, () => {
+      expect(renderRichTextToHtml(fixture.input)).toBe(generateHTML(fixture.input as any, MARKDOWN_EXTENSIONS));
     });
   }
 });

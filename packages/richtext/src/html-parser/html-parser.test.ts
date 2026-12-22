@@ -355,3 +355,75 @@ describe('entities', () => {
     expect(marks[0].attrs.href).toBe('/a?x=1&y=2');
   });
 });
+
+describe('for display', () => {
+  const display = (html: string) => parse(html, { target: 'display' });
+  const shown = (html: string) => renderRichTextToHtml(display(html).doc);
+
+  it('leaves images, tables and line breaks out of a document for a field, the default', () => {
+    const html = '<p>a<br>b <img src="/a.png" alt="A"></p><table><tr><td>c</td></tr></table>';
+    const { doc, unsupported } = parse(html);
+
+    expect(parse(html, { target: 'field' })).toEqual({ doc, unsupported });
+    expect(renderRichTextToHtml(doc)).toBe('<p>a b </p><p>c</p>');
+    expect(unsupported.map(u => u.element)).toEqual(['img', 'table', 'tr', 'td']);
+  });
+
+  it('converts a table with its header, alignment and spans', () => {
+    const { doc, unsupported } = display(
+      '<table><caption>Prices</caption><colgroup><col></colgroup><thead><tr><th align="RIGHT">a</th><th>b</th></tr></thead>' +
+        '<tfoot><tr><td colspan="2" style="color: red; text-align: center"><b>c</b></td></tr></tfoot></table>'
+    );
+
+    expect(renderRichTextToHtml(doc)).toBe(
+      '<p>Prices</p><table><thead><tr><th align="right">a</th><th>b</th></tr></thead>' +
+        '<tbody><tr><td colspan="2" align="center"><strong>c</strong></td></tr></tbody></table>'
+    );
+    expect(unsupported.map(u => u.element)).toEqual(['caption']);
+  });
+
+  it('puts text in a cell in a paragraph, as the editor stores it', () => {
+    expect((display('<table><tr><td>a</td><td></td></tr></table>').doc.content![0] as any).content[0].content).toEqual([
+      { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }] },
+      { type: 'tableCell' },
+    ]);
+  });
+
+  it.each([
+    ['a table in a cell', '<table><tr><td>a<table><tr><td>b</td></tr></table></td></tr></table>', 2],
+    ['cells without a row', '<table><td>a</td><td>b</td></table>', 1],
+  ])('keeps the text of %s', (_label, html, tables) => {
+    expect(shown(html).match(/<table>/g)).toHaveLength(tables);
+    expect(shown(html)).toContain('b</td>');
+  });
+
+  it('closes a paragraph at a table, and ignores a cell outside one', () => {
+    expect(shown('<p>a<table><tr><td>b</td></tr></table>')).toBe('<p>a</p><table><tbody><tr><td>b</td></tr></tbody></table>');
+    expect(shown('<td>a</td><tr>b</tr>')).toBe('<p>a</p><p>b</p>');
+    expect(shown('<h1>a <table><tr><td>b</td></tr></table></h1>')).toBe('<h1>a b</h1>');
+  });
+
+  it('converts images, with the marks around them', () => {
+    expect(shown('<p>See <a href="/x"><img src="/a.png" alt="A" title="T" onerror="x"> it</a></p>')).toBe(
+      '<p>See <a href="/x"><img src="/a.png" alt="A" title="T"> it</a></p>'
+    );
+  });
+
+  it('makes an image outside a paragraph a block, next to text part of its paragraph', () => {
+    expect(shown('<div><img src="/a.png" alt="A"></div>')).toBe('<img src="/a.png" alt="A">');
+    expect(shown('<img src="/a.png" alt="A"> <img src="/b.png" alt="B">')).toBe(
+      '<p><img src="/a.png" alt="A"> <img src="/b.png" alt="B"></p>'
+    );
+    expect(shown('text <img src="/a.png" alt="A">')).toBe('<p>text <img src="/a.png" alt="A"></p>');
+  });
+
+  it('shows the alt of an image with an unsafe src', () => {
+    expect(shown('<img src="java&#x09;script:alert(1)" alt="A">')).toBe('<p>A</p>');
+  });
+
+  it('converts line breaks, without the whitespace after them', () => {
+    expect(shown('<p>a<br>\n  <b>b</b><br/>c</p>')).toBe('<p>a<br><strong>b</strong><br>c</p>');
+    expect(shown('<div>a<br></div><br><div>b</div>')).toBe('<p>a</p><p>b</p>');
+    expect(shown('<pre><code>a<br>b</code></pre>')).toBe('<pre><code>a b</code></pre>');
+  });
+});

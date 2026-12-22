@@ -67,6 +67,14 @@ const CHILDREN = '<ng-container [llRichTextNodes]="node.children" />';
     <ng-template llRichTextTemplate="u" let-node><u [llRichTextAttributes]="node.attrs">${CHILDREN}</u></ng-template>
     <ng-template llRichTextTemplate="a" let-node><a [llRichTextAttributes]="node.attrs">${CHILDREN}</a></ng-template>
     <ng-template llRichTextTemplate="hr" let-node><hr [llRichTextAttributes]="node.attrs" /></ng-template>
+    <ng-template llRichTextTemplate="table" let-node><table [llRichTextAttributes]="node.attrs">${CHILDREN}</table></ng-template>
+    <ng-template llRichTextTemplate="thead" let-node><thead [llRichTextAttributes]="node.attrs">${CHILDREN}</thead></ng-template>
+    <ng-template llRichTextTemplate="tbody" let-node><tbody [llRichTextAttributes]="node.attrs">${CHILDREN}</tbody></ng-template>
+    <ng-template llRichTextTemplate="tr" let-node><tr [llRichTextAttributes]="node.attrs">${CHILDREN}</tr></ng-template>
+    <ng-template llRichTextTemplate="th" let-node><th [llRichTextAttributes]="node.attrs">${CHILDREN}</th></ng-template>
+    <ng-template llRichTextTemplate="td" let-node><td [llRichTextAttributes]="node.attrs">${CHILDREN}</td></ng-template>
+    <ng-template llRichTextTemplate="img" let-node><img [llRichTextAttributes]="node.attrs" /></ng-template>
+    <ng-template llRichTextTemplate="br" let-node><br [llRichTextAttributes]="node.attrs" /></ng-template>
     <ng-container [llRichTextNodes]="tree()" />
   `,
 })

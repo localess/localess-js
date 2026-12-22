@@ -21,21 +21,26 @@ empty field needs no check. It never throws: inside a document, an entry that is
 is not an array renders as empty, and so does a `text` node without `text`.
 
 The output is the HTML TipTap's `generateHTML` produces for the Localess editor's extensions, byte for byte (a test checks it), except for
-the `href` check below.
+the URL check below, tables, and an `alt` on every image.
 
 ## What each node becomes
 
-| Node                        | HTML                                                                       |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `doc`                       | its content, no element                                                    |
-| `paragraph`                 | `<p>`                                                                      |
-| `heading`                   | `<h1>` to `<h6>` from `attrs.level`; any other level `<h1>`                |
-| `bulletList`, `orderedList` | `<ul>`, `<ol>`; `start` only when set and not `1`                          |
-| `listItem`                  | `<li>`                                                                     |
-| `codeBlock`                 | `<pre><code>`, with `class="language-x"` on `<code>` from `attrs.language` |
-| `blockquote`                | `<blockquote>`                                                             |
-| `horizontalRule`            | `<hr>`, with no closing tag                                                |
-| `text`                      | its text, escaped                                                          |
+| Node                        | HTML                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `doc`                       | its content, no element                                                                             |
+| `paragraph`                 | `<p>`                                                                                               |
+| `heading`                   | `<h1>` to `<h6>` from `attrs.level`; any other level `<h1>`                                         |
+| `bulletList`, `orderedList` | `<ul>`, `<ol>`; `start` only when set and not `1`                                                   |
+| `listItem`                  | `<li>`                                                                                              |
+| `codeBlock`                 | `<pre><code>`, with `class="language-x"` on `<code>` from `attrs.language`                          |
+| `blockquote`                | `<blockquote>`                                                                                      |
+| `horizontalRule`            | `<hr>`, with no closing tag                                                                         |
+| `image`                     | `<img>` with `src`, `alt` (`""` without one) and `title`                                            |
+| `hardBreak`                 | `<br>`                                                                                              |
+| `table`                     | `<table>`: the leading rows of only `tableHeader` in a `<thead>`, the rest in a `<tbody>`           |
+| `tableRow`                  | `<tr>`                                                                                              |
+| `tableHeader`, `tableCell`  | `<th>`, `<td>`, with `colspan`, `rowspan` and `align`; a cell that holds one paragraph has no `<p>` |
+| `text`                      | its text, escaped                                                                                   |
 
 | Mark        | HTML                                                                             |
 | ----------- | -------------------------------------------------------------------------------- |
@@ -47,7 +52,7 @@ the `href` check below.
 | `link`      | `<a>` with `target`, `rel`, `href`, `class` in that order; empty values left out |
 
 Adjacent text nodes that share marks share one element, as in the editor: `<strong>a<em>b</em></strong>`, and one `<a>` for a link that
-spans differently formatted text.
+spans differently formatted text, images and line breaks.
 
 **An unknown type** (a node or mark the editor adds later) is skipped, with a `console.warn` once per type per call, silent when
 `process.env.NODE_ENV === 'production'`. An unknown mark's text is kept. A custom renderer for the type renders it instead.
@@ -57,8 +62,9 @@ spans differently formatted text.
 - **Text** is escaped `&`, `<`, `>`; **attribute values** `&`, `"`, `<`, `>`. So the output is safe to insert as HTML.
 - **A link's `href`** passes `sanitizeUrl`: `http:`, `https:`, `mailto:`, `tel:` and URLs with no scheme (`/about`, `#top`, `?q=1`,
   `//cdn.example.com`) are kept. A link with any other scheme (`javascript:`, `data:`, `vbscript:`), or with an empty `href`, renders as its
-  text, with no `<a>`. The check first strips what browsers ignore in a URL (control characters and spaces at the ends, tabs and newlines
-  anywhere), so `java\tscript:` is caught too. This is the one difference from TipTap's output.
+  text, with no `<a>`. An image's `src` passes the same check: one that is refused or empty renders as its `alt` text. The check first
+  strips what browsers ignore in a URL (control characters and spaces at the ends, tabs and newlines anywhere), so `java\tscript:` is caught
+  too.
 
 ## Attributes
 
@@ -77,10 +83,11 @@ const html = renderRichTextToHtml(content.data.body, { attributes });
 ```
 
 An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
-code block, `start` of an ordered list). A `class` is added to the one set in the editor, any other value replaces the editor's, and `null`
-leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked like the editor's. A
-heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores
-`attributes`. Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
+code block, `start` of an ordered list, `src`, `alt` and `title` of an image, `align` of a table cell). A `class` is added to the one set in
+the editor, any other value replaces the editor's, and `null` leaves the attribute out (`target: null`). A code block's attributes go on its
+`<pre>`, and a link's `href` and an image's `src` are checked like the content's. A table's `<thead>` and `<tbody>` get none. A heading
+takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores `attributes`.
+Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
 `LocalessRichTextComponentProps`.
 
 ## Custom renderers
@@ -100,17 +107,17 @@ const html = renderRichTextToHtml(content.data.body, { renderers });
 
 A renderer gets `LocalessRichTextRendererProps<string>`:
 
-| Prop                |                                                               |
-| ------------------- | ------------------------------------------------------------- |
-| `type`              | the node or mark type                                         |
-| `attrs`             | its attributes; a `link`'s `href` is checked, and never empty |
-| `text`, `marks`     | for a `text` node                                             |
-| `content`           | the child nodes, as JSON                                      |
-| `children`          | the children, already rendered to HTML                        |
-| `context.renderers` | your map without the current type                             |
+| Prop                |                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `type`              | the node or mark type                                                                 |
+| `attrs`             | its attributes; a `link`'s `href` and an `image`'s `src` are checked, and never empty |
+| `text`, `marks`     | for a `text` node                                                                     |
+| `content`           | the child nodes, as JSON                                                              |
+| `children`          | the children, already rendered to HTML; for a `table`, its `<thead>` and `<tbody>`    |
+| `context.renderers` | your map without the current type                                                     |
 
 - **Escape what you insert.** The string you return goes into the output unchanged: `escapeHtml` for text, `escapeAttr` for attribute
-  values, `sanitizeUrl` for a URL that is not `attrs.href`.
+  values, `sanitizeUrl` for a URL that is not `attrs.href` or `attrs.src`.
 - **`h1` to `h6`** override one heading level, before `heading`.
 - **A renderer applies at every depth:** `children` holds a list inside your list rendered by your renderer too.
 - **Rendering your own node again:** call `renderRichTextToHtml(content, { renderers: context.renderers })`. The map has your renderer

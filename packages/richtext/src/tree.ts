@@ -1,7 +1,8 @@
 import { isAttributeName } from './attribute-name.js';
 import { componentProps, mergeAttributes, processAttrs, resolveAttributes, resolveOverride } from './attrs.js';
+import { isInlineNode } from './inline-nodes.js';
 import { buildMarkTree, type MarkTreeSegment } from './marks.js';
-import type { LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from './model.js';
+import type { LocalessRichTextInput, LocalessRichTextNode } from './model.js';
 import { normalizeInput } from './normalize.js';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from './render-map.js';
 import { warnUnknown } from './warn-unknown.js';
@@ -13,9 +14,9 @@ export interface RichTextTreeText {
 export interface RichTextTreeElement<TComponent> {
   kind: 'element';
   tag: string;
-  /** Attributes ready to set: none is `null` or `undefined`, and a link's `href` has passed `sanitizeUrl`. */
+  /** Attributes ready to set: none is `null` or `undefined`, and a link's `href` or an image's `src` has passed `sanitizeUrl`. */
   attrs: Record<string, any>;
-  /** Empty for a void element (`<hr>`) too. */
+  /** Empty for a void element (`<hr>`, `<img>`, `<br>`) too. */
   children: RichTextTreeNode<TComponent>[];
 }
 export interface RichTextTreeComponent<TComponent> {
@@ -54,19 +55,24 @@ function fromNodes<T>(nodes: LocalessRichTextNode[], ctx: Ctx<T>): RichTextTreeN
   const out: RichTextTreeNode<T>[] = [];
   let i = 0;
   while (i < nodes.length) {
-    if (nodes[i].type !== 'text' || resolveOverride(nodes[i], ctx.components)) {
+    if (!inRun(nodes[i], ctx)) {
       out.push(...fromNode(nodes[i], ctx));
       i++;
       continue;
     }
-    const run: Array<{ text: string; marks?: LocalessRichTextMark[] }> = [];
-    while (i < nodes.length && nodes[i].type === 'text') {
-      run.push(nodes[i] as any);
+    const run: LocalessRichTextNode[] = [];
+    while (i < nodes.length && inRun(nodes[i], ctx)) {
+      run.push(nodes[i]);
       i++;
     }
     out.push(...fromSegments(buildMarkTree(run), ctx));
   }
   return out;
+}
+
+/** A `text` with a component of its own is not part of a run: the component applies its marks. */
+function inRun<T>(node: LocalessRichTextNode, ctx: Ctx<T>): boolean {
+  return isInlineNode(node) && !(node.type === 'text' && resolveOverride(node, ctx.components));
 }
 
 function fromNode<T>(node: LocalessRichTextNode, ctx: Ctx<T>): RichTextTreeNode<T>[] {
@@ -94,9 +100,10 @@ function fromNode<T>(node: LocalessRichTextNode, ctx: Ctx<T>): RichTextTreeNode<
   return [element(tag, mergeAttributes(spec.children ? {} : attrs, added), children)];
 }
 
-function fromSegments<T>(segments: MarkTreeSegment[], ctx: Ctx<T>): RichTextTreeNode<T>[] {
+function fromSegments<T>(segments: MarkTreeSegment<LocalessRichTextNode>[], ctx: Ctx<T>): RichTextTreeNode<T>[] {
   return segments.flatMap((segment): RichTextTreeNode<T>[] => {
     if (segment.kind === 'text') return [{ kind: 'text', text: segment.text }];
+    if (segment.kind === 'node') return fromNode(segment.node, ctx);
     const { mark } = segment;
     const children = fromSegments(segment.children, ctx);
     const custom = resolveOverride(mark, ctx.components);

@@ -181,13 +181,13 @@ describe('LocalessRichText component', () => {
 
   it('renders the content of an element with no template, and warns once', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    NODE_RENDER_MAP['table'] = { tag: 'table', content: true };
+    NODE_RENDER_MAP['details'] = { tag: 'details', content: true };
     try {
-      const table = { type: 'table', content: [p(text('cell'))] };
-      expect(setup([table, table]).html()).toBe('<p>cell</p><p>cell</p>');
+      const details = { type: 'details', content: [p(text('cell'))] };
+      expect(setup([details, details]).html()).toBe('<p>cell</p><p>cell</p>');
       expect(warn).toHaveBeenCalledTimes(1);
     } finally {
-      delete NODE_RENDER_MAP['table'];
+      delete NODE_RENDER_MAP['details'];
     }
   });
 });

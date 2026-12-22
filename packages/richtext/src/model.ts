@@ -12,7 +12,7 @@ export type LocalessRichTextLinkAttrs = {
 };
 
 /**
- * A rich text mark — inline formatting applied to a `text` node.
+ * A rich text mark — inline formatting applied to a `text`, `image` or `hardBreak` node.
  * Exactly the mark set the Localess Studio editor can produce.
  */
 export type LocalessRichTextMark =
@@ -23,8 +23,24 @@ export type LocalessRichTextMark =
   | { type: 'code' }
   | { type: 'link'; attrs: LocalessRichTextLinkAttrs };
 
+/** Attributes of an `image` node. */
+export type LocalessRichTextImageAttrs = {
+  src: string;
+  alt?: string | null;
+  title?: string | null;
+};
+
+/** Attributes of a `tableHeader` or `tableCell` node. */
+export type LocalessRichTextTableCellAttrs = {
+  align?: 'left' | 'center' | 'right' | null;
+  colspan?: number;
+  rowspan?: number;
+};
+
 /**
- * A rich text node — exactly the node set the Localess Studio editor can produce.
+ * A rich text node: what the editor of a rich text field can produce, and what only Markdown can hold today
+ * (`image`, `hardBreak` and the tables). Do not store those in a rich text field: its editor opens a document
+ * that has one as empty.
  */
 export type LocalessRichTextNode =
   | { type: 'paragraph'; content?: LocalessRichTextNode[] }
@@ -35,6 +51,12 @@ export type LocalessRichTextNode =
   | { type: 'codeBlock'; attrs?: { language?: string | null }; content?: LocalessRichTextNode[] }
   | { type: 'blockquote'; content?: LocalessRichTextNode[] }
   | { type: 'horizontalRule' }
+  | { type: 'table'; content?: LocalessRichTextNode[] }
+  | { type: 'tableRow'; content?: LocalessRichTextNode[] }
+  | { type: 'tableHeader'; attrs?: LocalessRichTextTableCellAttrs; content?: LocalessRichTextNode[] }
+  | { type: 'tableCell'; attrs?: LocalessRichTextTableCellAttrs; content?: LocalessRichTextNode[] }
+  | { type: 'image'; attrs: LocalessRichTextImageAttrs; marks?: LocalessRichTextMark[] }
+  | { type: 'hardBreak'; marks?: LocalessRichTextMark[] }
   | { type: 'text'; text: string; marks?: LocalessRichTextMark[] };
 
 /** A node with an optional stable key injected by `normalizeInput(input, { withKeys: true })`. */
@@ -83,6 +105,16 @@ export interface LocalessRichTextComponentProps {
   codeBlock: { language?: string; text: string };
   blockquote: object;
   horizontalRule: object;
+  /** The children are the `<thead>` and `<tbody>`. */
+  table: object;
+  tableRow: object;
+  /** `colspan` and `rowspan` are absent for a cell that spans one. */
+  tableHeader: { align?: 'left' | 'center' | 'right'; colspan?: number; rowspan?: number };
+  /** As `tableHeader`. */
+  tableCell: { align?: 'left' | 'center' | 'right'; colspan?: number; rowspan?: number };
+  /** `src` is never empty, and has passed `sanitizeUrl`. `alt` is `''` for an image without one. */
+  image: { src: string; alt: string; title?: string };
+  hardBreak: object;
   /** `marks` holds the formatting, which a custom `text` renderer has to apply itself. */
   text: { text: string; marks?: LocalessRichTextMark[] };
   bold: object;

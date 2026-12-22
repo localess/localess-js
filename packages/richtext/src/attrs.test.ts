@@ -92,7 +92,21 @@ describe('componentProps', () => {
     expect(componentProps({ type: 'orderedList', attrs: { start: 1, type: 'a' } })).toEqual({});
   });
   it('gives an unknown type its attributes as one object, never as props', () => {
-    expect(componentProps({ type: 'image', attrs: { src: '/a.png' } })).toEqual({ attrs: { src: '/a.png' } });
-    expect(componentProps({ type: 'image' })).toEqual({});
+    expect(componentProps({ type: 'video', attrs: { src: '/a.mp4' } })).toEqual({ attrs: { src: '/a.mp4' } });
+    expect(componentProps({ type: 'video' })).toEqual({});
+  });
+  it('gives an image its checked src and always an alt', () => {
+    const attrs = { src: 'java\tscript:x', alt: 'A', title: 'T', width: 10, onerror: 'x' };
+    expect(componentProps({ type: 'image', attrs })).toEqual({ src: '', alt: 'A', title: 'T' });
+    expect(componentProps({ type: 'image', attrs: { src: '/a.png', alt: null, title: null } })).toEqual({ src: '/a.png', alt: '' });
+  });
+  it('gives a cell its alignment, and its spans when over one', () => {
+    const attrs = { align: 'right', colspan: 2, rowspan: 1, colwidth: [100] };
+    expect(componentProps({ type: 'tableCell', attrs })).toEqual({ align: 'right', colspan: 2 });
+    expect(componentProps({ type: 'tableHeader', attrs: { align: 'x"y', colspan: 'x', rowspan: null } })).toEqual({});
+  });
+  it('reads a line break in a heading as a space', () => {
+    const content = [{ type: 'text', text: 'a' }, { type: 'hardBreak' }, { type: 'text', text: 'b' }];
+    expect(componentProps({ type: 'heading', attrs: { level: 1 }, content })).toEqual({ level: 1, text: 'a b' });
   });
 });

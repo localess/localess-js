@@ -13,7 +13,7 @@ editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing 
 
 Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) renders rich text
 through this package and ships its own `<LocalessRichText>` component on top of it. Use `@localess/richtext` directly when you need HTML on
-the server, are integrating a framework we don't ship, or are importing content from elsewhere.
+the server, are integrating a framework we don't ship, render a `markdown` field, or are importing content from elsewhere.
 
 **No TipTap at runtime.** The editor's JSON format is modelled here as plain types; TipTap appears only as a `devDependency`, used by a
 parity test that proves this renderer agrees with the editor. Your bundle never sees it.
@@ -52,8 +52,9 @@ const html = renderRichTextToHtml(content.data.content);
 `@localess/model` — and returns `''` for `null`/`undefined`, so you don't need to guard an empty field.
 
 **Supported:** headings (h1–h6), paragraphs, bold, italic, strikethrough, underline, code, code blocks, blockquotes, horizontal rules,
-ordered and unordered lists, and links. A link whose `href` is empty or not on the protocol allowlist (`javascript:`, `data:`) renders as
-its text. Unknown node types are skipped rather than throwing.
+ordered and unordered lists, and links, plus the images, tables and line breaks of parsed Markdown. A link whose `href` is empty or not on
+the protocol allowlist (`javascript:`, `data:`) renders as its text, and such an image as its `alt`. Unknown node types are skipped rather
+than throwing.
 
 ### Adding a class or attribute
 
@@ -87,8 +88,9 @@ const html = renderRichTextToHtml(content.data.content, {
 
 ## The document model
 
-`LocalessRichTextDocument` is the exact shape the Studio editor emits. Typing a field with it — rather than `@localess/model`'s deliberately
-loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
+`LocalessRichTextDocument` is the shape the Studio editor emits, plus the images, tables and line breaks only parsed Markdown has. Typing a
+field with it — rather than `@localess/model`'s deliberately loose `ContentRichText` — gives you real autocomplete over nodes and marks.
+From the [schema playground](../../playgrounds/schema):
 
 ```ts
 import type { LocalessRichTextDocument } from '@localess/richtext';
@@ -115,7 +117,7 @@ const doc: LocalessRichTextDocument = {
 | Type                              | Purpose                                                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `LocalessRichTextDocument`        | A whole document — `{ type: 'doc'; content: [...] }`                                             |
-| `LocalessRichTextNode`            | The node union: heading, paragraph, text, lists, code block, …                                   |
+| `LocalessRichTextNode`            | The node union: heading, paragraph, text, lists, code block, table, image, …                     |
 | `LocalessRichTextMark`            | The mark union: bold, italic, strike, underline, code, link                                      |
 | `LocalessRichTextInput`           | What the renderer accepts — document, node, node array, `ContentRichText`, `null` or `undefined` |
 | `LocalessRichTextRenderers<TOut>` | The `renderers` override map, generic over the output type                                       |
@@ -125,7 +127,7 @@ const doc: LocalessRichTextDocument = {
 
 ---
 
-## Importing existing content
+## Markdown and HTML
 
 Two parsers convert into the model, each behind its own subpath so you only pay for the one you use:
 
@@ -133,12 +135,20 @@ Two parsers convert into the model, each behind its own subpath so you only pay 
 import { parseHtmlToRichText } from '@localess/richtext/html-parser';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
+// Render a markdown field, with its tables, images and line breaks
+const html = renderRichTextToHtml(parseMarkdownToRichText(content.data.body).doc);
+
+// Import existing content into a rich text field
 const { doc } = parseHtmlToRichText('<h1>Title</h1><p>Body</p>');
-const { doc: fromMarkdown } = parseMarkdownToRichText('# Title\n\nBody');
+const { doc: fromMarkdown } = parseMarkdownToRichText('# Title\n\nBody', { target: 'field' });
 ```
 
-Both return `{ doc, unsupported }`. The model is closed — it matches the Studio editor exactly — so a construct with nowhere to go, like a
-`<table>` or an `<img>`, is **reported** rather than silently lost:
+**Pass `target: 'field'` when you store parsed Markdown in a rich text field.** The field's editor has no tables, images or line breaks, and
+opens a document that holds one as empty. `parseHtmlToRichText` leaves them out by default; `target: 'display'` converts them, to render the
+document.
+
+Both return `{ doc, unsupported }`. A construct with nowhere to go, like a `<table>` in a document for a field, is **reported** rather than
+silently lost:
 
 ```ts
 const { doc, unsupported } = parseHtmlToRichText(legacyHtml);

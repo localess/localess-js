@@ -61,7 +61,7 @@ const FRAMEWORK_TAG = /<\/?(?:app-|ll-)[\w-]+(?:\s[^>]*)?>/g;
 
 /**
  * HTML without what differs between frameworks for one DOM: their comments, elements and attributes, the order of the attributes,
- * `<hr/>`, and which quotes and `>` a text escapes.
+ * `<hr/>` or `<br/>`, and which quotes and `>` a text escapes.
  */
 export function comparableHtml(html: string): string {
   return html
@@ -71,7 +71,7 @@ export function comparableHtml(html: string): string {
       const kept = [...attributes.matchAll(/[^\s=<>"/]+(?:="[^"]*")?/g)].map(([attribute]) => attribute);
       return [`<${tag}`, ...kept.filter(attribute => !FRAMEWORK_ATTRIBUTE.test(attribute)).sort()].join(' ');
     })
-    .replace(/<hr([^>]*?)\s*\/>/g, '<hr$1>')
+    .replace(/<(hr|br|img)([^>]*?)\s*\/>/g, '<$1$2>')
     .replace(/&(quot|apos|gt|#39|#x27);/g, (_, name: string) => ENTITIES[name]);
 }
 

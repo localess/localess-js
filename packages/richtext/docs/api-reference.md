@@ -20,6 +20,8 @@ export type { LocalessRichTextDocument }; // { type: 'doc'; content?: LocalessRi
 export type { LocalessRichTextNode }; // the node union
 export type { LocalessRichTextMark }; // the mark union
 export type { LocalessRichTextLinkAttrs }; // { href, target?, rel?, class? }
+export type { LocalessRichTextImageAttrs }; // { src, alt?, title? }
+export type { LocalessRichTextTableCellAttrs }; // { align?, colspan?, rowspan? }
 export type { LocalessRichTextElement }; // every node and mark type name, and 'doc'
 export type { LocalessRichTextInput }; // document | node | node[] | ContentRichText | null | undefined
 export type { LocalessRichTextNodeWithKey }; // a node with an optional _key
@@ -27,10 +29,11 @@ export type { ContentRichText }; // from @localess/model
 
 // Building a renderer (docs/walkers.md)
 export { normalizeInput }; // (input, { withKeys? }?) => LocalessRichTextNodeWithKey[]
-export { buildMarkTree }; // (textNodes) => MarkTreeSegment[]
+export { isInlineNode }; // (node) => boolean: text, image or hardBreak, which buildMarkTree takes
+export { buildMarkTree }; // (inlineNodes) => MarkTreeSegment[]
 export { marksEqual }; // (a, b) => boolean
 export { processAttrs }; // (type, attrs, { attrMap? }?) => Record<string, any>
-export { sanitizeElement }; // <T>(element: T) => T: a node or mark with its links checked, for a string renderer
+export { sanitizeElement }; // <T>(element: T) => T: a node or mark with its URLs checked, for a string renderer
 export { resolveAttributes }; // (element, attributes, { attrMap? }?) => Record<string, any>[]: what the attributes option adds, to merge in order
 export { mergeAttributes }; // (attrs, added, { attrMap? }?) => Record<string, any>: joins the class, replaces the rest
 export { buildRichTextTree }; // (input, { components?, attributes? }?) => RichTextTreeNode[]: everything resolved, for a template to walk
@@ -41,11 +44,12 @@ export type { LocalessRichTextComponentProps }; // those props per type: Locales
 export { NODE_RENDER_MAP, MARK_RENDER_MAP }; // the default element of each type
 export { resolveHeadingTag }; // (attrs) => 'h1' … 'h6'
 export type { NormalizeInputOptions, ProcessAttrsOptions, RichTextRenderSpec };
-export type { MarkTreeSegment, MarkTreeText, MarkTreeMark };
+export type { MarkTreeSegment, MarkTreeText, MarkTreeMark, MarkTreeNode };
 
 // Parsing types, also exported by the parser entry points (docs/parsing.md)
 export { RichTextParseError }; // Error with .element
-export type { RichTextParseOptions }; // { unsupported?: 'unwrap' | 'skip' | 'throw' }
+export type { RichTextParseOptions }; // { target?: 'display' | 'field'; unsupported?: 'unwrap' | 'skip' | 'throw' }
+export type { RichTextParseTarget }; // 'display' | 'field'
 export type { RichTextParseResult }; // { doc: LocalessRichTextDocument; unsupported: RichTextUnsupportedReport[] }
 export type { RichTextUnsupportedPolicy }; // 'unwrap' | 'skip' | 'throw'
 export type { RichTextUnsupportedReport }; // { element, action: 'unwrapped' | 'skipped', count }
@@ -56,7 +60,7 @@ export type { RichTextUnsupportedReport }; // { element, action: 'unwrapped' | '
 ```typescript
 export { parseHtmlToRichText }; // (html: string | null | undefined, options?) => RichTextParseResult
 export { RichTextParseError };
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
+export type { RichTextParseOptions, RichTextParseResult, RichTextParseTarget, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
 ```
 
 ## `@localess/richtext/markdown-parser`
@@ -64,7 +68,7 @@ export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPoli
 ```typescript
 export { parseMarkdownToRichText }; // (markdown: string | null | undefined, options?) => RichTextParseResult
 export { RichTextParseError };
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
+export type { RichTextParseOptions, RichTextParseResult, RichTextParseTarget, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
 ```
 
 ## `@localess/richtext/test-utils`
@@ -72,6 +76,7 @@ export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPoli
 ```typescript
 export { richTextFixtures }; // RichTextFixture[]: the corpus every renderer must pass
 export { richTextAttributesFixtures }; // RichTextAttributesFixture[]: the corpus of the attributes option
+export { richTextMarkdownFixtures, richTextMarkdownAttributesFixtures }; // the same for images, line breaks and tables
 export type { RichTextAttributesFixture }; // { title, input, attributes, expected }
 export type { RichTextFixture }; // { title, input, expected, parity }
 ```

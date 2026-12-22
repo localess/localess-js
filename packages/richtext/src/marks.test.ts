@@ -87,3 +87,25 @@ describe('buildMarkTree', () => {
     expect(buildMarkTree([{ text: 'a', marks: [{ type: 'link' }] as any }])).toEqual([{ kind: 'text', text: 'a' }]);
   });
 });
+
+describe('buildMarkTree with nodes other than text', () => {
+  it('folds an image and a line break into the marks around them, without their own', () => {
+    const run = [
+      { type: 'text' as const, text: 'a', marks: [bold] },
+      { type: 'image' as const, attrs: { src: '/a.png' }, marks: [bold] },
+      { type: 'hardBreak' as const },
+    ];
+    expect(buildMarkTree(run)).toEqual([
+      {
+        kind: 'mark',
+        mark: bold,
+        children: [
+          { kind: 'text', text: 'a' },
+          { kind: 'node', node: { type: 'image', attrs: { src: '/a.png' } } },
+        ],
+      },
+      { kind: 'node', node: { type: 'hardBreak' } },
+    ]);
+    expect(run[1].marks).toEqual([bold]);
+  });
+});

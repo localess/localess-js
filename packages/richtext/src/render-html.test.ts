@@ -140,3 +140,32 @@ describe('renderRichTextToHtml', () => {
     expect(html).toBe('<section><h2>T</h2></section>');
   });
 });
+
+describe('custom renderers of images and tables', () => {
+  it('gives an image its checked src and no marks, which are around it', () => {
+    const image = vi.fn(() => '<x-img></x-img>');
+    const input = { type: 'image', attrs: { src: ' /a.png', alt: 'A' }, marks: [{ type: 'bold' }] };
+    expect(renderRichTextToHtml(input, { renderers: { image } })).toBe('<strong><x-img></x-img></strong>');
+    const [props] = image.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(props.attrs).toEqual({ src: '/a.png', alt: 'A' });
+    expect(props.marks).toBeUndefined();
+  });
+
+  it('gives a table its rendered thead and tbody', () => {
+    const row = { type: 'tableRow', content: [{ type: 'tableHeader', content: [] }] };
+    const renderers = { table: ({ children }: { children: string }) => `<div><table>${children}</table></div>` };
+    expect(renderRichTextToHtml({ type: 'table', content: [row] }, { renderers })).toBe(
+      '<div><table><thead><tr><th></th></tr></thead></table></div>'
+    );
+  });
+
+  it('survives malformed tables and images', () => {
+    const input = [
+      { type: 'table' },
+      { type: 'table', content: [null, { type: 'tableRow', content: 'x' }] },
+      { type: 'image' },
+      { type: 'image', attrs: { src: 5 } },
+    ];
+    expect(renderRichTextToHtml(input as any)).toBe('<table></table><table><tbody><tr></tr></tbody></table><img src="5" alt="">');
+  });
+});

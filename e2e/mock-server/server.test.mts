@@ -53,6 +53,9 @@ function richTextTypes(value: unknown, types = new Set<string>()): Set<string> {
   return types;
 }
 
+/** What markdown holds and a rich text field cannot. */
+const MARKDOWN_TYPES = ['hardBreak', 'image', 'table', 'tableCell', 'tableHeader', 'tableRow'];
+
 describe('fixture rich text', () => {
   const realistic = richTextFixtures.find(fixture => fixture.title.startsWith('realistic document exercising every node'));
 
@@ -84,15 +87,11 @@ describe('fixture rich text', () => {
     }
   });
 
-  it('parses its markdown into the same types but underline, keeping raw HTML as text', () => {
+  it('parses its markdown into the same types, images, line breaks and tables, keeping raw HTML as text', () => {
     const { doc, unsupported } = parseMarkdownToRichText(markdown);
-    const expected = richTextTypes(richText);
-    expected.delete('underline');
-    assert.deepEqual([...richTextTypes(doc)].sort(), [...expected].sort());
-    assert.deepEqual(
-      unsupported.map(report => report.element),
-      ['table']
-    );
+    const expected = [...richTextTypes(richText), ...MARKDOWN_TYPES];
+    assert.deepEqual([...richTextTypes(doc)].sort(), expected.sort());
+    assert.deepEqual(unsupported, []);
     const html = markdownHtml(markdown);
     for (const part of [
       '<h1>Markdown H1</h1>',
@@ -101,6 +100,10 @@ describe('fixture rich text', () => {
       '</a> and unsafe link</p>',
       '&lt;script>window.e2eInjected = true&lt;/script>',
       '&lt;img src="x"',
+      '"> and unsafe image</p>',
+      '1 &lt; 2 &amp; 3.<br>A line after a break.</p>',
+      '<th align="right">Value</th>',
+      '<td align="center">a | b</td>',
     ]) {
       assert.ok(html.includes(part), `${part} in ${html}`);
     }
@@ -114,7 +117,7 @@ describe('the rich text page', () => {
     const overridden = new Set([...variants['replaced-richtext'].matchAll(/data-override="(\w+)"/g)].map(([, type]) => type));
     assert.deepEqual([...overridden].sort(), [...types, 'h1'].sort());
     for (const name of ['attributes-richtext', 'attributes-markdown']) {
-      const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>)[a-z][a-z0-9]*>/g) ?? [];
+      const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>|(?:table|thead|tbody|tr|th|td|br)>)[a-z][a-z0-9]*>/g) ?? [];
       assert.deepEqual(bare, [], `elements without an attribute in ${name}`);
     }
     for (const name of ['text-richtext', 'text-markdown']) assert.doesNotMatch(variants[name], /<(strong|em|s|u|a)\b/);

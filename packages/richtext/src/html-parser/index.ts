@@ -2,7 +2,13 @@ import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, Uns
 import { tokensToNodes } from './to-model.js';
 import { tokenizeHtml } from './tokenizer.js';
 
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common.js';
+export type {
+  RichTextParseOptions,
+  RichTextParseResult,
+  RichTextParseTarget,
+  RichTextUnsupportedPolicy,
+  RichTextUnsupportedReport,
+} from '../parse-common.js';
 export { RichTextParseError } from '../parse-common.js';
 
 /**
@@ -20,7 +26,11 @@ export { RichTextParseError } from '../parse-common.js';
  * `s`/`strike`/`del`, `u`, `code`, `a`. Structural wrappers such as `div` and
  * `span` are transparent; `script` and `style` are always dropped.
  *
- * Link hrefs pass through the same allowlist the renderer applies, so
+ * The document is for a rich text field, whose editor has no tables, images or
+ * line breaks, so `table` and `img` are unsupported and `br` becomes a space.
+ * To render it instead, `target: 'display'` converts them.
+ *
+ * Link hrefs and image sources pass through the same allowlist the renderer applies, so
  * `javascript:` and `data:` become `""`.
  *
  * Never throws for malformed input — except under `unsupported: 'throw'`.
@@ -31,7 +41,7 @@ export { RichTextParseError } from '../parse-common.js';
  * ```
  */
 export function parseHtmlToRichText(html: string | null | undefined, options: RichTextParseOptions = {}): RichTextParseResult {
-  const tracker = new UnsupportedTracker(options);
+  const tracker = new UnsupportedTracker(options, 'field');
   if (typeof html !== 'string' || html === '') {
     return { doc: emptyDocument(), unsupported: [] };
   }

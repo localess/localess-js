@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { escapeAttr, escapeHtml } from './escape.js';
-import { richTextAttributesFixtures, richTextFixtures } from './test-utils/fixtures.js';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from './test-utils/fixtures.js';
 import { buildRichTextTree, type RichTextTreeNode } from './tree.js';
 
-const VOID = new Set(['hr']);
+const VOID = new Set(['hr', 'img', 'br']);
 
 function toHtml(nodes: RichTextTreeNode<string>[]): string {
   return nodes
@@ -21,14 +26,14 @@ function toHtml(nodes: RichTextTreeNode<string>[]): string {
 afterEach(() => vi.restoreAllMocks());
 
 describe('buildRichTextTree against the fixture corpora', () => {
-  for (const { title, input, expected } of richTextFixtures) {
+  for (const { title, input, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(title, () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       expect(toHtml(buildRichTextTree<string>(input))).toBe(expected);
     });
   }
 
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       expect(toHtml(buildRichTextTree<string>(input, { attributes }))).toBe(expected);
     });
@@ -99,5 +104,45 @@ describe('buildRichTextTree components', () => {
     expect(warn).not.toHaveBeenCalled();
     expect(buildRichTextTree(input)).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('buildRichTextTree with images and tables', () => {
+  const link = { type: 'link', attrs: { href: '/a' } };
+
+  it('gives an image component its props, inside the marks around it', () => {
+    const input = { type: 'paragraph', content: [{ type: 'image', attrs: { src: '/a.png', alt: 'A' }, marks: [link] }] };
+    expect(toHtml(buildRichTextTree(input, { components: { image: 'Img' } }))).toBe(
+      '<p><a href="/a">[Img {"src":"/a.png","alt":"A"}][/]</a></p>'
+    );
+  });
+
+  it('does not call an image component without a usable src', () => {
+    const input = { type: 'image', attrs: { src: 'javascript:x', alt: 'A' } };
+    expect(toHtml(buildRichTextTree(input, { components: { image: 'Img' } }))).toBe('<p>A</p>');
+  });
+
+  it('gives a table component the thead and tbody as children', () => {
+    const cell = (type: string) => ({
+      type: 'tableRow',
+      content: [{ type, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }],
+    });
+    const input = { type: 'table', content: [cell('tableHeader'), cell('tableCell')] };
+    expect(toHtml(buildRichTextTree(input, { components: { table: 'Table', tableCell: 'Cell' } }))).toBe(
+      '[Table {}]<thead><tr><th>x</th></tr></thead><tbody><tr>[Cell {}]x[/]</tr></tbody>[/]'
+    );
+  });
+
+  it('keeps an image out of the run of text a text component gets', () => {
+    const input = {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'a' },
+        { type: 'image', attrs: { src: '/a.png', alt: '' } },
+      ],
+    };
+    expect(toHtml(buildRichTextTree(input, { components: { text: 'Text' } }))).toBe(
+      '<p>[Text {"text":"a"}]a[/]<img src="/a.png" alt=""></p>'
+    );
   });
 });

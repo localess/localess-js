@@ -96,13 +96,13 @@ describe('renderRichText overrides', () => {
   });
 
   it('gives an unknown type its attributes as one object, so content cannot set props', () => {
-    const input = doc({ type: 'image', attrs: { src: '/a.png', dangerouslySetInnerHTML: { __html: 'x' } } });
+    const input = doc({ type: 'video', attrs: { src: '/a.mp4', dangerouslySetInnerHTML: { __html: 'x' } } });
     const seen: any[] = [];
-    const Image = (props: any) => {
+    const Video = (props: any) => {
       seen.push(props);
       return <i title={props.attrs.src} />;
     };
-    expect(html(input, { image: Image })).toBe('<i title="/a.png"></i>');
+    expect(html(input, { video: Video })).toBe('<i title="/a.mp4"></i>');
     expect(Object.keys(seen[0])).toEqual(['attrs', 'children']);
   });
 
@@ -164,7 +164,7 @@ describe('attributes', () => {
       link: ({ href, className }) => ({ title: href, className }),
       h1: ({ level }) => ({ tabIndex: level }),
       // @ts-expect-error a type the model does not have
-      image: { className: 'x' },
+      video: { className: 'x' },
     };
     expect(attributes).toBeDefined();
   });

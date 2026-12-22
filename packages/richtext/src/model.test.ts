@@ -14,13 +14,20 @@ describe('LocalessRichText types and ContentRichText', () => {
         content: [{ type: 'text', text: 'Docs', marks: [{ type: 'bold' }, { type: 'link', attrs: { href: '/docs', target: null } }] }],
       },
       { type: 'horizontalRule' },
+      { type: 'image', attrs: { src: '/a.png', alt: null }, marks: [{ type: 'bold' }] },
+      {
+        type: 'table',
+        content: [
+          { type: 'tableRow', content: [{ type: 'tableCell', attrs: { align: 'right', colspan: 2 }, content: [{ type: 'hardBreak' }] }] },
+        ],
+      },
     ];
     const doc: LocalessRichTextDocument = { type: 'doc', content: nodes };
 
     const asModel: ContentRichText = doc;
     const nodeAsModel: ContentRichText[] = nodes;
 
-    expect(asModel.content).toHaveLength(5);
+    expect(asModel.content).toHaveLength(7);
     expect(nodeAsModel[3].content?.[0].marks?.[1].attrs?.href).toBe('/docs');
   });
 });
