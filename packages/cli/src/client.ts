@@ -273,23 +273,6 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
 }
 
 /**
- * Normalize a `GET /schemas` response into `SchemaExport[]`. Newer backends return the array
- * directly; older backends return `Record<schemaId, Schema>` with raw Firestore timestamps —
- * fold the map key into `id` and drop the timestamps, so a new CLI works against both.
- */
-export function normalizeSchemasResponse(data: unknown): SchemaExport[] {
-  if (Array.isArray(data)) {
-    return data as SchemaExport[];
-  }
-  return Object.entries(data as Record<string, Record<string, unknown>>).map(([id, schema]) => {
-    const { createdAt, updatedAt, ...rest } = schema;
-    void createdAt;
-    void updatedAt;
-    return { id, ...rest } as SchemaExport;
-  });
-}
-
-/**
  * Client for the Localess Management API (`/api/management/v1`), authenticated with a management token in
  * `Authorization: Bearer`. The token never goes in a URL, and verbose output never prints it.
  */
@@ -337,7 +320,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   }
 
   async function getSchemas(): Promise<SchemaExport[]> {
-    const schemas = normalizeSchemasResponse(await call<unknown>('getSchemas', '/schemas'));
+    const schemas = await call<SchemaExport[]>('getSchemas', '/schemas');
     verbose(`received ${pluralize(schemas.length, 'schema')}`);
     return schemas;
   }

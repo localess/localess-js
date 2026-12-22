@@ -2,24 +2,8 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { detailLines, localessCliClient, normalizeSchemasResponse } from './client';
+import { detailLines, localessCliClient } from './client';
 import { LocalessApiError } from './models';
-
-describe('normalizeSchemasResponse', () => {
-  it('passes arrays through', () => {
-    const arr = [{ id: 'Button', type: 'node' }];
-    expect(normalizeSchemasResponse(arr)).toEqual(arr);
-  });
-
-  it('folds legacy map responses and drops timestamps', () => {
-    const legacy = { Button: { type: 'node', createdAt: { _seconds: 1 }, updatedAt: { _seconds: 2 }, fields: [] } };
-    expect(normalizeSchemasResponse(legacy)).toEqual([{ id: 'Button', type: 'node', fields: [] }]);
-  });
-
-  it('folds an empty legacy map to an empty array', () => {
-    expect(normalizeSchemasResponse({})).toEqual([]);
-  });
-});
 
 function jsonResponse(body: unknown, init?: { status?: number; ok?: boolean; headers?: Record<string, string> }): Response {
   return {
@@ -119,13 +103,11 @@ describe('localessCliClient', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('getSchemas normalizes a legacy Record<id, Schema> response into an array', async () => {
-    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ Button: { type: 'node', fields: [] } })));
-    const client = localessCliClient(baseOptions);
+  it('getSchemas answers the schemas as Localess sends them', async () => {
+    const schemas = [{ id: 'Button', type: 'node', fields: [] }];
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(schemas)));
 
-    const schemas = await client.getSchemas();
-
-    expect(schemas).toEqual([{ id: 'Button', type: 'node', fields: [] }]);
+    expect(await localessCliClient(baseOptions).getSchemas()).toEqual(schemas);
   });
 
   it('getSchemas throws when the server keeps returning 5xx', async () => {

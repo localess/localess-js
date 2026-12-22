@@ -235,6 +235,22 @@ export const Quote = defineSchema({
     assert.equal(((await (await management('/schemas')).json()) as unknown[]).length, 25);
   });
 
+  it('pushes the schema playground, a field of every kind and its constraints, into an empty space', async () => {
+    const playground = join(ROOT, 'playgrounds/schema');
+    const { code, stdout } = await node([TSC, '--noEmit', '--project', playground]);
+    assert.equal(code, 0, stdout);
+
+    const entry = join(playground, 'src/schemas/index.ts');
+    const empty = await startMockServer({ space: { ...server.space, schemas: [] } });
+    try {
+      const push = await node([CLI, 'schema', 'push', entry], credentials(empty.origin));
+      assert.match(push.stdout, /Created 7, updated 0 schemas \(0 unchanged\)/, push.stderr);
+      assert.match((await node([CLI, 'schema', 'diff', entry], credentials(empty.origin))).stdout, /In sync/);
+    } finally {
+      await empty.close();
+    }
+  });
+
   /** Pushes that pass `validate()` and that only the space's own schemas make wrong. */
   const refusedByTheSpace: Record<string, SchemaExport[]> = {
     'a type change': [{ id: 'Button', type: 'root' }],
