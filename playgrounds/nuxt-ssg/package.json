@@ -12,6 +12,7 @@
   "dependencies": {
     "@localess/nuxt": "*",
     "@localess/vue": "*",
+    "@localess/richtext": "*",
     "nuxt": "^4.7.1",
     "vue": "^3.5.48"
   },

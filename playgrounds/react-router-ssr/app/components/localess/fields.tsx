@@ -1,5 +1,6 @@
 import {findAsset, findLink, findReference, LocalessRichText, localessEditable, localessEditableField, resolveAsset, LocalessComponent} from "@localess/react";
 import type {LocalessSchemaProps} from "@localess/react";
+import {parseMarkdownToRichText} from "@localess/richtext/markdown-parser";
 import type {Fieldsi18n, Fieldsplain, Target} from "~/shared/models/localess";
 import {ContentLink} from "~/shared/components/content-link";
 import {localeHref} from "~/shared/utils/route";
@@ -19,7 +20,9 @@ export function FieldsLocaless({data, links, references, assets, locale}: Fields
           <LocalessRichText content={data.richtext} />
         </div>
       )}
-      <pre data-e2e="markdown">{data.markdown}</pre>
+      <div data-e2e="markdown" className="prose dark:prose-invert">
+        <LocalessRichText content={parseMarkdownToRichText(data.markdown).doc} />
+      </div>
       <p data-e2e="number">{data.number}</p>
       <p data-e2e="color" style={{color: data.color}}>{data.color}</p>
       <time data-e2e="date" dateTime={data.date}>{data.date}</time>

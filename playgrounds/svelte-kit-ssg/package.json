@@ -13,7 +13,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@localess/svelte": "*"
+    "@localess/svelte": "*",
+    "@localess/richtext": "*"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",

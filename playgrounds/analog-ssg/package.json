@@ -39,6 +39,7 @@
     "tailwindcss": "^4.3.5",
     "tslib": "^2.9.1",
     "@localess/angular": "*",
+    "@localess/richtext": "*",
     "@localess/client": "*"
   },
   "devDependencies": {

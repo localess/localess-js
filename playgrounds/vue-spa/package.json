@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@localess/vue": "*",
+    "@localess/richtext": "*",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"
   },

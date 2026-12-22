@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ContentAsset, ContentReference } from '@localess/angular';
 import { LocalessComponentDirective, LocalessRichText, SchemaComponent } from '@localess/angular';
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import { Fieldsi18n, Fieldsplain, Target } from '../../../models/localess';
 import { isRouterPath, localeHref } from '../../../utils/route';
 
@@ -19,7 +20,9 @@ import { isRouterPath, localeHref } from '../../../utils/route';
           <ll-rich-text [content]="d.richtext" />
         </div>
       }
-      <pre data-e2e="markdown">{{ d.markdown }}</pre>
+      <div data-e2e="markdown" class="prose dark:prose-invert">
+        <ll-rich-text [content]="markdown()" />
+      </div>
       <p data-e2e="number">{{ d.number }}</p>
       <p data-e2e="color" [style.color]="d.color">{{ d.color }}</p>
       <time data-e2e="date" [attr.datetime]="d.date">{{ d.date }}</time>
@@ -69,6 +72,7 @@ import { isRouterPath, localeHref } from '../../../utils/route';
 export class FieldsComponent extends SchemaComponent<Fieldsplain | Fieldsi18n> {
   readonly localeHref = localeHref;
   readonly isRouterPath = isRouterPath;
+  readonly markdown = computed(() => parseMarkdownToRichText(this.data().markdown).doc);
   title(reference: ContentReference | undefined): string {
     return this.findReference<Target>(reference)?.data?.title ?? 'none';
   }

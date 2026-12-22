@@ -21,6 +21,7 @@
     "@angular/router": "^22.3.4",
     "@angular/ssr": "^22.3.2",
     "@localess/angular": "*",
+    "@localess/richtext": "*",
     "express": "^4.22.3",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1",

@@ -10,6 +10,7 @@
     localessEditable,
     localessEditableField,
   } from '@localess/svelte';
+  import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
   import type { Fieldsi18n, Fieldsplain, Target } from '../../../shared/models/localess';
 
@@ -20,6 +21,7 @@
   const client = getLocaless();
   const title = (reference: Fieldsplain['reference']) => findReference<Target>(references, reference)?.data?.title ?? 'none';
   const asset = $derived(findAsset(assets, data.asset));
+  const markdown = $derived(parseMarkdownToRichText(data.markdown).doc);
 </script>
 
 <main {...localessEditable(data)} class="flex flex-col gap-2">
@@ -30,7 +32,9 @@
       <LocalessRichText content={data.richtext} />
     </div>
   {/if}
-  <pre data-e2e="markdown">{data.markdown}</pre>
+  <div data-e2e="markdown" class="prose dark:prose-invert">
+    <LocalessRichText content={markdown} />
+  </div>
   <p data-e2e="number">{data.number}</p>
   <p data-e2e="color" style:color={data.color}>{data.color}</p>
   <time data-e2e="date" datetime={data.date}>{data.date}</time>

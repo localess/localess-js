@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import {
   findAsset,
   findLink,
@@ -20,6 +21,7 @@ const props = defineProps<LocalessSchemaProps<Fieldsplain | Fieldsi18n>>();
 const assetLinks = useLocalessAssets();
 const title = (uri: Parameters<typeof findReference>[1]) => findReference<Target>(props.references, uri)?.data?.title ?? 'none';
 const asset = computed(() => findAsset(props.assets, props.data.asset));
+const markdown = computed(() => parseMarkdownToRichText(props.data.markdown).doc);
 </script>
 
 <template>
@@ -29,7 +31,9 @@ const asset = computed(() => findAsset(props.assets, props.data.asset));
     <div v-if="props.data.richtext" v-bind="localessEditableField<Fieldsplain>('richtext')" class="prose dark:prose-invert">
       <LocalessRichText :content="props.data.richtext" />
     </div>
-    <pre data-e2e="markdown">{{ props.data.markdown }}</pre>
+    <div data-e2e="markdown" class="prose dark:prose-invert">
+      <LocalessRichText :content="markdown" />
+    </div>
     <p data-e2e="number">{{ props.data.number }}</p>
     <p data-e2e="color" :style="{ color: props.data.color }">{{ props.data.color }}</p>
     <time data-e2e="date" :datetime="props.data.date">{{ props.data.date }}</time>
