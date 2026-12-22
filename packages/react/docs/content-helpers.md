@@ -142,6 +142,12 @@ export function ExternalLink(props: LocalessReactRichTextComponentProps['link'])
 }
 ```
 
+The playground's
+[`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/next-ssr/src/shared/components/rich-text) is a complete
+example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (rendered into
+`<body>` with `createPortal`, since a `<p>` can't hold a dialog), a code block with its language as a caption, heading anchors and classes,
+all set in one `SiteRichText` component that the pages use.
+
 Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underline, ordered and unordered lists, inline code, code blocks,
 blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without
 calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with

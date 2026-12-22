@@ -142,6 +142,12 @@ and its children as the `children` snippet:
 A mark always has `children`; a node has none when it is empty, so render a node's with `{@render children?.()}`.
 `LocalessSvelteRichTextComponentProps[type]` types a component's props, `LocalessSvelteRichTextComponents` the map.
 
+The playground's
+[`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/svelte-kit-ssr/src/lib/components/rich-text) is a
+complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (created
+on the click, since a `<p>` can't hold a dialog in the server's HTML), a code block with its language as a caption, heading anchors and
+classes, all set in one `SiteRichText` component that the pages use.
+
 ### An HTML string
 
 For a feed or an email, `renderRichTextToHtml(content, options?)` returns the same HTML as a string. Its options

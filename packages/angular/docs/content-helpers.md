@@ -193,6 +193,12 @@ export class ArticleComponent extends SchemaComponent<Article> {
 An input you do not declare is left out. Declare those marked `?` with `input<string>()`, not `input.required`.
 `LocalessRichTextComponentProps[type]` types the values: `input.required<LocalessRichTextComponentProps['heading']['level']>()`.
 
+The playground's
+[`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/angular-ssr/src/app/shared/components/rich-text) is a
+complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (created
+on the click), a code block with its language as a caption, heading anchors and classes, all set in one `SiteRichTextComponent` that the
+pages use.
+
 ### An HTML string: `llRichText`
 
 The `llRichText` pipe returns the same HTML as `SafeHtml`, synchronously: no `| async`, no `| llSafeHtml` after it. The browser builds it

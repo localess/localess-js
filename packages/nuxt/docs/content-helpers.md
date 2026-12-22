@@ -88,7 +88,8 @@ A rich text field holds the editor's JSON (TipTap format). `LocalessRichText` re
 <LocalessRichText :content="props.data.body" />
 ```
 
-`content` takes the field value, a node, an array of nodes, or `null`/`undefined`.
+`content` takes the field value, a node, an array of nodes, or `null`/`undefined`. `LocalessRichTextInput`, from `@localess/vue`, types it,
+for a component of yours that wraps `LocalessRichText`.
 
 To add a class or another attribute, keep the default element and use `attributes`, which works at every depth:
 
@@ -142,6 +143,11 @@ import RichLink from '~/components/RichLink.vue';
 
 Props you do not declare land on the root element: the link above keeps the editor's `target`, `rel` and `class`. So declare `level` and
 `text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`.
+
+The playground's [`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/nuxt-ssr/app/components/rich-text) is a
+complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (in a
+`<Teleport to="body">`, since a `<p>` can't hold a dialog), a code block with its language as a caption, heading anchors and classes, all
+set in one `SiteRichText` component that the pages use.
 
 | Auto-imported                                | Returns                                                                                |
 | -------------------------------------------- | -------------------------------------------------------------------------------------- |

@@ -96,7 +96,8 @@ at runtime:
 <LocalessRichText :content="props.data.body" />
 ```
 
-`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing).
+`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). `LocalessRichTextInput` types it,
+for a component of yours that wraps `LocalessRichText`.
 
 ### Adding a class or attribute
 
@@ -151,6 +152,11 @@ Props you do not declare land on the root element, as always in Vue: the link ab
 declare `level` and `text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`. An empty value
 (`target: null`) is left out. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without calling
 your `link` component. `LocalessVueRichTextComponents` types the map, `LocalessRichTextComponentProps` the props of each type.
+
+The playground's [`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/vue-spa/src/components/rich-text) is a
+complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (in a
+`<Teleport to="body">`, since a `<p>` can't hold a dialog), a code block with its language as a caption, heading anchors and classes, all
+set in one `SiteRichText` component that the pages use.
 
 ### Other forms
 

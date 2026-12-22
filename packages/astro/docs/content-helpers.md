@@ -181,6 +181,11 @@ import RichLink from '../RichLink.astro';
 For an interactive React, Vue or Svelte component, wrap it in an Astro component that sets the `client:*` directive, and pass the slot on:
 `<Dialog client:load href={href}><slot /></Dialog>`. Given to `components` directly, it renders as HTML only, without its JavaScript.
 
+The playground's [`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/astro-ssr/src/components/rich-text) is a
+complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (one
+dialog in the layout, since a `<p>` can't hold it, opened by a script), a code block with its language as a caption, heading anchors and
+classes, all set in one `SiteRichText` component that the pages use.
+
 ### Without the component
 
 `renderRichTextToHtml(content, options?)` returns an HTML string, for an endpoint or an RSS feed. Its options
