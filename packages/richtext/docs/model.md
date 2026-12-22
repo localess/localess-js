@@ -38,7 +38,7 @@ const doc: LocalessRichTextDocument = {
 | `heading`                  | `level: 1 \| 2 \| 3 \| 4 \| 5 \| 6` (required)                                                    | text, `image`, `hardBreak`      |
 | `bulletList`               |                                                                                                   | `listItem`                      |
 | `orderedList`              | `start?: number`                                                                                  | `listItem`                      |
-| `listItem`                 |                                                                                                   | blocks, usually a `paragraph`   |
+| `listItem`                 |                                                                                                   | a `paragraph`, then blocks      |
 | `codeBlock`                | `language?: string \| null`                                                                       | text, without marks             |
 | `blockquote`               |                                                                                                   | blocks                          |
 | `horizontalRule`           |                                                                                                   | none                            |
@@ -82,6 +82,7 @@ images with a `src`. Rendering one with an `asset` takes the `assetLink` option 
 - **Content you fetched** is typed `ContentRichText` (in generated types too). Pass it to the renderer as is; it accepts it without a cast.
 - **A document you build or edit in code** (a migration, a test, a default value): type it `LocalessRichTextDocument`, so a wrong node, a
   missing `heading.level` or a misspelt mark is a compile error. For a document you store in a field, put an `image` inside a `paragraph` or
-  a `heading`, and give every table cell a `paragraph`, if only an empty one: the editor has them no other way.
+  a `heading`, start every `listItem` with a `paragraph`, and give a `blockquote` and a table cell a block, if only an empty `paragraph`:
+  the editor has them no other way, and throws on some edits of a document that breaks these rules.
 - **Reading fetched JSON with the strict types:** check `type` before you use a node's attributes. The API sends what the editor stored, but
   `ContentRichText` does not promise it, so a cast to `LocalessRichTextDocument` is an assertion, not a check.

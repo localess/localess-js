@@ -18,6 +18,8 @@ export interface ArrangeContext {
  * - entries that are not nodes are dropped, and a `content` that is not an array is empty
  * - a table's rows are grouped under `thead` (the leading rows of only header cells) and `tbody`
  * - a cell that holds one paragraph holds its content instead, so its text has no `<p>` around it
+ * - a list item that starts with an empty paragraph, which the editor needs there, and then holds another kind of
+ *   block starts with that block
  * - an image that is alone in its paragraph, as the editor stores it, takes the paragraph's place, so a component
  *   for it can render a `<figure>`, which a `<p>` cannot hold
  * - an image of an asset gets the asset's address as its `src`
@@ -31,6 +33,7 @@ export function arrangeContent(parent: string, content: unknown, ctx: ArrangeCon
   if ((parent === 'tableHeader' || parent === 'tableCell') && nodes.length === 1 && nodes[0].type === 'paragraph') {
     return arrangeContent('paragraph', nodes[0].content, ctx);
   }
+  if (parent === 'listItem' && nodes.length > 1 && nodes[1].type !== 'paragraph' && isEmptyParagraph(nodes[0])) nodes.shift();
   const holdsBlocks = BLOCK_PARENTS.includes(parent);
   return nodes.flatMap(node => {
     const lone = holdsBlocks ? loneImage(node) : undefined;
@@ -78,6 +81,10 @@ function isHeaderRow(node: LocalessRichTextNode): boolean {
   if (node.type !== 'tableRow' || !Array.isArray(node.content)) return false;
   const cells = node.content.filter(isNode);
   return cells.length > 0 && cells.every(cell => cell.type === 'tableHeader');
+}
+
+function isEmptyParagraph(node: LocalessRichTextNode): boolean {
+  return node.type === 'paragraph' && !(Array.isArray(node.content) && node.content.some(isNode));
 }
 
 type ImageNode = Extract<LocalessRichTextNode, { type: 'image' }>;

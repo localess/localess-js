@@ -16,8 +16,9 @@ empty document, `{ type: 'doc', content: [] }`. `parseHtmlToRichText` also takes
 `RichTextParseResult`, `{ doc, unsupported }`; `parseMarkdownToRichText` has no options and returns `{ doc }`. Neither throws, except under
 `unsupported: 'throw'`.
 
-The same document serves both uses. Its tables, images and line breaks have the shape the editor stores: every table cell holds a block, if
-only an empty paragraph, and an image is inside a paragraph or a heading.
+The same document serves both uses, because it has the shape the editor stores: an image is inside a paragraph or a heading, a list item
+starts with a paragraph, and a quote and a table cell hold a block, if only an empty paragraph. A renderer does not show the empty paragraph
+a list item starts with when another block follows (`docs/rendering.md`).
 
 ## HTML that did not fit: `unsupported`
 
@@ -60,12 +61,15 @@ document differs from the source. A `console.warn` also names each element once 
 
 Text where blocks belong (the top level, a list item, a blockquote) is wrapped in a paragraph, one per run of adjacent text:
 `hello <b>world</b>` gives one paragraph. A block-level wrapper (`div`, `section`, a table cell, …) ends its paragraph, so
-`<div>a</div><div>b</div>` gives two. Whitespace between blocks, and at the ends of such a paragraph, is dropped. An `<hr>` or a `<table>`
-closes an open `<p>`; inside a heading or a code block, an `<hr>` is dropped and a table keeps only its text. A caption goes before its
-table, column widths (`colgroup`, `col`) are dropped, and so is a table without cells.
+`<div>a</div><div>b</div>` gives two. Whitespace between blocks, and at the ends of such a paragraph, is dropped. A block ends an open
+`<p>`; in a heading, blocks become lines of it, and in a code block they keep only their text (an `<hr>` is dropped in both). The end tags
+of `p`, `li`, `tr`, `td` and `th` may be left out. In a list, what is not in an `<li>` gets one, but for a nested list, which goes in the
+item before it; an `<li>` without a list gets one. A link in a link ends it. A caption goes before its table, column widths (`colgroup`,
+`col`) are dropped, and so are a table without cells and an empty list.
 
-It is a subset parser, not an HTML5 one: it recovers from nothing a browser would, beyond never throwing. In exchange it behaves the same in
-browsers, Node and edge runtimes, with no `DOMParser` and no dependency. For HTML from a messy source, clean it with a real parser first.
+It is a subset parser, not an HTML5 one: beyond the rules above, it recovers from nothing a browser would, and it never throws. In exchange
+it behaves the same in browsers, Node and edge runtimes, with no `DOMParser` and no dependency. For HTML from a messy source, clean it with
+a real parser first.
 
 ## Markdown: what is supported
 

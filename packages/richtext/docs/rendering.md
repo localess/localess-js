@@ -21,7 +21,8 @@ empty field needs no check. It never throws: inside a document, an entry that is
 is not an array renders as empty, and so does a `text` node without `text`.
 
 The output is the HTML TipTap's `generateHTML` produces for the Localess editor's extensions, byte for byte (a test checks it), except for
-the URL check below, tables, an `alt` on every image, and an image that is alone in its paragraph.
+the URL check below, tables, an `alt` on every image, an image that is alone in its paragraph, and the empty paragraph a list item starts
+with before another block.
 
 ## What each node becomes
 
@@ -31,7 +32,7 @@ the URL check below, tables, an `alt` on every image, and an image that is alone
 | `paragraph`                 | `<p>`; none around an image that is its only content                                                |
 | `heading`                   | `<h1>` to `<h6>` from `attrs.level`; any other level `<h1>`                                         |
 | `bulletList`, `orderedList` | `<ul>`, `<ol>`; `start` only when set and not `1`                                                   |
-| `listItem`                  | `<li>`                                                                                              |
+| `listItem`                  | `<li>`; an empty first paragraph with another kind of block after it is left out                    |
 | `codeBlock`                 | `<pre><code>`, with `class="language-x"` on `<code>` from `attrs.language`                          |
 | `blockquote`                | `<blockquote>`                                                                                      |
 | `horizontalRule`            | `<hr>`, with no closing tag                                                                         |

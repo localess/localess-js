@@ -211,6 +211,20 @@ export const richTextFixtures: RichTextFixture[] = [
     parity: false,
   },
   {
+    title: 'a list item that starts with an empty paragraph shows the block after it, and an empty one stays',
+    input: doc({
+      type: 'bulletList',
+      content: [
+        li(p(), { type: 'heading', attrs: { level: 2 }, content: [t('a')] }),
+        li({ type: 'paragraph' }, { type: 'bulletList', content: [li(p(t('b')))] }),
+        li(p()),
+        li(p(), p(t('c'))),
+      ],
+    }),
+    expected: '<ul><li><h2>a</h2></li><li><ul><li><p>b</p></li></ul></li><li><p></p></li><li><p></p><p>c</p></li></ul>',
+    parity: false,
+  },
+  {
     title: 'an image and a line break within text',
     input: doc(p(t('one '), img({ src: '/a.png', alt: 'A' }), br(), t('two'))),
     expected: '<p>one <img src="/a.png" alt="A"><br>two</p>',

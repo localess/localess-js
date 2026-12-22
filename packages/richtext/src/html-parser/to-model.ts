@@ -1,3 +1,4 @@
+import { addMark, withRequiredBlocks } from '../editor-shape.js';
 import { sanitizeUrl } from '../escape.js';
 import { isInlineNode } from '../inline-nodes.js';
 import type { LocalessRichTextMark, LocalessRichTextNode, LocalessRichTextTableCellAttrs } from '../model.js';
@@ -25,9 +26,6 @@ const BLOCK_TAGS = new Set(['p', 'ul', 'ol', 'li', 'pre', 'blockquote', ...Objec
 
 /** Nodes whose content is inline only — a `horizontalRule` cannot live inside them. */
 const INLINE_CONTAINERS = new Set<LocalessRichTextNode['type']>(['paragraph', 'heading', 'codeBlock']);
-
-/** Nodes that hold blocks, so bare text inside them is wrapped in a paragraph. */
-const BLOCK_CONTAINERS = new Set<LocalessRichTextNode['type']>(['listItem', 'blockquote', 'tableHeader', 'tableCell']);
 
 /** The parts of a table the model represents. */
 const TABLE_TAGS: Record<string, LocalessRichTextNode['type']> = {
@@ -193,6 +191,9 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
 
   const inInlineContainer = () => stack.some(frame => frame.node && INLINE_CONTAINERS.has(frame.node.type));
 
+  /** The innermost part of a table that is open, or `''`. */
+  const openTablePart = () => stack.findLast(({ node }) => node && Object.values(TABLE_TAGS).includes(node.type))?.node?.type ?? '';
+
   const closeFrame = () => {
     const frame = stack.pop()!;
     const parent = top();
@@ -225,7 +226,7 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     }
 
     if (token.kind === 'close') {
-      const depth = stack.findIndex(frame => frame.tag === token.name);
+      const depth = stack.findLastIndex(frame => frame.tag === token.name);
       if (depth <= 0) continue; // Stray close tag.
       while (stack.length > depth) closeFrame();
       continue;
@@ -274,7 +275,7 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
       }
       const mark: LocalessRichTextMark = markType === 'link' ? linkMark(attrs) : ({ type: markType } as LocalessRichTextMark);
       if (selfClosing) continue;
-      stack.push({ tag: name, node: null, children: [], marks: [...frame.marks, mark], preformatted: frame.preformatted });
+      stack.push({ tag: name, node: null, children: [], marks: addMark(frame.marks, mark), preformatted: frame.preformatted });
       continue;
     }
 
@@ -319,6 +320,9 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
       if (selfClosing) continue;
       // Browsers close an open `<p>` at `<table>`, and ignore a row or a cell outside a table.
       if (name === 'table' && top().tag === 'p') closeFrame();
+      // The end tags of rows and cells are optional: a cell ends the one before it, a row that one's row.
+      const ended = name === 'tr' ? ['tableRow', 'tableHeader', 'tableCell'] : name === 'table' ? [] : ['tableHeader', 'tableCell'];
+      while (ended.includes(openTablePart())) closeFrame();
       const parent = stack.findLast(frame => frame.node)?.node?.type;
       const inTable = parent === 'table' || parent === 'tableRow';
       const fits = name === 'table' ? !inInlineContainer() && !inTable : inTable;
@@ -347,20 +351,17 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
   }
 
   while (stack.length > 1) closeFrame();
-  return wrapTextRuns(finalize(root.children));
+  return toBlocks(finalize(root.children));
 }
 
 /**
- * Post-pass matching the model's shape rules:
- * `<pre>` wraps a `<code>` in the renderer, so the parser lifts that `code`
- * mark back onto the `codeBlock`'s `language`, list items, blockquotes and table
- * cells always hold blocks rather than bare text, and a table holds rows of cells.
+ * Post-pass that gives every node the content the editor has for it. HTML nests where the model cannot, on purpose
+ * or because an end tag is left out (`<li>a<li>b`), so a node may become several.
  */
 function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
   return nodes.flatMap((node): LocalessRichTextNode | LocalessRichTextNode[] => {
-    if (isInlineNode(node)) return node;
-    const content = (node as any).content as LocalessRichTextNode[] | undefined;
-    if (!content) return node.type === 'table' ? [] : filledCell(node);
+    if (isInlineNode(node) || node.type === 'horizontalRule') return node;
+    const content = ((node as any).content ?? []) as LocalessRichTextNode[];
 
     if (node.type === 'codeBlock') {
       // A code block holds one plain text run; marks inside it are meaningless.
@@ -374,20 +375,82 @@ function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
     }
 
     const finalized = finalize(content);
-    if (BLOCK_CONTAINERS.has(node.type) && finalized.some(isInlineNode)) {
-      // A bare `<li>text</li>` or `<blockquote>text</blockquote>` gets its text wrapped in a paragraph.
-      return filledCell({ ...(node as any), content: wrapTextRuns(finalized) });
+    switch (node.type) {
+      case 'paragraph':
+        // Browsers end a paragraph at a block.
+        return finalized.every(isInlineNode) ? withContent(node, finalized) : toBlocks(finalized);
+      case 'heading':
+        return withContent(node, toInline(finalized));
+      case 'bulletList':
+      case 'orderedList': {
+        const items = toListItems(finalized);
+        return items.length > 0 ? withContent(node, items) : [];
+      }
+      case 'listItem':
+        // Items inside the item are its siblings: the end tag of a list item is optional.
+        return content.length > 0 ? toListItems(finalized) : withRequiredBlocks(node);
+      case 'table':
+        return tableNodes(finalized);
+      case 'tableRow':
+        return withContent(node, finalized);
+      default:
+        return withRequiredBlocks(withContent(node, toBlocks(finalized)));
     }
-
-    if (node.type === 'table') return tableNodes(finalized);
-
-    return filledCell({ ...(node as any), content: finalized });
   });
 }
 
-/** A cell without content holds an empty paragraph, as in the editor, which has no cell without a block. */
-function filledCell(node: LocalessRichTextNode): LocalessRichTextNode {
-  return isCell(node) && !(node as any).content?.length ? ({ ...node, content: [{ type: 'paragraph' }] } as LocalessRichTextNode) : node;
+function withContent(node: LocalessRichTextNode, content: LocalessRichTextNode[]): LocalessRichTextNode {
+  const { content: _, ...rest } = node as { content?: unknown };
+  return { ...rest, ...(content.length > 0 ? { content } : {}) } as LocalessRichTextNode;
+}
+
+/** Nodes as a document, a quote or a cell holds them: text in paragraphs, and list items without a list in one. */
+function toBlocks(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let items: LocalessRichTextNode[] | undefined;
+  for (const node of wrapTextRuns(nodes)) {
+    if (node.type !== 'listItem') {
+      items = undefined;
+      out.push(node);
+    } else if (items) {
+      items.push(node);
+    } else {
+      items = [node];
+      out.push({ type: 'bulletList', content: items });
+    }
+  }
+  return out;
+}
+
+/**
+ * Nodes as a list holds them. What is not in an item gets one, but for a list, which belongs to the item before it:
+ * `<ul><li>a</li><ul>…</ul></ul>` is how word processors nest lists.
+ */
+function toListItems(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const items: LocalessRichTextNode[][] = [];
+  let loose = false;
+  for (const node of wrapTextRuns(nodes)) {
+    const isList = node.type === 'bulletList' || node.type === 'orderedList';
+    if (node.type === 'listItem') items.push([...(node.content ?? [])]);
+    else if (items.length > 0 && (loose || isList)) items[items.length - 1].push(node);
+    else items.push([node]);
+    loose = node.type !== 'listItem' && (loose || !isList);
+  }
+  return items.map(content => withRequiredBlocks({ type: 'listItem', content }));
+}
+
+/** The text, images and line breaks of nodes, for a heading. A block in it is on a line of its own. */
+function toInline(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let afterBlock = false;
+  for (const node of nodes) {
+    const inline = isInlineNode(node) ? [node] : toInline(((node as any).content ?? []) as LocalessRichTextNode[]);
+    if (inline.length === 0) continue;
+    if (out.length > 0 && (afterBlock || !isInlineNode(node))) out.push({ type: 'hardBreak' });
+    out.push(...inline);
+    afterBlock = !isInlineNode(node);
+  }
+  return out;
 }
 
 /** A table with only rows in it, after what else its element held, such as a caption: browsers put it before the table too. */
@@ -408,7 +471,7 @@ function tableNodes(content: LocalessRichTextNode[]): LocalessRichTextNode[] {
       outside.push(node);
     }
   }
-  return [...wrapTextRuns(outside), ...(rows.length > 0 ? [{ type: 'table' as const, content: rows }] : [])];
+  return [...toBlocks(outside), ...(rows.length > 0 ? [{ type: 'table' as const, content: rows }] : [])];
 }
 
 function isCell(node: LocalessRichTextNode): boolean {

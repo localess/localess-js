@@ -702,6 +702,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/richtext`: `parseMarkdownToRichText` lost a paragraph that repeated the heading before it** (`# Title`, then `Title`).
 - **`@localess/richtext`: `parseMarkdownToRichText` turned an image into a link.** `![alt](src)` gave the text `!` and a link to the image
   file labelled `alt`. It is an image now, also inside a link label (`[![badge](/b.svg)](https://x.com)`).
+- **`@localess/richtext`: `parseHtmlToRichText` ended the outer element at the end tag of a nested one.** In
+  `<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>`, the inner `</ul>` closed the whole list and `c` landed in a second one; nested quotes
+  and marks broke the same way.
+- **`@localess/richtext`: both parsers gave documents that break the editor's content rules.** The editor opened them, and then threw, for
+  example at Enter in a list item that starts with a heading. A list item now starts with a paragraph, if only an empty one, which is not
+  rendered before another block; an empty quote holds one too, and a text has each mark once. For HTML, a block in a `<p>` ends it, blocks
+  in a heading become its lines, a list directly in a list goes in the item before it, an `<li>` without a list gets one, an empty list is
+  dropped, and the end tags of `p`, `li`, `tr`, `td` and `th` may be left out (`<p>a<p>b`).
 - **`@localess/richtext`: `parseHtmlToRichText` left text nodes directly in the document.** Inline content outside any block
   (`hello <b>world</b>` gave a paragraph and then a bare bold text node), and the text of an unwrapped `<table>` or `<div>`, ended up in
   `doc.content` next to the blocks, which the Localess editor never produces. Each run of adjacent loose text now becomes one paragraph, a

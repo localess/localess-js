@@ -1,3 +1,4 @@
+import { addMark } from '../editor-shape.js';
 import { decodeEntities } from '../entities.js';
 import { sanitizeUrl } from '../escape.js';
 import type { LocalessRichTextMark, LocalessRichTextNode } from '../model.js';
@@ -54,7 +55,7 @@ export function parseInline(source: string, marks: LocalessRichTextMark[] = []):
     if (char === '`') {
       const span = matchCode(source, index);
       if (span.code === null) text += source.slice(index, span.end);
-      else push([{ type: 'text', text: span.code, marks: [...marks, { type: 'code' }] }]);
+      else push([{ type: 'text', text: span.code, marks: addMark(marks, { type: 'code' }) }]);
       index = span.end;
       continue;
     }
@@ -72,7 +73,7 @@ export function parseInline(source: string, marks: LocalessRichTextMark[] = []):
       const link = matchLink(source, index);
       if (link) {
         const mark: LocalessRichTextMark = { type: 'link', attrs: { href: link.href, target: null, rel: null, class: null } };
-        push(parseInline(link.label, [...marks, mark]));
+        push(parseInline(link.label, addMark(marks, mark)));
         index = link.end;
         continue;
       }
@@ -87,7 +88,7 @@ export function parseInline(source: string, marks: LocalessRichTextMark[] = []):
 
     const underline = char === '<' && UNDERLINE.exec(source.slice(index));
     if (underline) {
-      push(parseInline(underline[1], [...marks, { type: 'underline' }]));
+      push(parseInline(underline[1], addMark(marks, { type: 'underline' })));
       index += underline[0].length;
       continue;
     }
@@ -101,7 +102,7 @@ export function parseInline(source: string, marks: LocalessRichTextMark[] = []):
 
     const emphasis = matchEmphasis(source, index);
     if (emphasis) {
-      push(parseInline(emphasis.inner, [...marks, emphasis.mark]));
+      push(parseInline(emphasis.inner, addMark(marks, emphasis.mark)));
       index = emphasis.end;
       continue;
     }

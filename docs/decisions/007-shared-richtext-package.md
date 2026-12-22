@@ -167,3 +167,8 @@ points of the amendments above.
 - **The `<p>` around an image that is alone in it is dropped by the arranging step**, no longer by the Markdown parser. An image inserted in
   the rich text editor then renders as one from Markdown does, and a component can render a `<figure>` for both. It differs from TipTap's
   output, as tables do. The paragraph's own `attributes` or component do not apply to such an image.
+- **The same holds for every other nesting.** A list item starts with a paragraph in the editor's schema, so one that starts with a heading,
+  a quote or a table gets an empty one, which the arranging step leaves out again; pressing Enter in such an item threw otherwise. HTML that
+  nests what the model cannot is taken apart (blocks in a paragraph, items without a list). The test runs every element in every other.
+- **Marks next to `code` stay,** although the editor does not let an author add them: it opens, edits and saves a document that has them,
+  and dropping the link around ``[`name`](/x)`` would lose content.

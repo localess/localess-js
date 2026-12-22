@@ -81,9 +81,9 @@ describe.each(richTextFixtures)('$title', ({ input, expected }) => {
 
 `richTextFixtures` is a `RichTextFixture[]`: `{ title, input, expected, parity }`. Every Localess renderer must produce exactly `expected`
 for every `input`; a renderer that goes through a real DOM compares the DOM's HTML. `parity: true` marks the fixtures that also equal
-TipTap's `generateHTML`; the others record the deliberate differences: link and image address checking, tables, and an image alone in its
-paragraph (`docs/rendering.md`). Compare with `toBe`, never `toContain`: a looser check hides exactly the differences the corpus exists to
-catch.
+TipTap's `generateHTML`; the others record the deliberate differences: link and image address checking, tables, an image alone in its
+paragraph, and the empty paragraph a list item starts with (`docs/rendering.md`). Compare with `toBe`, never `toContain`: a looser check
+hides exactly the differences the corpus exists to catch.
 
 `richTextAttributesFixtures` (`RichTextAttributesFixture[]`: `{ title, input, attributes, expected }`) does the same for the `attributes`
 option.

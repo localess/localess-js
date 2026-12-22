@@ -373,6 +373,29 @@ describe('thematic breaks', () => {
   });
 });
 
+describe('the content each node has in the editor', () => {
+  it('starts a list item with a paragraph, which is not shown before another block', () => {
+    expect(parse('- # a').doc.content).toEqual([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [{ type: 'paragraph' }, { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'a' }] }],
+          },
+        ],
+      },
+    ]);
+    expect(html('- # a')).toBe('<ul><li><h1>a</h1></li></ul>');
+    expect(html('- > a')).toBe('<ul><li><blockquote><p>a</p></blockquote></li></ul>');
+  });
+
+  it('gives an empty quote a paragraph, and a text each mark once', () => {
+    expect(parse('>').doc.content).toEqual([{ type: 'blockquote', content: [{ type: 'paragraph' }] }]);
+    expect(html('**a __b__** [c [d](/d)](/c)')).toBe('<p><strong>a b</strong> <a href="/c">c </a><a href="/d">d</a></p>');
+  });
+});
+
 describe('renders back through the renderer', () => {
   it('handles a full document', () => {
     const markdown = [

@@ -31,11 +31,12 @@ The module map and the step-by-step for adding a node or mark type are in
   `devDependency`, used only by `src/tiptap-parity.test.ts`, which asserts byte-identical output to `generateHTML` (the editor's extension
   list) for every `parity: true` fixture. **Parity is normative:** a formatting difference is fixed in our output, never by loosening the
   test. The only allowed differences are security ones (`sanitizeUrl`), an `alt` on every image, tables (a `<thead>`, no `<p>` around a
-  cell's only paragraph), and an image alone in its paragraph (no `<p>`), kept as `parity: false` fixtures.
+  cell's only paragraph), an image alone in its paragraph (no `<p>`), and the empty paragraph before another block in a list item (left
+  out), kept as `parity: false` fixtures.
 - **A closed model.** The unions hold what the rich text editor produces, nothing else: it opens a document with an unknown node as empty,
-  and a parsed document may be stored in a field. A test checks the parsers' tables, images and line breaks against the editor's schema.
-  Unknown types are skipped with a warning (once per type per call, silent in production), and a custom renderer keyed by an unknown type
-  string is the forward-compatibility seam. Past ~15 node types, revisit ADR 007's note about generating the render map from the TipTap
+  and a parsed document may be stored in a field. A test checks what the parsers give, for every nesting of elements, against the editor's
+  schema. Unknown types are skipped with a warning (once per type per call, silent in production), and a custom renderer keyed by an unknown
+  type string is the forward-compatibility seam. Past ~15 node types, revisit ADR 007's note about generating the render map from the TipTap
   schema.
 - **One algorithm, many renderers.** `normalizeInput`, `buildMarkTree`, `processAttrs`, `sanitizeElement`, `componentProps`,
   `resolveAttributes`, `resolveOverride` and the render maps encode every rule once; React and Vue walk the content with them, Svelte, Astro

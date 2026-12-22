@@ -47,7 +47,8 @@ export type LocalessRichTextTableCellAttrs = {
 
 /**
  * A rich text node: what the editor of a rich text field can produce. For a document you store in a field, put an
- * `image` inside a `paragraph` or a `heading`, and give every table cell a `paragraph`, if only an empty one.
+ * `image` inside a `paragraph` or a `heading`, start every `listItem` with a `paragraph`, and give a `blockquote`
+ * and a table cell a block, if only an empty `paragraph`.
  */
 export type LocalessRichTextNode =
   | { type: 'paragraph'; content?: LocalessRichTextNode[] }

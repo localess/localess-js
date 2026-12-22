@@ -169,6 +169,63 @@ describe('loose text', () => {
   });
 });
 
+describe('the content each node has in the editor', () => {
+  const roundTrip = (html: string) => renderRichTextToHtml(parse(html).doc);
+
+  it.each([
+    [
+      'a list item without an end tag',
+      '<ul><li>a<li>b<ul><li>c</ul></ul>',
+      '<ul><li><p>a</p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul>',
+    ],
+    ['a paragraph without an end tag', '<p>a<p>b', '<p>a</p><p>b</p>'],
+    [
+      'cells and rows without end tags',
+      '<table><tr><td>a<td>b<tr><td>c</table>',
+      '<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></tbody></table>',
+    ],
+    [
+      'content after a nested list',
+      '<ul><li>a<ul><li>b</li></ul>c</li><li>d</li></ul>',
+      '<ul><li><p>a</p><ul><li><p>b</p></li></ul><p>c</p></li><li><p>d</p></li></ul>',
+    ],
+    [
+      'content after nested marks and quotes',
+      '<blockquote><blockquote>a</blockquote><b>b<b>c</b>d</b></blockquote>',
+      '<blockquote><blockquote><p>a</p></blockquote><p><strong>bcd</strong></p></blockquote>',
+    ],
+    [
+      'a list next to the items of a list',
+      '<ul><li>a</li><ul><li>b</li></ul><li>c</li></ul>',
+      '<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ul>',
+    ],
+    ['text next to the items of a list', '<ul>a <b>b</b><li>c</li></ul>', '<ul><li><p>a <strong>b</strong></p></li><li><p>c</p></li></ul>'],
+    ['items without a list', '<li>a</li><li>b</li><p>c</p>', '<ul><li><p>a</p></li><li><p>b</p></li></ul><p>c</p>'],
+    ['a list in a paragraph', '<p>a<ul><li>b</li></ul>c</p>', '<p>a</p><ul><li><p>b</p></li></ul><p>c</p>'],
+    ['blocks in a heading', '<h1><p>a</p><p>b</p></h1>', '<h1>a<br>b</h1>'],
+    ['a link in a link', '<a href="/a">a<a href="/b">b</a></a>', '<p><a href="/a">a</a><a href="/b">b</a></p>'],
+    ['an empty list', 'a<ul></ul>', '<p>a</p>'],
+  ])('fits %s', (_label, html, expected) => {
+    expect(roundTrip(html)).toBe(expected);
+  });
+
+  it('starts a list item with a paragraph, which is not shown before another block', () => {
+    expect(parse('<ul><li><h2>a</h2></li><li></li></ul>').doc.content).toEqual([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [{ type: 'paragraph' }, { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'a' }] }],
+          },
+          { type: 'listItem', content: [{ type: 'paragraph' }] },
+        ],
+      },
+    ]);
+    expect(roundTrip('<ul><li><h2>a</h2></li></ul>')).toBe('<ul><li><h2>a</h2></li></ul>');
+  });
+});
+
 describe('marks', () => {
   const mark = (html: string) => (content(html)[0] as any).content[0].marks;
 

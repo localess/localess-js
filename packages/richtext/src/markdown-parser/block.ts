@@ -1,3 +1,4 @@
+import { withRequiredBlocks } from '../editor-shape.js';
 import type { LocalessRichTextNode } from '../model.js';
 import { parseInline } from './inline.js';
 import { parseTable, startsTable } from './table.js';
@@ -94,8 +95,7 @@ function parseLines(lines: string[]): LocalessRichTextNode[] {
         }
         break;
       }
-      const content = parseLines(quoted);
-      nodes.push(content.length ? { type: 'blockquote', content } : { type: 'blockquote' });
+      nodes.push(withRequiredBlocks({ type: 'blockquote', content: parseLines(quoted) }));
       continue;
     }
 
@@ -229,7 +229,7 @@ function parseList(lines: string[], start: number): [LocalessRichTextNode, numbe
       break;
     }
 
-    items.push({ type: 'listItem', content: parseLines(childLines) });
+    items.push(withRequiredBlocks({ type: 'listItem', content: parseLines(childLines) }));
   }
 
   const node: any = ordered ? { type: 'orderedList' } : { type: 'bulletList' };

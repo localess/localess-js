@@ -20,10 +20,11 @@ import { TableKit } from '@tiptap/extension-table';
 import { Text } from '@tiptap/extension-text';
 import { Underline } from '@tiptap/extension-underline';
 import { generateHTML } from '@tiptap/html';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { parseHtmlToRichText } from './html-parser/index.js';
 import { parseMarkdownToRichText } from './markdown-parser/index.js';
+import type { LocalessRichTextDocument } from './model.js';
 import { renderRichTextToHtml } from './render-html.js';
 import { richTextFixtures } from './test-utils/index.js';
 
@@ -60,32 +61,82 @@ describe('byte parity with TipTap generateHTML', () => {
 });
 
 describe('documents of the parsers in the editor', () => {
-  const schema = getSchema(CMS_EXTENSIONS);
-  const check = (doc: unknown) => schema.nodeFromJSON(doc).check();
-  const table = '<table><tr><td>a</td></tr></table>';
+  // The editor allows no other mark next to `code`, but keeps those a document has: a link around code is worth keeping.
+  const schema = getSchema([...CMS_EXTENSIONS.filter(extension => extension !== Code), Code.extend({ excludes: '' })]);
 
-  it.each([
-    '![a](/a.png)',
-    '- ![a](/a.png)',
-    '> ![a](/a.png)',
-    '# ![a](/a.png) b',
-    '[![a](/a.png)](/b)  \n**c<br>![d](/d.png)**',
-    '| a | ![b](/b.png) |\n| - | :-: |\n| c<br>d | |\n| e |',
-    '- a\n\n  | b |\n  | - |',
-  ])('accepts what Markdown gives for %j', markdown => {
-    expect(() => check(parseMarkdownToRichText(markdown).doc)).not.toThrow();
+  /** What the editor's schema does not allow in the documents, by source. */
+  const invalid = (sources: string[], parse: (source: string) => { doc: LocalessRichTextDocument }) =>
+    sources.flatMap(source => {
+      const { doc } = parse(source);
+      if (!doc.content?.length) return [];
+      try {
+        schema.nodeFromJSON(doc).check();
+        return [];
+      } catch (error) {
+        return [`${source} → ${(error as Error).message}`];
+      }
+    });
+
+  it('are valid for what Markdown nests in each other', () => {
+    const prefixes = ['', '- ', '3. ', '> ', '# '];
+    const blocks = [
+      '',
+      'a',
+      '# a',
+      '---',
+      '```\na\n```',
+      '    a',
+      '| a | ![b](/b.png) |\n| - | :-: |\n| c<br>d | |\n| e |',
+      '![a](/a.png)',
+      '[![a](/a.png)](/b)  \n**c<br>![d](/d.png)**',
+      '**a __b__ `c`** [d [e](/e)](/d)',
+      '<br>',
+      '**<br>**',
+      '``` ```',
+      '&#0;',
+      '[](/a)',
+    ];
+    const indent = (prefix: string, block: string) =>
+      block
+        .split('\n')
+        .map((line, index) => (index === 0 || prefix === '> ' ? prefix : ' '.repeat(prefix.length)) + line)
+        .join('\n');
+    const nested = prefixes.flatMap(outer => prefixes.flatMap(inner => blocks.map(block => indent(outer, indent(inner, block)))));
+    const sources = [...nested, ...nested.map(source => `- a\n${source}\n\n  b`)];
+
+    expect(invalid(sources, parseMarkdownToRichText)).toEqual([]);
   });
 
-  it.each([
-    '<img src="/a.png">',
-    '<ul><li><img src="/a.png"></li></ul>',
-    '<div><img src="/a.png"><h2>a<img src="/b.png"></h2></div>',
-    '<table><tr><td></td><th> </th><td><br></td><td><img src="/a.png"></td><td><h2>a</h2>b</td><td><p></p></td></tr></table>',
-    `<p>a</p><table></table><p>b${table}`,
-    `<table><caption>a</caption><tr></tr><tr><td colspan="2">${table}</td></tr><td>b</td></table>`,
-    `<blockquote>${table}</blockquote><b>${table}</b>`,
-    '<pre>a<br><img src="/a.png">b</pre>',
-  ])('accepts what HTML gives for %s', html => {
-    expect(() => check(parseHtmlToRichText(html).doc)).not.toThrow();
+  it('are valid for any element of HTML in any other', () => {
+    const tags = [
+      'p',
+      'h1',
+      'ul',
+      'ol',
+      'li',
+      'blockquote',
+      'pre',
+      'code',
+      'b',
+      'a',
+      'div',
+      'figure',
+      'table',
+      'tbody',
+      'tr',
+      'td',
+      'th',
+      'caption',
+    ];
+    const contents = ['', ' ', 'x', '<br>', '<hr>', '<img src="/a.png">', '&#0;', '<p></p>'];
+    const wrap = (tag: string, content: string) => `<${tag}>${content}</${tag}>`;
+    const pairs = tags.flatMap(outer => tags.flatMap(inner => contents.map(content => wrap(outer, wrap(inner, content)))));
+    const triples = tags.flatMap(first =>
+      tags.flatMap(second => tags.map(third => wrap(first, `a${wrap(second, `b${wrap(third, 'c')}d`)}<${third}>e`)))
+    );
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(invalid([...pairs, ...triples], parseHtmlToRichText)).toEqual([]);
+    vi.restoreAllMocks();
   });
 });
