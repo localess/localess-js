@@ -11,11 +11,15 @@ import type { RichTextPage } from './mock-server/fixtures/schemas.mts';
 
 type Attrs = Record<string, string | number | null | undefined>;
 
-function tag(name: string, attrs: Attrs, content: string): string {
+function voidTag(name: string, attrs: Attrs): string {
   const written = Object.entries(attrs)
     .filter(([, value]) => value !== undefined && value !== null)
     .map(([key, value]) => ` ${key}="${value}"`);
-  return `<${name}${written.join('')}>${content}</${name}>`;
+  return `<${name}${written.join('')}>`;
+}
+
+function tag(name: string, attrs: Attrs, content: string): string {
+  return `${voidTag(name, attrs)}${content}</${name}>`;
 }
 
 function replaced(name: string, type: string, className?: string): LocalessRichTextRenderers<string>[string] {
@@ -39,6 +43,21 @@ const everyElement: LocalessRichTextRenderers<string> = {
     tag('pre', { 'data-override': 'codeBlock', 'data-language': attrs?.language }, `<code>${children ?? ''}</code>`),
   blockquote: replaced('aside', 'blockquote', 'border-l-4 border-teal-500 pl-4'),
   horizontalRule: () => tag('div', { 'data-override': 'horizontalRule', role: 'separator', class: 'text-center' }, '* * *'),
+  table: replaced('table', 'table', 'w-full text-left'),
+  tableRow: replaced('tr', 'tableRow', 'border-b border-teal-500'),
+  tableHeader: ({ attrs, children }) =>
+    tag('th', { 'data-override': 'tableHeader', align: attrs?.align, scope: 'col', class: 'text-teal-600' }, children ?? ''),
+  tableCell: ({ attrs, children }) => tag('td', { 'data-override': 'tableCell', align: attrs?.align, class: 'py-1' }, children ?? ''),
+  image: ({ attrs }) =>
+    voidTag('img', {
+      'data-override': 'image',
+      src: attrs?.src,
+      alt: attrs?.alt ?? '',
+      title: attrs?.title,
+      loading: 'lazy',
+      class: 'rounded',
+    }),
+  hardBreak: () => voidTag('br', { 'data-override': 'hardBreak' }),
   bold: replaced('b', 'bold'),
   italic: replaced('i', 'italic'),
   strike: replaced('del', 'strike'),
@@ -68,6 +87,12 @@ const everyAttribute: LocalessRichTextAttributes = {
   codeBlock: ({ language }) => ({ 'data-language': language ?? 'text' }),
   blockquote: { class: 'border-teal-500' },
   horizontalRule: { class: 'border-dashed' },
+  table: { class: 'w-full' },
+  tableRow: { class: 'border-b' },
+  tableHeader: { scope: 'col' },
+  tableCell: ({ align }) => ({ 'data-align': align ?? 'left' }),
+  image: ({ alt }) => ({ loading: 'lazy', 'data-alt': alt }),
+  hardBreak: { class: 'select-none' },
   bold: { class: 'text-teal-600' },
   italic: { class: 'font-serif' },
   strike: { title: 'No longer valid' },

@@ -106,6 +106,84 @@ export class BlockquoteElement extends RichTextElement {}
 })
 export class HorizontalRuleElement {}
 
+@Component({
+  selector: 'table[app-table]',
+  imports: [NgTemplateOutlet],
+  template: CHILDREN,
+  host: { 'data-override': 'table', class: 'w-full text-left' },
+})
+export class TableElement extends RichTextElement {}
+
+@Component({
+  selector: 'tr[app-table-row]',
+  imports: [NgTemplateOutlet],
+  template: CHILDREN,
+  host: { 'data-override': 'tableRow', class: 'border-b border-teal-500' },
+})
+export class TableRowElement extends RichTextElement {}
+
+@Component({
+  selector: 'th[app-table-header]',
+  imports: [NgTemplateOutlet],
+  template: CHILDREN,
+  host: {
+    'data-override': 'tableHeader',
+    '[attr.align]': 'align()',
+    '[attr.colspan]': 'colspan()',
+    '[attr.rowspan]': 'rowspan()',
+    scope: 'col',
+    class: 'text-teal-600',
+  },
+})
+export class TableHeaderElement extends RichTextElement {
+  readonly align = input<string>();
+  readonly colspan = input<number>();
+  readonly rowspan = input<number>();
+}
+
+@Component({
+  selector: 'td[app-table-cell]',
+  imports: [NgTemplateOutlet],
+  template: CHILDREN,
+  host: {
+    'data-override': 'tableCell',
+    '[attr.align]': 'align()',
+    '[attr.colspan]': 'colspan()',
+    '[attr.rowspan]': 'rowspan()',
+    class: 'py-1',
+  },
+})
+export class TableCellElement extends RichTextElement {
+  readonly align = input<string>();
+  readonly colspan = input<number>();
+  readonly rowspan = input<number>();
+}
+
+@Component({
+  selector: 'img[app-image]',
+  template: '',
+  host: {
+    'data-override': 'image',
+    loading: 'lazy',
+    '[attr.src]': 'src()',
+    '[attr.alt]': 'alt()',
+    '[attr.title]': 'title()',
+    class: 'rounded',
+  },
+})
+export class ImageElement {
+  readonly src = input.required<string>();
+  readonly alt = input.required<string>();
+  readonly title = input<string>();
+}
+
+@Component({
+  selector: 'br[app-hard-break]',
+  template: '',
+  host: { 'data-override': 'hardBreak' },
+})
+export class HardBreakElement {}
+
 @Component({ selector: 'b[app-bold]', imports: [NgTemplateOutlet], template: CHILDREN, host: { 'data-override': 'bold' } })
 export class BoldElement extends RichTextElement {}
 
@@ -150,6 +228,12 @@ export const everyElement: LocalessAngularRichTextComponents = {
   codeBlock: CodeBlockElement,
   blockquote: BlockquoteElement,
   horizontalRule: HorizontalRuleElement,
+  table: TableElement,
+  tableRow: TableRowElement,
+  tableHeader: TableHeaderElement,
+  tableCell: TableCellElement,
+  image: ImageElement,
+  hardBreak: HardBreakElement,
   bold: BoldElement,
   italic: ItalicElement,
   strike: StrikeElement,

@@ -14,6 +14,15 @@ const Heading: Element<'heading'> = ({ level }, { slots }) =>
 const CodeBlock: Element<'codeBlock'> = ({ language }, { slots }) =>
   h('pre', { 'data-override': 'codeBlock', 'data-language': language }, h('code', slots.default?.()));
 
+const TableHeader: Element<'tableHeader'> = ({ align, colspan, rowspan }, { slots }) =>
+  h('th', { 'data-override': 'tableHeader', align, colspan, rowspan, scope: 'col', class: 'text-teal-600' }, slots.default?.());
+
+const TableCell: Element<'tableCell'> = ({ align, colspan, rowspan }, { slots }) =>
+  h('td', { 'data-override': 'tableCell', align, colspan, rowspan, class: 'py-1' }, slots.default?.());
+
+const Image: Element<'image'> = ({ src, alt, title }) =>
+  h('img', { 'data-override': 'image', src, alt, title, loading: 'lazy', class: 'rounded' });
+
 const Link: Element<'link'> = ({ href, target, rel }, { slots }) =>
   h('a', { 'data-override': 'link', href, target, rel, class: 'font-semibold' }, slots.default?.());
 
@@ -29,6 +38,12 @@ export const everyElement: LocalessVueRichTextComponents = {
   blockquote: (_, { slots }) =>
     h('aside', { 'data-override': 'blockquote', class: 'border-l-4 border-teal-500 pl-4' }, slots.default?.()),
   horizontalRule: () => h('div', { 'data-override': 'horizontalRule', role: 'separator', class: 'text-center' }, '* * *'),
+  table: (_, { slots }) => h('table', { 'data-override': 'table', class: 'w-full text-left' }, slots.default?.()),
+  tableRow: (_, { slots }) => h('tr', { 'data-override': 'tableRow', class: 'border-b border-teal-500' }, slots.default?.()),
+  tableHeader: TableHeader,
+  tableCell: TableCell,
+  image: Image,
+  hardBreak: () => h('br', { 'data-override': 'hardBreak' }),
   bold: (_, { slots }) => h('b', { 'data-override': 'bold' }, slots.default?.()),
   italic: (_, { slots }) => h('i', { 'data-override': 'italic' }, slots.default?.()),
   strike: (_, { slots }) => h('del', { 'data-override': 'strike' }, slots.default?.()),

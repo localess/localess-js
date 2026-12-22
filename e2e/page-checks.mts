@@ -148,8 +148,9 @@ type RichTextPart = { type: string; text?: string; attrs?: Record<string, unknow
 
 /** The nodes and marks of `type` in rich texts, in page order, with their text. */
 function richTextParts(nodes: RichTextPart[], type: string): { attrs?: Record<string, unknown>; text: string }[] {
-  return nodes.flatMap(node => {
-    const own = [node, ...(node.marks ?? [])]
+  return nodes.flatMap((node, index) => {
+    const before = nodes[index - 1]?.marks?.map(mark => JSON.stringify(mark)) ?? [];
+    const own = [node, ...(node.marks ?? []).filter(mark => !before.includes(JSON.stringify(mark)))]
       .filter(part => part.type === type)
       .map(part => ({ attrs: part.attrs, text: plainText(node) }));
     return [...own, ...richTextParts(node.content ?? [], type)];

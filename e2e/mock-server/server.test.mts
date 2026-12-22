@@ -101,6 +101,7 @@ describe('fixture rich text', () => {
       '&lt;script>window.e2eInjected = true&lt;/script>',
       '&lt;img src="x"',
       '"> and unsafe image</p>',
+      '>in a link <img ',
       '1 &lt; 2 &amp; 3.<br>A line after a break.</p>',
       '<th align="right">Value</th>',
       '<td align="center">a | b</td>',
@@ -114,13 +115,18 @@ describe('the rich text page', () => {
   it('replaces every node and mark of the model, and gives every element an attribute', () => {
     const variants = richTextVariants({ richtext: richText, markdown });
     const types = [...richTextTypes(richText)].filter(type => type !== 'doc' && type !== 'text');
-    const overridden = new Set([...variants['replaced-richtext'].matchAll(/data-override="(\w+)"/g)].map(([, type]) => type));
-    assert.deepEqual([...overridden].sort(), [...types, 'h1'].sort());
+    const overridden = (name: string) =>
+      [...new Set([...variants[name].matchAll(/data-override="(\w+)"/g)].map(([, type]) => type))].sort();
+    assert.deepEqual(overridden('replaced-richtext'), [...types, 'h1'].sort());
+    assert.deepEqual(overridden('replaced-markdown'), [...types, ...MARKDOWN_TYPES, 'h1'].sort());
     for (const name of ['attributes-richtext', 'attributes-markdown']) {
-      const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>|(?:table|thead|tbody|tr|th|td|br)>)[a-z][a-z0-9]*>/g) ?? [];
+      const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>|(?:thead|tbody)>)[a-z][a-z0-9]*>/g) ?? [];
       assert.deepEqual(bare, [], `elements without an attribute in ${name}`);
     }
-    for (const name of ['text-richtext', 'text-markdown']) assert.doesNotMatch(variants[name], /<(strong|em|s|u|a)\b/);
+    for (const name of ['text-richtext', 'text-markdown']) {
+      const withoutLinkedImages = variants[name].replace(/<a [^>]*><img[^>]*><\/a>/g, '');
+      assert.doesNotMatch(withoutLinkedImages, /<(strong|em|s|u|a)\b/);
+    }
   });
 });
 

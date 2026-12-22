@@ -150,14 +150,14 @@ each playground with `npm run build`, one after another, and checks:
   markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the playgrounds parse and show with their
   `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it, comments and equivalent spellings aside. Both
   also hold a `javascript:` link, and the markdown raw HTML: both must show as text.
-- **Every way to change rich text and markdown.** The `rich-text` page shows one rich text and one markdown, each with every node and mark,
-  in five renderings: the default elements, a component for every node and mark (`everyElement`), attributes on every element
-  (`everyAttribute`), a component for `text`, and the site's own overrides (`SiteRichText`). `rich-text-variants.mts` holds the same
-  overrides as strings for `renderRichTextToHtml`, and each page must hold the whole HTML it gives for the first four: change an override
-  there and in every playground. In the fifth, every link to another site must be a `leave-link`, the trusted and the internal one a
-  `site-link`, each code block shows its language, and the headings have an anchor. `npm run test:browser` compares the first four again
-  once hydrated and after live edits, and clicks the links of the fifth: one to another site opens a dialog, and only its "Continue" opens
-  the site, in a new tab.
+- **Every way to change rich text and markdown.** The `rich-text` page shows one rich text and one markdown, each with every node and mark
+  it can hold (tables, images and line breaks in the markdown only), in five renderings: the default elements, a component for every node
+  and mark (`everyElement`), attributes on every element (`everyAttribute`), a component for `text`, and the site's own overrides
+  (`SiteRichText`). `rich-text-variants.mts` holds the same overrides as strings for `renderRichTextToHtml`, and each page must hold the
+  whole HTML it gives for the first four: change an override there and in every playground. In the fifth, every link to another site must be
+  a `leave-link`, the trusted and the internal one a `site-link`, each code block shows its language, and the headings have an anchor.
+  `npm run test:browser` compares the first four again once hydrated and after live edits, and clicks the links of the fifth: one to another
+  site opens a dialog, and only its "Continue" opens the site, in a new tab.
 - **The field kinds.** The same playgrounds prerendered `fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`,
   `fields/edge-cases-legacy` and the four targets in every locale. Each playground has the same components, written for its framework, which
   mark what they show with `data-e2e="<name>"`; the check reads each marked element's text, or its `href`, `src` or `data-url`, and compares

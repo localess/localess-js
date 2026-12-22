@@ -118,7 +118,7 @@ const ok = 1 < 2;
 
 Raw <img src="x" onerror="window.e2eInjected=true"> and ![unsafe image](javascript:window.e2eInjected=true)
 
-Inline ![dot](${pixel}), then an image of its own:
+Inline ![dot](${pixel}), one [in a link ![linked](${pixel})](https://localess.app/image), then an image of its own:
 
 ![Red pixel](${pixel} "Image title")
 

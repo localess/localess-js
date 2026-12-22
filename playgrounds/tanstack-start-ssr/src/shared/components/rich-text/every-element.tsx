@@ -51,6 +51,28 @@ export const everyElement: LocalessReactRichTextComponents = {
       * * *
     </div>
   ),
+  table: ({ children }) => (
+    <table data-override="table" className="w-full text-left">
+      {children}
+    </table>
+  ),
+  tableRow: ({ children }) => (
+    <tr data-override="tableRow" className="border-b border-teal-500">
+      {children}
+    </tr>
+  ),
+  tableHeader: ({ children, ...cell }) => (
+    <th {...cell} data-override="tableHeader" scope="col" className="text-teal-600">
+      {children}
+    </th>
+  ),
+  tableCell: ({ children, ...cell }) => (
+    <td {...cell} data-override="tableCell" className="py-1">
+      {children}
+    </td>
+  ),
+  image: ({ src, alt, title }) => <img data-override="image" src={src} alt={alt} title={title} loading="lazy" className="rounded" />,
+  hardBreak: () => <br data-override="hardBreak" />,
   bold: ({ children }) => <b data-override="bold">{children}</b>,
   italic: ({ children }) => <i data-override="italic">{children}</i>,
   strike: ({ children }) => <del data-override="strike">{children}</del>,

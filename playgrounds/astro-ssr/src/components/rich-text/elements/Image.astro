@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['image'];
+
+const { src, alt, title } = Astro.props;
+---
+
+<img data-override="image" {src} {alt} {title} loading="lazy" class="rounded" />
