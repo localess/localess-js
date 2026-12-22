@@ -1,4 +1,4 @@
-import type { LocalessRichTextInput } from '../model.js';
+import type { LocalessRichTextAttributes, LocalessRichTextInput } from '../model.js';
 
 export interface RichTextFixture {
   title: string;
@@ -120,9 +120,9 @@ export const richTextFixtures: RichTextFixture[] = [
     parity: true,
   },
   {
-    title: 'javascript: href is sanitized to empty (intentionally stricter than TipTap)',
+    title: 'a link with a javascript: href renders as its text (intentionally stricter than TipTap)',
     input: doc(p(t('x', [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }]))),
-    expected: '<p><a href="">x</a></p>',
+    expected: '<p>x</p>',
     parity: false,
   },
   {
@@ -182,5 +182,74 @@ export const richTextFixtures: RichTextFixture[] = [
     expected:
       '<h1>H1</h1><h2>H2</h2><h3>H3</h3><h4>H4</h4><h5>H5</h5><h6>H6</h6><p>paragraph</p><p><strong>Bold</strong></p><p><em>Italic</em></p><p><s>Strike</s></p><p><u>Underline</u></p><p><code>Code is Here</code></p><p><strong><em>Bold Italic</em></strong></p><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://example.com">Visit</a></p><p></p><p>Ordered List</p><ol><li><p>First</p></li><li><p>Second</p></li></ol><p>Bullet List</p><ul><li><p>First</p></li><li><p>Second</p></li></ul><pre><code>This is Code Block</code></pre><pre><code class="language-typescript">const x: number = 1;</code></pre><blockquote><p>Quote</p></blockquote><hr>',
     parity: true,
+  },
+];
+
+/** One `attributes` option, rendered over a document. Every Localess renderer must produce exactly `expected`. */
+export interface RichTextAttributesFixture {
+  title: string;
+  input: LocalessRichTextInput;
+  attributes: LocalessRichTextAttributes;
+  expected: string;
+}
+
+const editorLink = { type: 'link', attrs: { href: '/a', target: '_blank', rel: 'nofollow', class: 'editor' } };
+
+/** The cases of the `attributes` option every Localess renderer must pass. */
+export const richTextAttributesFixtures: RichTextAttributesFixture[] = [
+  {
+    title: 'adds attributes to nodes and marks, at every depth',
+    input: doc({
+      type: 'bulletList',
+      content: [
+        {
+          type: 'listItem',
+          content: [p(t('a', [{ type: 'bold' }])), { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('b'))] }] }],
+        },
+      ],
+    }),
+    attributes: { bulletList: { class: 'list' }, bold: { class: 'strong', 'data-kind': 'bold' } },
+    expected:
+      '<ul class="list"><li><p><strong class="strong" data-kind="bold">a</strong></p><ul class="list"><li><p>b</p></li></ul></li></ul>',
+  },
+  {
+    title: "joins the editor's class and keeps its other attributes",
+    input: doc(p(t('x', [editorLink]))),
+    attributes: { link: { class: 'link' } },
+    expected: '<p><a target="_blank" rel="nofollow" href="/a" class="editor link">x</a></p>',
+  },
+  {
+    title: 'replaces an attribute, and leaves out a null or undefined one',
+    input: doc(p(t('x', [editorLink]))),
+    attributes: { link: { target: undefined, rel: 'noopener', class: null, title: null } },
+    expected: '<p><a rel="noopener" href="/a" class="editor">x</a></p>',
+  },
+  {
+    title: 'calls a function with the props of the element',
+    input: doc({ type: 'heading', attrs: { level: 2 }, content: [t('Hello '), t('you', [{ type: 'bold' }])] }, p(t('x', [editorLink]))),
+    attributes: { heading: ({ level, text }) => ({ id: text, class: `title-${level}` }), link: ({ href }) => ({ 'data-href': href }) },
+    expected:
+      '<h2 id="Hello you" class="title-2">Hello <strong>you</strong></h2><p><a target="_blank" rel="nofollow" href="/a" class="editor" data-href="/a">x</a></p>',
+  },
+  {
+    title: "adds a heading level's to those of every heading, and lets the level win",
+    input: doc({ type: 'heading', attrs: { level: 1 }, content: [t('A')] }, { type: 'heading', attrs: { level: 2 }, content: [t('B')] }),
+    attributes: {
+      heading: ({ text }) => ({ id: text, class: 'title', lang: 'en' }),
+      h1: ({ level }) => ({ class: `big-${level}`, lang: 'de' }),
+    },
+    expected: '<h1 id="A" class="title big-1" lang="de">A</h1><h2 id="B" class="title" lang="en">B</h2>',
+  },
+  {
+    title: "puts a code block's on the pre, and a rule's on the hr",
+    input: doc({ type: 'codeBlock', attrs: { language: 'js' }, content: [t('a')] }, { type: 'horizontalRule' }),
+    attributes: { codeBlock: ({ language }) => ({ class: 'code', 'data-language': language }), horizontalRule: { class: 'rule' } },
+    expected: '<pre class="code" data-language="js"><code class="language-js">a</code></pre><hr class="rule">',
+  },
+  {
+    title: 'checks the href of a link, and escapes values',
+    input: doc(p(t('x', [editorLink]))),
+    attributes: { link: { href: 'javascript:alert(1)', title: '"<b>' } },
+    expected: '<p><a target="_blank" rel="nofollow" class="editor" title="&quot;&lt;b&gt;">x</a></p>',
   },
 ];

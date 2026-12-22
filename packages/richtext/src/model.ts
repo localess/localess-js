@@ -60,7 +60,64 @@ export type LocalessRichTextInput =
 export type LocalessRichTextElement = LocalessRichTextNode['type'] | LocalessRichTextMark['type'] | 'doc';
 
 /**
- * Props passed to a custom renderer. `children` is the pre-rendered content of
+ * The props a component renderer (`@localess/react`, `@localess/vue`) gets for each node and mark type, besides
+ * its children. An absent or empty value is left out. React names `class` `className`. `heading` stands for every
+ * level, `h1` to `h6` for one.
+ */
+export interface LocalessRichTextComponentProps {
+  paragraph: object;
+  /** `text` is the heading's plain text, for an anchor `id`. */
+  heading: { level: 1 | 2 | 3 | 4 | 5 | 6; text: string };
+  /** A heading of this level only. */
+  h1: { level: 1; text: string };
+  h2: { level: 2; text: string };
+  h3: { level: 3; text: string };
+  h4: { level: 4; text: string };
+  h5: { level: 5; text: string };
+  h6: { level: 6; text: string };
+  bulletList: object;
+  /** `start` is absent for a list that starts at 1. */
+  orderedList: { start?: number };
+  listItem: object;
+  /** `text` is the code, for a syntax highlighter. */
+  codeBlock: { language?: string; text: string };
+  blockquote: object;
+  horizontalRule: object;
+  /** `marks` holds the formatting, which a custom `text` renderer has to apply itself. */
+  text: { text: string; marks?: LocalessRichTextMark[] };
+  bold: object;
+  italic: object;
+  strike: object;
+  underline: object;
+  code: object;
+  /** `href` is never empty, and has passed `sanitizeUrl`. */
+  link: { href: string; target?: string; rel?: string; class?: string };
+}
+
+/** Attributes to set on an element. `null` or `undefined` leaves one out, even one the editor set. */
+export type LocalessRichTextAttributeValues = Record<string, string | number | null | undefined>;
+
+/**
+ * Attributes to add to the default element of each node and mark type: an object, or a function of the
+ * element's {@link LocalessRichTextComponentProps}. A `class` is added to the editor's; any other value
+ * replaces it. A `codeBlock`'s go on its `<pre>`. A heading gets those of `heading` and of its level (`h1` to
+ * `h6`), which wins. A type with a custom renderer ignores them.
+ *
+ * @example
+ * ```ts
+ * const attributes: LocalessRichTextAttributes = {
+ *   link: { class: 'link' },
+ *   heading: ({ text }) => ({ id: slugify(text) }),
+ *   h1: { class: 'title' },
+ * };
+ * ```
+ */
+export type LocalessRichTextAttributes<TValues = LocalessRichTextAttributeValues> = {
+  [K in Exclude<keyof LocalessRichTextComponentProps, 'text'>]?: TValues | ((props: LocalessRichTextComponentProps[K]) => TValues);
+};
+
+/**
+ * Props passed to a custom string renderer. `children` is the pre-rendered content of
  * the node/mark; `context.renderers` is the override map with the current
  * type unset (loop prevention) for safe re-entrant rendering.
  */
@@ -79,7 +136,8 @@ export interface LocalessRichTextRendererProps<TOut> {
 export type LocalessRichTextRenderer<TOut> = (props: LocalessRichTextRendererProps<TOut>) => TOut;
 
 /**
- * Override map: node/mark type name → custom renderer. Unknown type names are
+ * Override map: node/mark type name → custom renderer. `h1` to `h6` override one heading level, before
+ * `heading`. Unknown type names are
  * allowed — that is the forward-compat seam for future node types.
  */
 export type LocalessRichTextRenderers<TOut> = Record<string, LocalessRichTextRenderer<TOut> | undefined>;

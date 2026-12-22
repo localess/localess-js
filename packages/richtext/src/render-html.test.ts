@@ -72,9 +72,9 @@ describe('renderRichTextToHtml', () => {
     expect(html).toBe('<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://x.com">go <strong>bold</strong> now</a></p>');
   });
 
-  it('sanitizes javascript: hrefs to empty string', () => {
+  it('renders a link with a javascript: href as its text', () => {
     const link = { type: 'link', attrs: { href: 'javascript:alert(1)' } };
-    expect(renderRichTextToHtml(doc(p(t('x', [link]))))).toBe('<p><a href="">x</a></p>');
+    expect(renderRichTextToHtml(doc(p(t('x', [link]))))).toBe('<p>x</p>');
   });
 
   it('skips unknown node types with one dev warning per type per render', () => {
@@ -98,12 +98,36 @@ describe('renderRichTextToHtml', () => {
     expect(html).toBe('<p><b class="loud">x</b></p>');
   });
 
-  it('passes a sanitized href to custom link renderers', () => {
-    const link = { type: 'link', attrs: { href: 'java\tscript:alert(1)' } };
-    const html = renderRichTextToHtml(doc(p(t('x', [link]))), {
+  it('passes a sanitized href to custom link renderers, and never calls them for a blocked one', () => {
+    const link = (href: string) => ({ type: 'link', attrs: { href } });
+    const html = renderRichTextToHtml(doc(p(t('x', [link(' /a ')]), t('y', [link('java\tscript:alert(1)')]))), {
       renderers: { link: ({ attrs, children }) => `<a class="app" href="${attrs?.href}">${children}</a>` },
     });
-    expect(html).toBe('<p><a class="app" href="">x</a></p>');
+    expect(html).toBe('<p><a class="app" href="/a">x</a>y</p>');
+  });
+
+  it('uses the renderer of a heading level before the one for every level, and leaves it out of the context', () => {
+    const heading = (level: number) => ({ type: 'heading', attrs: { level }, content: [t(`H${level}`)] });
+    const html = renderRichTextToHtml(doc(heading(1), heading(2)), {
+      renderers: {
+        h1: ({ content, attrs, context }) => `<i>${renderRichTextToHtml({ type: 'heading', attrs, content } as any, context)}</i>`,
+        heading: ({ children }) => `<b>${children}</b>`,
+      },
+    });
+    expect(html).toBe('<i><b>H1</b></i><b>H2</b>');
+  });
+
+  it('does not take a type named after an object method for an override', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(renderRichTextToHtml(doc({ type: 'constructor' }, p(t('a'))), { renderers: {} })).toBe('<p>a</p>');
+  });
+
+  it('applies a custom node renderer at every depth', () => {
+    const list = (...items: any[]) => ({ type: 'bulletList', content: items.map(content => ({ type: 'listItem', content })) });
+    const html = renderRichTextToHtml(doc(list([p(t('a')), list([p(t('b'))])])), {
+      renderers: { bulletList: ({ children }) => `<ul class="x">${children}</ul>` },
+    });
+    expect(html).toBe('<ul class="x"><li><p>a</p><ul class="x"><li><p>b</p></li></ul></li></ul>');
   });
 
   it('prevents infinite loops: a custom renderer can re-render its node via props.context', () => {

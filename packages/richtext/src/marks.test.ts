@@ -78,4 +78,12 @@ describe('buildMarkTree', () => {
       { kind: 'mark', mark: italic, children: [{ kind: 'text', text: 'b' }] },
     ]);
   });
+
+  it('keeps the text of a link without a usable href, not the link', () => {
+    const blocked = (href: any) => buildMarkTree([{ text: 'a', marks: [{ type: 'link', attrs: { href } }, bold] }]);
+    for (const href of ['java\tscript:alert(1)', '', null, undefined]) {
+      expect(blocked(href)).toEqual([{ kind: 'mark', mark: bold, children: [{ kind: 'text', text: 'a' }] }]);
+    }
+    expect(buildMarkTree([{ text: 'a', marks: [{ type: 'link' }] as any }])).toEqual([{ kind: 'text', text: 'a' }]);
+  });
 });

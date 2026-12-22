@@ -52,14 +52,25 @@ const html = renderRichTextToHtml(content.data.content);
 `@localess/model` — and returns `''` for `null`/`undefined`, so you don't need to guard an empty field.
 
 **Supported:** headings (h1–h6), paragraphs, bold, italic, strikethrough, underline, code, code blocks, blockquotes, horizontal rules,
-ordered and unordered lists, and links. Link `href`s pass a protocol allowlist — `javascript:` and `data:` are stripped. Unknown node types
-are skipped rather than throwing.
+ordered and unordered lists, and links. A link whose `href` is empty or not on the protocol allowlist (`javascript:`, `data:`) renders as
+its text. Unknown node types are skipped rather than throwing.
+
+### Adding a class or attribute
+
+Pass `attributes` to add to the default elements without replacing them:
+
+```ts
+const html = renderRichTextToHtml(content.data.content, {
+  attributes: { link: { class: 'link' }, heading: ({ text }) => ({ id: text }), h1: { class: 'title' } },
+});
+```
 
 ### Overriding a node type
 
 Pass `renderers` to replace how one type is rendered — node types and mark types alike. A renderer receives the node's own `attrs`, `text`
-and `marks` plus its already-rendered `children`, so you only describe the wrapper. A custom `link` renderer receives an already-sanitized
-`href`; the returned string is trusted HTML, so escape what you interpolate (`escapeAttr` / `escapeHtml`):
+and `marks` plus its already-rendered `children`, so you only describe the wrapper. It applies at every depth. A custom `link` renderer
+receives an already-checked, non-empty `href`; the returned string is trusted HTML, so escape what you interpolate (`escapeAttr` /
+`escapeHtml`):
 
 ```ts
 import { escapeAttr, renderRichTextToHtml } from '@localess/richtext';
@@ -109,8 +120,8 @@ const doc: LocalessRichTextDocument = {
 | `LocalessRichTextInput`           | What the renderer accepts — document, node, node array, `ContentRichText`, `null` or `undefined` |
 | `LocalessRichTextRenderers<TOut>` | The `renderers` override map, generic over the output type                                       |
 
-`LocalessRichTextRenderers<TOut>` is generic because the framework packages reuse it: React renders to `ReactNode`, Vue to `VNode`, this
-package to `string`.
+`@localess/react` and `@localess/vue` take components (`components`) instead of functions, with the flat props of
+`LocalessRichTextComponentProps`.
 
 ---
 

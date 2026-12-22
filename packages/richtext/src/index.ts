@@ -12,3 +12,4 @@ export {
 } from './parse-common.js';
 export * from './render-html.js';
 export * from './render-map.js';
+export * from './tree.js';

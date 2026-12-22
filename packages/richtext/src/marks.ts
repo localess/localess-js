@@ -1,4 +1,5 @@
 import type { LocalessRichTextMark } from './model.js';
+import { usableMarks } from './usable-marks.js';
 
 export interface MarkTreeText {
   kind: 'text';
@@ -24,14 +25,15 @@ export function marksEqual(a: LocalessRichTextMark, b: LocalessRichTextMark): bo
  * instead of sibling `<strong>` wrappers).
  *
  * A `text` that is not a string is read as `''`; entries of `marks` that are not
- * marks are dropped, and a `marks` that is not an array is ignored.
+ * marks are dropped, and a `marks` that is not an array is ignored. So is a `link`
+ * with no usable `href` (empty, or a URL `sanitizeUrl` refuses): its text stays.
  */
 export function buildMarkTree(nodes: Array<{ text: string; marks?: LocalessRichTextMark[] }>): MarkTreeSegment[] {
   const root: MarkTreeSegment[] = [];
   const stack: MarkTreeMark[] = [];
 
   for (const node of nodes) {
-    const marks = Array.isArray(node.marks) ? node.marks.filter(isMark) : [];
+    const marks = usableMarks(node.marks);
     const text = typeof node.text === 'string' ? node.text : '';
     let depth = 0;
     while (depth < stack.length && depth < marks.length && marksEqual(stack[depth].mark, marks[depth])) {
@@ -46,8 +48,4 @@ export function buildMarkTree(nodes: Array<{ text: string; marks?: LocalessRichT
     (stack.length > 0 ? stack[stack.length - 1].children : root).push({ kind: 'text', text });
   }
   return root;
-}
-
-function isMark(value: unknown): value is LocalessRichTextMark {
-  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string';
 }

@@ -56,9 +56,32 @@ spans differently formatted text.
 
 - **Text** is escaped `&`, `<`, `>`; **attribute values** `&`, `"`, `<`, `>`. So the output is safe to insert as HTML.
 - **A link's `href`** passes `sanitizeUrl`: `http:`, `https:`, `mailto:`, `tel:` and URLs with no scheme (`/about`, `#top`, `?q=1`,
-  `//cdn.example.com`) are kept; any other scheme (`javascript:`, `data:`, `vbscript:`) becomes `""`. It first strips what browsers ignore
-  in a URL (control characters and spaces at the ends, tabs and newlines anywhere), so `java\tscript:` is caught too. This is the one
-  difference from TipTap's output.
+  `//cdn.example.com`) are kept. A link with any other scheme (`javascript:`, `data:`, `vbscript:`), or with an empty `href`, renders as its
+  text, with no `<a>`. The check first strips what browsers ignore in a URL (control characters and spaces at the ends, tabs and newlines
+  anywhere), so `java\tscript:` is caught too. This is the one difference from TipTap's output.
+
+## Attributes
+
+`options.attributes` adds attributes to the default elements, at every depth:
+
+```ts
+import { type LocalessRichTextAttributes, renderRichTextToHtml } from '@localess/richtext';
+
+const attributes: LocalessRichTextAttributes = {
+  link: { class: 'link' },
+  heading: ({ text }) => ({ id: text.toLowerCase().replaceAll(' ', '-') }),
+  h1: { class: 'title' },
+};
+
+const html = renderRichTextToHtml(content.data.body, { attributes });
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class` is added to the one set in the editor, any other value replaces the editor's, and `null`
+leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked like the editor's. A
+heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores
+`attributes`. Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
+`LocalessRichTextComponentProps`.
 
 ## Custom renderers
 
@@ -77,17 +100,19 @@ const html = renderRichTextToHtml(content.data.body, { renderers });
 
 A renderer gets `LocalessRichTextRendererProps<string>`:
 
-| Prop                |                                                                    |
-| ------------------- | ------------------------------------------------------------------ |
-| `type`              | the node or mark type                                              |
-| `attrs`             | its attributes; a `link`'s `href` has already passed `sanitizeUrl` |
-| `text`, `marks`     | for a `text` node                                                  |
-| `content`           | the child nodes, as JSON                                           |
-| `children`          | the children, already rendered to HTML                             |
-| `context.renderers` | your map without the current type                                  |
+| Prop                |                                                               |
+| ------------------- | ------------------------------------------------------------- |
+| `type`              | the node or mark type                                         |
+| `attrs`             | its attributes; a `link`'s `href` is checked, and never empty |
+| `text`, `marks`     | for a `text` node                                             |
+| `content`           | the child nodes, as JSON                                      |
+| `children`          | the children, already rendered to HTML                        |
+| `context.renderers` | your map without the current type                             |
 
 - **Escape what you insert.** The string you return goes into the output unchanged: `escapeHtml` for text, `escapeAttr` for attribute
   values, `sanitizeUrl` for a URL that is not `attrs.href`.
+- **`h1` to `h6`** override one heading level, before `heading`.
+- **A renderer applies at every depth:** `children` holds a list inside your list rendered by your renderer too.
 - **Rendering your own node again:** call `renderRichTextToHtml(content, { renderers: context.renderers })`. The map has your renderer
   removed, so it does not call itself forever. A mark renderer gets the map unchanged.
 - **A `text` renderer** gets the escaped text as `children`, and text nodes are no longer grouped by their marks in that call.

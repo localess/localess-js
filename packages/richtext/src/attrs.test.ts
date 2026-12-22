@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { processAttrs, sanitizeElement } from './attrs.js';
+import { componentProps, processAttrs, sanitizeElement } from './attrs.js';
 
 describe('processAttrs', () => {
   it('returns {} for undefined attrs and for heading (level is consumed by the tag)', () => {
@@ -52,5 +52,47 @@ describe('sanitizeElement', () => {
     expect(sanitizeElement(bold)).toBe(bold);
     expect(sanitizeElement(noHref)).toBe(noHref);
     expect(sanitizeElement(custom)).toBe(custom);
+  });
+  it('checks the links of a text node, dropping the ones it blocks', () => {
+    const text = {
+      type: 'text',
+      marks: [{ type: 'bold' }, { type: 'link', attrs: { href: 'javascript:alert(1)' } }, { type: 'link', attrs: { href: ' /a ' } }],
+    };
+    expect(sanitizeElement(text).marks).toEqual([{ type: 'bold' }, { type: 'link', attrs: { href: '/a' } }]);
+  });
+});
+
+describe('componentProps', () => {
+  it('gives a link its set attributes only, renamed by attrMap', () => {
+    const link = { type: 'link', attrs: { href: ' /a ', target: null, rel: 'nofollow', class: 'c', onclick: 'x' } };
+    expect(componentProps(link)).toEqual({ href: '/a', rel: 'nofollow', class: 'c' });
+    expect(componentProps(link, { attrMap: { class: 'className' } })).toEqual({ href: '/a', rel: 'nofollow', className: 'c' });
+  });
+  it('gives a heading its level, the default one when it is invalid, and its plain text', () => {
+    const content = [
+      { type: 'text', text: 'Hello ' },
+      { type: 'text', text: 'world', marks: [{ type: 'bold' }] },
+    ];
+    expect(componentProps({ type: 'heading', attrs: { level: 2 }, content })).toEqual({ level: 2, text: 'Hello world' });
+    expect(componentProps({ type: 'heading', attrs: { level: 9 } })).toEqual({ level: 1, text: '' });
+  });
+  it('gives a code block its language and code', () => {
+    const content = [{ type: 'text', text: 'a < b' }];
+    expect(componentProps({ type: 'codeBlock', attrs: { language: 'js' }, content })).toEqual({ language: 'js', text: 'a < b' });
+    expect(componentProps({ type: 'codeBlock', attrs: { language: null }, content })).toEqual({ text: 'a < b' });
+  });
+  it('gives a text node its text and checked marks', () => {
+    expect(componentProps({ type: 'text', text: 'a' })).toEqual({ text: 'a' });
+    expect(componentProps({ type: 'text' })).toEqual({ text: '' });
+    const marks = [{ type: 'link', attrs: { href: 'data:x' } }, { type: 'code' }];
+    expect(componentProps({ type: 'text', text: 'a', marks })).toEqual({ text: 'a', marks: [{ type: 'code' }] });
+  });
+  it('drops attributes a known type does not have', () => {
+    expect(componentProps({ type: 'paragraph', attrs: { dangerouslySetInnerHTML: { __html: 'x' } } })).toEqual({});
+    expect(componentProps({ type: 'orderedList', attrs: { start: 1, type: 'a' } })).toEqual({});
+  });
+  it('gives an unknown type its attributes as one object, never as props', () => {
+    expect(componentProps({ type: 'image', attrs: { src: '/a.png' } })).toEqual({ attrs: { src: '/a.png' } });
+    expect(componentProps({ type: 'image' })).toEqual({});
   });
 });
