@@ -2,7 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, signal, TemplateRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from '@localess/richtext';
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalessRichText } from './localess-rich-text.component';
@@ -36,6 +41,30 @@ class RichNode {
   children = input.required<TemplateRef<unknown>>();
   json = () =>
     JSON.stringify({ level: this.level(), language: this.language(), text: this.text(), marks: this.marks(), attrs: this.attrs() });
+}
+
+@Component({
+  selector: 'img[test-rich-image]',
+  template: '',
+  host: { '[attr.src]': 'src()', '[attr.alt]': 'alt()', '[attr.title]': 'title()', loading: 'lazy' },
+})
+class RichImage {
+  src = input.required<string>();
+  alt = input.required<string>();
+  title = input<string>();
+}
+
+@Component({
+  selector: 'td[test-rich-cell]',
+  imports: [NgTemplateOutlet],
+  template: '<ng-container [ngTemplateOutlet]="children()" />',
+  host: { '[attr.colspan]': 'colspan()', '[attr.rowspan]': 'rowspan()', '[class]': 'align()' },
+})
+class RichCell {
+  colspan = input<number>();
+  rowspan = input<number>();
+  align = input<string>();
+  children = input.required<TemplateRef<unknown>>();
 }
 
 @Component({ selector: 'test-rich-rule', template: 'rule' })
@@ -75,11 +104,11 @@ describe('LocalessRichText component', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [HostComponent] }));
   afterEach(() => vi.restoreAllMocks());
 
-  for (const { title, input: content, expected } of richTextFixtures) {
+  for (const { title, input: content, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(title, () => expect(setup(content).html()).toBe(domHtml(expected)));
   }
 
-  for (const { title, input: content, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input: content, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => expect(setup(content, { attributes }).html()).toBe(domHtml(expected)));
   }
 
@@ -140,6 +169,26 @@ describe('LocalessRichText component', () => {
       [{ text: 'a', marks: [{ type: 'bold' }] }, 'a'],
       [{ attrs: { src: 'v.mp4' } }, ''],
     ]);
+  });
+
+  it('gives an image and a table cell their inputs, inside a link too', () => {
+    const image = { type: 'image', attrs: { src: '/a.png', alt: null, title: 'T' }, marks: [link('/a')] };
+    const cell = { type: 'tableCell', attrs: { colspan: 2, rowspan: 1, align: 'right' }, content: [p(text('go ', link('/a')), image)] };
+    const table = { type: 'table', content: [{ type: 'tableRow', content: [cell] }] };
+    expect(setup(table, { components: { link: RichLink, image: RichImage, tableCell: RichCell } }).html()).toBe(
+      '<table><tbody><tr><td test-rich-cell="" colspan="2" class="right"><a test-rich-link="" href="/a" data-asked="false">go ' +
+        '<img loading="lazy" test-rich-image="" src="/a.png" alt="" title="T"></a></td></tr></tbody></table>'
+    );
+  });
+
+  it('keeps an image element when its attributes change', () => {
+    const image = (src: string) => p({ type: 'image', attrs: { src, alt: 'A' } }, { type: 'hardBreak' }, text('x'));
+    const { fixture, host, html } = setup(image('/a.png'));
+    const element = host.querySelector('img');
+    fixture.componentInstance.doc.set(image('/b.png'));
+    fixture.detectChanges();
+    expect(html()).toBe('<p><img src="/b.png" alt="A"><br>x</p>');
+    expect(host.querySelector('img')).toBe(element);
   });
 
   it('leaves out what a component does not declare', () => {

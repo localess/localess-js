@@ -1,4 +1,9 @@
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,14 +29,14 @@ function domHtml(html: string): string {
 afterEach(() => vi.restoreAllMocks());
 
 describe('LocalessRichText', () => {
-  for (const { title, input, expected } of richTextFixtures) {
+  for (const { title, input, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(title, async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       expect(domHtml(await render({ content: input }))).toBe(domHtml(expected));
     });
   }
 
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, async () => {
       expect(domHtml(await render({ content: input, attributes }))).toBe(domHtml(expected));
     });
@@ -73,6 +78,20 @@ describe('LocalessRichText components', () => {
       components: { paragraph: RichNode, horizontalRule: RichNode },
     });
     expect(domHtml(html)).toBe(node({}) + node({}));
+  });
+
+  it('gives an image flat props, inside a link too', async () => {
+    const image = { type: 'image', attrs: { src: '/a.png', alt: null, title: 'T' }, marks: [link('/a')] };
+    const html = await render({ content: [text('go ', link('/a')), image], components: { link: RichLink, image: RichNode } });
+    expect(domHtml(html)).toBe(
+      domHtml(`<a href="/a" target="_blank" class="custom">go ${node({ src: '/a.png', alt: '', title: 'T' })}</a>`)
+    );
+  });
+
+  it('gives a table cell flat props, without a colspan or rowspan of one', async () => {
+    const content = { type: 'tableCell', attrs: { colspan: 2, rowspan: 1, align: 'right' }, content: [p(text('a'))] };
+    const html = await render({ content, components: { tableCell: RichNode } });
+    expect(domHtml(html)).toBe(node({ colspan: 2, align: 'right' }, 'a'));
   });
 
   it('gives a type the model does not have its stored attributes', async () => {

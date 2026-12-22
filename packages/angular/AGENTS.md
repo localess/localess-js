@@ -56,5 +56,5 @@ Open only the file the task needs.
 | `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
 | `docs/rendering-modes.md` | SSR, prerendering a static site, AnalogJS |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `LocalessSyncService` |
-| `docs/content-helpers.md` | links, references, asset URLs and `NgOptimizedImage`, rich text |
+| `docs/content-helpers.md` | links, references, asset URLs and `NgOptimizedImage`, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

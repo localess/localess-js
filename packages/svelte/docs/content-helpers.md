@@ -128,16 +128,18 @@ and its children as the `children` snippet:
 <LocalessRichText content={data.body} components={{ link: RichLink }} />
 ```
 
-| Type                         | Props besides `children`                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
-| `orderedList`                | `start?`, absent when the list starts at 1                                         |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
-| every other node or mark     | none                                                                               |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+| Type                         | Props besides `children`                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                    |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
+| `orderedList`                | `start?`, absent when the list starts at 1                                            |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                    |
+| every other node or mark     | none                                                                                  |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
 
 A mark always has `children`; a node has none when it is empty, so render a node's with `{@render children?.()}`.
 `LocalessSvelteRichTextComponentProps[type]` types a component's props, `LocalessSvelteRichTextComponents` the map.
@@ -151,6 +153,26 @@ classes, all set in one `SiteRichText` component that the pages use.
 has a component for each node and mark to start from, and
 [its page](https://github.com/localess/localess-js/blob/main/playgrounds/svelte-kit-ssr/src/lib/components/localess/RichTextPage.svelte)
 shows them next to the default elements.
+
+### Markdown
+
+A `markdown` field holds a string. Parse it with `@localess/richtext`, which you add to your `dependencies`, and render the document like a
+rich text field, with the same `components` and `attributes`:
+
+```svelte
+<script lang="ts">
+  import { LocalessRichText } from '@localess/svelte';
+  import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+
+  let { data } = $props();
+</script>
+
+<LocalessRichText content={parseMarkdownToRichText(data.text).doc} attributes={{ image: { loading: 'lazy' } }} />
+```
+
+Markdown can also hold images, line breaks and tables, which a rich text field cannot: the types `image`, `hardBreak`, `table`, `tableRow`,
+`tableHeader` and `tableCell`. An image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`,
+shows as text.
 
 ### An HTML string
 

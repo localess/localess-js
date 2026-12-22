@@ -53,5 +53,5 @@ Open only the file the task needs.
 | `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser with `getLocaless()`; locales; a missing page |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |
-| `docs/content-helpers.md` | links, references, asset URLs, rich text |
+| `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

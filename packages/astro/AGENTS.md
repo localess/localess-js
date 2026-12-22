@@ -25,7 +25,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `.env` there with Vite's `loadEnv`. Fetch with `getLocalessClient()`.
 - **The token stays on the server** and is built into the server bundle: a Public or a Preview
   token, never a Management token (`mgt_…`, `@localess/cli` only), and never in the browser.
-- **Import from `@localess/astro`, never `@localess/client` or `@localess/richtext`.**
+- **Import from `@localess/astro`, never `@localess/client` or `@localess/richtext`** (but its
+  `/markdown-parser`, for a `markdown` field).
 - **Set `componentsDir` to a folder of schema components only** (no default): every `.astro` file
   in it serves the schema its name gives by type name, so `hero-section.astro` serves `HeroSection`.
 - **Type schema components with `LocalessSchemaProps<T>`, spread `localessEditable(data)` on their
@@ -53,5 +54,5 @@ Open only the file the task needs.
 | `docs/fetching.md` | fetch a page under server or static output; locales; translations; a missing page |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; the component registry; write a schema component; fallback |
 | `docs/visual-editor.md` | turn on `livePreview` or `enableSync`; drafts; let the editor frame your site |
-| `docs/content-helpers.md` | links, references, asset URLs, rich text |
+| `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

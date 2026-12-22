@@ -1,5 +1,10 @@
 // @vitest-environment node
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,14 +17,14 @@ function comparable(html: string): string {
 }
 
 describe('LocalessRichText on the server', () => {
-  for (const { title, input, expected } of richTextFixtures) {
+  for (const { title, input, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(title, () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       expect(comparable(render(LocalessRichText, { props: { content: input as any } }).body)).toBe(comparable(expected));
     });
   }
 
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       const props = { content: input as any, attributes: attributes as any };
       expect(comparable(render(LocalessRichText, { props }).body)).toBe(comparable(expected));

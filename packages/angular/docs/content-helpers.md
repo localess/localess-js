@@ -175,20 +175,23 @@ export class ArticleComponent extends SchemaComponent<Article> {
 - **Take the content through `children`, not `<ng-content>`,** which stays empty: Angular cannot hydrate content projected into a component
   created in code.
 - **The selector decides the host element.** Angular creates `<a>` for `a[app-rich-link]`, and an extra `<app-rich-link>` around your
-  template for `app-rich-link`. Use `li[…]` for a `listItem`: a `<ul>` may hold only `<li>`.
+  template for `app-rich-link`. Use `li[…]` for a `listItem`: a `<ul>` may hold only `<li>`. The same goes for `table[…]`, `tr[…]`, `th[…]`
+  and `td[…]`.
 - **Keep block elements out of a `link`** or another mark: it sits inside a `<p>`, where the browser moves a `<div>` or `<dialog>` out of
   the server's HTML, and hydration fails. Create them when they open.
 
-| Type                         | Inputs besides `children`                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
-| `orderedList`                | `start?`, absent when the list starts at 1                                         |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
-| every other node or mark     | none                                                                               |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+| Type                         | Inputs besides `children`                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                    |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
+| `orderedList`                | `start?`, absent when the list starts at 1                                            |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                    |
+| every other node or mark     | none                                                                                  |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
 
 An input you do not declare is left out. Declare those marked `?` with `input<string>()`, not `input.required`.
 `LocalessRichTextComponentProps[type]` types the values: `input.required<LocalessRichTextComponentProps['heading']['level']>()`.
@@ -202,6 +205,31 @@ pages use.
 has a component for each node and mark to start from, and
 [its page](https://github.com/localess/localess-js/blob/main/playgrounds/angular-ssr/src/app/shared/components/localess/rich-text-page/rich-text-page.component.ts)
 shows them next to the default elements.
+
+### Markdown
+
+A `markdown` field holds a string. Parse it with `@localess/richtext`, which you add to your `dependencies`, and render the document like a
+rich text field, with the same `components` and `attributes`:
+
+```typescript
+import { Component, computed } from '@angular/core';
+import { LocalessRichText, type LocalessRichTextAttributes, SchemaComponent } from '@localess/angular';
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+
+@Component({
+  selector: 'app-article',
+  imports: [LocalessRichText],
+  template: `<ll-rich-text [content]="text()" [attributes]="attributes" />`,
+})
+export class ArticleComponent extends SchemaComponent<Article> {
+  readonly text = computed(() => parseMarkdownToRichText(this.data().text).doc);
+  readonly attributes: LocalessRichTextAttributes = { image: { loading: 'lazy' } };
+}
+```
+
+Markdown can also hold images, line breaks and tables, which a rich text field cannot: the types `image`, `hardBreak`, `table`, `tableRow`,
+`tableHeader` and `tableCell`. An image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`,
+shows as text.
 
 ### An HTML string: `llRichText`
 

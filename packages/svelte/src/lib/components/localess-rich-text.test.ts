@@ -1,4 +1,9 @@
-import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
+import {
+  richTextAttributesFixtures,
+  richTextFixtures,
+  richTextMarkdownAttributesFixtures,
+  richTextMarkdownFixtures,
+} from '@localess/richtext/test-utils';
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,7 +24,7 @@ function contentHtml(container: HTMLElement): string {
 }
 
 describe('LocalessRichText fixture parity', () => {
-  for (const fixture of richTextFixtures) {
+  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
     it(fixture.title, () => {
       const { container } = render(LocalessRichText, { props: { content: fixture.input as any } });
       expect(contentHtml(container)).toBe(domNormalize(fixture.expected));
@@ -94,6 +99,20 @@ describe('LocalessRichText components', () => {
     expect(contentHtml(container)).toBe('<div data-props="{}"></div><div data-props="{}"></div>');
   });
 
+  it('gives an image and a table cell flat props, inside a link too', () => {
+    const image = { type: 'image', attrs: { src: '/a.png', alt: null, title: 'T' }, marks: [link('/a')] };
+    const cell = { type: 'tableCell', attrs: { colspan: 2, rowspan: 1, align: 'right' }, content: [p(text('go ', link('/a')), image)] };
+    const content: any = { type: 'table', content: [{ type: 'tableRow', content: [cell] }] };
+    const components = { link: RichLink, image: RichNode, tableCell: RichNode };
+    const { container } = render(LocalessRichText, { props: { content, components } });
+    expect(propsOf(container)).toEqual([
+      [{ colspan: 2, align: 'right' }, 'go '],
+      [{ src: '/a.png', alt: '', title: 'T' }, ''],
+    ]);
+    expect(container.querySelectorAll('a')).toHaveLength(1);
+    expect(container.querySelector('a > [data-props]')).not.toBeNull();
+  });
+
   it('gives a type the model does not have its stored attributes', () => {
     const content: any = { type: 'video', attrs: { src: 'v.mp4' } };
     const { container } = render(LocalessRichText, { props: { content, components: { video: RichNode } } });
@@ -108,7 +127,7 @@ describe('LocalessRichText components', () => {
 });
 
 describe('LocalessRichText attributes', () => {
-  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       const { container } = render(LocalessRichText, { props: { content: input, attributes } });
       expect(contentHtml(container)).toBe(domNormalize(expected));
