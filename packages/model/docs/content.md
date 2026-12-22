@@ -96,6 +96,8 @@ A fetch with `resolveLink`, `resolveReference` or `resolveAsset` adds the target
 | `References` | document id | `Content` of the referenced document. Which fields it carries depends on the endpoint |
 | `Assets`     | asset id    | `AssetMetadata` (`docs/assets.md`)                                                    |
 
+A map that was asked for is there even when it is empty (`{}`); `undefined` means the fetch did not ask for it.
+
 **A lookup can miss:** the target was deleted, is not published (references also do not fall back to the default locale), or the fetch did
 not ask for it. The types still say every lookup succeeds, so `content.references[uri].data` compiles and throws on a missing key. Use the
 helpers, which check, or check yourself (`references?.[uri]?.data`). With `noUncheckedIndexedAccess` in your `tsconfig.json`, a lookup types

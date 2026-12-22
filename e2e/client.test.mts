@@ -155,6 +155,15 @@ describe('@localess/client against the mock Localess API', () => {
       assert.equal(findAsset(content.assets, page.hero)?.type, 'image/png');
     });
 
+    it('answers a map asked for as an empty one when the document points to nothing', async () => {
+      const content = await client().getContentBySlug<Page>('blog/archive/first-post', {
+        resolveLink: true,
+        resolveReference: true,
+        resolveAsset: true,
+      });
+      assert.deepEqual([content.links, content.references, content.assets], [{}, {}, {}]);
+    });
+
     it('reads drafts with a Preview token', async () => {
       const content = await client('preview').getContentBySlug<Page>('home', { version: 'draft', locale: 'fr' });
       assert.equal(content.data?.title, HOME_TITLES.fr + DRAFT_SUFFIX);
@@ -280,7 +289,7 @@ describe('@localess/client against the mock Localess API', () => {
           ['red', 'readme']
         );
         assert.equal(findLink(content.links, content.data?.link), 'https://example.com/plain');
-        assert.equal(content.links, undefined, 'a document without content links has no links map');
+        assert.deepEqual(content.links, {}, 'a document without content links has an empty links map');
       }
     });
 

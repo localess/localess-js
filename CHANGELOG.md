@@ -454,6 +454,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **`@localess/live-preview`: live edits carry what they point to.** The Visual Editor of Localess 5 sends each `input` and `change` with
+  the `links`, `references` and `assets` of the edited data, so a link, reference or image picked in the editor can resolve before it is
+  saved. The two event types have them, all optional (type `LiveEdit`). New `applyLiveEdit(document, edit)` returns the fetched document
+  with the edit's data and maps; a map the page did not ask for (no `resolveLink`, …) is not added, so the preview shows what visitors would
+  see.
+- **`Content.links`, `references` and `assets` are `{}` when asked for and empty**, as Localess 5 now answers them; before, an empty one was
+  left out as if it had not been asked for.
 - **`@localess/richtext`: `parseMarkdownToRichText` converts tables, images, line breaks and underlines.** The Localess Markdown editor
   keeps them, but a site showed `![alt](src)` and `<u>word</u>` as source text, a table as a line of words per row, and a line break as a
   space. New nodes `table`, `tableRow`, `tableHeader`, `tableCell`, `image` and `hardBreak`, with types `LocalessRichTextImageAttrs` and

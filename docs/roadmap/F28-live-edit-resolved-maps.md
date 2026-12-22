@@ -1,24 +1,12 @@
 # F28 — Live edits carry resolved links, references and assets
 
-**Status:** Backlog (not started) · **Spans:** SDK (this repo) + platform (`localess`, same F-number) **Recorded:** 2026-10-04, from the
-platform ↔ SDK sync audit.
+**Status:** In progress · **Spans:** SDK (this repo) + platform (`localess`, same F-number) · **Recorded:** 2026-10-04, from the platform ↔
+SDK sync audit; replanned 2026-12-22.
 
 ## Problem
 
-A document fetched with `resolveLink` / `resolveReference` / `resolveAsset` carries three lookup maps beside `data`: `links` (id →
-`ContentMetadata`, used by `findLink()`), `references` (id → referenced document) and `assets` (id → `AssetMetadata`: `alt`, `width`,
-`height`, …).
-
-Visual Editor live edits send only `data`. The editor's `input` / `change` events are `{ type, documentId, data }` (platform
-`edit-document.component.ts:639, 645, 658`), and the sync script forwards them unchanged. Every SDK swaps in the new `data` but keeps the
-maps from the original fetch:
-
-- React / Vue / Svelte / Angular `LocalessDocument` pass `document.links/references/assets` from page load (e.g.
-  `packages/react/src/core/components/localess-document.tsx:63-76`).
-- Astro `livePreview` re-renders server-side with the posted `data` only (`packages/astro/src/live-preview/middleware.ts:28-29`,
-  `src/lib/helpers.ts:35-38`).
-
-So anything **added or changed** in the editor is missing from the maps:
+A document fetched with `resolveLink` / `resolveReference` / `resolveAsset` carries three maps beside `data`: `links`, `references` and
+`assets`, by id. Visual Editor edits sent only `data`, so every `LocalessDocument` rendered the new data with the maps from page load:
 
 | Editor action                 | Preview result                                                           |
 | ----------------------------- | ------------------------------------------------------------------------ |
@@ -26,40 +14,27 @@ So anything **added or changed** in the editor is missing from the maps:
 | pick a reference              | `references[uri]` is `undefined` — empty render, or a throw if unguarded |
 | pick a new image              | image shows, but no `alt` / dimensions                                   |
 
-Astro `livePreview` recovers on `save` (it reloads). React / Vue / Svelte / Angular do not refetch on `save`, so the maps stay stale until
-the preview is reloaded by hand.
+## Decisions
 
-The app usually can't resolve the ids itself in the browser: `@localess/client` is server-side only and only some setups have a public
-token. Only the editor knows, at edit time, what was just picked.
+- **The editor sends the three maps with each `input` / `change`**, for the ids in `data`, read from an endpoint of the editor that shares
+  its code with the CDN API's draft reads. They are left out when that read fails.
+- **A map is applied only when the page asked for it**, so the preview does not hide a forgotten `resolveLink`. Localess answers a map asked
+  for as `{}` when it is empty, which is how the SDK tells the two apart.
+- **The rule lives once**, in `applyLiveEdit` of `@localess/live-preview`.
 
-## Proposal
+## Steps
 
-**A. The editor sends the maps with each live edit.** Extend the event, all fields optional so older SDKs ignore them:
+| #   | Step                                                                                                         | State |
+| --- | ------------------------------------------------------------------------------------------------------------ | ----- |
+| 1   | Platform: the endpoint, the maps in the events, `{}` for an empty map                                        | Done  |
+| 2   | `@localess/live-preview`: `LiveEdit`, `applyLiveEdit`; the e2e mock answers `{}`                             | Done  |
+| 3   | React: `LocalessDocument` of the browser entry and of `/rsc` (the Server Action and its cache take the maps) | Next  |
+| 4   | Vue, Svelte, Angular; Nuxt through Vue                                                                       |       |
+| 5   | Astro: `livePreview` posts the maps, `getLivePayload` returns them, the pages use them                       |       |
 
-```ts
-{ type: 'input' | 'change'; documentId: string; data: unknown; links?: Links; references?: References; assets?: Assets }
-```
-
-In two steps:
-
-1. **`links` and `assets`.** Cheap for the editor (document metadata is in memory; asset pickers already load each asset) and fixes the most
-   visible symptoms.
-2. **`references`.** The editor runs `extractContent` for the selected locale on each referenced document its pickers already load. One
-   level deep, matching the API.
-
-SDK work (this repo):
-
-- `@localess/live-preview`: add the optional fields to `EventToApp`; `onDocument` already passes the whole event to callbacks.
-- `LocalessDocument` in React (`/core`, `/rsc`), Vue, Svelte, Angular: merge event maps over the fetched ones
-  (`{ ...document.links, ...event.links }`), keeping them for subsequent edits.
-- Astro `livePreview`: POST the maps with `data`; the middleware exposes them through `getLivePayload`.
-- Tests per framework; `packages/live-preview/docs/` (`events.md`, `sync.md`) and each framework doc.
-
-**B. Follow-up, independent of A:** `LocalessDocument` in React / Vue / Svelte / Angular refreshes on `save` (refetch or the framework's
-refresh hook), so even without A the preview is correct after Save. Needs a browser-side fetch path not every setup has, so it complements A
-rather than replacing it.
+Each step has browser tests on its playgrounds: a new link, reference and image sent through the mock's editor show without a save.
 
 ## Out of scope
 
 - References inside references (the API resolves one level only).
-- Any new platform endpoint — the editor already holds everything needed.
+- Refetching on `save` in the browser packages: not needed once the edits carry the maps.

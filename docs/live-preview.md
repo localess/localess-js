@@ -41,6 +41,9 @@ The layout and the rules for extending the event union are in
   the rest of their state ("calling it again overwrites"). Turning off removes the controller's subscriptions (each registers its
   unsubscribe in a set) and its edit tracking. A counter of `init` calls keeps a load that finishes after a newer `init` from tracking edits
   twice, or at all once sync is off.
+- **One rule for applying an edit.** Every framework's `LocalessDocument` merges an edit into its document with `applyLiveEdit`, so what
+  happens to `links`, `references` and `assets` is decided once. A map the fetched document lacks is never added: Localess 5 answers a map
+  that was asked for as `{}` when it is empty, so a missing one means the page forgot the `resolve*` flag, and the preview must show that.
 - **Late subscribers catch up.** The editor sends its current state as a `change` when the preview connects. The controller registers one
   `onChange` listener when the script has loaded, before any subscriber can attach, and keeps the latest edit per `documentId`; `onDocument`
   replays it to a new subscriber. A `pong` (a new connection) clears the map.

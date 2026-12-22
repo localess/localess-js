@@ -15,6 +15,8 @@ export type { LoadLocalessSyncOptions }; // { debug?: boolean; sdk?: string }
 export { isBrowser, isServer, isIframe }; // () => boolean
 
 // Events (docs/events.md)
+export { applyLiveEdit }; // <T>(document: Content<T>, edit: LiveEdit) => Content<T>
+export type { LiveEdit }; // { data, links?, references?, assets? }: what 'input' and 'change' carry
 export type { EventToAppType }; // 'save' | 'publish' | 'unpublish' | 'pong' | 'input' | 'change' | 'enterSchema' | 'hoverSchema' | 'leaveSchema'
 export type { EventToApp }; // the union of the events, each with its fields
 export type { EventToAppOf }; // <T extends EventToAppType> the events named in T

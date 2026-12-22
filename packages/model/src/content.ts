@@ -30,15 +30,15 @@ export type Content<T extends ContentData = ContentData> = ContentMetadata & {
    */
   data?: T;
   /**
-   * All links used in the content.
+   * All links used in the content: `{}` when there are none, absent when the fetch had no `resolveLink`.
    */
   links?: Links;
   /**
-   * All references used in the content.
+   * All references used in the content: `{}` when there are none, absent when the fetch had no `resolveReference`.
    */
   references?: References;
   /**
-   * All assets used in the content.
+   * All assets used in the content: `{}` when there are none, absent when the fetch had no `resolveAsset`.
    */
   assets?: Assets;
 };

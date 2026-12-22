@@ -55,8 +55,9 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 - **Locales.** `en` (the default), `de`, `ro`, `ru`, `fr` and `es`. An unknown locale, or one a document lacks, gets the default locale's
   data; the answer's `locale` and `Content-Language` header name the locale asked for.
 - **Resolving.** `resolveLink`, `resolveReference` and `resolveAsset` fill `links`, `references` and `assets` from the ids in the document's
-  data in every locale, and are absent when they would be empty. Only UUIDs resolve. A published read links to folders and published
-  documents only; a reference resolves one level deep, in the same locale, without its own `links` or `references`.
+  data in every locale, and are absent only when not asked for: a map with nothing to resolve is `{}`. Only UUIDs resolve. A published read
+  links to folders and published documents only; a reference resolves one level deep, in the same locale, without its own `links` or
+  `references`.
 - **Errors** have the API's shape, `{ message, status, details? }`: `404` for an unknown slug or id, and for a document never published when
   you read published content. Asset transforms are checked as the platform does (`w` and `h` 1-8192, `q` 1-100, `f`, `fit`), and `/original`
   and `/download` refuse them.

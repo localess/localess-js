@@ -49,8 +49,9 @@ export interface SyncController {
   onChange(callback: (event: EventToAppOf<'change' | 'input'>) => void): Unsubscribe;
   /**
    * Subscribes to the content edits (`input` and `change`) of one document, matched by its
-   * `documentId` (`Content.id`), and calls `callback` with the edited data. Edits to other
-   * documents on the page are ignored. Same semantics as {@link on}.
+   * `documentId` (`Content.id`), and calls `callback` with the edited data and the event, which
+   * `applyLiveEdit` applies to the fetched document. Edits to other documents on the page are
+   * ignored. Same semantics as {@link on}.
    *
    * A subscriber that attaches after the document was already edited — the editor sends its
    * current state as a `change` the moment the preview connects — is called once straight away

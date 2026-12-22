@@ -62,6 +62,8 @@ A field that points elsewhere holds an id, not the target: `{ kind: 'link', type
 | `resolveReference` | `content.references` (`References`) | the referenced document: metadata, `locale` and `data`                                         |
 | `resolveAsset`     | `content.assets` (`Assets`)         | `AssetMetadata`: id, name, extension, type, `alt`, size, and width, height or duration; no URL |
 
+A map you asked for is always there, `{}` when the document points to nothing; one you did not ask for is `undefined`.
+
 What they do not do:
 
 - **One level only.** A referenced document comes without `references`, `links` or `assets` of its own, although its type (`Content`) allows

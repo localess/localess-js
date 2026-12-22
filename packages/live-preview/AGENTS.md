@@ -27,9 +27,10 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   (`LOCALESS_PREVIEW === 'true'`), not `NODE_ENV`: a preview is a production build too.
 - **One controller per app:** `createSyncController()` once, `init(origin, enabled)` once at
   startup, never per component. It is a factory so that separate bundles get separate instances.
-- **Apply edits with `sync.onDocument(content.id, data => …)`:** it filters by document and catches
-  a late subscriber up. `on` and `onChange` get every document's events. Call the returned function
-  on unmount.
+- **Apply edits with `sync.onDocument(content.id, (_data, event) => …)` and
+  `current = applyLiveEdit(current, event)`:** the first filters by document and catches a late
+  subscriber up, the second replaces the data and the `links`, `references` and `assets` it points to.
+  `on` and `onChange` get every document's events. Call the returned function on unmount.
 - **Edits are drafts:** the page they patch must have been fetched with `version: 'draft'`, which
   needs a Preview token, on the server.
 - **The editor frames your site** and loads `<origin>/scripts/sync-v1.js` into it: no
@@ -46,6 +47,6 @@ Open only the file the task needs.
 |---|---|
 | `docs/editable.md` | mark blocks and fields as selectable in the editor |
 | `docs/sync.md` | turn live editing on; load the script; the sync controller; let the editor frame the site |
-| `docs/events.md` | the events the editor sends; their types; `window.localess` |
+| `docs/events.md` | the events the editor sends; `applyLiveEdit`; their types; `window.localess` |
 | `docs/testing.md` | test code that uses the package: fake the editor frame, reset state |
 | `docs/api-reference.md` | look up every export |

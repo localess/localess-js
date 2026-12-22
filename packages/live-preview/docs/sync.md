@@ -19,7 +19,7 @@ that the edits apply to.
 ## The sync controller
 
 ```typescript
-import { createSyncController } from '@localess/live-preview';
+import { applyLiveEdit, createSyncController } from '@localess/live-preview';
 
 export const sync = createSyncController();
 
@@ -27,7 +27,11 @@ export const sync = createSyncController();
 sync.init('https://my-localess.web.app', enableSync);
 
 // In a view that renders one document
-const unsubscribe = sync.onDocument(content.id, data => render(data));
+let current = content;
+const unsubscribe = sync.onDocument(content.id, (_data, event) => {
+  current = applyLiveEdit(current, event); // docs/events.md
+  render(current);
+});
 // On unmount
 unsubscribe();
 ```
@@ -41,7 +45,7 @@ unsubscribe();
 | `ready()`                          | Resolves when the script has loaded, or failed to, or at once when sync is off. Never rejects                                             |
 | `on(events, callback)`             | Subscribes to one event name or a list (`docs/events.md`)                                                                                 |
 | `onChange(callback)`               | Subscribes to `input` and `change`                                                                                                        |
-| `onDocument(documentId, callback)` | Subscribes to `input` and `change` of one document; `callback(data, event)` gets the edited `data`                                        |
+| `onDocument(documentId, callback)` | Subscribes to `input` and `change` of one document; `callback(data, event)` gets the edited `data` and the event `applyLiveEdit` takes    |
 
 Each subscription returns a function that removes it. When `isEnabled()` is false, subscribing does nothing and returns a function that does
 nothing, so callers need no checks of their own. A subscription made before the script has loaded attaches when it loads, and removing it

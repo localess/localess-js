@@ -369,9 +369,9 @@ class MockSpace {
     if (redirect) return redirect;
     const content: Content = { ...metadataOf(document), kind: 'document', locale, data: this.dataOf(document, version, locale) };
     const refs = refsOf(this.versionsOf(document, version));
-    if (flags.resolveAsset && refs.assets.length) content.assets = this.resolveAssets(refs.assets);
-    if (flags.resolveLink && refs.links.length) content.links = this.resolveLinks(refs.links, version);
-    if (flags.resolveReference && refs.references.length) content.references = this.resolveReferences(refs.references, version, locale);
+    if (flags.resolveAsset) content.assets = this.resolveAssets(refs.assets);
+    if (flags.resolveLink) content.links = this.resolveLinks(refs.links, version);
+    if (flags.resolveReference) content.references = this.resolveReferences(refs.references, version, locale);
     return json(200, content, { 'Content-Language': locale });
   }
 

@@ -11,6 +11,7 @@ src/
   sync.ts             loadLocalessSync(origin)
   sync-controller.ts  createSyncController() — state + subscriptions
   editable.ts         data-ll-* attributes
+  live-edit.ts        LiveEdit (what input/change carry), applyLiveEdit()
   events.ts           EventToApp union, LocalessSync, window augmentation
 ```
 

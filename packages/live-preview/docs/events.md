@@ -5,8 +5,8 @@ The Visual Editor sends events to the previewed page through the sync script. Su
 
 | Event                          | Carries                           | When                                                                                      |
 | ------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`              | while a field is being typed in                                                           |
-| `change`                       | `documentId`, `data`              | a field's value is confirmed; also the editor's state when it connects                    |
+| `input`                        | `documentId` and a `LiveEdit`     | while a field is being typed in                                                           |
+| `change`                       | `documentId` and a `LiveEdit`     | a field's value is confirmed; also the editor's state when it connects                    |
 | `save`, `publish`, `unpublish` | `documentId`                      | the document is saved, published, unpublished                                             |
 | `enterSchema`                  | `id`, `schema`, `field?`, `root?` | the editor opens a block in its form; `root: true` when it goes back to the document root |
 | `hoverSchema`                  | `id`, `schema`, `field?`          | the editor's cursor hovers a block                                                        |
@@ -14,8 +14,8 @@ The Visual Editor sends events to the previewed page through the sync script. Su
 | `pong`                         |                                   | the editor answers the script's handshake                                                 |
 
 `documentId` is the `id` of the `Content` the API returned (not the `_id` of a block). `data` is the whole edited `data` of that document,
-typed `any`: cast it to your generated type. `id` and `schema` in `enterSchema` and `hoverSchema` are a block's `_id` and `_schema`, as in
-`localessEditable`.
+typed `any`: cast it to your generated type. The rest of the `LiveEdit` is `links`, `references` and `assets`: what that `data` points to
+(below). `id` and `schema` in `enterSchema` and `hoverSchema` are a block's `_id` and `_schema`, as in `localessEditable`.
 
 The script highlights the selected and hovered blocks itself; handle `enterSchema` and `hoverSchema` only to do something more, such as
 scrolling a carousel to the selected slide.
@@ -23,26 +23,47 @@ scrolling a carousel to the selected slide.
 ## Applying edits
 
 ```typescript
-sync.onDocument(content.id, (data: Page) => render(data));
+let current = content; // Content<Page>, as fetched
+
+sync.onDocument(content.id, (_data, event) => {
+  current = applyLiveEdit(current, event);
+  render(current); // its data, links, references and assets
+});
 
 sync.on(['save', 'publish', 'unpublish'], event => {
-  // the draft was saved or the published version changed: refetch if the page shows more than data
+  // the draft was saved or the published version changed: refetch if the page shows other documents too
 });
 ```
 
 `onDocument` is the one to use for content: `on('change')` and `onChange` receive the edits of every document the editor has open, so a page
 that renders several documents would apply one document's data to another.
 
+### `applyLiveEdit(document, edit)`
+
+An author who points a button to another document, picks a reference or swaps an image changes ids in `data`. The maps the page fetched
+(`content.links`, `content.references`, `content.assets`) do not hold the new ones, so rendering the new `data` with the old maps gives
+`/not-found` links and missing references. The editor sends each edit with the maps for its `data`, as a draft fetch in the same locale
+answers them, and `applyLiveEdit` returns the document with both replaced. It changes neither argument.
+
+- **Only the maps the page asked for.** A map is replaced when `document` has it. Localess answers a map that was asked for even when it is
+  empty (`{}`), so a missing one means the fetch had no `resolveLink`, `resolveReference` or `resolveAsset`. It stays missing, and the
+  editor shows the same broken link visitors would see.
+- **Apply each edit to the result of the last one**, not to the fetched document. The editor leaves the three maps out of an edit when it
+  could not read them, or is older than Localess 5.0.0, and the document then keeps those it has.
+
+Rendering `data` alone is enough for a page that uses none of the three maps.
+
 ## Types
 
-| Type              | Is                                                                              |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `EventToAppType`  | the union of the event names                                                    |
-| `EventToApp`      | the union of the events, each with its fields                                   |
-| `EventToAppOf<T>` | the events whose name is in `T`: `EventToAppOf<'input' \| 'change'>` has `data` |
-| `EventCallback`   | `(event: EventToApp) => void`                                                   |
-| `Unsubscribe`     | `() => void`: removes a subscription; safe to call more than once               |
-| `LocalessSync`    | the type of `window.localess`                                                   |
+| Type              | Is                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `EventToAppType`  | the union of the event names                                                                                                   |
+| `EventToApp`      | the union of the events, each with its fields                                                                                  |
+| `EventToAppOf<T>` | the events whose name is in `T`: `EventToAppOf<'input' \| 'change'>` has `data`                                                |
+| `LiveEdit`        | what `input` and `change` carry besides `documentId`: `{ data: any; links?: Links; references?: References; assets?: Assets }` |
+| `EventCallback`   | `(event: EventToApp) => void`                                                                                                  |
+| `Unsubscribe`     | `() => void`: removes a subscription; safe to call more than once                                                              |
+| `LocalessSync`    | the type of `window.localess`                                                                                                  |
 
 Subscribing narrows the callback's event to the names given:
 
