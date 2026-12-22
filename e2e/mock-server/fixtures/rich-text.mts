@@ -1,0 +1,116 @@
+import type { ContentRichText } from '@localess/model';
+
+type Marks = ContentRichText['marks'];
+
+function text(value: string, marks?: Marks): ContentRichText {
+  return marks ? { type: 'text', text: value, marks } : { type: 'text', text: value };
+}
+
+function paragraph(...content: ContentRichText[]): ContentRichText {
+  return content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
+}
+
+function item(...content: ContentRichText[]): ContentRichText {
+  return { type: 'listItem', content };
+}
+
+function link(href: string): Marks {
+  return [{ type: 'link', attrs: { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: null } }];
+}
+
+/**
+ * Every node and mark of the rich text model, as in the Localess demo space's Home page, with nesting, text to escape and a
+ * `javascript:` link, which renders with an empty `href`.
+ */
+export const richText: ContentRichText = {
+  type: 'doc',
+  content: [
+    ...[1, 2, 3, 4, 5, 6].map(level => ({ type: 'heading', attrs: { level }, content: [text(`H${level}`)] })),
+    paragraph(text('paragraph')),
+    paragraph(text('Bold', [{ type: 'bold' }])),
+    paragraph(text('Italic', [{ type: 'italic' }])),
+    paragraph(text('Strike', [{ type: 'strike' }])),
+    paragraph(text('Underline', [{ type: 'underline' }])),
+    paragraph(text('Code is Here', [{ type: 'code' }])),
+    paragraph(
+      text('Mixed: '),
+      text('bold and ', [{ type: 'bold' }]),
+      text('italic', [{ type: 'bold' }, { type: 'italic' }]),
+      text(' text')
+    ),
+    paragraph(text('Escaped: <b>1 < 2 & 3</b>')),
+    paragraph(text('Link', link('https://example.com/rich-text'))),
+    paragraph(text('Unsafe link', link('javascript:window.e2eInjected=true'))),
+    paragraph(),
+    paragraph(text('Ordered List')),
+    { type: 'orderedList', attrs: { start: 1 }, content: [item(paragraph(text('First'))), item(paragraph(text('Second')))] },
+    { type: 'orderedList', attrs: { start: 3 }, content: [item(paragraph(text('Third')))] },
+    paragraph(text('Bullet List')),
+    {
+      type: 'bulletList',
+      content: [
+        item(paragraph(text('First')), { type: 'bulletList', content: [item(paragraph(text('Nested')))] }),
+        item(paragraph(text('Second'))),
+      ],
+    },
+    { type: 'codeBlock', attrs: {}, content: [text('This is Code Block')] },
+    { type: 'codeBlock', attrs: { language: 'typescript' }, content: [text('const list: string[] = [];\nconst ok = 1 < 2;')] },
+    { type: 'blockquote', content: [paragraph(text('Quote')), { type: 'bulletList', content: [item(paragraph(text('Quoted item')))] }] },
+    { type: 'horizontalRule' },
+    paragraph(text('The end')),
+  ],
+};
+
+/**
+ * Every construct `parseMarkdownToRichText` supports, then what the rich text model has no place for: raw HTML and an image stay as
+ * text, a table keeps its cells' text, and a `javascript:` link has an empty `href`.
+ */
+export const markdown = `# Markdown H1
+
+## Markdown H2
+
+### Markdown H3
+
+#### Markdown H4
+
+##### Markdown H5
+
+###### Markdown H6
+
+Setext heading
+--------------
+
+**Bold**, *italic*, ~~strike~~, \`code\` and **bold with *italic* inside**.
+A soft-wrapped line, and \\*escaped stars\\*.
+
+[Link](https://example.com/markdown) and [unsafe link](javascript:window.e2eInjected=true)
+
+1. First
+2. Second
+
+Between lists
+
+3. Third
+
+- One
+  - Nested
+- Two
+
+> Quote
+>
+> - Quoted item
+
+\`\`\`typescript
+const ok = 1 < 2;
+\`\`\`
+
+---
+
+<script>window.e2eInjected = true</script>
+
+Raw <img src="x" onerror="window.e2eInjected=true"> and ![image](https://example.com/image.png)
+
+| Name | Value |
+| ---- | ----- |
+| Cell | 42    |
+`;

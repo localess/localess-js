@@ -2,6 +2,7 @@ import type { ContentRichText } from '@localess/model';
 
 import type { FixtureAsset, FixtureDocument, FixtureFolder } from '../types.mts';
 import { IDS } from './ids.mts';
+import { markdown, richText } from './rich-text.mts';
 import type { Card, EdgeCases, Fields, Level, NestedPage, Target, TargetRef } from './schemas.mts';
 
 /*
@@ -23,7 +24,7 @@ function perLocale<T>(value: (locale: TemplateLocale, i: number) => T): Record<T
   return Object.fromEntries(TEMPLATE_LOCALES.map((locale, index) => [locale, value(locale, index + 1)])) as Record<TemplateLocale, T>;
 }
 
-function richText(text: string): ContentRichText {
+function richTextParagraph(text: string): ContentRichText {
   return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
 }
 
@@ -97,14 +98,14 @@ export const draftOnly = document(
 
 const plainBlock = (id: string, title: string): Card => ({ _id: id, _schema: 'cardplain', title });
 
-/** `fields/plain` (`fieldsplain`): nothing translatable, the same value in every locale. */
+/** `fields/plain` (`fieldsplain`): nothing translatable, the same value in every locale, with every kind of rich text and markdown. */
 export const plainFields: Fields = {
   _id: 'e2e-fields-plain',
   _schema: 'fieldsplain',
   text: 'Plain text',
   textarea: 'Plain textarea',
-  richtext: richText('Plain rich text'),
-  markdown: '**Plain** markdown',
+  richtext: richText,
+  markdown,
   number: 7,
   color: '#336699',
   date: '2026-01-15',
@@ -139,7 +140,7 @@ export const translatedFields = perLocale((locale, i): Fields => ({
   _schema: 'fieldsi18n',
   text: `Text (${locale})`,
   textarea: `Textarea (${locale})`,
-  richtext: richText(`Rich text (${locale})`),
+  richtext: richTextParagraph(`Rich text (${locale})`),
   markdown: `**Markdown** (${locale})`,
   number: 10 * i,
   color: COLORS[i - 1],

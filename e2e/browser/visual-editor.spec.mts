@@ -2,8 +2,10 @@ import { expect, type Frame, type Page, test } from '@playwright/test';
 
 import { translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
+import { richText } from '../mock-server/fixtures/rich-text.mts';
 import type { Card, Fields, Page as HomePage } from '../mock-server/fixtures/schemas.mts';
-import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, settle, watch } from './helpers.mts';
+import { comparableHtml, markdownHtml, richTextHtml } from '../page-checks.mts';
+import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, richTextOf, settle, watch } from './helpers.mts';
 
 const PATH = '/de/fields/translated';
 
@@ -483,6 +485,41 @@ test.describe('in the Visual Editor', () => {
     expect(watched.syncLoads.length, 'loads of the sync script').toBeGreaterThan(0);
     expect(watched.errors, 'console errors').toEqual([]);
     expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
+  test('applies live edits of a rich text and a markdown field', async ({ page, baseURL }) => {
+    const playground = currentPlayground();
+    test.skip(playground.liveEditing !== true && playground.liveEditing !== undefined, 'applies no edit');
+    const watched = watch(page);
+    const frame = await openInEditor(page, `${baseURL}${PATH}`);
+    await markLoaded(frame);
+    await typeOnceListening(page, frame);
+    const shown = async (selector: string) => comparableHtml(await frame.locator(selector).first().evaluate(richTextOf));
+
+    const bold: Fields['richtext'] = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Now ' },
+            { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+          ],
+        },
+      ],
+    };
+    for (const [richtext, markdown] of [
+      [bold, 'Now *italic*'],
+      [richText, '## Now a heading\n\n- and\n- a list'],
+      [fields.richtext, fields.markdown],
+    ] as const) {
+      await send(page, { type: 'input', documentId: translated.id, data: { ...fields, richtext, markdown } });
+      await expect.poll(() => shown('[data-ll-field="richtext"]'), 'the rich text').toBe(richTextHtml(richtext));
+      await expect.poll(() => shown('[data-e2e="markdown"]'), 'the markdown').toBe(markdownHtml(markdown));
+    }
+
+    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+    expect(watched.errors, 'console errors').toEqual([]);
   });
 
   test('hooks a block an edit adds', async ({ page, baseURL }) => {

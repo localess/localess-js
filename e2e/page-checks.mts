@@ -1,3 +1,6 @@
+import { type LocalessRichTextInput, renderRichTextToHtml } from '@localess/richtext';
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+
 import { firstPost, helloWorldPost, upcomingPost } from './mock-server/fixtures/blog.mts';
 import { chart, clientNote, components, newBlock, richTextBlock, teaserCard } from './mock-server/fixtures/components.mts';
 import {
@@ -17,6 +20,7 @@ import {
   translated,
 } from './mock-server/fixtures/fields.mts';
 import { DRAFT_SUFFIX, HOME_TITLES } from './mock-server/fixtures/home.mts';
+import { richText } from './mock-server/fixtures/rich-text.mts';
 import type { Fields, Level, NestedPage, Page, Target, TargetRef } from './mock-server/fixtures/schemas.mts';
 import { localeNames, space } from './mock-server/fixtures/space.mts';
 import type { FixtureAsset, FixtureDocument, FixtureFolder } from './mock-server/types.mts';
@@ -33,8 +37,30 @@ export const LOCALES = Object.keys(HOME_TITLES);
  */
 export type Marker = { name: string; attr?: string; values: string[] };
 
-/** The text a page must contain, text it must not, and what its marked elements show. */
-export type PageCheck = { path: string; contains: string[]; excludes?: string[]; markers?: Marker[] };
+/** The text a page must contain, text it must not, what its marked elements show, and rendered rich text it must hold in full. */
+export type PageCheck = { path: string; contains: string[]; excludes?: string[]; markers?: Marker[]; richTexts?: string[] };
+
+/** What no page may hold: the fixtures' `javascript:` links and raw HTML as working markup. */
+const INJECTIONS = ['href="javascript:', '<script>window.e2eInjected', '<img src="x"'];
+
+/** The HTML of a rich text value, by the reference renderer that is checked against TipTap. */
+export function richTextHtml(content: LocalessRichTextInput): string {
+  return comparableHtml(renderRichTextToHtml(content));
+}
+
+/** The HTML of a markdown value, parsed into rich text as the playgrounds do. */
+export function markdownHtml(source: string): string {
+  return richTextHtml(parseMarkdownToRichText(source).doc);
+}
+
+/** HTML without what differs between frameworks for one DOM: their comments, `<hr/>`, `href` for `href=""`, and which quotes a text escapes. */
+export function comparableHtml(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<hr\s*\/>/g, '<hr>')
+    .replace(/=""(?=[\s/>])/g, '')
+    .replace(/&(quot|apos|#39|#x27);/g, (_, name: string) => ENTITIES[name]);
+}
 
 function llId(block: { _id: string }): string {
   return `data-ll-id="${block._id}"`;
@@ -109,14 +135,13 @@ function text(values: Record<string, string[]>): Marker[] {
 function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
   const data = published<Fields>(document, locale);
   const blocks = [data.block, ...data.blocks];
-  const richText = data.richtext.content?.[0]?.content?.[0]?.text;
   return {
-    contains: [llId(data), ...blocks.map(llId), `${richText}</p>`],
+    contains: [llId(data), ...blocks.map(llId)],
+    richTexts: [richTextHtml(data.richtext), markdownHtml(data.markdown)],
     markers: [
       ...text({
         text: [data.text],
         textarea: [data.textarea],
-        markdown: [data.markdown],
         number: [String(data.number)],
         color: [data.color],
         date: [data.date],
@@ -201,8 +226,8 @@ export function pageChecks(blocks: Blocks): PageCheck[] {
   for (const locale of LOCALES) {
     const prefix = `${locale}/`;
     checks.push(
-      { path: locale, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"', 'This is Code Block'] },
-      { path: `${prefix}home`, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"', 'This is Code Block'] },
+      { path: locale, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"'], richTexts: [richTextHtml(richText)] },
+      { path: `${prefix}home`, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"'], richTexts: [richTextHtml(richText)] },
       { path: `${prefix}blog/hello-world`, contains: [title(helloWorldPost.published ?? {}, locale)] },
       { path: `${prefix}blog/archive/first-post`, contains: [title(firstPost.published ?? {}, locale)] },
       { path: `${prefix}${components.fullSlug}`, ...blockCheck(blocks) },
@@ -239,11 +264,29 @@ function markerValues(html: string, marker: Marker): string[] {
 
 const DRAFT_TEXTS = [DRAFT_SUFFIX.trim(), title(upcomingPost.draft, 'en')];
 
+/** Where the page stops matching a rendered rich text, or `undefined` when it holds all of it. */
+function richTextDifference(html: string, expected: string): string | undefined {
+  if (html.includes(expected)) return undefined;
+  let matched = 0;
+  while (matched < expected.length && html.includes(expected.slice(0, matched + 1))) matched++;
+  const start = expected.slice(0, matched);
+  const shown = html.slice(html.indexOf(start) + matched).slice(0, 80);
+  return `rich text differs after ${JSON.stringify(start.slice(-60))}: shows ${JSON.stringify(shown)}, expected ${JSON.stringify(expected.slice(matched, matched + 80))}`;
+}
+
 /** What is wrong with the HTML of a checked page: from a file, a server, or a browser's DOM. */
 export function contentProblems(check: PageCheck, html: string, transferState: boolean): string[] {
   const problems: string[] = [];
   for (const text of check.contains) {
     if (!html.includes(text)) problems.push(`${check.path}: missing ${JSON.stringify(text)}`);
+  }
+  const comparable = check.richTexts ? comparableHtml(html) : '';
+  for (const expected of check.richTexts ?? []) {
+    const difference = richTextDifference(comparable, expected);
+    if (difference) problems.push(`${check.path}: ${difference}`);
+  }
+  for (const text of INJECTIONS) {
+    if (html.includes(text)) problems.push(`${check.path}: contains the markup ${JSON.stringify(text)}`);
   }
   for (const text of DRAFT_TEXTS) {
     if (html.includes(text)) problems.push(`${check.path}: contains draft content ${JSON.stringify(text)}`);

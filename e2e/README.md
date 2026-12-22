@@ -145,6 +145,10 @@ each playground with `npm run build`, one after another, and checks:
   `Button` only. A block with no component shows the "No component for schema" message with its schema name, or the fallback component.
   `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`,
   and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`.
+- **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark (Home and `fields/plain` show it) and a
+  markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the playgrounds parse and show with their
+  `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it, comments and equivalent spellings aside. Both
+  also hold a `javascript:` link, and the markdown raw HTML: the link must have an empty `href`, and the HTML must show as text.
 - **The field kinds.** The same playgrounds prerendered `fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`,
   `fields/edge-cases-legacy` and the four targets in every locale. Each playground has the same components, written for its framework, which
   mark what they show with `data-e2e="<name>"`; the check reads each marked element's text, or its `href`, `src` or `data-url`, and compares
@@ -219,6 +223,8 @@ all nineteen run in parallel. Locally an already running mock is reused; in CI t
 - **Hydration**: `/de/home` and `/de/fields/plain` show their content and read nothing from Localess in the browser, with no console error,
   no request carrying a Preview token, and no load of the sync script outside the Visual Editor. The browser-only apps skip it: they read
   every page in the browser.
+- **Rich text and markdown**: once hydrated, the elements showing them on `/de/fields/plain` and `/de/home` hold exactly the expected HTML,
+  and no script in the content ran.
 - **Images**: the asset field's `<img>` loads from the mock at the fixture's size.
 - **Switching locale**: from `/de/home`, the header's link to French opens `/fr` with the French Home and every locale named in French,
   through the framework's router (Astro aside), with no console error. The test notes what the browser read from Localess on the way.

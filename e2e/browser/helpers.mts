@@ -52,3 +52,8 @@ export function currentPlayground(): Playground {
   if (!playground) throw new Error(`No playground for the project ${test.info().project.name}`);
   return playground;
 }
+
+/** The HTML of the rich text `element` shows, without Angular's `<ll-rich-text>` host. Runs in the page. */
+export function richTextOf(element: Element): string {
+  return (element.querySelector('ll-rich-text') ?? element).innerHTML.trim();
+}

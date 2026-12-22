@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { beta, blueAsset, redAsset } from '../mock-server/fixtures/fields.mts';
+import { beta, blueAsset, plain, redAsset } from '../mock-server/fixtures/fields.mts';
 import { HOME_TITLES } from '../mock-server/fixtures/home.mts';
-import type { Target } from '../mock-server/fixtures/schemas.mts';
+import { richText } from '../mock-server/fixtures/rich-text.mts';
+import type { Fields, Target } from '../mock-server/fixtures/schemas.mts';
 import { localeNames, space } from '../mock-server/fixtures/space.mts';
-import { contentProblems, LOCALES, MISSING_PATHS, pageChecks } from '../page-checks.mts';
-import { currentPlayground, MOCK_API, published, settle, watch } from './helpers.mts';
+import { comparableHtml, contentProblems, LOCALES, markdownHtml, MISSING_PATHS, pageChecks, richTextHtml } from '../page-checks.mts';
+import { currentPlayground, MOCK_API, published, richTextOf, settle, watch } from './helpers.mts';
 
 /** The console errors a failed read leaves in any app: the browser's own, and the client's report, after its color code. */
 const CLIENT_FAILURE_LOGS = new RegExp(`^(Failed to load resource: |(${String.fromCharCode(27)}\\[\\d+m)?\\[Localess:Client\\])`);
@@ -34,6 +35,22 @@ async function failBrowserReads(page: Page, url: string, { status }: { status: n
   return failed;
 }
 
+/**
+ * Opens `path`, waits until it is hydrated, and returns the selectors whose element does not hold exactly the expected HTML, with
+ * what it holds, and any script of the fixtures that ran.
+ */
+async function renderedOnce(page: Page, path: string, expected: Record<string, string>): Promise<{ selector: string; html: string }[]> {
+  await page.goto(path);
+  await settle(page);
+  const problems: { selector: string; html: string }[] = [];
+  for (const [selector, html] of Object.entries(expected)) {
+    const shown = comparableHtml(await page.locator(selector).first().evaluate(richTextOf));
+    if (shown !== html) problems.push({ selector, html: shown });
+  }
+  if (await page.evaluate(() => 'e2eInjected' in window)) problems.push({ selector: 'window', html: 'ran a script from the content' });
+  return problems;
+}
+
 test.describe('in a browser', () => {
   for (const path of ['/de/home', '/de/fields/plain']) {
     test(`hydrates ${path} without reading Localess again, and without errors`, async ({ page }) => {
@@ -50,6 +67,18 @@ test.describe('in a browser', () => {
       expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
     });
   }
+
+  test('shows every kind of rich text and markdown as the reference renderer does, once hydrated', async ({ page }) => {
+    const fields = published<Fields>(plain, 'de');
+    const watched = watch(page);
+    const problems = await renderedOnce(page, '/de/fields/plain', {
+      '[data-ll-field="richtext"]': richTextHtml(fields.richtext),
+      '[data-e2e="markdown"]': markdownHtml(fields.markdown),
+    });
+    expect(problems, 'rich text and markdown of the fields page').toEqual([]);
+    expect(await renderedOnce(page, '/de/home', { '[data-ll-field="content"]': richTextHtml(richText) }), 'rich text of Home').toEqual([]);
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
 
   for (const [path, asset] of [
     ['/de/fields/plain', redAsset],

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+import { richTextFixtures } from '@localess/richtext/test-utils';
+
+import { markdownHtml, richTextHtml } from '../page-checks.mts';
+import { markdown, richText } from './fixtures/rich-text.mts';
 import { ANY_PREVIEW_TOKEN, space } from './fixtures/space.mts';
 import { type Fault, type MockServer, type RecordedRequest, startMockServer } from './server.mts';
 
@@ -31,6 +36,72 @@ describe('fixture tokens', () => {
       `xprv_${'a'.repeat(38)}`,
     ]) {
       assert.ok(!ANY_PREVIEW_TOKEN.test(text), text);
+    }
+  });
+});
+
+/** Every node and mark type of a rich text value. */
+function richTextTypes(value: unknown, types = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) richTextTypes(item, types);
+  else if (value && typeof value === 'object') {
+    const { type, content, marks } = value as { type?: string; content?: unknown; marks?: unknown };
+    if (type) types.add(type);
+    richTextTypes(content, types);
+    richTextTypes(marks, types);
+  }
+  return types;
+}
+
+describe('fixture rich text', () => {
+  const realistic = richTextFixtures.find(fixture => fixture.title.startsWith('realistic document exercising every node'));
+
+  it('has every node and mark of the corpus the framework packages are tested with', () => {
+    assert.ok(realistic);
+    assert.deepEqual([...richTextTypes(richText)].sort(), [...richTextTypes(realistic.input)].sort());
+  });
+
+  it('renders the types that must show as markup, and its unsafe link without a URL', () => {
+    const html = richTextHtml(richText);
+    for (const part of [
+      '<h1>H1</h1>',
+      '<h6>H6</h6>',
+      '<strong>Bold</strong>',
+      '<em>Italic</em>',
+      '<s>Strike</s>',
+      '<u>Underline</u>',
+      '<code>Code is Here</code>',
+      '<ol start="3">',
+      '<ul><li><p>First</p><ul><li><p>Nested</p></li></ul></li>',
+      '<pre><code class="language-typescript">',
+      '<blockquote><p>Quote</p><ul>',
+      '<hr>',
+      'href="https://example.com/rich-text">Link</a>',
+      'href>Unsafe link</a>',
+      '&lt;b&gt;1 &lt; 2 &amp; 3&lt;/b&gt;',
+    ]) {
+      assert.ok(html.includes(part), `${part} in ${html}`);
+    }
+  });
+
+  it('parses its markdown into the same types but underline, keeping raw HTML as text', () => {
+    const { doc, unsupported } = parseMarkdownToRichText(markdown);
+    const expected = richTextTypes(richText);
+    expected.delete('underline');
+    assert.deepEqual([...richTextTypes(doc)].sort(), [...expected].sort());
+    assert.deepEqual(
+      unsupported.map(report => report.element),
+      ['table']
+    );
+    const html = markdownHtml(markdown);
+    for (const part of [
+      '<h1>Markdown H1</h1>',
+      '<h2>Setext heading</h2>',
+      '<ol start="3">',
+      '<a href>unsafe link</a>',
+      '&lt;script&gt;window.e2eInjected = true&lt;/script&gt;',
+      '&lt;img src="x"',
+    ]) {
+      assert.ok(html.includes(part), `${part} in ${html}`);
     }
   });
 });

@@ -1,44 +1,7 @@
-import type { ContentRichText } from '@localess/model';
-
 import type { FixtureDocument } from '../types.mts';
 import { IDS } from './ids.mts';
+import { richText } from './rich-text.mts';
 import type { Page } from './schemas.mts';
-
-function text(value: string, marks?: ContentRichText['marks']): ContentRichText {
-  return marks ? { type: 'text', text: value, marks } : { type: 'text', text: value };
-}
-
-function paragraph(...content: ContentRichText[]): ContentRichText {
-  return content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
-}
-
-function list(type: 'orderedList' | 'bulletList', ...items: string[]): ContentRichText {
-  return {
-    type,
-    ...(type === 'orderedList' ? { attrs: { start: 1 } } : {}),
-    content: items.map(item => ({ type: 'listItem', content: [paragraph(text(item))] })),
-  };
-}
-
-/** Every node and mark the playgrounds' rich text renders, as in the Localess demo space's Home page. */
-export const richText: ContentRichText = {
-  type: 'doc',
-  content: [
-    ...[1, 2, 3, 4, 5, 6].map(level => ({ type: 'heading', attrs: { level }, content: [text(`H${level}`)] })),
-    paragraph(text('paragraph')),
-    paragraph(text('Bold', [{ type: 'bold' }])),
-    paragraph(text('Italic', [{ type: 'italic' }])),
-    paragraph(text('Strike', [{ type: 'strike' }])),
-    paragraph(text('Underline', [{ type: 'underline' }])),
-    paragraph(text('Code is Here', [{ type: 'code' }])),
-    paragraph(),
-    paragraph(text('Ordered List')),
-    list('orderedList', 'First', 'Second'),
-    paragraph(text('Bullet List')),
-    list('bulletList', 'First', 'Second'),
-    { type: 'codeBlock', attrs: {}, content: [text('This is Code Block')] },
-  ],
-};
 
 const COPY: Record<string, { title: string; description: string }> = {
   en: {
