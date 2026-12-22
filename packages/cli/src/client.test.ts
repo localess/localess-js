@@ -324,13 +324,6 @@ describe('localessCliClient', () => {
 
 // Error bodies as Localess sends them (`sendV1Error`): what goes wrong is in `details`, not in `message`.
 describe('the details of an API error', () => {
-  async function zodErrorBody(): Promise<unknown> {
-    const { z } = await import('zod');
-    const schema = z.object({ schemas: z.array(z.object({ id: z.string(), fields: z.array(z.object({ name: z.string() })) })) });
-    const error = schema.safeParse({ schemas: [{ id: 1, fields: [{}] }] }).error;
-    return JSON.parse(JSON.stringify({ details: error, message: 'Bad request body', status: 'INVALID_ARGUMENT' }));
-  }
-
   it('reads a text', () => {
     expect(detailLines({ details: 'Locale fr is not in space locales', message: 'Bad request', status: 'INVALID_ARGUMENT' })).toEqual([
       'Locale fr is not in space locales',
@@ -351,15 +344,15 @@ describe('the details of an API error', () => {
     expect(detailLines(body)).toEqual(['Keys: bad key, trailing.']);
   });
 
-  it('reads the issues of a zod error, as JSON.stringify leaves a zod 4 error', async () => {
-    expect(detailLines(await zodErrorBody())).toEqual([
-      'schemas.0.id: Invalid input: expected string, received number',
-      'schemas.0.fields.0.name: Invalid input: expected string, received undefined',
+  it('reads where a request body broke the rules, and any other object as JSON', () => {
+    const issues = [
+      { path: ['schemas', 0, 'fields', 0, 'source'], message: 'Invalid input: expected string, received undefined' },
+      { path: [], message: 'Unrecognized key: "type"' },
+    ];
+    expect(detailLines({ details: { issues }, message: 'Bad request body', status: 'INVALID_ARGUMENT' })).toEqual([
+      'schemas.0.fields.0.source: Invalid input: expected string, received undefined',
+      '(body): Unrecognized key: "type"',
     ]);
-  });
-
-  it('reads zod issues sent as an array, and any other object as JSON', () => {
-    expect(detailLines({ details: { issues: [{ path: [], message: 'Expected object' }] } })).toEqual(['(body): Expected object']);
     expect(detailLines({ details: { limit: 5 } })).toEqual(['{"limit":5}']);
   });
 

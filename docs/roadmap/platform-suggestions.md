@@ -1,6 +1,6 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), items 1 to 4 done · **Spans:** platform; the SDK side is done unless an item says
+**Status:** Suggestions for the platform (`localess`), items 1 to 6 done · **Spans:** platform; the SDK side is done unless an item says
 otherwise · **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line
 numbers are at platform commit `6fd84ab`.
 
@@ -28,36 +28,15 @@ Done on 2026-12-22: a component has the name `type generate` gives the schema's 
 Done on 2026-12-22: `LocalessContentRichText` has `text`, `marks` and `attrs`, with the attributes of each node listed, and
 `LocalessContentRichTextMark` is a component.
 
-## 5. `Content` is always a document
+## 5. `Content` is always a document — done
 
-**Where:** `Content` at `open-api.ts:196-260` takes `kind` from `ContentMetadata` (`open-api.ts:273-277`, enum `['folder', 'document']`).
+Done on 2026-12-22: `LocalessContent` has `kind: 'document'`; `LocalessContentMetadata` keeps both kinds, since the links list folders too.
 
-The content endpoints serve documents only (a folder's slug answers 404), so a `Content` never has `kind: 'folder'`. `@localess/model`'s
-`Content` is `ContentMetadata & { kind: 'document'; … }`. `ContentMetadata` keeps both values, since `Links` lists folders too.
+## 6. Send zod's `issues`, not the serialized `ZodError` — done
 
-**Suggestion:** in `Content`'s own object, add `kind: { type: 'string', enum: ['document'] }` and list `kind` under `required`.
-
-## 6. Send zod's `issues`, not the serialized `ZodError`
-
-**Where:** `apps/server/src/modules/schemas/controllers/schema.management.controller.ts:56` and
-`apps/server/src/modules/translations/controllers/translation.management.controller.ts:91`, both `{ details: body.error }`.
-
-With zod 4.6.5, a `ZodError` turns into JSON as `{ name, message }`: the issues arrive as **one string**, the pretty-printed issue array
-inside `message`, not as an array:
-
-```json
-{
-  "details": { "name": "ZodError", "message": "[\n  {\n    \"expected\": \"string\", … \"path\": [\"schemas\", 0, \"id\"] … }\n]" },
-  "message": "Bad request body",
-  "status": "INVALID_ARGUMENT"
-}
-```
-
-A client has to `JSON.parse` the message to show which field is wrong. The asset and task controllers already format `error.issues`
-themselves.
-
-**Suggestion:** send `{ details: { issues: body.error.issues } }` (or only `path` and `message` of each). The CLI already reads
-`details.issues` and falls back to parsing the message (`zodIssues` in `packages/cli/src/client.ts`), so this breaks no CLI version.
+Done on 2026-12-22: a refused body answers `details: { issues: [{ path, message }] }`, and the CLI no longer parses the serialized
+`ZodError`. A field is checked by its `kind` and a schema by its `type`, so an issue names the value that is wrong instead of
+`Invalid input` for the whole schema.
 
 ## 7. Spec examples that show old shapes
 

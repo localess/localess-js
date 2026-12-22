@@ -101,18 +101,6 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(item => typeof item === 'string');
 }
 
-/** The issues of a zod error: its own `issues`, or the JSON text of them that `JSON.stringify` keeps of a zod 4 error. */
-function zodIssues(details: Record<string, unknown>): { path?: unknown; message?: unknown }[] | undefined {
-  if (Array.isArray(details.issues)) return details.issues as { path?: unknown; message?: unknown }[];
-  if (details.name !== 'ZodError' || typeof details.message !== 'string') return undefined;
-  try {
-    const parsed: unknown = JSON.parse(details.message);
-    return Array.isArray(parsed) ? (parsed as { path?: unknown; message?: unknown }[]) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * The `details` of an error body as lines: what Localess explains beyond `message` — a text, the reasons a schema
  * push was refused (`errors`), the refused translation keys (`keys`), or where a request body broke the API's rules.
@@ -128,9 +116,8 @@ export function detailLines(body: unknown): string[] {
     lines = [];
   } else {
     const record = details as Record<string, unknown>;
-    const issues = zodIssues(record);
-    if (issues) {
-      lines = issues.map(issue => {
+    if (Array.isArray(record.issues)) {
+      lines = (record.issues as { path?: unknown; message?: unknown }[]).map(issue => {
         const path = Array.isArray(issue.path) && issue.path.length > 0 ? issue.path.join('.') : '(body)';
         return `${path}: ${typeof issue.message === 'string' ? issue.message : 'invalid'}`;
       });
