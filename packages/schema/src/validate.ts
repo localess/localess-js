@@ -12,8 +12,7 @@ const ENUM_VALUE_PATTERN = /^[a-zA-Z]$|^[a-zA-Z][a-zA-Z0-9-_]*[a-zA-Z0-9]$/;
  * `ContentRichTextMark`, …), which a schema's type would collide with. `validate` refuses a schema id whose type name
  * is one of them (`schema/reserved-id`), and `type generate` gives such a schema a `2` suffix.
  *
- * Localess refuses the first nine; `ContentRichTextMark`, `Assets`, `References` and `AssetMetadata` are reserved here
- * ahead of it.
+ * Localess refuses the first ten; `Assets`, `References` and `AssetMetadata` are reserved here ahead of it.
  */
 export const RESERVED_SCHEMA_NAMES: readonly string[] = [
   'Translations',

@@ -32,8 +32,8 @@ localess type generate [--path <output>] [--prefix <prefix>]
 3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`), with
    `--prefix` prepended (the prefix also applies to the helper types and `ContentData`). Localess refuses two ids that take one type name,
    or a reserved one (`@localess/schema`'s `RESERVED_SCHEMA_NAMES`: the helper types, `Content`, `Links`, `Assets`, …); a space imported
-   from Localess 4.x may hold them, and Localess does not refuse `ContentRichTextMark`, `Assets`, `References` or `AssetMetadata` yet. The
-   later one, in id order, or the reserved one, gets `2` (`HeroBanner2`, `ContentData2`, `Assets2`)
+   from Localess 4.x may hold them, and Localess does not refuse `Assets`, `References` or `AssetMetadata` yet. The later one, in id order,
+   or the reserved one, gets `2` (`HeroBanner2`, `ContentData2`, `Assets2`)
 
 **Examples:**
 

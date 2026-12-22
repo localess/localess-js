@@ -1,6 +1,6 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), not started · **Spans:** platform; the SDK side is done unless an item says otherwise
+**Status:** Suggestions for the platform (`localess`), item 4 done · **Spans:** platform; the SDK side is done unless an item says otherwise
 **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line numbers are
 at platform commit `6fd84ab`.
 
@@ -10,19 +10,19 @@ it.
 
 ## 1. Reserve the fixed components the spec already has
 
-**Where:** `RESERVED_SCHEMA_NAMES` in `packages/shared/src/models/schema.model.ts:20` (9 names);
+**Where:** `RESERVED_SCHEMA_NAMES` in `packages/shared/src/models/schema.model.ts:20` (10 names);
 `apps/server/src/modules/schemas/utils/open-api.ts:459`.
 
-`generateOpenApi` puts 12 fixed components in `components.schemas` (`Translations`, `AssetMetadata`, `ContentAsset`, `ContentLink`,
-`ContentReference`, `ContentRichText`, `Content`, `ContentMetadata`, `Links`, `Assets`, `References`, `ContentData`), then adds one
-component per schema to the same map. The reserved list covers 9 of them, so a schema named `assets`, `references` or `asset-metadata`
-passes validation and **replaces** the fixed component: every `$ref: '#/components/schemas/Assets'` in `Content` then points at the user's
-schema.
+`generateOpenApi` puts 13 fixed components in `components.schemas` (`Translations`, `AssetMetadata`, `ContentAsset`, `ContentLink`,
+`ContentReference`, `ContentRichText`, `ContentRichTextMark`, `Content`, `ContentMetadata`, `Links`, `Assets`, `References`, `ContentData`),
+then adds one component per schema to the same map. The reserved list covers 10 of them, so a schema named `assets`, `references` or
+`asset-metadata` passes validation and **replaces** the fixed component: every `$ref: '#/components/schemas/Assets'` in `Content` then
+points at the user's schema.
 
-**Suggestion:** add `AssetMetadata`, `Assets` and `References` to `RESERVED_SCHEMA_NAMES`, and `ContentRichTextMark` once item 4 adds that
-component. `@localess/schema`'s `RESERVED_SCHEMA_NAMES` already refuses all 13, and `type generate` already renames a clashing type with a
-`2` suffix (`Assets2`). Before the release, look for spaces that have a schema with one of these names: Localess refuses to rename a schema
-that content uses, so they need a migration path, or the check applies only to new schemas.
+**Suggestion:** add `AssetMetadata`, `Assets` and `References` to `RESERVED_SCHEMA_NAMES`. `@localess/schema`'s `RESERVED_SCHEMA_NAMES`
+already refuses all 13, and `type generate` already renames a clashing type with a `2` suffix (`Assets2`). Before the release, look for
+spaces that have a schema with one of these names: Localess refuses to rename a schema that content uses, so they need a migration path, or
+the check applies only to new schemas.
 
 ## 2. Map `_schema` values to components in the `ContentData` discriminator
 
@@ -49,26 +49,10 @@ reserved check (`content-data` → `ContentData`) protects a name the spec never
 `-`, `_` or `.`, so it is breaking for anyone with a client generated from the spec; it fits a major release, possibly together with the
 namespacing.
 
-## 4. Describe rich text fully, and add `ContentRichTextMark`
+## 4. Describe rich text fully, and add `ContentRichTextMark` — done
 
-**Where:** `ContentRichText` at `open-api.ts:165-194`.
-
-The component has `type` and `content` only. The values Localess stores (TipTap JSON) also carry `text`, `marks` and `attrs`, and generated
-clients drop or reject them. `@localess/model` has the full shape:
-
-```ts
-type ContentRichTextMark = { type: string; attrs?: Record<string, string | number | boolean | null | undefined> };
-type ContentRichText = {
-  type: string;
-  content?: ContentRichText[];
-  text?: string;
-  marks?: ContentRichTextMark[];
-  attrs?: Record<string, string | number | boolean | null | undefined>;
-};
-```
-
-**Suggestion:** add `text`, `marks` (items `$ref: '#/components/schemas/ContentRichTextMark'`) and `attrs` to `ContentRichText`, add a
-`ContentRichTextMark` component, and reserve that name (item 1).
+Done on 2026-12-22: `ContentRichText` has `text`, `marks` and `attrs`, with the attributes of each node listed, `ContentRichTextMark` is a
+component, and its name is reserved.
 
 ## 5. `Content` is always a document
 
