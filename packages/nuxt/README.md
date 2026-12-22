@@ -203,7 +203,7 @@ the preview and land on the right field.
 | [setup.md](./docs/setup.md)                     | Install, every module option, the token split, runtime config and environment variables                                                |
 | [fetching.md](./docs/fetching.md)               | `useLocalessServerClient()` in server routes, a catch-all page, locales, 404s, caching, fetching in the browser                        |
 | [components.md](./docs/components.md)           | Component registration and which schema a file serves, overrides, `fallbackComponent`, DevTools, `LocalessDocument`, schema components |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers                                                   |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                                                  |
 | [visual-editor.md](./docs/visual-editor.md)     | A preview deployment, drafts, letting the editor frame your site, sync events                                                          |
 | [api-reference.md](./docs/api-reference.md)     | Every export, auto-import and option                                                                                                   |
 

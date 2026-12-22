@@ -90,18 +90,32 @@ A rich text field holds the editor's JSON (TipTap format). `LocalessRichText` re
 
 `content` takes the field value, a node, an array of nodes, or `null`/`undefined`.
 
-To override a node or mark, map its type to a component in `renderers`. The component gets the node's fields as props (`type`, `attrs`,
-`text`, `marks`) and its children in the default slot. A link's `attrs.href` is already sanitized (`javascript:` and `data:` URLs arrive as
-`''`).
+To add a class or another attribute, keep the default element and use `attributes`, which works at every depth:
+
+```vue
+<LocalessRichText
+  :content="props.data.body"
+  :attributes="{ link: { class: 'link' }, heading: ({ text }) => ({ id: text }), h1: { class: 'title' } }" />
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class`, `style` or listener is added to the one set in the editor, any other value replaces the
+editor's, and `null` leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked
+like the editor's. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in
+`components` ignores `attributes`. Styles scoped to your component do not reach this HTML: use a utility class, a global one, or `:deep()`.
+
+To override a node or mark, map its type to a component in `components`. It applies at every depth, and gets plain props and its children in
+the default slot. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without calling your `link`
+component.
 
 ```vue
 <!-- app/components/RichLink.vue -->
 <script setup lang="ts">
-defineProps<{ attrs?: { href?: string; target?: string } }>();
+defineProps<{ href: string }>();
 </script>
 
 <template>
-  <NuxtLink :to="attrs?.href" :target="attrs?.target"><slot /></NuxtLink>
+  <NuxtLink :to="href" class="link"><slot /></NuxtLink>
 </template>
 ```
 
@@ -111,11 +125,23 @@ import RichLink from '~/components/RichLink.vue';
 </script>
 
 <template>
-  <LocalessRichText :content="props.data.body" :renderers="{ link: RichLink }" />
+  <LocalessRichText :content="props.data.body" :components="{ link: RichLink }" />
 </template>
 ```
 
-Declare the props the component uses, or set `inheritAttrs: false`, so the rest do not land on its root element.
+| Type                         | Props besides the slot                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+Props you do not declare land on the root element: the link above keeps the editor's `target`, `rel` and `class`. So declare `level` and
+`text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`.
 
 | Auto-imported                                | Returns                                                                                |
 | -------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -124,5 +150,5 @@ Declare the props the component uses, or set `inheritAttrs: false`, so the rest 
 | `renderRichText(content, options?)`          | VNodes, once                                                                           |
 | `renderRichTextToHtml(content, options?)`    | an HTML string, once                                                                   |
 
-The HTML forms take string renderers, `({ children, attrs }) => string`, which must escape what they insert with `escapeHtml`, `escapeAttr`
-and `sanitizeUrl`, imported from `@localess/vue`.
+`options` is `{ components?, attributes? }`. The HTML forms take string functions in `renderers` instead, `({ children, attrs }) => string`,
+which must escape what they insert with `escapeHtml`, `escapeAttr` and `sanitizeUrl`, imported from `@localess/vue`.

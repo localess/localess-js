@@ -25,8 +25,11 @@ export * from './plugin/localess-symbol.js';
 export {
   escapeAttr,
   escapeHtml,
+  type LocalessRichTextComponentProps,
+  type LocalessRichTextHtmlOptions,
+  type LocalessVueRichTextAttributes,
+  type LocalessVueRichTextComponents,
   type LocalessVueRichTextOptions,
-  type LocalessVueRichTextRenderers,
   renderRichText,
   renderRichTextToHtml,
   sanitizeUrl,

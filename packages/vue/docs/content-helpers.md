@@ -98,29 +98,59 @@ at runtime:
 
 `content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing).
 
+### Adding a class or attribute
+
+`attributes` keeps the default elements and adds to them, at every depth:
+
+```vue
+<LocalessRichText
+  :content="props.data.body"
+  :attributes="{ link: { class: 'link' }, heading: ({ text }) => ({ id: text }), h1: { class: 'title' } }" />
+```
+
+An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
+code block, `start` of an ordered list). A `class`, `style` or listener is added to the one set in the editor, any other value replaces the
+editor's, and `null` leaves the attribute out (`target: null`). A code block's attributes go on its `<pre>`, and a link's `href` is checked
+like the editor's. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in
+`components` ignores `attributes`. `LocalessVueRichTextAttributes` types the map. Styles scoped to your component do not reach this HTML:
+use a utility class, a global one, or `:deep()`.
+
 ### Overriding a node or mark
 
-`renderers` maps a node or mark type to a Vue component. It gets the node's fields as props (`type`, `attrs`, `text`, `marks`) and its
-children in the default slot:
+`components` maps a node or mark type to a Vue component, which applies at every depth (a list inside a list too). It gets plain props, and
+its children in the default slot:
 
 ```vue
 <!-- RichLink.vue -->
 <script setup lang="ts">
-defineProps<{ attrs?: { href?: string; target?: string } }>();
+defineProps<{ href: string }>();
 </script>
 
 <template>
-  <RouterLink v-if="attrs?.href?.startsWith('/')" :to="attrs.href"><slot /></RouterLink>
-  <a v-else :href="attrs?.href" :target="attrs?.target"><slot /></a>
+  <RouterLink v-if="href.startsWith('/')" :to="href" class="link"><slot /></RouterLink>
+  <a v-else :href="href" class="link"><slot /></a>
 </template>
 ```
 
 ```vue
-<LocalessRichText :content="props.data.body" :renderers="{ link: RichLink }" />
+<LocalessRichText :content="props.data.body" :components="{ link: RichLink }" />
 ```
 
-Declare the props the component uses, or set `inheritAttrs: false`, so the others do not land on its root element as attributes. A link's
-`attrs.href` is already sanitized: a `javascript:` or `data:` URL arrives as `''`. `LocalessVueRichTextRenderers` types the map.
+| Type                         | Props besides the slot                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                 |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                       |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                     |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                            |
+| `orderedList`                | `start?`, absent when the list starts at 1                                         |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself         |
+| every other node or mark     | none                                                                               |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it |
+
+Props you do not declare land on the root element, as always in Vue: the link above keeps the editor's `target`, `rel` and `class`. So
+declare `level` and `text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`. An empty value
+(`target: null`) is left out. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without calling
+your `link` component. `LocalessVueRichTextComponents` types the map, `LocalessRichTextComponentProps` the props of each type.
 
 ### Other forms
 
@@ -131,6 +161,7 @@ Declare the props the component uses, or set `inheritAttrs: false`, so the other
 | `renderRichText(content, options?)`          | VNodes, once, for a render function: `h('article', renderRichText(data.body))`         |
 | `renderRichTextToHtml(content, options?)`    | an HTML string, once                                                                   |
 
-The HTML forms take string renderers, `({ children, attrs }) => string`, which must escape what they insert: `escapeHtml` for text,
-`escapeAttr` for attribute values, `sanitizeUrl` for a URL. All three are exported. `LocalessVueRichTextOptions` is `{ renderers? }` for the
-VNode forms.
+The HTML forms take string functions in `renderers`, `({ children, attrs }) => string`, which must escape what they insert: `escapeHtml` for
+text, `escapeAttr` for attribute values, `sanitizeUrl` for a URL. All three are exported. `LocalessVueRichTextOptions` is
+`{ components?, attributes? }` for the VNode forms, `LocalessRichTextHtmlOptions` for the HTML ones, whose attribute values are strings or
+numbers.

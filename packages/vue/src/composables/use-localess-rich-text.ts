@@ -1,8 +1,8 @@
 import { computed, type ComputedRef, type MaybeRefOrGetter, toValue, type VNodeChild } from 'vue';
 
 import {
+  type LocalessRichTextHtmlOptions,
   type LocalessRichTextInput,
-  type LocalessRichTextRenderers,
   type LocalessVueRichTextOptions,
   renderRichText,
   renderRichTextToHtml,
@@ -22,7 +22,7 @@ export function useLocalessRichText(
 /** Reactive rich text → HTML string, for `v-html` bindings. */
 export function useLocalessRichTextHtml(
   doc: MaybeRefOrGetter<LocalessRichTextInput>,
-  options: { renderers?: LocalessRichTextRenderers<string> } = {}
+  options: LocalessRichTextHtmlOptions = {}
 ): ComputedRef<string> {
   return computed(() => renderRichTextToHtml(toValue(doc), options));
 }

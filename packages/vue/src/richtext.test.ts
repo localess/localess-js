@@ -1,4 +1,4 @@
-import { richTextFixtures } from '@localess/richtext/test-utils';
+import { richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';
@@ -6,8 +6,8 @@ import { h } from 'vue';
 import { LocalessRichText } from './components/localess-rich-text.js';
 import { renderRichText } from './richtext.js';
 
-function renderedHtml(input: any, renderers?: any): string {
-  const nodes = renderRichText(input, { renderers });
+function renderedHtml(input: any, components?: any): string {
+  const nodes = renderRichText(input, { components });
   const wrapper = mount({ render: () => h('div', null, nodes == null ? [] : [nodes]) });
   return (wrapper.element as HTMLElement).innerHTML;
 }
@@ -42,34 +42,63 @@ describe('renderRichText (vue) malformed content', () => {
 });
 
 describe('vue overrides', () => {
-  it('renders a custom paragraph component with slot children', () => {
-    // Render function, not `template:` — the default `vue` build in vitest has no runtime template compiler.
-    // Override components must declare the props they receive (or set `inheritAttrs: false`),
-    // otherwise Vue's attribute fallthrough sprays node fields onto the root element.
-    const Custom = {
-      props: ['type', 'content', 'context', '_key'],
-      render() {
-        return h('div', { class: 'rt-p' }, (this as any).$slots.default?.());
-      },
-    };
-    const input = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }] };
-    expect(renderedHtml(input, { paragraph: Custom })).toBe('<div class="rt-p">Hi</div>');
+  const text = (value: string, marks?: any[]) => ({ type: 'text', text: value, ...(marks ? { marks } : {}) });
+  const doc = (...content: any[]) => ({ type: 'doc', content });
+  const p = (...content: any[]) => ({ type: 'paragraph', content });
+  // Render functions, not `template:` — the default `vue` build in vitest has no runtime template compiler.
+  const element = (tag: string, attrs: Record<string, any> = {}, props: string[] = []) => ({
+    props,
+    render() {
+      return h(tag, attrs, (this as any).$slots.default?.());
+    },
   });
 
-  it('passes a sanitized href to a custom link component', () => {
-    const AppLink = {
-      props: ['type', 'attrs', 'context'],
+  it('puts the props a custom link does not declare on its root element', () => {
+    const link = { type: 'link', attrs: { href: 'https://x.com', target: '_blank', rel: null, class: 'editor' } };
+    expect(renderedHtml(doc(p(text('Go', [link]))), { link: element('a', { class: 'app' }) })).toBe(
+      '<p><a class="app editor" target="_blank" href="https://x.com">Go</a></p>'
+    );
+  });
+
+  it('renders a blocked link as its text, without the custom link', () => {
+    const link = { type: 'link', attrs: { href: 'javascript:alert(1)' } };
+    expect(renderedHtml(doc(p(text('Go', [link]))), { link: element('a', { class: 'app' }) })).toBe('<p>Go</p>');
+  });
+
+  it('adds no attribute of its own, and applies a custom node at every depth', () => {
+    const list = (...content: any[]) => ({ type: 'bulletList', content: [{ type: 'listItem', content }] });
+    expect(renderedHtml(doc(list(p(text('a')), list(p(text('b'))))), { bulletList: element('ul', { class: 'x' }) })).toBe(
+      '<ul class="x"><li><p>a</p><ul class="x"><li><p>b</p></li></ul></li></ul>'
+    );
+  });
+
+  it('uses the component of a heading level before the one for every level', () => {
+    const heading = (level: number) => ({ type: 'heading', attrs: { level }, content: [text(`H${level}`)] });
+    const components = { h1: element('h1', { class: 'big' }, ['level', 'text']), heading: element('b', {}, ['level', 'text']) };
+    expect(renderedHtml(doc(heading(1), heading(2)), components)).toBe('<h1 class="big">H1</h1><b>H2</b>');
+  });
+
+  it('gives a heading its level and text, and an unknown type its attributes as one object', () => {
+    const Heading = {
+      props: ['level', 'text'],
       render() {
-        return h('a', { class: 'app', href: (this as any).attrs.href }, (this as any).$slots.default?.());
+        const { level, text: id, $slots } = this as any;
+        return h(`h${level}`, { id }, $slots.default());
       },
     };
-    const input = {
-      type: 'doc',
-      content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'Go', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] }] },
-      ],
+    const Image = {
+      props: ['attrs'],
+      render() {
+        return h('img', { src: (this as any).attrs.src });
+      },
     };
-    expect(renderedHtml(input, { link: AppLink })).toBe('<p><a class="app" href="">Go</a></p>');
+    const input = doc(
+      { type: 'heading', attrs: { level: 2 }, content: [text('Hello '), text('you', [{ type: 'bold' }])] },
+      { type: 'image', attrs: { src: '/a.png', innerHTML: 'x' } }
+    );
+    expect(renderedHtml(input, { heading: Heading, image: Image })).toBe(
+      '<h2 id="Hello you">Hello <strong>you</strong></h2><img src="/a.png">'
+    );
   });
 });
 
@@ -78,5 +107,31 @@ describe('LocalessRichText component', () => {
     const input = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }] };
     const wrapper = mount({ render: () => h('div', h(LocalessRichText, { content: input as any })) });
     expect((wrapper.element as HTMLElement).innerHTML).toBe('<p>Hi</p>');
+  });
+});
+
+describe('attributes', () => {
+  const html = (props: any) => (mount({ render: () => h('div', h(LocalessRichText, props)) }).element as HTMLElement).innerHTML;
+
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
+    it(title, () => {
+      expect(html({ content: input, attributes })).toBe(domNormalize(expected));
+    });
+  }
+
+  it('takes what Vue takes, and leaves a type with a custom component to it', () => {
+    let clicks = 0;
+    const link = { type: 'link', attrs: { href: '#a', class: 'editor' } };
+    const content = { type: 'paragraph', content: [{ type: 'text', text: 'a', marks: [link, { type: 'bold' }] }] };
+    const wrapper = mount(LocalessRichText, {
+      props: {
+        content: content as any,
+        attributes: { link: { class: ['x', { y: true }], style: { color: 'red' }, onClick: () => clicks++ }, bold: { class: 'z' } },
+        components: { bold: { render: () => h('b') } },
+      },
+    });
+    expect(wrapper.html()).toContain('<a href="#a" class="editor x y" style="color: red;"><b></b></a>');
+    wrapper.find('a').element.click();
+    expect(clicks).toBe(1);
   });
 });

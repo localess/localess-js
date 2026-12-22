@@ -211,7 +211,7 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 | [ssr.md](./docs/ssr.md)                         | Fetching on the server with a secret token, in Nuxt without `@localess/nuxt` or in Vue SSR                      |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`           |
 | [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`, the virtual registry, which schema a file serves                                          |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom renderers                            |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                           |
 | [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                               |
 
 ## AI coding agents

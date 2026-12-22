@@ -14,6 +14,10 @@ describe('useLocalessRichTextHtml', () => {
     doc.value = docOf('Two');
     expect(html.value).toBe('<p>Two</p>');
   });
+  it('passes renderers and attributes on', () => {
+    const attributes = { paragraph: { class: 'x' } };
+    expect(useLocalessRichTextHtml(docOf('a'), { attributes }).value).toBe('<p class="x">a</p>');
+  });
   it('returns empty string for undefined', () => {
     expect(useLocalessRichTextHtml(() => undefined).value).toBe('');
   });
