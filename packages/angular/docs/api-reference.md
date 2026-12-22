@@ -52,10 +52,11 @@ export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextN
 // Visual Editor (docs/visual-editor.md)
 export { LocalessSyncService }; // onDocument, on, onChange, enabled, ready
 export { localessSyncEvent }; // <T>(events) => Signal<EventToAppOf<T> | undefined>, in an injection context
+export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets; from @localess/live-preview
 export { LOCALESS_SYNC_READY }; // InjectionToken<Promise<void>> behind ready()
 export { LOCALESS_LATEST_EDITS }; // internal: the latest edit per document, replayed by onDocument
 export { loadLocalessSync, isBrowser, isServer, isIframe, localessEditable, localessEditableField }; // from @localess/live-preview
-export type { EventToAppType, EventToAppOf, EventToApp, EventCallback, LocalessSync }; // from @localess/live-preview
+export type { EventToAppType, EventToAppOf, EventToApp, EventCallback, LiveEdit, LocalessSync }; // from @localess/live-preview; LiveEdit: what input and change carry
 ```
 
 It also re-exports:

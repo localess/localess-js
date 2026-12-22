@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { LiveEdit } from '@localess/live-preview';
 import type { Content, ContentData } from '@localess/model';
 import { vi } from 'vitest';
 
@@ -22,6 +23,20 @@ interface TestBlock {
 class HeroComponent extends SchemaComponent<TestBlock> {}
 
 @Component({
+  selector: 'll-test-maps',
+  template: `maps: {{ data().title }} {{ links()?.['x']?.slug }} {{ references()?.['x']?.slug }} {{ assets()?.['x']?.name }}`,
+})
+class MapsComponent extends SchemaComponent<TestBlock> {}
+
+type EditCallback = (data: ContentData, event: LiveEdit) => void;
+
+const maps = (name: string) => ({
+  links: { x: { slug: `${name}-link` } },
+  references: { x: { slug: `${name}-reference` } },
+  assets: { x: { name: `${name}-asset` } },
+});
+
+@Component({
   standalone: true,
   imports: [LocalessDocument],
   template: `<ll-document [document]="document()" />`,
@@ -36,7 +51,7 @@ function flushAsync(): Promise<void> {
 
 describe('LocalessDocument', () => {
   let fixture: ComponentFixture<HostComponent>;
-  let subscriptions: { documentId: string; callback: (data: ContentData) => void; active: boolean }[];
+  let subscriptions: { documentId: string; callback: EditCallback; active: boolean }[];
 
   function setup(): void {
     subscriptions = [];
@@ -46,11 +61,11 @@ describe('LocalessDocument', () => {
         LocalessComponentResolver,
         LocalessClientService,
         { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' } },
-        { provide: LOCALESS_COMPONENTS, useValue: { hero: HeroComponent } },
+        { provide: LOCALESS_COMPONENTS, useValue: { hero: HeroComponent, maps: MapsComponent } },
         {
           provide: LocalessSyncService,
           useValue: {
-            onDocument: (documentId: string, callback: (data: ContentData) => void) => {
+            onDocument: (documentId: string, callback: EditCallback) => {
               const subscription = { documentId, callback, active: true };
               subscriptions.push(subscription);
               return () => (subscription.active = false);
@@ -90,10 +105,34 @@ describe('LocalessDocument', () => {
     await flush();
 
     const updated: TestBlock = { _id: '1', _schema: 'hero', title: 'Updated live' };
-    subscriptions[0].callback(updated);
+    subscriptions[0].callback(updated, { data: updated });
     await flush();
 
     expect(fixture.nativeElement.textContent).toContain('hero: Updated live');
+  });
+
+  it('renders the links, references and assets sent with an edit, and keeps them for an edit without them', async () => {
+    setup();
+    const shown = () => fixture.nativeElement.textContent.trim();
+    const send = async (title: string, rest: object = {}) => {
+      const data: TestBlock = { _id: '1', _schema: 'maps', title };
+      subscriptions[0].callback(data, { data, ...rest });
+      await flush();
+    };
+    fixture.componentRef.setInput('document', { id: 'doc-1', data: { _id: '1', _schema: 'maps', title: 'Hello' }, ...maps('old') });
+    await flush();
+    expect(shown()).toBe('maps: Hello old-link old-reference old-asset');
+
+    await send('First', maps('new'));
+    expect(shown()).toBe('maps: First new-link new-reference new-asset');
+
+    await send('Second');
+    expect(shown()).toBe('maps: Second new-link new-reference new-asset');
+    expect(subscriptions).toHaveLength(1);
+
+    fixture.componentRef.setInput('document', { id: 'doc-2', data: { _id: '2', _schema: 'maps', title: 'Other' }, ...maps('other') });
+    await flush();
+    expect(shown()).toBe('maps: Other other-link other-reference other-asset');
   });
 
   // Filtering by documentId itself is covered in LocalessSyncService.onDocument's tests.

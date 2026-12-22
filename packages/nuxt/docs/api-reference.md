@@ -41,8 +41,8 @@ From `@localess/vue`, with no import statement:
 | `findLink`                                       | function: a link field to an href                                                 | `docs/content-helpers.md` |
 | `findReference`, `findAsset`                     | functions: the referenced document, the asset metadata, or `undefined`            | `docs/content-helpers.md` |
 
-Import everything else from `@localess/vue`: `localessSyncOnDocument`, `LocalessApiError`, `escapeHtml`, `escapeAttr`, `sanitizeUrl`,
-`schemaTypeName`, the types (`LocalessSchemaProps`, `Content`, `Links`, …). Its own docs ship in its package.
+Import everything else from `@localess/vue`: `localessSyncOnDocument`, `applyLiveEdit`, `LocalessApiError`, `escapeHtml`, `escapeAttr`,
+`sanitizeUrl`, `schemaTypeName`, the types (`LocalessSchemaProps`, `Content`, `Links`, …). Its own docs ship in its package.
 
 ## Options
 

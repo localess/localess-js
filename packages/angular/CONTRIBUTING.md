@@ -11,15 +11,15 @@ fetched directly in the browser).
 `@localess/client` directly** (the first two are likewise the only internal importers of `@localess/live-preview`). Each has one job:
 
 - `models/index.ts` — every `@localess/client` **type** the package needs (`ContentFetchParams`, `LinksFetchParams`,
-  `TranslationFetchParams`), plus the `@localess/live-preview` event types (`EventToAppOf`, `EventToAppType`), type-only
+  `TranslationFetchParams`), plus the `@localess/live-preview` event types (`EventToAppOf`, `EventToAppType`, `LiveEdit`), type-only
   (`export type { ... }`). It also re-exports the `@localess/richtext` model types (`LocalessRichTextInput`, `LocalessRichTextNode`, …).
   `@localess/model` types never pass through here: it holds types only, so every file imports them straight from `@localess/model`, and
   `public-api.ts` re-exports them all with `export type * from '@localess/model'`. No runtime values live here — `LocalessApiError` is not
   re-exported through `models`; consumers get it from the package's `export * from '@localess/client'` pass-through (see below), and no
   internal file currently needs it.
-- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString` from `@localess/client`, `isBrowser`, `isIframe`,
-  and `loadLocalessSync` from `@localess/live-preview` (ADR 013), and `findLink`, `findReference`, `findAsset` from `@localess/model` (the
-  only file importing its helpers; its types are imported anywhere). Not `localessClient` — see below.
+- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString` from `@localess/client`, `applyLiveEdit`,
+  `isBrowser`, `isIframe`, and `loadLocalessSync` from `@localess/live-preview` (ADR 013), and `findLink`, `findReference`, `findAsset` from
+  `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not `localessClient` — see below.
 - `services/client.service.ts` (`LocalessClientService`) — the one place that calls `localessClient(...)`, Angular's DI-shaped equivalent of
   the singleton `client.ts`/`core/client.ts` file the other framework packages use. `localessClient` is a callable factory, not a type or a
   stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.

@@ -12,17 +12,17 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
 
 - `models/index.ts` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position
   via `catch`/`instanceof`, so it lives with the domain model). It also re-exports the richtext model types, and it takes the sync event
-  types (`EventToAppOf`, `EventToAppType`) from `@localess/live-preview`, never from the client, whose re-exports of them are deprecated.
-  `models/options.ts` additionally defines `LocalessSvelteInitOptions` (extends `LocalessClientOptions` with
+  types (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from `@localess/live-preview`, never from the client, whose re-exports of them are
+  deprecated. `models/options.ts` additionally defines `LocalessSvelteInitOptions` (extends `LocalessClientOptions` with
   `components`/`fallbackComponent`/`enableSync`) — it imports `LocalessClientOptions` from `@localess/client` directly since it's part of
   the `models/` boundary role, same as `@localess/react`'s `core/models/options.ts`. Other sibling files (e.g. `models/components.ts`) hold
   package-specific derived types built from `@localess/model` types. `@localess/model` types never pass through here: it holds types only,
   so every file imports them straight from `@localess/model`, and `index.ts` re-exports them all with
   `export type * from '@localess/model'`.
-- `utils/index.ts` — every plain **function** the package needs: `createSyncController`, `isBrowser`, `isIframe`, `isServer`,
-  `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview` functions),
-  and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported
-  anywhere). Not `localessClient` — see below.
+- `utils/index.ts` — every plain **function** the package needs: `applyLiveEdit`, `createSyncController`, `isBrowser`, `isIframe`,
+  `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
+  functions), and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are
+  imported anywhere). Not `localessClient` — see below.
 - `client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry + Visual
   Editor sync state) that the rest of the package reads through `localessInit()`/`getLocalessClient()`. `localessClient` is a callable
   factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.

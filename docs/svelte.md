@@ -51,7 +51,7 @@ Import boundaries, the package layout and the step-by-step for adding a store ar
 - **`localessEditable` and `localessEditableField` are spread, not actions.** An action runs only in the browser, so until 5.0.0, when
   `localessEditable` was one, server-rendered and prerendered blocks had no `data-ll-id` or `data-ll-schema` until the page hydrated. A
   spread renders on the server, and Svelte re-evaluates it when the block changes. `svelte-kit-ssg`'s page checks catch a regression.
-- **`LocalessDocument` re-reads `document.data` when `document` changes**, because SvelteKit reuses the page component across client-side
+- **`LocalessDocument` starts again from `document` when it changes**, because SvelteKit reuses the page component across client-side
   navigations, and re-subscribes to its own document's edits.
 - **Rich text renders as Svelte elements, not `{@html}`** (since 5.0.0), so `components` takes Svelte components with state, events and
   context, which an HTML string cannot hold. `buildRichTextTree` from `@localess/richtext` decides what to render; the component only walks

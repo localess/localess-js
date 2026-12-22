@@ -14,7 +14,7 @@ export type {
   LocalessTokenType,
 } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
-export type { EventToAppOf, EventToAppType } from '@localess/live-preview';
+export type { EventToAppOf, EventToAppType, LiveEdit } from '@localess/live-preview';
 export type {
   LocalessRichTextAssetLink,
   LocalessRichTextDocument,

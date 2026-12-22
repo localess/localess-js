@@ -45,6 +45,10 @@ editor.
 page and a shared header) gets each one's own edits. When the sync script connects, the editor sends its current state as a `change`, so the
 page shows the draft even if it was rendered from published content.
 
+An edit carries the `links`, `references` and `assets` its data points to, so a link, reference or image picked in the editor shows before
+the document is saved. `LocalessDocument` applies those the document was fetched with (`resolveLink`, `resolveReference`, `resolveAsset`): a
+page that forgot `resolveLink` shows the same `/not-found` link in the editor as it does to visitors.
+
 ## Drafts
 
 Draft content comes from the server routes, with the Preview `serverToken` and the module's `version: 'draft'`. Live editing needs no token
@@ -73,29 +77,36 @@ Merge these sources into a policy you already send (for example from `nuxt-secur
 
 ## Your own handling
 
-Both come from `@localess/vue`.
+All of this comes from `@localess/vue`.
 
 `localessSyncOnDocument(documentId, callback)` calls `callback(data, event)` with one document's edited data on `input` and `change`, and
 returns a function that removes the subscription. A late subscriber is called once at once with the latest edit.
 
 ```vue
 <script setup lang="ts">
-import { localessSyncOnDocument, type Content } from '@localess/vue';
+import { applyLiveEdit, localessSyncOnDocument, type Content } from '@localess/vue';
 import type { Header } from '~~/.localess/localess';
 
 const props = defineProps<{ document: Content<Header> }>();
-const data = ref(props.document.data);
+const content = shallowRef(props.document);
 
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
-  unsubscribe = localessSyncOnDocument<Header>(props.document.id, edited => (data.value = edited));
+  unsubscribe = localessSyncOnDocument(props.document.id, (_data, event) => {
+    content.value = applyLiveEdit(content.value, event);
+  });
 });
 onScopeDispose(() => unsubscribe?.());
 </script>
 ```
 
+`applyLiveEdit(content, event)` returns the content with the edit's data, and the `links`, `references` and `assets` it points to, by the
+rules above. Apply each edit to the result of the one before: when the editor cannot read the three maps, it sends the edit without them,
+and the content keeps those it has. Setting only the new `data` leaves the maps of the first fetch, where a new id is missing.
+
 `useLocalessSync(events)` (auto-imported) is a `Ref` holding the latest event of the given types, from any document: `input`, `change` (with
-`documentId` and `data`), `save`, `publish`, `unpublish` (with `documentId`), `enterSchema`, `hoverSchema`, `leaveSchema`, `pong`.
+`documentId`, `data` and what it points to), `save`, `publish`, `unpublish` (with `documentId`), `enterSchema`, `hoverSchema`,
+`leaveSchema`, `pong`.
 
 ```typescript
 const saved = useLocalessSync(['save', 'publish']);

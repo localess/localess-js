@@ -43,7 +43,13 @@ Set these on the preview deployment only, in your host's or server's configurati
 ## `<ll-document>` does it for you
 
 `<ll-document>` applies `input` and `change` events whose `documentId` is its `document().id`, and re-renders with the edited data. A page
-that renders several documents (a page and a shared header) gets each document's own edits. Most apps need nothing more.
+that renders several documents (a page and a shared header) gets each document's own edits.
+
+An edit carries the `links`, `references` and `assets` its data points to, so a link, reference or image picked in the editor shows before
+the document is saved. `<ll-document>` applies those the document was fetched with (`resolveLink`, `resolveReference`, `resolveAsset`): a
+page that forgot `resolveLink` shows the same `/not-found` link in the editor as it does to visitors.
+
+Most apps need nothing more.
 
 ## Your own handling: `LocalessSyncService`
 
@@ -59,24 +65,28 @@ Every method does nothing when sync is not on (`enabled()` is `false`), and wait
 
 ```typescript
 import { Component, effect, inject, input, linkedSignal } from '@angular/core';
-import { Content, LocalessSyncService } from '@localess/angular';
+import { applyLiveEdit, Content, LocalessSyncService } from '@localess/angular';
 import type { Header } from '../../.localess/localess';
 
-@Component({ selector: 'app-header', template: `{{ data()?.title }}` })
+@Component({ selector: 'app-header', template: `{{ content().data?.title }}` })
 export class HeaderComponent {
   private readonly sync = inject(LocalessSyncService);
   readonly document = input.required<Content<Header>>();
-  readonly data = linkedSignal(() => this.document().data);
+  readonly content = linkedSignal(() => this.document());
 
   constructor() {
     // An input has no value in the constructor yet: subscribe in an effect, again when the document changes.
     effect(onCleanup => {
-      onCleanup(this.sync.onDocument<Header>(this.document().id, edited => this.data.set(edited)));
+      onCleanup(this.sync.onDocument(this.document().id, (_data, event) => this.content.update(content => applyLiveEdit(content, event))));
     });
   }
 }
 ```
 
+- **Applying an edit:** `applyLiveEdit(content, event)` returns the content with the edit's data, and the `links`, `references` and `assets`
+  it points to, by the rules above. Apply each edit to the result of the one before: when the editor cannot read the three maps, it sends
+  the edit without them, and the content keeps those it has. Setting only the new `data` leaves the maps of the first fetch, where a new id
+  is missing.
 - **Cleanup:** called in an injection context (a constructor or a field initializer), a subscription is removed when that component,
   directive or service is destroyed. Elsewhere, in `ngOnInit` or an `effect` for instance, pass a `DestroyRef` as the last argument, or call
   the function every method returns, as `onCleanup` does above.
@@ -93,14 +103,14 @@ with it.
 readonly published = localessSyncEvent(['save', 'publish']);
 ```
 
-| Event                          | Carries                  | When                                                                   |
-| ------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`     | while a field is being typed in                                        |
-| `change`                       | `documentId`, `data`     | a field's value is confirmed; also the editor's state when it connects |
-| `save`, `publish`, `unpublish` | `documentId`             | the document is saved, published, unpublished                          |
-| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?` | the editor's cursor enters or hovers a block                           |
-| `leaveSchema`                  |                          | the cursor leaves a block                                              |
-| `pong`                         |                          | the editor's heartbeat                                                 |
+| Event                          | Carries                                                  | When                                                                   |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | while a field is being typed in                                        |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value is confirmed; also the editor's state when it connects |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                          |
+| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                           |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                              |
+| `pong`                         |                                                          | the editor's heartbeat                                                 |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names). `LOCALESS_SYNC_READY` is the injection
 token behind `ready()`.

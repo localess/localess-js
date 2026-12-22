@@ -105,7 +105,8 @@ export class LocalessSyncService {
    * No-op if sync isn't enabled or usable in the current context (see {@link enabled}).
    *
    * @param documentId - The rendered document's `Content.id`.
-   * @param callback - Called with the edited content data, and the raw event.
+   * @param callback - Called with the edited content data, and the event: `applyLiveEdit(content, event)` applies its data
+   *   and the links, references and assets it points to.
    * @param destroyRef - Removes the subscription when destroyed; defaults to the caller's injection context.
    * @returns A function that removes the subscription, also before the script has loaded.
    */

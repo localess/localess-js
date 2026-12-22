@@ -36,8 +36,9 @@ export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextN
 
 // Visual Editor (docs/visual-editor.md)
 export { localessSyncOnDocument }; // <T>(documentId, callback(data, event)) => unsubscribe
+export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets
 export { localessSync }; // <T>(events) => Readable<EventToAppOf<T> | undefined>
-export type { EventToAppType, EventToAppOf }; // from @localess/live-preview
+export type { EventToAppType, EventToAppOf, LiveEdit }; // from @localess/live-preview; LiveEdit: what input and change carry
 ```
 
 It also exports every type of `@localess/model`, unchanged: `Content`, `ContentData`, `ContentDataSchema`, `ContentMetadata`,

@@ -9,6 +9,7 @@ export * from './composables/use-localess-sync.js';
 export type {
   EventToAppOf,
   EventToAppType,
+  LiveEdit,
   LocalessAssets,
   LocalessClient,
   LocalessClientOptions,
@@ -37,6 +38,7 @@ export {
   sanitizeUrl,
 } from './richtext.js';
 export {
+  applyLiveEdit,
   findAsset,
   findLink,
   findReference,

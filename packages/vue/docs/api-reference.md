@@ -22,9 +22,11 @@ export type { LocalessSchemaProps }; // the same props, for your schema componen
 
 // Visual Editor (docs/visual-editor.md)
 export { localessSyncOnDocument }; // <T>(documentId, (data: T, event) => void) => unsubscribe
+export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets
 export { useLocalessSync }; // (event | events) => Ref<event | undefined>
 export type { EventToAppType }; // the event names: 'input' | 'change' | 'save' | ...
 export type { EventToAppOf }; // <T>: the event object for the names T
+export type { LiveEdit }; // what an input or change event carries: { data, links?, references?, assets? }
 
 // Content helpers (docs/content-helpers.md)
 export { findLink }; // (links, link) => href; from @localess/model

@@ -27,5 +27,13 @@ export type * from '@localess/model';
 /*
  * Named, so they take precedence over the deprecated re-exports of the same names that `export *` brings in.
  */
-export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LocalessSync } from '@localess/live-preview';
-export { isBrowser, isIframe, isServer, loadLocalessSync, localessEditable, localessEditableField } from '@localess/live-preview';
+export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LiveEdit, LocalessSync } from '@localess/live-preview';
+export {
+  applyLiveEdit,
+  isBrowser,
+  isIframe,
+  isServer,
+  loadLocalessSync,
+  localessEditable,
+  localessEditableField,
+} from '@localess/live-preview';

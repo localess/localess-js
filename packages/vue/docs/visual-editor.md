@@ -43,7 +43,13 @@ Set these on the preview deployment only, in your host's or server's configurati
 ## `LocalessDocument` does it for you
 
 `LocalessDocument` applies `input` and `change` events whose `documentId` is its `document.id`, and re-renders with the edited data. A page
-that renders several documents (a page and a shared header) gets each document's own edits. Most apps need nothing more.
+that renders several documents (a page and a shared header) gets each document's own edits.
+
+An edit carries the `links`, `references` and `assets` its data points to, so a link, reference or image picked in the editor shows before
+the document is saved. `LocalessDocument` applies those the document was fetched with (`resolveLink`, `resolveReference`, `resolveAsset`): a
+page that forgot `resolveLink` shows the same `/not-found` link in the editor as it does to visitors.
+
+Most apps need nothing more.
 
 ## Your own handling
 
@@ -55,22 +61,28 @@ called once at once with the latest edit, so it shows what the editor shows.
 
 ```vue
 <script setup lang="ts">
-import { localessSyncOnDocument, type Content } from '@localess/vue';
-import { onMounted, onScopeDispose, ref } from 'vue';
+import { applyLiveEdit, localessSyncOnDocument, type Content } from '@localess/vue';
+import { onMounted, onScopeDispose, shallowRef } from 'vue';
 import type { Header } from '../.localess/localess';
 
 const props = defineProps<{ document: Content<Header> }>();
-const data = ref(props.document.data);
+const content = shallowRef(props.document);
 
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
-  unsubscribe = localessSyncOnDocument<Header>(props.document.id, edited => (data.value = edited));
+  unsubscribe = localessSyncOnDocument(props.document.id, (_data, event) => {
+    content.value = applyLiveEdit(content.value, event);
+  });
 });
 onScopeDispose(() => unsubscribe?.());
 </script>
 ```
 
 Subscribe in `onMounted`: on the server it would never be removed.
+
+`applyLiveEdit(content, event)` returns the content with the edit's data, and the `links`, `references` and `assets` it points to, by the
+rules above. Apply each edit to the result of the one before: when the editor cannot read the three maps, it sends the edit without them,
+and the content keeps those it has. Setting only the new `data` leaves the maps of the first fetch, where a new id is missing.
 
 ### `useLocalessSync(events)`
 
@@ -87,13 +99,13 @@ watch(published, event => {
 });
 ```
 
-| Event                          | Carries                  | When                                                                   |
-| ------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`     | while a field is being typed in                                        |
-| `change`                       | `documentId`, `data`     | a field's value is confirmed; also the editor's state when it connects |
-| `save`, `publish`, `unpublish` | `documentId`             | the document is saved, published, unpublished                          |
-| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?` | the editor's cursor enters or hovers a block                           |
-| `leaveSchema`                  |                          | the cursor leaves a block                                              |
-| `pong`                         |                          | the editor's heartbeat                                                 |
+| Event                          | Carries                                                  | When                                                                   |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | while a field is being typed in                                        |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value is confirmed; also the editor's state when it connects |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                          |
+| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                           |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                              |
+| `pong`                         |                                                          | the editor's heartbeat                                                 |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names).
