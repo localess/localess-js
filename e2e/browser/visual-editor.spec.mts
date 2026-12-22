@@ -364,6 +364,11 @@ test.describe('in the Visual Editor', () => {
       const moved = frame.locator(`[data-ll-id="${card1._id}"]`).first();
 
       await clickBlockAction(page, frame, card1._id, 'moveDown');
+      // The page may change in any way before the editor's answer: the script still scrolls to the card once it moved.
+      await frame.evaluate(async () => {
+        document.body.append(document.createElement('i'));
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
       await send(page, { type: 'change', documentId: translated.id, data: { ...fields, blocks: [card2, card1] } });
       await expect
         .poll(() => cards(frame), 'the cards, after moving the first down')
