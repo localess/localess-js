@@ -31,9 +31,9 @@ localess type generate [--path <output>]
    `enum` schema (`string` if it has no values); and a `LocalessContentData` union of all `root` schema types (`unknown` if none)
 3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`). The types
    the file declares itself start with `Localess`, and Localess refuses a schema whose type name does (`localess-hero`), so a schema may be
-   called `content`, `assets` or `content-link`. It refuses two ids that take one type name as well. A space imported from Localess 4.x may
-   hold such ids: the later one, in id order, or the one that takes the name of a type the file declares, gets `2` (`HeroBanner2`,
-   `LocalessContentData2`)
+   called `content`, `assets` or `content-link`. It refuses two ids that take one type name as well, in any case. A space imported from
+   Localess 4.x may hold such ids: the later one, in id order, or the one that takes the name of a type the file declares, gets `2`
+   (`HeroBanner2`, `LocalessContentData2`)
 
 **Examples:**
 

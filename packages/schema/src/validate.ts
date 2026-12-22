@@ -132,10 +132,12 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
         `Schema id '${schema.id}' is reserved: its type name ${typeName} starts with ${RESERVED_SCHEMA_PREFIX}`
       );
     }
-    const other = firstByTypeName.get(typeName);
+    const other = firstByTypeName.get(typeName.toLowerCase());
     if (other !== undefined && other !== schema.id) {
-      error('schema/type-name-clash', path, `Schema id '${schema.id}' takes the type name ${typeName}, as '${other}' does`);
-    } else if (other === undefined) firstByTypeName.set(typeName, schema.id);
+      const otherTypeName = typeNameOf(other);
+      const clash = otherTypeName === typeName ? `as '${other}' does` : `which differs only in case from ${otherTypeName} of '${other}'`;
+      error('schema/type-name-clash', path, `Schema id '${schema.id}' takes the type name ${typeName}, ${clash}`);
+    } else if (other === undefined) firstByTypeName.set(typeName.toLowerCase(), schema.id);
     if (schema.displayName && schema.displayName.length > 50) {
       error('schema/display-name-too-long', path, 'displayName exceeds 50 characters');
     }

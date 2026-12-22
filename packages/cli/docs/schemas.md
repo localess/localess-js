@@ -124,12 +124,13 @@ localess schema push ./schemas/index.ts             # create and update; schemas
 - Before sending, runs the server's checks against local and remote: a type change
   (`Schema '<id>': its type is <A> and can't change to <B>. Use a new name, or delete the schema in the app first.`); a new id whose type
   name another schema already takes, in code or only in Localess
-  (`Schema '<id>' takes the type name <T>, as the schema '<other>' does: use another name`; `validate()` catches the in-code case first, as
-  `schema/type-name-clash`); then, in created or updated components, a field name defined more than once, a `previewField` that isn't one of
-  the schema's fields or is of a kind that can't be a preview (only `text`, `textarea`, `number`, `color`, `date`, `datetime`, `boolean`,
-  `option`, `options` can), a `schema`/`schemas` field naming a schema that isn't a `node`, an `option`/`options` field whose `source` isn't
-  an `enum`, checked against the types as the push leaves them. Any problem is printed and exits `1` without sending, `--dry-run` included.
-  The server checks again and writes all or nothing (`400 Referential integrity check failed`).
+  (`Schema '<id>' takes the type name <T>, as the schema '<other>' does: use another name`), or one that differs only in case (`HtmlBlock`
+  and `HTMLBlock`; `validate()` catches the in-code case first, as `schema/type-name-clash`); then, in created or updated components, a
+  field name defined more than once, a `previewField` that isn't one of the schema's fields or is of a kind that can't be a preview (only
+  `text`, `textarea`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options` can), a `schema`/`schemas` field naming a schema
+  that isn't a `node`, an `option`/`options` field whose `source` isn't an `enum`, checked against the types as the push leaves them. Any
+  problem is printed and exits `1` without sending, `--dry-run` included. The server checks again and writes all or nothing
+  (`400 Referential integrity check failed`).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).`, sends nothing, exits `0`.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, sends nothing, exits `0`.
 - Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the

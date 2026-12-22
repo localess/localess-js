@@ -71,12 +71,13 @@ describe('validate', () => {
     }
   });
 
-  it('refuses ids that take one type name (hero-banner and HeroBanner), once per later id', () => {
+  it('refuses ids that take one type name (hero-banner and HeroBanner), in any case, once per later id', () => {
     const result = validate({
       schemas: [
         { id: 'HeroBanner', type: 'node' },
         { id: 'hero-banner', type: 'node' },
         { id: 'heroBanner', type: 'node' },
+        { id: 'herobanner', type: 'node' },
         { id: 'Page', type: 'root' },
       ],
     } as never);
@@ -92,6 +93,12 @@ describe('validate', () => {
         code: 'schema/type-name-clash',
         path: 'heroBanner',
         message: "Schema id 'heroBanner' takes the type name HeroBanner, as 'HeroBanner' does",
+      },
+      {
+        severity: 'error',
+        code: 'schema/type-name-clash',
+        path: 'herobanner',
+        message: "Schema id 'herobanner' takes the type name Herobanner, which differs only in case from HeroBanner of 'HeroBanner'",
       },
     ]);
   });

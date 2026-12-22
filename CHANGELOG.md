@@ -314,8 +314,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/schema`: `validate()` accepts the schema ids Localess accepts**: a letter first, then letters, digits, `-`, `_` or `.`, a
   letter or digit last (`hero-banner`, `blog.post`). It refused all but letters and digits, so `schema push` refused a space's own schemas.
   An id's type name is its PascalCase (`-`, `_` and `.` separate words): `validate()` refuses two ids that take one type name
-  (`schema/type-name-clash`: `hero-banner` and `HeroBanner`), and checks the reserved names against it (`content-data` takes `ContentData`),
-  as Localess 5.0.0 does.
+  (`schema/type-name-clash`: `hero-banner` and `HeroBanner`), or two that differ only in case (`HTMLBlock` and `HtmlBlock`, whose component
+  files macOS and Windows take for one), and checks the reserved prefix against it (`localess-hero` takes `LocalessHero`), as Localess 5.0.0
+  does.
 - **`@localess/schema`: a bare field literal in `defineSchema({ fields })` is checked as `defineField` checks it.** A property the field's
   kind does not have (`maxLength` on a `number`, `fileTypes` on an `asset`) compiled silently and was sent to Localess; it is now a compile
   error. Wrapping fields in `defineField` is optional.

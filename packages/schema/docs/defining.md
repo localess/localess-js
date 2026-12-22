@@ -129,7 +129,8 @@ a schema may reference one listed after it, and Localess lists schemas by id. On
 later of the two ids.
 
 Field names are case-sensitive. Schema ids are too, but two ids that take one type name (`Button` and `button`, `hero-banner` and
-`HeroBanner`) are refused, by `validate()` (`schema/type-name-clash`) and by Localess: types and components could not tell them apart.
+`HeroBanner`) are refused, by `validate()` (`schema/type-name-clash`) and by Localess: types and components could not tell them apart. So
+are two that differ only in case (`HeroCard` and `Herocard`), whose files macOS and Windows take for one.
 
 ## By-value references
 

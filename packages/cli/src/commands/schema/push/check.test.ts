@@ -15,11 +15,13 @@ describe('findPushProblems', () => {
   it('refuses a new schema taking the type name of another, in the space or the push, with the server message', () => {
     const local = schemas([
       { id: 'HeroBanner', type: 'node' },
+      { id: 'htmlBlock', type: 'node' },
       { id: 'hero-banner', type: 'node' },
       { id: 'blog.post', type: 'node' },
       { id: 'BlogPost', type: 'node' },
     ]);
-    expect(findPushProblems(local, schemas([{ id: 'HeroBanner', type: 'node' }]))).toEqual([
+    expect(findPushProblems(local, schemas(['HeroBanner', 'HTMLBlock'].map(id => ({ id, type: 'node' }))))).toEqual([
+      "Schema 'htmlBlock' takes the type name HtmlBlock, which differs only in case from HTMLBlock of the schema 'HTMLBlock': use another name",
       "Schema 'hero-banner' takes the type name HeroBanner, as the schema 'HeroBanner' does: use another name",
       "Schema 'blog.post' takes the type name BlogPost, as the schema 'BlogPost' does: use another name",
       "Schema 'BlogPost' takes the type name BlogPost, as the schema 'blog.post' does: use another name",

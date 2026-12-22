@@ -50,7 +50,7 @@ function fieldProblems(field: SchemaField, types: ReadonlyMap<string, SchemaKind
 
 /**
  * What the server would refuse in a push of `local` to a space holding `remote`, with the server's messages, in local
- * order: a schema whose type would change, a new schema taking another's type name (`hero-banner` and `HeroBanner` both
+ * order: a schema whose type would change, a new schema taking another's type name, in any case (`hero-banner` and `HeroBanner` both
  * take `HeroBanner`), then the rules across the fields of created or updated components (names
  * unique, a previewable `previewField`, references checked against the schemas as the push leaves them: a schema
  * keeps its type; new ones add theirs). Unchanged schemas and schemas
@@ -77,8 +77,14 @@ export function findPushProblems(local: SchemaExport[], remote: SchemaExport[]):
   for (const schema of local) {
     if (remoteById.has(schema.id)) continue;
     const typeName = toPascalCase(schema.id);
-    const other = names.find(it => it !== schema.id && toPascalCase(it) === typeName);
-    if (other) problems.push(`Schema '${schema.id}' takes the type name ${typeName}, as the schema '${other}' does: use another name`);
+    const other = names.find(it => it !== schema.id && toPascalCase(it).toLowerCase() === typeName.toLowerCase());
+    if (!other) continue;
+    const otherTypeName = toPascalCase(other);
+    const clash =
+      otherTypeName === typeName
+        ? `as the schema '${other}' does`
+        : `which differs only in case from ${otherTypeName} of the schema '${other}'`;
+    problems.push(`Schema '${schema.id}' takes the type name ${typeName}, ${clash}: use another name`);
   }
   for (const schema of written) {
     if (schema.type === 'enum') continue;
