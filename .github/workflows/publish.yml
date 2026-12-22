@@ -256,7 +256,24 @@ jobs:
       - name: Agent docs
         run: node scripts/verify-agent-docs.mjs
 
+      # Runs of two pushes can finish in either order, and the last `npm publish --tag dev` decides what
+      # `dev` points to. Only dev's latest commit is published, so an older run, or a rerun of one, never
+      # moves the tag back. Not a `concurrency` group: the latest push would wait for the runs before it,
+      # and cancelling those could stop one halfway through its packages.
+      - name: Check that this is dev's latest commit
+        id: latest
+        run: |
+          LATEST=$(git ls-remote --exit-code origin refs/heads/dev | cut -f1)
+          if [ "$LATEST" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Snapshot not published::dev is at ${LATEST} now; the run of that commit publishes."
+          fi
+        shell: bash
+
       - name: Publish all packages to npm with tag 'dev'
+        if: steps.latest.outputs.publish == 'true'
         run: |
           for pkgdir in packages/*/; do
             if grep -q '"private"\s*:\s*true' "${pkgdir}package.json"; then
