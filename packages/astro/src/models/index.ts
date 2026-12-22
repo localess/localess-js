@@ -4,6 +4,7 @@ export type { LocalessSchemaProps } from './localess-schema-props.js';
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
 export type { EventToApp } from '@localess/live-preview';
 export type {
+  LocalessRichTextAssetLink,
   LocalessRichTextAttributes,
   LocalessRichTextComponentProps,
   LocalessRichTextDocument,

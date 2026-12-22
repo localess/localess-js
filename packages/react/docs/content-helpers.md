@@ -109,18 +109,18 @@ const components: LocalessReactRichTextComponents = {
 <LocalessRichText content={data.body} components={components} />;
 ```
 
-| Type                         | Props besides `children`                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `className?`                |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
-| `orderedList`                | `start?`, absent when the list starts at 1                                            |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
-| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
-| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colSpan?`, `rowSpan?`                    |
-| every other node or mark     | none                                                                                  |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
+| Type                         | Props besides `children`                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `className?`                                              |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                                                        |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                                                      |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                                                             |
+| `orderedList`                | `start?`, absent when the list starts at 1                                                                          |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself                                          |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?`, `asset?`: the asset it shows |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colSpan?`, `rowSpan?`                                                  |
+| every other node or mark     | none                                                                                                                |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
 `LocalessReactRichTextComponentProps['link']` types the props of a component you write in its own file. An empty value (`target: null`) is
 left out. In a Server Component, a component that needs the browser (`onClick`, state) goes in a `'use client'` file; it can share the map
@@ -158,6 +158,24 @@ Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underli
 blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without
 calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with
 a warning in development, unless you give a component for it.
+
+### Images of an asset
+
+An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. Its
+address is `resolveAsset(asset)`, so `localessInit` must have run where the rich text renders. To change the address, pass `assetLink`:
+
+```tsx
+import { LocalessRichText, resolveAsset } from '@localess/react';
+
+<LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />;
+```
+
+**In a Next.js Client Component** the server's `localessInit` does not count, and a function cannot be passed to it as a prop: render the
+rich text in a Server Component, or give `LocalessRichText` an `assetLink` written in the client file. An image without an address renders
+as its `alt` text, with a warning in development.
+
+A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcSet`. `asset` is an object, not an
+attribute: take it out before you spread the rest onto an `<img>`, `({ asset, ...props }) => <img {...props} />`.
 
 ### Markdown
 

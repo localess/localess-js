@@ -1,9 +1,8 @@
 import { getContext, setContext } from 'svelte';
 
 import { localessInit as coreLocalessInit } from './client.js';
+import { LOCALESS_CONTEXT_KEY } from './context-key.js';
 import type { LocalessClient, LocalessSvelteInitOptions } from './models/index.js';
-
-const LOCALESS_CONTEXT_KEY = Symbol('localess');
 
 /**
  * Initializes the Localess client and registers it in Svelte context.

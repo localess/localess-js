@@ -130,18 +130,18 @@ import RichLink from '~/components/RichLink.vue';
 </template>
 ```
 
-| Type                         | Props besides the slot                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                    |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
-| `orderedList`                | `start?`, absent when the list starts at 1                                            |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
-| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
-| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                    |
-| every other node or mark     | none                                                                                  |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
+| Type                         | Props besides the slot                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                                                  |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                                                        |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                                                      |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                                                             |
+| `orderedList`                | `start?`, absent when the list starts at 1                                                                          |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself                                          |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?`, `asset?`: the asset it shows |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                                                  |
+| every other node or mark     | none                                                                                                                |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
 Props you do not declare land on the root element: the link above keeps the editor's `target`, `rel` and `class`. So declare `level` and
 `text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`.
@@ -162,8 +162,30 @@ to the default elements.
 | `renderRichText(content, options?)`          | VNodes, once                                                                           |
 | `renderRichTextToHtml(content, options?)`    | an HTML string, once                                                                   |
 
-`options` is `{ components?, attributes? }`. The HTML forms take string functions in `renderers` instead, `({ children, attrs }) => string`,
-which must escape what they insert with `escapeHtml`, `escapeAttr` and `sanitizeUrl`, imported from `@localess/vue`.
+`options` is `{ components?, attributes?, assetLink? }`. The HTML forms take string functions in `renderers` instead,
+`({ children, attrs }) => string`, which must escape what they insert with `escapeHtml`, `escapeAttr` and `sanitizeUrl`, imported from
+`@localess/vue`.
+
+### Images of an asset
+
+An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
+gets its address in the space of the module, with or without a token. To change the address, pass `assetLink`:
+
+```vue
+<script setup lang="ts">
+const assets = useLocalessAssets();
+</script>
+
+<template>
+  <LocalessRichText :content="props.data.body" :asset-link="asset => assets.assetLink(asset, { w: 1200, f: 'webp' })" />
+</template>
+```
+
+The composables above use the same address, and take `assetLink` in their options. `renderRichText` and `renderRichTextToHtml` have no
+default: pass `{ assetLink: assets.assetLink }`. An image without an address renders as its `alt` text, with a warning in development.
+
+A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcset`. Declare `asset` as a prop, or
+it lands on the root element.
 
 ### Markdown
 

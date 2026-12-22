@@ -7,8 +7,8 @@ framework uses them too, and checks itself against the shared fixtures. To rende
 
 ## With a template: `buildRichTextTree`
 
-When a template creates the elements, as in Svelte, Astro and Angular, `buildRichTextTree(input, { components, attributes })` does every
-step below and returns what to render, as a list of `RichTextTreeNode`:
+When a template creates the elements, as in Svelte, Astro and Angular, `buildRichTextTree(input, { components, attributes, assetLink })`
+does every step below and returns what to render, as a list of `RichTextTreeNode`:
 
 | `kind`        | Fields                           | Render                                                                                            |
 | ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -22,12 +22,13 @@ reference. Where a function creates the elements, as in React and Vue, the steps
 
 ## The steps
 
-1. **Flatten the input:** `normalizeInput(input, { withKeys })` returns the list of top-level nodes (`LocalessRichTextNodeWithKey[]`) for a
-   document, a node, an array or a `ContentRichText`; anything else gives `[]`, and entries that are not nodes (`null`, a string) are
-   dropped. With `withKeys: true` each node, at every depth, gets a `_key` (`paragraph-1`, `text-3`: type and a count per type), for
-   frameworks that key their children, and the copy is arranged for rendering at every depth: no entry that is not a node, `content` always
-   an array, a table's rows grouped under `thead` and `tbody` nodes, a cell with one paragraph holding that paragraph's content, and an
-   image without a usable `src` replaced by its `alt` text. Use it, so a walker needs no checks of its own.
+1. **Flatten the input:** `normalizeInput(input, { withKeys, assetLink })` returns the list of top-level nodes
+   (`LocalessRichTextNodeWithKey[]`) for a document, a node, an array or a `ContentRichText`; anything else gives `[]`, and entries that are
+   not nodes (`null`, a string) are dropped. With `withKeys: true` each node, at every depth, gets a `_key` (`paragraph-1`, `text-3`: type
+   and a count per type), for frameworks that key their children, and the copy is arranged for rendering at every depth: no entry that is
+   not a node, `content` always an array, a table's rows grouped under `thead` and `tbody` nodes, a cell with one paragraph holding that
+   paragraph's content, and an image of an asset with the address `assetLink` gives it as its `src`, and one without a usable `src` replaced
+   by its `alt` text. Use it, so a walker needs no checks of its own.
 2. **Look up the default element:** `NODE_RENDER_MAP[type]` and `MARK_RENDER_MAP[type]` hold a `RichTextRenderSpec`; for a heading,
    `resolveHeadingTag(attrs)` gives `h1` to `h6`.
 
@@ -85,6 +86,8 @@ looser check hides exactly the differences the corpus exists to catch.
 
 `richTextAttributesFixtures` (`RichTextAttributesFixture[]`: `{ title, input, attributes, expected }`) does the same for the `attributes`
 option.
+
+`richTextAssetFixtures` holds images that show an asset, to render with `assetLink: richTextAssetLink`.
 
 `richTextMarkdownFixtures` and `richTextMarkdownAttributesFixtures` are the same two for the nodes only parsed content has: images, line
 breaks and tables. The one formatting difference from TipTap they record is a table's (`docs/rendering.md`).

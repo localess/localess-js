@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { renderRichTextToHtml } from './render-html.js';
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -32,4 +34,12 @@ describe('renderRichTextToHtml against the attributes fixtures', () => {
   it('skips a name that is not an attribute name', () => {
     expect(renderRichTextToHtml({ type: 'horizontalRule' }, { attributes: { horizontalRule: { 'x><script': 'y' } } })).toBe('<hr>');
   });
+});
+
+describe('renderRichTextToHtml against the asset fixtures', () => {
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      expect(renderRichTextToHtml(input, { assetLink: richTextAssetLink })).toBe(expected);
+    });
+  }
 });

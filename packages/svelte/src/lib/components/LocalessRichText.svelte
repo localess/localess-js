@@ -4,21 +4,35 @@
 
 <script lang="ts">
   import { buildRichTextTree, type RichTextTreeNode } from '@localess/richtext';
-  import type { Component } from 'svelte';
+  import { type Component, getContext } from 'svelte';
 
-  import type { LocalessRichTextInput, LocalessSvelteRichTextAttributes, LocalessSvelteRichTextComponents } from '../models/index.js';
+  import { LOCALESS_CONTEXT_KEY } from '../context-key.js';
+  import type {
+    LocalessClient,
+    LocalessRichTextAssetLink,
+    LocalessRichTextInput,
+    LocalessSvelteRichTextAttributes,
+    LocalessSvelteRichTextComponents,
+  } from '../models/index.js';
 
   let {
     content,
     components,
     attributes,
+    assetLink,
   }: {
     content: LocalessRichTextInput;
     components?: LocalessSvelteRichTextComponents;
     attributes?: LocalessSvelteRichTextAttributes;
+    /** Builds the `src` of the images that show an asset, by default their address in the space `localessInit` set up. */
+    assetLink?: LocalessRichTextAssetLink;
   } = $props();
 
-  let tree = $derived(buildRichTextTree<Component<any>>(content, { components, attributes }));
+  const client = getContext<LocalessClient | undefined>(LOCALESS_CONTEXT_KEY);
+
+  let tree = $derived(
+    buildRichTextTree<Component<any>>(content, { components, attributes, assetLink: assetLink ?? client?.assetLink })
+  );
 </script>
 
 {#snippet render(nodes: RichTextTreeNode<Component<any>>[])}

@@ -67,7 +67,7 @@ export type ${prefix}ContentRichText = {
   /** The formatting of a \`text\` node. */
   marks?: ${prefix}ContentRichTextMark[];
   /** The node's attributes, e.g. \`level\` of a \`heading\`. */
-  attrs?: Record<string, string | number | boolean | null | undefined>;
+  attrs?: Record<string, string | number | boolean | ${prefix}ContentAsset | null | undefined>;
   /** Never set: tells a rich text value apart from a link, asset or reference, which carry one. */
   kind?: never;
 };

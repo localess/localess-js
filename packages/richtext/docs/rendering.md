@@ -83,12 +83,37 @@ const html = renderRichTextToHtml(content.data.body, { attributes });
 ```
 
 An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
-code block, `start` of an ordered list, `src`, `alt` and `title` of an image, `align` of a table cell). A `class` is added to the one set in
-the editor, any other value replaces the editor's, and `null` leaves the attribute out (`target: null`). A code block's attributes go on its
-`<pre>`, and a link's `href` and an image's `src` are checked like the content's. A table's `<thead>` and `<tbody>` get none. A heading
-takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores `attributes`.
-Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
+code block, `start` of an ordered list, `src`, `alt`, `title` and `asset` of an image, `align` of a table cell). A `class` is added to the
+one set in the editor, any other value replaces the editor's, and `null` leaves the attribute out (`target: null`). A code block's
+attributes go on its `<pre>`, and a link's `href` and an image's `src` are checked like the content's. A table's `<thead>` and `<tbody>` get
+none. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores
+`attributes`. Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
 `LocalessRichTextComponentProps`.
+
+## Images of an asset
+
+An `image` can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. The
+content holds no address, so `options.assetLink` builds it. The client's `assetLink` fits as it is:
+
+```ts
+import { localessAssets } from '@localess/client';
+import { renderRichTextToHtml } from '@localess/richtext';
+
+const assets = localessAssets({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' });
+
+renderRichTextToHtml(content.data.body, { assetLink: assets.assetLink });
+renderRichTextToHtml(content.data.body, { assetLink: asset => assets.assetLink(asset, { w: 1200, f: 'webp' }) });
+```
+
+Without `assetLink`, or when it returns `''`, the image uses its `src` if it has one, else it renders as its `alt` text, with a
+`console.warn` once per call (silent in production). The address passes the same check as a `src`. A renderer and an `attributes` function
+get it as `src`, and `asset` with it:
+
+```ts
+const attributes: LocalessRichTextAttributes = {
+  image: ({ asset }) => (asset ? { srcset: [400, 800].map(w => `${assets.assetLink(asset, { w })} ${w}w`).join(', ') } : {}),
+};
+```
 
 ## Custom renderers
 
@@ -115,12 +140,13 @@ A renderer gets `LocalessRichTextRendererProps<string>`:
 | `content`           | the child nodes, as JSON                                                              |
 | `children`          | the children, already rendered to HTML; for a `table`, its `<thead>` and `<tbody>`    |
 | `context.renderers` | your map without the current type                                                     |
+| `context.assetLink` | the `assetLink` option                                                                |
 
 - **Escape what you insert.** The string you return goes into the output unchanged: `escapeHtml` for text, `escapeAttr` for attribute
   values, `sanitizeUrl` for a URL that is not `attrs.href` or `attrs.src`.
 - **`h1` to `h6`** override one heading level, before `heading`.
 - **A renderer applies at every depth:** `children` holds a list inside your list rendered by your renderer too.
-- **Rendering your own node again:** call `renderRichTextToHtml(content, { renderers: context.renderers })`. The map has your renderer
-  removed, so it does not call itself forever. A mark renderer gets the map unchanged.
+- **Rendering your own node again:** call `renderRichTextToHtml(content, context)`. Its `renderers` has your renderer removed, so it does
+  not call itself forever. A mark renderer gets the map unchanged.
 - **A `text` renderer** gets the escaped text as `children`, and text nodes are no longer grouped by their marks in that call.
 - **A key for a type the model does not have** renders that type: the way to support a node the editor adds before this package does.

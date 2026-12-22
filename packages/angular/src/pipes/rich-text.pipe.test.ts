@@ -2,6 +2,8 @@ import { SecurityContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -9,6 +11,7 @@ import {
 } from '@localess/richtext/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { provideLocaless } from '../localess.providers';
 import { escapeAttr, escapeHtml, LocalessRichTextPipe, sanitizeUrl } from './rich-text.pipe';
 
 describe('LocalessRichTextPipe', () => {
@@ -34,6 +37,22 @@ describe('LocalessRichTextPipe', () => {
       expect(unwrap(pipe.transform(input, undefined, attributes))).toBe(expected);
     });
   }
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      expect(unwrap(pipe.transform(input, undefined, undefined, richTextAssetLink))).toBe(expected);
+    });
+  }
+
+  it('gives an image of an asset its address in the space of provideLocaless', () => {
+    TestBed.resetTestingModule().configureTestingModule({
+      providers: [LocalessRichTextPipe, provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' })],
+    });
+    const image: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+    expect(String(unwrap(TestBed.inject(LocalessRichTextPipe).transform(image)))).toBe(
+      '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">'
+    );
+  });
 
   it('applies custom renderers passed as the pipe argument', () => {
     const input: any = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }] };

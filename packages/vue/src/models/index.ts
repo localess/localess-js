@@ -15,4 +15,10 @@ export type {
 } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType } from '@localess/live-preview';
-export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';
+export type {
+  LocalessRichTextAssetLink,
+  LocalessRichTextDocument,
+  LocalessRichTextInput,
+  LocalessRichTextMark,
+  LocalessRichTextNode,
+} from '@localess/richtext';

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { escapeAttr, escapeHtml } from './escape.js';
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -36,6 +38,12 @@ describe('buildRichTextTree against the fixture corpora', () => {
   for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
     it(title, () => {
       expect(toHtml(buildRichTextTree<string>(input, { attributes }))).toBe(expected);
+    });
+  }
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      expect(toHtml(buildRichTextTree<string>(input, { assetLink: richTextAssetLink }))).toBe(expected);
     });
   }
 

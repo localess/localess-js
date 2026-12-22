@@ -2,7 +2,7 @@ import { isAttributeName } from './attribute-name.js';
 import { componentProps, mergeAttributes, processAttrs, resolveAttributes, resolveOverride } from './attrs.js';
 import { isInlineNode } from './inline-nodes.js';
 import { buildMarkTree, type MarkTreeSegment } from './marks.js';
-import type { LocalessRichTextInput, LocalessRichTextNode } from './model.js';
+import type { LocalessRichTextAssetLink, LocalessRichTextInput, LocalessRichTextNode } from './model.js';
 import { normalizeInput } from './normalize.js';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from './render-map.js';
 import { warnUnknown } from './warn-unknown.js';
@@ -33,6 +33,8 @@ export interface RichTextTreeOptions<TComponent> {
   components?: Record<string, TComponent | undefined>;
   /** Attributes to add to the default elements, per type ({@link resolveAttributes}). */
   attributes?: object;
+  /** Builds the `src` of the images that show an asset. Without it they become their `alt` text. */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
 interface Ctx<TComponent> extends RichTextTreeOptions<TComponent> {
@@ -48,7 +50,7 @@ export function buildRichTextTree<TComponent>(
   input: LocalessRichTextInput,
   options: RichTextTreeOptions<TComponent> = {}
 ): RichTextTreeNode<TComponent>[] {
-  return fromNodes(normalizeInput(input, { withKeys: true }), { ...options, warned: new Set() });
+  return fromNodes(normalizeInput(input, { withKeys: true, assetLink: options.assetLink }), { ...options, warned: new Set() });
 }
 
 function fromNodes<T>(nodes: LocalessRichTextNode[], ctx: Ctx<T>): RichTextTreeNode<T>[] {

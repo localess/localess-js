@@ -3,6 +3,7 @@ import {
   buildRichTextTree,
   type LocalessAstroRichTextComponent,
   type LocalessAstroRichTextComponents,
+  type LocalessRichTextAssetLink,
   type LocalessRichTextAttributes,
   type LocalessRichTextInput,
 } from '../richtext';
@@ -12,10 +13,12 @@ export interface Props {
   content: LocalessRichTextInput;
   components?: LocalessAstroRichTextComponents;
   attributes?: LocalessRichTextAttributes;
+  /** Builds the `src` of the images that show an asset, by default their address in the space of the `localess()` integration. */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
-const { content, components, attributes } = Astro.props;
-const nodes = buildRichTextTree<LocalessAstroRichTextComponent>(content, { components, attributes });
+const { content, components, attributes, assetLink = globalThis.localessClientInstance?.assetLink } = Astro.props;
+const nodes = buildRichTextTree<LocalessAstroRichTextComponent>(content, { components, attributes, assetLink });
 ---
 
 <RichTextNodes nodes={nodes} />

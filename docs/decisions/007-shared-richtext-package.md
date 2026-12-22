@@ -133,3 +133,20 @@ sites showed an image or an underline as source text and a table as a line of wo
 - **An image alone in its Markdown paragraph is a block**, where CommonMark puts it in a `<p>`. A component for it can then render a
   `<figure>`, which a `<p>` cannot hold: the browser would close the `<p>`, and hydration would fail.
 - **Task lists stay out.** Their text is readable as it is, and they need two more nodes in every renderer.
+
+---
+
+## Amendment — 2026-12-22 (images of an asset)
+
+The rich text editor of Localess will offer images from the asset library. They are stored as a reference, `attrs.asset` of an `image`, not
+as an address.
+
+- **A reference, because Localess tracks it.** An object `{ kind: 'asset', uri }` anywhere in the content counts as a use of the asset, is
+  rewritten when a space is imported elsewhere, and survives a change of domain. An address in `src` does none of that.
+- **The renderer takes a function, `assetLink`.** This package does not know the origin or the space, and does not depend on
+  `@localess/client` (ADR 005). The client's `assetLink` has that shape. Each framework package's component passes its own by default, so an
+  app sets nothing up.
+- **The arranging step puts the address in `src`.** Every renderer, the URL check and the fall back to `alt` then work as for any image.
+- **A component gets `asset` next to `src`,** for a `srcset`. It is an object, so a component that spreads its props has to take it out, as
+  it does `level` and `text` of a heading.
+- **`assetLink` over `src`,** when an image has both: the reference is what the editor picked.

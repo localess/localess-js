@@ -1,3 +1,4 @@
+import { assetOf } from './asset-of.js';
 import { sanitizeUrl } from './escape.js';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP, resolveHeadingTag } from './render-map.js';
 import { usableMarks } from './usable-marks.js';
@@ -90,6 +91,10 @@ export function componentProps(
     case 'text': {
       const marks = sanitizeElement(element).marks;
       return { text: plainText(element), ...(marks ? { marks } : {}) };
+    }
+    case 'image': {
+      const asset = assetOf(attrs);
+      return { ...processAttrs(type, attrs, options), ...(asset ? { asset } : {}) };
     }
     default:
       return type in NODE_RENDER_MAP || type in MARK_RENDER_MAP ? processAttrs(type, attrs, options) : attrs ? { attrs } : {};

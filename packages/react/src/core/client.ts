@@ -259,7 +259,7 @@ export function getOrigin() {
 
 function assetPath(asset: ContentAsset | undefined, suffix: string): string {
   const uri: unknown = asset?.uri;
-  return typeof uri === 'string' && uri !== '' ? `${_assetPathPrefix}${encodeURIComponent(uri)}${suffix}` : '';
+  return _assetPathPrefix && typeof uri === 'string' && uri !== '' ? `${_assetPathPrefix}${encodeURIComponent(uri)}${suffix}` : '';
 }
 
 /**

@@ -30,7 +30,7 @@ export type { EventToAppOf }; // <T>: the event object for the names T
 export { findLink }; // (links, link) => href; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined
-export { LocalessRichText }; // <LocalessRichText :content :components :attributes />
+export { LocalessRichText }; // <LocalessRichText :content :components :attributes :asset-link />
 export { useLocalessRichText }; // (content, options?) => ComputedRef<VNodeChild>
 export { useLocalessRichTextHtml }; // (content, options?) => ComputedRef<string>
 export { renderRichText }; // (content, options?) => VNodeChild
@@ -39,8 +39,9 @@ export { escapeHtml, escapeAttr, sanitizeUrl }; // for string renderers
 export type { LocalessVueRichTextComponents }; // the `components` map: type to Vue component
 export type { LocalessRichTextComponentProps }; // the props a component gets per type; from @localess/richtext
 export type { LocalessRichTextInput }; // the `content` of LocalessRichText; from @localess/richtext
-export type { LocalessVueRichTextOptions }; // { components?, attributes? }
-export type { LocalessRichTextHtmlOptions }; // { renderers?, attributes? } of the HTML forms; from @localess/richtext
+export type { LocalessRichTextAssetLink }; // the `assetLink` option: (asset: ContentAsset) => string; from @localess/richtext
+export type { LocalessVueRichTextOptions }; // { components?, attributes?, assetLink? }
+export type { LocalessRichTextHtmlOptions }; // { renderers?, attributes?, assetLink? } of the HTML forms; from @localess/richtext
 export type { LocalessVueRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type
 
 // The client, for server-only code (docs/ssr.md)

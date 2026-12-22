@@ -14,6 +14,7 @@ export type {
   LocalessClientOptions,
   LocalessComponentProps,
   LocalessDocumentProps,
+  LocalessRichTextAssetLink,
   LocalessRichTextInput,
   LocalessRuntime,
   LocalessSchemaProps,

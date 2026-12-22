@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, input, signal, TemplateRef } from '
 import { TestBed } from '@angular/core/testing';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from '@localess/richtext';
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -10,6 +12,7 @@ import {
 } from '@localess/richtext/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { provideLocaless } from '../localess.providers';
 import { LocalessRichText } from './localess-rich-text.component';
 
 @Component({
@@ -72,19 +75,21 @@ class RichRule {}
 
 @Component({
   imports: [LocalessRichText],
-  template: '<ll-rich-text [content]="doc()" [components]="components()" [attributes]="attributes()" />',
+  template: '<ll-rich-text [content]="doc()" [components]="components()" [attributes]="attributes()" [assetLink]="assetLink()" />',
 })
 class HostComponent {
+  assetLink = signal<any>(undefined);
   attributes = signal<any>(undefined);
   components = signal<any>(undefined);
   doc = signal<any>({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }] });
 }
 
-function setup(doc: unknown, options: { components?: unknown; attributes?: unknown } = {}) {
+function setup(doc: unknown, options: { components?: unknown; attributes?: unknown; assetLink?: unknown } = {}) {
   const fixture = TestBed.createComponent(HostComponent);
   fixture.componentInstance.doc.set(doc);
   fixture.componentInstance.components.set(options.components);
   fixture.componentInstance.attributes.set(options.attributes);
+  fixture.componentInstance.assetLink.set(options.assetLink);
   fixture.detectChanges();
   const host: HTMLElement = fixture.nativeElement.querySelector('ll-rich-text');
   return { fixture, host, html: () => host.innerHTML.replace(/<!--[\s\S]*?-->/g, '') };
@@ -238,5 +243,28 @@ describe('LocalessRichText component', () => {
     } finally {
       delete NODE_RENDER_MAP['details'];
     }
+  });
+});
+
+describe('LocalessRichText images of an asset', () => {
+  const content = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => expect(setup(input, { assetLink: richTextAssetLink }).html()).toBe(domHtml(expected)));
+  }
+
+  it('get their address in the space of provideLocaless', () => {
+    TestBed.configureTestingModule({
+      providers: [provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' })],
+    });
+    expect(setup(content).html()).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
+  });
+
+  it('render as their alt text without provideLocaless', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(setup(content).html()).toBe('<p>One</p>');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

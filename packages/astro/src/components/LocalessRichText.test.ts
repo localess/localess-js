@@ -1,4 +1,7 @@
+import { localessClient } from '@localess/client';
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -102,5 +105,30 @@ describe('LocalessRichText components', () => {
   it('renders a link without a usable URL as its text', async () => {
     const html = await render({ content: p(text('a', link('javascript:alert(1)'))), components: { link: RichLink } });
     expect(html).toBe('<p>a</p>');
+  });
+});
+
+describe('LocalessRichText images of an asset', () => {
+  const content = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+
+  afterEach(() => {
+    globalThis.localessClientInstance = undefined;
+  });
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, async () => {
+      expect(domHtml(await render({ content: input, assetLink: richTextAssetLink }))).toBe(domHtml(expected));
+    });
+  }
+
+  it('get their address in the space of the integration', async () => {
+    globalThis.localessClientInstance = localessClient({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' });
+    expect(domHtml(await render({ content }))).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
+  });
+
+  it('render as their alt text without the integration', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await render({ content })).toBe('<p>One</p>');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,4 @@
-import type { LocalessRichTextInput } from '@localess/richtext';
+import type { LocalessRichTextAssetLink, LocalessRichTextInput } from '@localess/richtext';
 import React from 'react';
 
 import { type LocalessReactRichTextAttributes, type LocalessReactRichTextComponents, renderRichText } from '../richtext.js';
@@ -10,6 +10,8 @@ export interface LocalessRichTextProps {
   components?: LocalessReactRichTextComponents;
   /** Optional attributes for the default elements, per node/mark. */
   attributes?: LocalessReactRichTextAttributes;
+  /** Optional builder of the `src` of the images that show an asset, by default their address in the space `localessInit` set up. */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
 /**
@@ -20,6 +22,6 @@ export interface LocalessRichTextProps {
  * <LocalessRichText content={data.body} />
  * ```
  */
-export function LocalessRichText({ content, components, attributes }: LocalessRichTextProps): React.ReactNode {
-  return renderRichText(content, { components, attributes });
+export function LocalessRichText({ content, components, attributes, assetLink }: LocalessRichTextProps): React.ReactNode {
+  return renderRichText(content, { components, attributes, assetLink });
 }

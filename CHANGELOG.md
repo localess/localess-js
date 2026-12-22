@@ -451,6 +451,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Every framework package: images, line breaks and tables of parsed Markdown.** `LocalessRichText` renders the new nodes, inside a link
   too, and `components` and `attributes` take their names. React gets `colSpan` and `rowSpan`, and Svelte's `attributes` are typed as those
   of an `<img>`, `<table>`, `<th>` and `<td>`.
+- **Rich text: an image can show an asset of the space**, stored as a reference: an `image` node with `attrs.asset`
+  (`{ kind: 'asset', uri }`) instead of `src`. The rich text editor of Localess will offer these images in a later version.
+  `LocalessRichText` in every framework package (and Vue's composables and Angular's pipe) gives it the asset's address in your space, with
+  nothing to set up. The new `assetLink` option replaces that address, e.g. to add transform parameters, and a component for `image` gets
+  the `asset` next to `src`, for a `srcset`.
+  - `renderRichTextToHtml`, `buildRichTextTree` and `normalizeInput` have no default: pass `assetLink: client.assetLink`. Without an address
+    the image renders as its `alt` text, with a warning in development.
+  - `ContentRichText`'s `attrs` can hold a `ContentAsset`, also in the types `localess type generate` writes. `LocalessRichTextImageAttrs`
+    has `asset?`, and its `src` is optional. New type `LocalessRichTextAssetLink`; new fixtures `richTextAssetFixtures`.
 - **`@localess/richtext`: `target` says what a parsed document is for.** `'display'` (the default of `parseMarkdownToRichText`) converts
   tables, images and line breaks; `'field'` (the default of `parseHtmlToRichText`) leaves them out, as before. **Pass `target: 'field'` when
   you store parsed Markdown in a rich text field:** its editor opens a document with one of these nodes as empty.
@@ -571,6 +580,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **`@localess/react`: `resolveAsset`, `resolveAssetOriginal` and `resolveAssetDownload` returned the bare asset id before `localessInit()`
+  ran**, which a browser requests relative to the page. They return `''` now, as for an empty field.
 - **Rich text: a custom renderer did not apply inside itself.** With a custom `bulletList`, a list inside a list rendered as a plain `<ul>`;
   nested blockquotes and list items too. A renderer now applies at every depth, in every package.
 - **`@localess/react/rsc`: a client component for a rich text type next to a server-side one failed the render** with "Functions cannot be

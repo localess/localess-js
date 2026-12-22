@@ -1,3 +1,5 @@
+import type { ContentAsset } from './content-asset.js';
+
 /**
  * A rich text mark: inline formatting on a `text` node (`bold`, `italic`, `link` with `attrs.href`, …).
  */
@@ -39,9 +41,9 @@ export type ContentRichText = {
   marks?: ContentRichTextMark[];
 
   /**
-   * The node's attributes, e.g. `level` of a `heading`.
+   * The node's attributes, e.g. `level` of a `heading`, or the `asset` an `image` shows.
    */
-  attrs?: Record<string, string | number | boolean | null | undefined>;
+  attrs?: Record<string, string | number | boolean | ContentAsset | null | undefined>;
 
   /**
    * Never set: tells a rich text value apart from a `ContentLink`, `ContentAsset` or `ContentReference`, which carry one.

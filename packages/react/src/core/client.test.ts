@@ -40,6 +40,11 @@ describe('client', () => {
     expect(state.getOrigin()).toBe(baseOptions.origin);
   });
 
+  it('resolveAsset returns no URL before localessInit', async () => {
+    const state = await import('./client.js');
+    expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' })).toBe('');
+  });
+
   it('resolveAsset builds the asset URL from the initialized origin and spaceId', async () => {
     const state = await import('./client.js');
     state.localessInit(baseOptions);

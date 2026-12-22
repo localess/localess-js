@@ -24,11 +24,12 @@ export type { LocalessDocumentProps }; // { document: Content<T> }
 export { findLink }; // (links, link) => string; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
-export { LocalessRichText }; // <LocalessRichText content components? attributes? />
+export { LocalessRichText }; // <LocalessRichText content components? attributes? assetLink? />
 export type { LocalessSvelteRichTextComponents }; // `components`: node or mark type => Svelte component
 export type { LocalessSvelteRichTextComponentProps }; // the props of each type's component: LocalessSvelteRichTextComponentProps['link']
 export type { LocalessSvelteRichTextAttributes }; // `attributes`: attributes to add to the default elements, per type
-export { renderRichTextToHtml }; // (content, { renderers?, attributes? }?) => string of HTML; from @localess/richtext
+export type { LocalessRichTextAssetLink }; // `assetLink`: (asset: ContentAsset) => string, the `src` of an image that shows an asset
+export { renderRichTextToHtml }; // (content, { renderers?, attributes?, assetLink? }?) => string of HTML; from @localess/richtext
 export type { LocalessRichTextHtmlOptions }; // the options of renderRichTextToHtml
 export { escapeHtml, escapeAttr, sanitizeUrl }; // for the string `renderers` of renderRichTextToHtml; from @localess/richtext
 export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext

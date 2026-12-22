@@ -81,9 +81,10 @@ it is `'content'`; `target` is where the editor chose to open it. Turn the point
 helpers (`docs/helpers.md`).
 
 `ContentRichText` is a rich text node as stored (TipTap JSON): `type` (`doc` for a field value, then `paragraph`, `heading`, `text`, …), and
-optional `content` (child nodes), `text` (of a `text` node), `marks` (`ContentRichTextMark[]`: `type` and optional `attrs`) and `attrs`. Its
-`kind?: never` tells it apart from a link, reference or asset. It accepts any node type: render it with your framework package's rich text
-component, or `@localess/richtext`, which also has the exact set of nodes the editor produces.
+optional `content` (child nodes), `text` (of a `text` node), `marks` (`ContentRichTextMark[]`: `type` and optional `attrs`) and `attrs` (an
+`image` node's can hold a `ContentAsset`). Its `kind?: never` tells it apart from a link, reference or asset. It accepts any node type:
+render it with your framework package's rich text component, or `@localess/richtext`, which also has the exact set of nodes the editor
+produces.
 
 ## The resolved maps
 

@@ -10,6 +10,7 @@ export {
   buildRichTextTree,
   escapeAttr,
   escapeHtml,
+  type LocalessRichTextAssetLink,
   type LocalessRichTextAttributes,
   type LocalessRichTextHtmlOptions,
   type LocalessRichTextInput,

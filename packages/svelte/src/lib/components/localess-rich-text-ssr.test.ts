@@ -1,5 +1,6 @@
-// @vitest-environment node
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -9,6 +10,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import RichLink from '../__fixtures__/rich-link.svelte';
+import RichTextHarness from '../__fixtures__/rich-text-harness.svelte';
 import LocalessRichText from './LocalessRichText.svelte';
 
 /** Drops Svelte's anchor comments, and the escape of `>`, which it leaves out. */
@@ -30,6 +32,20 @@ describe('LocalessRichText on the server', () => {
       expect(comparable(render(LocalessRichText, { props }).body)).toBe(comparable(expected));
     });
   }
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      const props = { content: input as any, assetLink: richTextAssetLink };
+      expect(comparable(render(LocalessRichText, { props }).body)).toBe(comparable(expected));
+    });
+  }
+
+  it('gives an image of an asset its address in the space of localessInit', () => {
+    const content: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+    expect(comparable(render(RichTextHarness, { props: { content } }).body)).toBe(
+      '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">'
+    );
+  });
 
   it('renders components, and no event handlers', () => {
     const content: any = { type: 'text', text: 'a', marks: [{ type: 'link', attrs: { href: '/a' } }, { type: 'bold' }] };

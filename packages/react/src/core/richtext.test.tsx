@@ -1,4 +1,6 @@
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -8,6 +10,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { localessInit } from './client.js';
 import { LocalessRichText } from './components/localess-rich-text.js';
 import {
   type LocalessReactRichTextAttributes,
@@ -209,5 +212,32 @@ describe('attributes', () => {
       video: { className: 'x' },
     };
     expect(attributes).toBeDefined();
+  });
+});
+
+describe('renderRichText images of an asset', () => {
+  const input: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+  const html = (node: React.ReactNode) => toHtml(renderToStaticMarkup(<>{node}</>));
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      expect(html(<LocalessRichText content={input} assetLink={richTextAssetLink} />)).toBe(expected);
+    });
+  }
+
+  it('render as their alt text until localessInit has run, then with their address in its space', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(html(renderRichText(input))).toBe('<p>One</p>');
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' });
+    const expected = '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">';
+    expect(html(renderRichText(input))).toBe(expected);
+    expect(html(<LocalessRichText content={input} />)).toBe(expected);
+  });
+
+  it('give a component the asset', () => {
+    const Image = ({ asset, alt }: LocalessReactRichTextComponentProps['image']) => <img src={`/${asset?.uri}`} alt={alt} />;
+    expect(html(renderRichText(input, { components: { image: Image }, assetLink: richTextAssetLink }))).toBe('<img src="/one" alt="One">');
   });
 });

@@ -180,18 +180,18 @@ export class ArticleComponent extends SchemaComponent<Article> {
 - **Keep block elements out of a `link`** or another mark: it sits inside a `<p>`, where the browser moves a `<div>` or `<dialog>` out of
   the server's HTML, and hydration fails. Create them when they open.
 
-| Type                         | Inputs besides `children`                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                    |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
-| `orderedList`                | `start?`, absent when the list starts at 1                                            |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
-| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
-| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                    |
-| every other node or mark     | none                                                                                  |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
+| Type                         | Inputs besides `children`                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                                                  |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                                                        |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                                                      |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                                                             |
+| `orderedList`                | `start?`, absent when the list starts at 1                                                                          |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself                                          |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?`, `asset?`: the asset it shows |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                                                  |
+| every other node or mark     | none                                                                                                                |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
 An input you do not declare is left out. Declare those marked `?` with `input<string>()`, not `input.required`.
 `LocalessRichTextComponentProps[type]` types the values: `input.required<LocalessRichTextComponentProps['heading']['level']>()`.
@@ -205,6 +205,29 @@ pages use.
 has a component for each node and mark to start from, and
 [its page](https://github.com/localess/localess-js/blob/main/playgrounds/angular-ssr/src/app/shared/components/localess/rich-text-page/rich-text-page.component.ts)
 shows them next to the default elements.
+
+### Images of an asset
+
+An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
+gets its address in the space of `provideLocaless()`, in `<ll-rich-text>` and in the pipe. To change the address, pass `assetLink`:
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { LocalessAssetService, LocalessRichText, type LocalessRichTextAssetLink, SchemaComponent } from '@localess/angular';
+
+@Component({
+  selector: 'app-article',
+  imports: [LocalessRichText],
+  template: `<ll-rich-text [content]="data().body" [assetLink]="assetLink" />`,
+})
+export class ArticleComponent extends SchemaComponent<Article> {
+  private readonly assets = inject(LocalessAssetService);
+  readonly assetLink: LocalessRichTextAssetLink = asset => this.assets.link(asset, { w: 1200, f: 'webp' });
+}
+```
+
+An image without an address renders as its `alt` text, with a warning in development. A component for `image` gets the address as `src`, and
+can declare an `asset` input to build other sizes for a `srcset`.
 
 ### Markdown
 
@@ -240,8 +263,8 @@ again on hydration, and an edit replaces all of it.
 <div [innerHTML]="data().body | llRichText"></div>
 ```
 
-Its arguments are `renderers` and `attributes` (`data().body | llRichText: renderers : attributes`). A renderer is a function that returns
-HTML instead of a component. It gets `{ type, attrs, text, marks, children }`, with `children` already rendered:
+Its arguments are `renderers`, `attributes` and `assetLink` (`data().body | llRichText: renderers : attributes : assetLink`). A renderer is
+a function that returns HTML instead of a component. It gets `{ type, attrs, text, marks, children }`, with `children` already rendered:
 
 ```typescript
 import { escapeAttr } from '@localess/angular';

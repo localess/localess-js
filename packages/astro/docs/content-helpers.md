@@ -165,18 +165,18 @@ import RichLink from '../RichLink.astro';
 <LocalessRichText content={data.body} components={{ link: RichLink }} />
 ```
 
-| Type                         | Props besides the slot                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                    |
-| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                          |
-| `h1` to `h6`                 | the same, for one level; used before `heading`                                        |
-| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                               |
-| `orderedList`                | `start?`, absent when the list starts at 1                                            |
-| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself            |
-| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?` |
-| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                    |
-| every other node or mark     | none                                                                                  |
-| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it    |
+| Type                         | Props besides the slot                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `link`                       | `href` (never empty, already checked), `target?`, `rel?`, `class?`                                                  |
+| `heading`                    | `level` (1 to 6), `text`: its plain text, for an anchor `id`                                                        |
+| `h1` to `h6`                 | the same, for one level; used before `heading`                                                                      |
+| `codeBlock`                  | `language?`, `text`: the code, for a syntax highlighter                                                             |
+| `orderedList`                | `start?`, absent when the list starts at 1                                                                          |
+| `text`                       | `text`, `marks?`: the formatting, which your component then applies itself                                          |
+| `image`                      | `src` (never empty, already checked), `alt` (`''` for an image without one), `title?`, `asset?`: the asset it shows |
+| `tableHeader`, `tableCell`   | `align?` (`'left'`, `'center'`, `'right'`), `colspan?`, `rowspan?`                                                  |
+| every other node or mark     | none                                                                                                                |
+| a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
 `LocalessRichTextComponentProps[type]` types a component's props, `LocalessAstroRichTextComponents` the map.
 
@@ -191,6 +191,19 @@ classes, all set in one `SiteRichText` component that the pages use.
 component for each node and mark to start from, and
 [its page](https://github.com/localess/localess-js/blob/main/playgrounds/astro-ssr/src/components/localess/RichTextPage.astro) shows them
 next to the default elements.
+
+### Images of an asset
+
+An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
+gets its address in the space of the `localess()` integration. To change the address, pass `assetLink`:
+
+```astro
+<LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />
+```
+
+`resolveAsset` comes from `@localess/astro`. An image without an address renders as its `alt` text, with a warning in development. A
+component for `image` gets the address as `src`, and `asset` with it, to build other sizes for a `srcset`. `asset` is an object, not an
+attribute: take it out before you spread the rest of `Astro.props` onto an `<img>`.
 
 ### Markdown
 
@@ -215,8 +228,9 @@ shows as text.
 ### Without the component
 
 `renderRichTextToHtml(content, options?)` returns an HTML string, for an endpoint or an RSS feed. Its options
-(`LocalessRichTextHtmlOptions`) are `attributes`, and `renderers`: functions instead of components, typed with
-`LocalessRichTextRenderers<string>`. `renderLocalessRichTextToHtml` is the same function under its older name.
+(`LocalessRichTextHtmlOptions`) are `assetLink`, which has no default here (pass `resolveAsset`), `attributes`, and `renderers`: functions
+instead of components, typed with `LocalessRichTextRenderers<string>`. `renderLocalessRichTextToHtml` is the same function under its older
+name.
 
 ```typescript
 import { escapeAttr, renderRichTextToHtml } from '@localess/astro';

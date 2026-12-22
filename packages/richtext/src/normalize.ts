@@ -1,5 +1,5 @@
-import { arrangeContent } from './arrange-content.js';
-import type { LocalessRichTextInput, LocalessRichTextNode, LocalessRichTextNodeWithKey } from './model.js';
+import { arrangeContent, type ArrangeContext, arrangeInput } from './arrange-content.js';
+import type { LocalessRichTextAssetLink, LocalessRichTextInput, LocalessRichTextNode, LocalessRichTextNodeWithKey } from './model.js';
 
 export interface NormalizeInputOptions {
   /**
@@ -9,6 +9,11 @@ export interface NormalizeInputOptions {
    * paragraph holds its content instead, and an image without a usable `src` becomes its `alt` text.
    */
   withKeys?: boolean;
+  /**
+   * Builds the `src` of the images that show an asset, e.g. `client.assetLink`. Without it they become their
+   * `alt` text.
+   */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
 /**
@@ -18,28 +23,17 @@ export interface NormalizeInputOptions {
  * are dropped, and an image without a usable `src` becomes its `alt` text. Never throws; malformed input yields `[]`.
  */
 export function normalizeInput(input: LocalessRichTextInput, options: NormalizeInputOptions = {}): LocalessRichTextNodeWithKey[] {
-  let nodes: LocalessRichTextNode[];
-  if (!input) {
-    nodes = [];
-  } else if (Array.isArray(input)) {
-    nodes = input as LocalessRichTextNode[];
-  } else if ((input as { type?: string }).type === 'doc') {
-    nodes = ((input as { content?: LocalessRichTextNode[] }).content ?? []) as LocalessRichTextNode[];
-  } else if (typeof (input as { type?: string }).type === 'string') {
-    nodes = [input as LocalessRichTextNode];
-  } else {
-    nodes = [];
-  }
-  nodes = arrangeContent('doc', nodes);
-  return options.withKeys ? addKeys(nodes, {}) : nodes;
+  const ctx: ArrangeContext = { assetLink: options.assetLink, warned: new Set() };
+  const nodes = arrangeInput(input, ctx);
+  return options.withKeys ? addKeys(nodes, {}, ctx) : nodes;
 }
 
-function addKeys(nodes: LocalessRichTextNode[], counters: Record<string, number>): LocalessRichTextNodeWithKey[] {
+function addKeys(nodes: LocalessRichTextNode[], counters: Record<string, number>, ctx: ArrangeContext): LocalessRichTextNodeWithKey[] {
   return nodes.map(node => {
     counters[node.type] = (counters[node.type] ?? 0) + 1;
     const keyed: any = { ...node, _key: `${node.type}-${counters[node.type]}` };
     if (keyed.content !== undefined) {
-      keyed.content = addKeys(arrangeContent(node.type, keyed.content), counters);
+      keyed.content = addKeys(arrangeContent(node.type, keyed.content, ctx), counters, ctx);
     }
     return keyed;
   });

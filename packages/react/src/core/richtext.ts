@@ -2,6 +2,7 @@ import {
   buildMarkTree,
   componentProps,
   isInlineNode,
+  type LocalessRichTextAssetLink,
   type LocalessRichTextComponentProps,
   type LocalessRichTextInput,
   type LocalessRichTextNodeWithKey,
@@ -15,6 +16,8 @@ import {
   resolveOverride,
 } from '@localess/richtext';
 import React, { type AllHTMLAttributes, type ComponentType, type ReactNode } from 'react';
+
+import { resolveAsset } from './client.js';
 
 export { sanitizeUrl } from '@localess/richtext';
 
@@ -76,6 +79,8 @@ export interface LocalessReactRichTextOptions {
   components?: LocalessReactRichTextComponents;
   /** Attributes to add to the default elements, per type. */
   attributes?: LocalessReactRichTextAttributes;
+  /** Builds the `src` of the images that show an asset. By default the asset's address in the space `localessInit` set up. */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
 interface Ctx {
@@ -94,7 +99,7 @@ interface Ctx {
  * ```
  */
 export function renderRichText(content: LocalessRichTextInput, options: LocalessReactRichTextOptions = {}): ReactNode {
-  const nodes = normalizeInput(content, { withKeys: true });
+  const nodes = normalizeInput(content, { withKeys: true, assetLink: options.assetLink ?? resolveAsset });
   if (nodes.length === 0) return null;
   return renderNodes(nodes, { components: options.components, attributes: options.attributes, warned: new Set() });
 }

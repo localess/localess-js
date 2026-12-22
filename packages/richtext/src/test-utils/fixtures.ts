@@ -355,3 +355,36 @@ export const richTextMarkdownAttributesFixtures: RichTextAttributesFixture[] = [
     expected: '<p><img alt="A" loading="lazy" data-alt="A"><br class="break"></p>',
   },
 ];
+
+/** The `assetLink` the {@link richTextAssetFixtures} expect. */
+export const richTextAssetLink = (asset: { uri: string }) => `https://localess.test/assets/${asset.uri}`;
+
+const asset = (uri: unknown): any => ({ kind: 'asset', uri });
+
+/** Images that show an asset of the space, to render with {@link richTextAssetLink}. */
+export const richTextAssetFixtures: Omit<RichTextFixture, 'parity'>[] = [
+  {
+    title: 'an image of an asset gets its address, at every depth',
+    input: doc(
+      img({ asset: asset('one'), alt: 'One', title: 'T' }),
+      p(t('a '), img({ asset: asset('two'), src: null, alt: 'Two' }, [plainLink])),
+      table(row(td(undefined, p(img({ asset: asset('three') })))))
+    ),
+    expected:
+      '<img src="https://localess.test/assets/one" alt="One" title="T">' +
+      '<p>a <a href="/a"><img src="https://localess.test/assets/two" alt="Two"></a></p>' +
+      '<table><tbody><tr><td><img src="https://localess.test/assets/three" alt=""></td></tr></tbody></table>',
+  },
+  {
+    title: 'the asset of an image goes before its src',
+    input: doc(p(img({ asset: asset('one'), src: '/old.png', alt: 'A' }))),
+    expected: '<p><img src="https://localess.test/assets/one" alt="A"></p>',
+  },
+  {
+    title: 'an image with an empty asset uses its src, and without one its alt text',
+    input: doc(
+      p(img({ asset: asset(null), src: '/a.png', alt: 'A' }), img({ asset: null, src: '/b.png' }), img({ asset: asset(''), alt: 'C' }))
+    ),
+    expected: '<p><img src="/a.png" alt="A"><img src="/b.png" alt="">C</p>',
+  },
+];

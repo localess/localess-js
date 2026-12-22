@@ -1,5 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, type Type } from '@angular/core';
-import { buildRichTextTree, type LocalessRichTextAttributes, type LocalessRichTextInput } from '@localess/richtext';
+import { ChangeDetectionStrategy, Component, computed, inject, input, type Type } from '@angular/core';
+import {
+  buildRichTextTree,
+  type LocalessRichTextAssetLink,
+  type LocalessRichTextAttributes,
+  type LocalessRichTextInput,
+} from '@localess/richtext';
 
 import {
   RichTextAttributesDirective,
@@ -9,6 +14,7 @@ import {
   RichTextTemplates,
 } from '../directives/rich-text-nodes.directive';
 import type { LocalessAngularRichTextComponents } from '../models';
+import { LocalessAssetService } from '../services/asset.service';
 
 const CHILDREN = '<ng-container [llRichTextNodes]="node.children" />';
 
@@ -79,13 +85,21 @@ const CHILDREN = '<ng-container [llRichTextNodes]="node.children" />';
   `,
 })
 export class LocalessRichText {
+  private readonly assets = inject(LocalessAssetService, { optional: true });
+
   readonly content = input.required<LocalessRichTextInput>();
   /** Components that replace the default elements, per node and mark type. */
   readonly components = input<LocalessAngularRichTextComponents>();
   /** Attributes to add to the default elements, per node and mark type. */
   readonly attributes = input<LocalessRichTextAttributes>();
+  /** Builds the `src` of the images that show an asset, by default their address in the space `provideLocaless()` set up. */
+  readonly assetLink = input<LocalessRichTextAssetLink>();
 
   protected readonly tree = computed(() =>
-    buildRichTextTree<Type<unknown>>(this.content(), { components: this.components(), attributes: this.attributes() })
+    buildRichTextTree<Type<unknown>>(this.content(), {
+      components: this.components(),
+      attributes: this.attributes(),
+      assetLink: this.assetLink() ?? (asset => this.assets?.link(asset) ?? ''),
+    })
   );
 }

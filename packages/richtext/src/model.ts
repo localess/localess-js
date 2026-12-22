@@ -1,4 +1,4 @@
-import type { ContentRichText } from '@localess/model';
+import type { ContentAsset, ContentRichText } from '@localess/model';
 
 /**
  * Attributes of a `link` mark as stored by the Localess Studio editor
@@ -23,12 +23,20 @@ export type LocalessRichTextMark =
   | { type: 'code' }
   | { type: 'link'; attrs: LocalessRichTextLinkAttrs };
 
-/** Attributes of an `image` node. */
+/** Attributes of an `image` node: it shows an `asset` of the space, or the image at `src`. */
 export type LocalessRichTextImageAttrs = {
-  src: string;
+  /** An asset, whose address {@link LocalessRichTextAssetLink} builds. It goes before `src`. */
+  asset?: ContentAsset | null;
+  src?: string | null;
   alt?: string | null;
   title?: string | null;
 };
+
+/**
+ * Builds the address of an asset an image shows: the client's `assetLink`, or a function that adds transform
+ * parameters to it. An image without an address renders as its `alt` text.
+ */
+export type LocalessRichTextAssetLink = (asset: ContentAsset) => string;
 
 /** Attributes of a `tableHeader` or `tableCell` node. */
 export type LocalessRichTextTableCellAttrs = {
@@ -112,8 +120,11 @@ export interface LocalessRichTextComponentProps {
   tableHeader: { align?: 'left' | 'center' | 'right'; colspan?: number; rowspan?: number };
   /** As `tableHeader`. */
   tableCell: { align?: 'left' | 'center' | 'right'; colspan?: number; rowspan?: number };
-  /** `src` is never empty, and has passed `sanitizeUrl`. `alt` is `''` for an image without one. */
-  image: { src: string; alt: string; title?: string };
+  /**
+   * `src` is never empty, and has passed `sanitizeUrl`. `alt` is `''` for an image without one. `asset` is the
+   * asset of the space it shows, to build other sizes of it; it is not an attribute of an `<img>`.
+   */
+  image: { src: string; alt: string; title?: string; asset?: ContentAsset };
   hardBreak: object;
   /** `marks` holds the formatting, which a custom `text` renderer has to apply itself. */
   text: { text: string; marks?: LocalessRichTextMark[] };
@@ -151,7 +162,7 @@ export type LocalessRichTextAttributes<TValues = LocalessRichTextAttributeValues
 /**
  * Props passed to a custom string renderer. `children` is the pre-rendered content of
  * the node/mark; `context.renderers` is the override map with the current
- * type unset (loop prevention) for safe re-entrant rendering.
+ * type unset (loop prevention) for safe re-entrant rendering, and `context.assetLink` the option of that name.
  */
 export interface LocalessRichTextRendererProps<TOut> {
   type: string;
@@ -160,7 +171,7 @@ export interface LocalessRichTextRendererProps<TOut> {
   marks?: LocalessRichTextMark[];
   content?: LocalessRichTextNode[];
   children: TOut;
-  context: { renderers?: LocalessRichTextRenderers<TOut> };
+  context: { renderers?: LocalessRichTextRenderers<TOut>; assetLink?: LocalessRichTextAssetLink };
   _key?: string;
 }
 

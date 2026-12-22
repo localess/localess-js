@@ -1,9 +1,16 @@
+import { assetOf } from './asset-of.js';
 import { sanitizeUrl } from './escape.js';
 import { isNode } from './is-node.js';
-import type { LocalessRichTextNode } from './model.js';
+import type { LocalessRichTextAssetLink, LocalessRichTextInput, LocalessRichTextNode } from './model.js';
+import { warnImageWithoutLink } from './warn-unknown.js';
 
 /** Where a lone image is a block of its own, next to paragraphs. */
 const BLOCK_PARENTS = ['doc', 'listItem', 'blockquote'];
+
+export interface ArrangeContext {
+  assetLink?: LocalessRichTextAssetLink;
+  warned: Set<string>;
+}
 
 /**
  * Returns a node's children as they are rendered:
@@ -11,18 +18,40 @@ const BLOCK_PARENTS = ['doc', 'listItem', 'blockquote'];
  * - entries that are not nodes are dropped, and a `content` that is not an array is empty
  * - a table's rows are grouped under `thead` (the leading rows of only header cells) and `tbody`
  * - a cell that holds one paragraph holds its content instead, so its text has no `<p>` around it
+ * - an image of an asset gets the asset's address as its `src`
  * - an image without a usable `src` is replaced by its `alt` text
  *
  * Content that is arranged already is returned as it is.
  */
-export function arrangeContent(parent: string, content: unknown): LocalessRichTextNode[] {
+export function arrangeContent(parent: string, content: unknown, ctx: ArrangeContext): LocalessRichTextNode[] {
   const nodes = Array.isArray(content) ? content.filter(isNode) : [];
   if (parent === 'table') return tableSections(nodes);
   if ((parent === 'tableHeader' || parent === 'tableCell') && nodes.length === 1 && nodes[0].type === 'paragraph') {
-    return arrangeContent('paragraph', nodes[0].content);
+    return arrangeContent('paragraph', nodes[0].content, ctx);
   }
   const block = BLOCK_PARENTS.includes(parent) && !nodes.some(node => node.type === 'text');
-  return nodes.flatMap(node => (node.type === 'image' && !hasUsableSrc(node) ? altText(node, block) : [node]));
+  return nodes.flatMap(node => {
+    if (node.type !== 'image') return [node];
+    const image = withAssetSrc(node, ctx);
+    return hasUsableSrc(image) ? [image] : altText(image, block);
+  });
+}
+
+/** The nodes of an input, arranged ({@link arrangeContent}) at the top level. */
+export function arrangeInput(input: LocalessRichTextInput, ctx: ArrangeContext): LocalessRichTextNode[] {
+  let nodes: LocalessRichTextNode[];
+  if (!input) {
+    nodes = [];
+  } else if (Array.isArray(input)) {
+    nodes = input as LocalessRichTextNode[];
+  } else if ((input as { type?: string }).type === 'doc') {
+    nodes = ((input as { content?: LocalessRichTextNode[] }).content ?? []) as LocalessRichTextNode[];
+  } else if (typeof (input as { type?: string }).type === 'string') {
+    nodes = [input as LocalessRichTextNode];
+  } else {
+    nodes = [];
+  }
+  return arrangeContent('doc', nodes, ctx);
 }
 
 function tableSections(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
@@ -47,6 +76,15 @@ function isHeaderRow(node: LocalessRichTextNode): boolean {
 }
 
 type ImageNode = Extract<LocalessRichTextNode, { type: 'image' }>;
+
+function withAssetSrc(node: ImageNode, ctx: ArrangeContext): ImageNode {
+  const asset = assetOf(node.attrs);
+  if (!asset) return node;
+  const src = ctx.assetLink?.(asset);
+  if (src) return { ...node, attrs: { ...node.attrs, src } };
+  if (!hasUsableSrc(node)) warnImageWithoutLink(ctx.warned);
+  return node;
+}
 
 function hasUsableSrc(node: ImageNode): boolean {
   return sanitizeUrl(String(node.attrs?.src ?? '')) !== '';

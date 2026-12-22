@@ -1,4 +1,6 @@
 import {
+  richTextAssetFixtures,
+  richTextAssetLink,
   richTextAttributesFixtures,
   richTextFixtures,
   richTextMarkdownAttributesFixtures,
@@ -9,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import RichLink from '../__fixtures__/rich-link.svelte';
 import RichNode from '../__fixtures__/rich-node.svelte';
+import RichTextHarness from '../__fixtures__/rich-text-harness.svelte';
 import RichTitle from '../__fixtures__/rich-title.svelte';
 import type { LocalessSvelteRichTextAttributes } from '../models/index.js';
 import LocalessRichText from './LocalessRichText.svelte';
@@ -155,5 +158,29 @@ describe('LocalessRichText attributes', () => {
     expect(contentHtml(container)).toBe('<a href="/a" title="/a">a</a>');
     await fireEvent.click(container.querySelector('a')!);
     expect(onclick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('LocalessRichText images of an asset', () => {
+  const content: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
+
+  for (const { title, input, expected } of richTextAssetFixtures) {
+    it(title, () => {
+      const { container } = render(LocalessRichText, { props: { content: input as any, assetLink: richTextAssetLink } });
+      expect(contentHtml(container)).toBe(domNormalize(expected));
+    });
+  }
+
+  it('get their address in the space of localessInit', () => {
+    const { container } = render(RichTextHarness, { props: { content } });
+    expect(contentHtml(container)).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
+  });
+
+  it('render as their alt text without localessInit', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(LocalessRichText, { props: { content } });
+    expect(contentHtml(container)).toBe('<p>One</p>');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

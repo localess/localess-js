@@ -56,15 +56,18 @@ const doc: LocalessRichTextDocument = {
 The parsers (`docs/parsing.md`) make these too, for a document you render. **Never write one into a `richtext` field:** its editor does not
 have them, and opens the whole document as empty.
 
-| Node                       | Attributes                                                          | Content                                 |
-| -------------------------- | ------------------------------------------------------------------- | --------------------------------------- |
-| `image`                    | `src: string`, `alt?`, `title?` (`LocalessRichTextImageAttrs`)      | none; can carry marks, such as a `link` |
-| `hardBreak`                |                                                                     | none; can carry marks                   |
-| `table`                    |                                                                     | `tableRow`                              |
-| `tableRow`                 |                                                                     | `tableHeader`, `tableCell`              |
-| `tableHeader`, `tableCell` | `align?`, `colspan?`, `rowspan?` (`LocalessRichTextTableCellAttrs`) | blocks, usually one `paragraph`         |
+| Node                       | Attributes                                                                              | Content                                 |
+| -------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------- |
+| `image`                    | `asset?: ContentAsset`, `src?: string`, `alt?`, `title?` (`LocalessRichTextImageAttrs`) | none; can carry marks, such as a `link` |
+| `hardBreak`                |                                                                                         | none; can carry marks                   |
+| `table`                    |                                                                                         | `tableRow`                              |
+| `tableRow`                 |                                                                                         | `tableHeader`, `tableCell`              |
+| `tableHeader`, `tableCell` | `align?`, `colspan?`, `rowspan?` (`LocalessRichTextTableCellAttrs`)                     | blocks, usually one `paragraph`         |
 
 `image` and `hardBreak` go within text. An `image` can also be a block of its own, next to paragraphs.
+
+An `image` shows an asset of the space (`asset: { kind: 'asset', uri }`, as an `asset` field holds it) or the file at `src`; an `asset` goes
+before a `src`. The parsers only make images with a `src`. Rendering one with an `asset` takes the `assetLink` option (`docs/rendering.md`).
 
 ## The types
 

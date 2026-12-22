@@ -1,11 +1,16 @@
-import { arrangeContent } from './arrange-content.js';
+import { arrangeContent, arrangeInput } from './arrange-content.js';
 import { isAttributeName } from './attribute-name.js';
 import { mergeAttributes, processAttrs, resolveAttributes, resolveOverride, sanitizeElement } from './attrs.js';
 import { escapeAttr, escapeHtml } from './escape.js';
 import { isInlineNode } from './inline-nodes.js';
 import { buildMarkTree, type MarkTreeSegment } from './marks.js';
-import type { LocalessRichTextAttributes, LocalessRichTextInput, LocalessRichTextNode, LocalessRichTextRenderers } from './model.js';
-import { normalizeInput } from './normalize.js';
+import type {
+  LocalessRichTextAssetLink,
+  LocalessRichTextAttributes,
+  LocalessRichTextInput,
+  LocalessRichTextNode,
+  LocalessRichTextRenderers,
+} from './model.js';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from './render-map.js';
 import { warnUnknown } from './warn-unknown.js';
 
@@ -14,11 +19,11 @@ export interface LocalessRichTextHtmlOptions {
   renderers?: LocalessRichTextRenderers<string>;
   /** Attributes to add to the default elements, per type. */
   attributes?: LocalessRichTextAttributes;
+  /** Builds the `src` of the images that show an asset, e.g. `client.assetLink`. Without it they render as their `alt` text. */
+  assetLink?: LocalessRichTextAssetLink;
 }
 
-interface Ctx {
-  attributes?: LocalessRichTextAttributes;
-  renderers?: LocalessRichTextRenderers<string>;
+interface Ctx extends LocalessRichTextHtmlOptions {
   warned: Set<string>;
 }
 
@@ -28,11 +33,12 @@ interface Ctx {
  * tables: they get a `<thead>`, and a cell with one paragraph no `<p>`.
  */
 export function renderRichTextToHtml(input: LocalessRichTextInput, options: LocalessRichTextHtmlOptions = {}): string {
-  return renderNodes(normalizeInput(input), { renderers: options.renderers, attributes: options.attributes, warned: new Set() });
+  const ctx: Ctx = { ...options, warned: new Set() };
+  return renderNodes(arrangeInput(input, ctx), ctx);
 }
 
 function renderContent(node: LocalessRichTextNode, ctx: Ctx): string {
-  return renderNodes(arrangeContent(node.type, (node as { content?: unknown }).content), ctx);
+  return renderNodes(arrangeContent(node.type, (node as { content?: unknown }).content, ctx), ctx);
 }
 
 /** A `text` with a renderer of its own is not part of a run: the renderer applies its marks. */
@@ -67,7 +73,7 @@ function renderNode(node: LocalessRichTextNode, ctx: Ctx): string {
     return custom.override({
       ...sanitizeElement(node as any),
       children,
-      context: { renderers: { ...ctx.renderers, [custom.key]: undefined } },
+      context: { renderers: { ...ctx.renderers, [custom.key]: undefined }, assetLink: ctx.assetLink },
     });
   }
   const spec = NODE_RENDER_MAP[node.type];
@@ -110,7 +116,11 @@ function renderSegments(segments: MarkTreeSegment<LocalessRichTextNode>[], ctx: 
     const children = renderSegments(segment.children, ctx);
     const custom = resolveOverride(segment.mark, ctx.renderers);
     if (custom) {
-      out += custom.override({ ...sanitizeElement(segment.mark as any), children, context: { renderers: ctx.renderers } });
+      out += custom.override({
+        ...sanitizeElement(segment.mark as any),
+        children,
+        context: { renderers: ctx.renderers, assetLink: ctx.assetLink },
+      });
       continue;
     }
     const spec = MARK_RENDER_MAP[segment.mark.type];

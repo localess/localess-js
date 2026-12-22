@@ -14,4 +14,10 @@ export type {
   LocalessTokenType,
   TranslationFetchParams,
 } from '@localess/client';
-export type { LocalessRichTextDocument, LocalessRichTextInput, LocalessRichTextMark, LocalessRichTextNode } from '@localess/richtext';
+export type {
+  LocalessRichTextAssetLink,
+  LocalessRichTextDocument,
+  LocalessRichTextInput,
+  LocalessRichTextMark,
+  LocalessRichTextNode,
+} from '@localess/richtext';
