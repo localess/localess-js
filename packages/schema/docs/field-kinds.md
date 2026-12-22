@@ -81,8 +81,9 @@ export const renderMarkdown = (value: string | undefined): string => (value ? ma
 ```
 
 To render the HTML editors write (`html: true`), or with a library that passes HTML through (`marked` does by default), sanitize the output
-first, with DOMPurify for example. `@localess/richtext`'s `parseMarkdownToRichText` converts into rich text instead, and drops what rich
-text can't hold (tables, images, footnotes).
+first, with DOMPurify for example. `@localess/richtext`'s `parseMarkdownToRichText` converts into rich text instead, which the framework
+packages' `LocalessRichText` renders. It is safe without sanitizing: raw HTML and images stay as literal text, a table keeps only its cells'
+text, and an unsafe link gets an empty `href`.
 
 An `options` list holds its values in the enum's order, whatever order an editor picked them in. `required` on `options` means at least one
 value; `minValues` and `maxValues` apply only once one is picked, so set `required` too if an empty selection is wrong. `schemas`, `assets`
