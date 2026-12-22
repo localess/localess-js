@@ -3,7 +3,7 @@ import type { Content } from "@localess/react";
 import { redirect } from "react-router";
 import { SPACE_DEFAULT_LOCALE } from "~/shared/utils/locales";
 import { resolveLocaleAndSlug } from "~/shared/utils/route";
-import type {ContentData} from "~/shared/models/localess";
+import type {LocalessContentData} from "~/shared/models/localess";
 import type { Route } from "./+types/catch-all";
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -15,9 +15,9 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!locale) {
     throw new Response("Not Found", { status: 404 });
   }
-  let document: Content<ContentData> | null;
+  let document: Content<LocalessContentData> | null;
   try {
-    document = await getLocalessClient().getContentBySlug<ContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+    document = await getLocalessClient().getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {
       document = null;

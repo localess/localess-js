@@ -15,13 +15,11 @@ const TYPES_PATH = join(DEFAULT_CONFIG_DIR, 'localess.d.ts');
 
 type TypesOptions = {
   path: string;
-  prefix?: string;
 };
 
 export const typeGenerateCommand = new Command('generate')
   .description('Generate types for your schemas')
   .option('-p, --path <path>', 'File to write the generated types to', TYPES_PATH)
-  .option('--prefix <prefix>', 'Prefix to prepend to all generated type names')
   .option(...VERBOSE_OPTION)
   .action(async (options: TypesOptions) => {
     const session = await getSession();
@@ -38,7 +36,7 @@ export const typeGenerateCommand = new Command('generate')
 
     try {
       const specification = await client.getSchemas();
-      const content = generateTypes(specification, options.prefix);
+      const content = generateTypes(specification);
       await writeFile(options.path, content);
       console.log(`Types for ${pluralize(specification.length, 'schema')} written to ${options.path}`);
     } catch (error) {

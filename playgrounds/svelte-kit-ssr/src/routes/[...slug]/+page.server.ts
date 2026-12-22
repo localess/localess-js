@@ -4,7 +4,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { SPACE_DEFAULT_LOCALE } from '#lib/locales.js';
 import { client } from '#lib/server/localess.js';
 import { resolveLocaleAndSlug } from '#lib/route.js';
-import type { ContentData } from '../../shared/models/localess';
+import type { LocalessContentData } from '../../shared/models/localess';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ params }) => {
   const { locale, slug } = resolveLocaleAndSlug(params.slug);
   if (!locale) error(404, `No page at "/${params.slug}": every page is under a locale.`);
   try {
-    const content = await client.getContentBySlug<ContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
+    const content = await client.getContentBySlug<LocalessContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
     return { content };
   } catch (err) {
     if (err instanceof LocalessApiError && err.status === 404) {

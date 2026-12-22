@@ -7,7 +7,7 @@ Once the project keeps a `schemas/` folder (from `schema pull` or written by han
 for projects without one.
 
 ```bash
-localess type generate [--path <output>] [--prefix <prefix>]
+localess type generate [--path <output>]
 ```
 
 **Options:**
@@ -15,7 +15,6 @@ localess type generate [--path <output>] [--prefix <prefix>]
 | Flag                | Default                   | Description                                      |
 | ------------------- | ------------------------- | ------------------------------------------------ |
 | `-p, --path <path>` | `.localess/localess.d.ts` | Output file path                                 |
-| `--prefix <prefix>` | `''`                      | Prefix to prepend to all generated type names    |
 | `-v, --verbose`     | `false`                   | Print every connection and file action to stderr |
 
 > **Prerequisite:** A Management token (`mgt_…`), like every CLI command that talks to Localess.
@@ -23,17 +22,18 @@ localess type generate [--path <output>] [--prefix <prefix>]
 **What it does:**
 
 1. Fetches the schema definitions from your space (`GET /schemas`)
-2. Generates a single `.d.ts` file containing: the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText`/`ContentRichTextMark`
-   helper types; one object `type` per `root`/`node` schema (type aliases, not interfaces, as in `@localess/model`: they fit a
+2. Generates a single `.d.ts` file containing: the
+   `LocalessContentAsset`/`LocalessContentLink`/`LocalessContentReference`/`LocalessContentRichText`/`LocalessContentRichTextMark` helper
+   types; one object `type` per `root`/`node` schema (type aliases, not interfaces, as in `@localess/model`: they fit a
    `Record<string, unknown>` constraint as types inferred by `@localess/schema` do; fields sorted by name in code-unit order, the same on
    every machine; optional unless `required: true`, `_id: string` plus a literal `_schema: '<schemaId>'` discriminator; a `schema`/`schemas`
    field that allows no schema is `{ _id: string; _schema: string }`, as `@localess/schema` infers it); one string-literal union `type` per
-   `enum` schema (`string` if it has no values); and a `ContentData` union of all `root` schema types (`unknown` if none)
-3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`), with
-   `--prefix` prepended (the prefix also applies to the helper types and `ContentData`). Localess refuses two ids that take one type name,
-   or a reserved one (`@localess/schema`'s `RESERVED_SCHEMA_NAMES`: the helper types, `Content`, `Links`, `Assets`, …); a space imported
-   from Localess 4.x may hold them, and Localess does not refuse `Assets`, `References` or `AssetMetadata` yet. The later one, in id order,
-   or the reserved one, gets `2` (`HeroBanner2`, `ContentData2`, `Assets2`)
+   `enum` schema (`string` if it has no values); and a `LocalessContentData` union of all `root` schema types (`unknown` if none)
+3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`). The types
+   the file declares itself start with `Localess`, and Localess refuses a schema whose type name does (`localess-hero`), so a schema may be
+   called `content`, `assets` or `content-link`. It refuses two ids that take one type name as well. A space imported from Localess 4.x may
+   hold such ids: the later one, in id order, or the one that takes the name of a type the file declares, gets `2` (`HeroBanner2`,
+   `LocalessContentData2`)
 
 **Examples:**
 
@@ -43,9 +43,6 @@ localess type generate
 
 # Custom output path
 localess type generate --path src/types/localess.d.ts
-
-# Prefix all generated type names to avoid collisions with other type names
-localess type generate --prefix Localess
 ```
 
 **Generated output:**
@@ -56,8 +53,8 @@ localess type generate --prefix Localess
  * Do not edit manually.
  */
 
-export type ContentAsset = { kind: 'asset'; uri: string };
-// ... ContentLink, ContentReference, ContentRichText, ContentRichTextMark
+export type LocalessContentAsset = { kind: 'asset'; uri: string };
+// ... LocalessContentLink, LocalessContentReference, LocalessContentRichText, LocalessContentRichTextMark
 
 export type Page = {
   /** Unique identifier of a component in a content. */
@@ -72,16 +69,16 @@ export type HeroSection = {
   _id: string;
   _schema: 'HeroSection';
   headline: string;
-  image?: ContentAsset;
+  image?: LocalessContentAsset;
   subheadline?: string;
 };
 
 export type ButtonKind = 'primary' | 'secondary';
 
 /**
- * ContentData defined Object to connect all possible root Schemas.
+ * LocalessContentData defined Object to connect all possible root Schemas.
  */
-export type ContentData = Page;
+export type LocalessContentData = Page;
 ```
 
 **Using generated types:** pass a schema type as the type parameter of the framework SDK's fetch and props types. With `@localess/react`:
@@ -95,8 +92,9 @@ const content = await getLocalessClient().getContentBySlug<Page>('home');
 ```
 
 Import the schema types from the generated file, and `Content` and the other SDK types from your framework package (`@localess/react`,
-`@localess/vue`, …): the generated helper types share some names with them (`ContentAsset`, `ContentData`), so use `--prefix` if both are in
-scope.
+`@localess/vue`, …). The helper types have the shape of the SDK types without the prefix: a `LocalessContentAsset` goes wherever the SDK
+takes a `ContentAsset`. If a schema takes the name of an SDK type you need in the same file (a schema `content`), rename one in the import:
+`import type { Content as ContentBlock } from './.localess/localess'`.
 
 ## Committing the types
 

@@ -318,11 +318,12 @@ Typical setups:
 
 Fetch your space's schema definitions from Localess and generate TypeScript type definitions. The output file provides full type safety when
 working with Localess content in your TypeScript projects: one object `type` per `root`/`node` schema (with `_id` and a literal `_schema`
-discriminator), a string-literal union per `enum` schema, the `ContentAsset`/`ContentLink`/`ContentReference`/`ContentRichText` helper
-types, and a `ContentData` union of all `root` schemas.
+discriminator), a string-literal union per `enum` schema, the
+`LocalessContentAsset`/`LocalessContentLink`/`LocalessContentReference`/`LocalessContentRichText` helper types, and a `LocalessContentData`
+union of all `root` schemas.
 
 ```bash
-localess type generate [--path <output_path>] [--prefix <prefix>]
+localess type generate [--path <output_path>]
 ```
 
 **Options:**
@@ -330,7 +331,6 @@ localess type generate [--path <output_path>] [--prefix <prefix>]
 | Flag                | Default                   | Description                                             |
 | ------------------- | ------------------------- | ------------------------------------------------------- |
 | `-p, --path <path>` | `.localess/localess.d.ts` | Path to write the generated TypeScript definitions file |
-| `--prefix <prefix>` | `''`                      | Prefix to prepend to all generated type names           |
 | `-v, --verbose`     | `false`                   | Print every connection and file action to stderr        |
 
 > **Note:** Needs a Management token (`mgt_…`), like every CLI command that talks to Localess.
@@ -343,10 +343,6 @@ localess type generate
 
 # Generate types to a custom path
 localess type generate --path src/types/localess.d.ts
-
-# Prefix all generated type names (e.g. PascalCase namespacing to avoid collisions)
-localess type generate --prefix Localess
-# produces `LocalessPage`, `LocalessHeroBlock`, `LocalessContentAsset`, etc.
 ```
 
 **Using generated types:**

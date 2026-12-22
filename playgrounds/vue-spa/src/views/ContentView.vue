@@ -3,12 +3,12 @@ import { type Content, LocalessApiError, LocalessDocument, useLocaless } from '@
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import type { ContentData } from '@/models/localess';
+import type { LocalessContentData } from '@/models/localess';
 import { resolveLocaleAndSlug } from '@/utils/route';
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'content'; content: Content<ContentData> }
+  | { kind: 'content'; content: Content<LocalessContentData> }
   | { kind: 'not-found'; message: string }
   | { kind: 'error'; message: string };
 
@@ -21,7 +21,7 @@ async function load(path: string): Promise<State> {
   const { locale, slug } = resolveLocaleAndSlug(path);
   if (!locale) return { kind: 'not-found', message: `No page at "${path}": every page is under a locale.` };
   try {
-    const content = await client.getContentBySlug<ContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
+    const content = await client.getContentBySlug<LocalessContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
     return { kind: 'content', content };
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {

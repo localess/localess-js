@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import type { SchemaExport } from '@localess/model';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RESERVED_SCHEMA_NAMES } from '../../../schema-lib';
 import { toPascalCase } from '../../../type-names';
 import { generateTypes } from './generator';
 
@@ -42,36 +41,27 @@ describe('toPascalCase', () => {
 });
 
 // ---------------------------------------------------------------------------
-// generateTypes – preamble & ContentData
+// generateTypes – preamble & LocalessContentData
 // ---------------------------------------------------------------------------
 
 describe('generateTypes – preamble', () => {
   it('emits preamble with built-in types for empty schemas', () => {
     const result = generateTypes([]);
-    expect(result).toContain('export type ContentAsset');
-    expect(result).toContain('export type ContentLink');
-    expect(result).toContain('export type ContentReference');
-    expect(result).toContain('export type ContentRichText');
+    expect(result).toContain('export type LocalessContentAsset');
+    expect(result).toContain('export type LocalessContentLink');
+    expect(result).toContain('export type LocalessContentReference');
+    expect(result).toContain('export type LocalessContentRichText');
   });
 
-  it('applies prefix to all preamble types', () => {
-    const result = generateTypes([], 'LL');
-    expect(result).toContain('export type LLContentAsset');
-    expect(result).toContain('export type LLContentLink');
-    expect(result).toContain('export type LLContentReference');
-    expect(result).toContain('export type LLContentRichText');
-    expect(result).not.toContain('export type ContentAsset');
-  });
-
-  it('emits ContentData = unknown when there are no schemas', () => {
+  it('emits LocalessContentData = unknown when there are no schemas', () => {
     const result = generateTypes([]);
-    expect(result).toContain('export type ContentData = unknown;');
+    expect(result).toContain('export type LocalessContentData = unknown;');
   });
 
-  it('emits ContentData = unknown when all schemas are node type', () => {
+  it('emits LocalessContentData = unknown when all schemas are node type', () => {
     const schemas: SchemaExport[] = [{ id: 'teaser', type: 'node', fields: [] }];
     const result = generateTypes(schemas);
-    expect(result).toContain('export type ContentData = unknown;');
+    expect(result).toContain('export type LocalessContentData = unknown;');
   });
 });
 
@@ -113,12 +103,6 @@ describe('generateTypes – enum schema', () => {
     expect(result).toContain('* Brand colours');
     expect(result).toContain("export type Color = 'red';");
   });
-
-  it('applies prefix to enum type name', () => {
-    const schemas: SchemaExport[] = [{ id: 'status', type: 'enum', values: [{ name: 'Active', value: 'active' }] }];
-    const result = generateTypes(schemas, 'LL');
-    expect(result).toContain("export type LLStatus = 'active';");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -134,28 +118,28 @@ describe('generateTypes – component schema', () => {
     expect(result).toContain('  _id: string;');
   });
 
-  it('adds root type to ContentData union', () => {
+  it('adds root type to LocalessContentData union', () => {
     const schemas: SchemaExport[] = [{ id: 'page', type: 'root', fields: [] }];
     const result = generateTypes(schemas);
-    expect(result).toContain('export type ContentData = Page;');
+    expect(result).toContain('export type LocalessContentData = Page;');
   });
 
-  it('joins multiple root types in ContentData union', () => {
+  it('joins multiple root types in LocalessContentData union', () => {
     const schemas: SchemaExport[] = [
       { id: 'page', type: 'root', fields: [] },
       { id: 'article', type: 'root', fields: [] },
     ];
     const result = generateTypes(schemas);
-    expect(result).toContain('export type ContentData = Page | Article;');
+    expect(result).toContain('export type LocalessContentData = Page | Article;');
   });
 
-  it('does not add node type to ContentData union', () => {
+  it('does not add node type to LocalessContentData union', () => {
     const schemas: SchemaExport[] = [{ id: 'teaser', type: 'node', fields: [] }];
     const result = generateTypes(schemas);
-    // Interface is still generated, but ContentData must not reference it
+    // Interface is still generated, but LocalessContentData must not reference it
     expect(result).toContain('export type Teaser = {');
-    expect(result).toContain('export type ContentData = unknown;');
-    expect(result).not.toContain('ContentData = Teaser');
+    expect(result).toContain('export type LocalessContentData = unknown;');
+    expect(result).not.toContain('LocalessContentData = Teaser');
   });
 
   it('includes JSDoc when component has a description', () => {
@@ -283,12 +267,12 @@ describe('generateTypes – field kind mapping', () => {
     ['datetime', 'string'],
     ['number', 'number'],
     ['boolean', 'boolean'],
-    ['richtext', 'ContentRichText'],
-    ['link', 'ContentLink'],
-    ['asset', 'ContentAsset'],
-    ['assets', 'ContentAsset[]'],
-    ['reference', 'ContentReference'],
-    ['references', 'ContentReference[]'],
+    ['richtext', 'LocalessContentRichText'],
+    ['link', 'LocalessContentLink'],
+    ['asset', 'LocalessContentAsset'],
+    ['assets', 'LocalessContentAsset[]'],
+    ['reference', 'LocalessContentReference'],
+    ['references', 'LocalessContentReference[]'],
   ] as const)('maps %s to %s', (kind, expectedType) => {
     const schemas: SchemaExport[] = [{ id: 'comp', type: 'node', fields: [{ name: 'field', kind } as never] }];
     expect(generateTypes(schemas)).toContain(`  field?: ${expectedType};`);
@@ -349,71 +333,13 @@ describe('generateTypes – field kind mapping', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// generateTypes – prefix propagation through field types
-// ---------------------------------------------------------------------------
-
-describe('generateTypes – prefix in field types', () => {
-  it('applies prefix to referenced preamble types in fields', () => {
-    const schemas: SchemaExport[] = [
-      {
-        id: 'comp',
-        type: 'node',
-        fields: [
-          { name: 'body', kind: 'richtext' },
-          { name: 'image', kind: 'asset' },
-          { name: 'link', kind: 'link' },
-          { name: 'ref', kind: 'reference' },
-        ],
-      },
-    ];
-    const result = generateTypes(schemas, 'LL');
-    expect(result).toContain('  body?: LLContentRichText;');
-    expect(result).toContain('  image?: LLContentAsset;');
-    expect(result).toContain('  link?: LLContentLink;');
-    expect(result).toContain('  ref?: LLContentReference;');
-  });
-
-  it('applies prefix to schema/schemas referenced type names', () => {
-    const schemas: SchemaExport[] = [
-      {
-        id: 'comp',
-        type: 'node',
-        fields: [
-          { name: 'hero', kind: 'schema', schemas: ['hero-section'] },
-          { name: 'items', kind: 'schemas', schemas: ['card', 'teaser'] },
-        ],
-      },
-    ];
-    const result = generateTypes(schemas, 'LL');
-    expect(result).toContain('  hero?: LLHeroSection;');
-    expect(result).toContain('  items?: (LLCard | LLTeaser)[];');
-  });
-
-  it('applies prefix to option/options referenced type names', () => {
-    const schemas: SchemaExport[] = [
-      {
-        id: 'comp',
-        type: 'node',
-        fields: [
-          { name: 'color', kind: 'option', source: 'brand-color' },
-          { name: 'tags', kind: 'options', source: 'tag-type' },
-        ],
-      },
-    ];
-    const result = generateTypes(schemas, 'LL');
-    expect(result).toContain('  color?: LLBrandColor;');
-    expect(result).toContain('  tags?: LLTagType[];');
-  });
-});
-
 describe('generateTypes – type names', () => {
   it('names every id as Localess names its types, a clash or a preamble name getting 2, 3, … in id order', () => {
     const schemas: SchemaExport[] = [
       { id: 'Page', type: 'root', fields: [{ name: 'body', kind: 'schemas', schemas: ['hero-banner', 'HeroBanner'] }] },
       { id: 'hero-banner', type: 'node', fields: [{ name: 'title', kind: 'text' }] },
       { id: 'HeroBanner', type: 'node', fields: [{ name: 'heading', kind: 'text' }] },
-      { id: 'content-data', type: 'node', fields: [] },
+      { id: 'localess-content-data', type: 'node', fields: [] },
       { id: 'blog.post', type: 'enum', values: [{ name: 'A', value: 'a' }] },
     ];
     const result = generateTypes(schemas);
@@ -422,27 +348,31 @@ describe('generateTypes – type names', () => {
     );
     expect(result).toContain(`export type HeroBanner2 = {`);
     expect(result).toContain(`  _schema: 'hero-banner';`);
-    expect(result).toContain(`export type ContentData2 = {`);
+    expect(result).toContain(`export type LocalessContentData2 = {`);
     expect(result).toContain(`export type BlogPost = 'a';`);
     expect(result).toContain('  body?: (HeroBanner2 | HeroBanner)[];');
-    expect(result).toContain('export type ContentData = Page;');
+    expect(result).toContain('export type LocalessContentData = Page;');
   });
 
-  it('gives 2 to an id whose type name is reserved, though the file declares no type of that name', () => {
-    const schemas: SchemaExport[] = [
-      { id: 'assets', type: 'node', fields: [] },
-      { id: 'content', type: 'node', fields: [] },
-    ];
-    const result = generateTypes(schemas);
-    expect(result).toContain('export type Assets2 = {');
-    expect(result).toContain('export type Content2 = {');
-    expect(result).not.toMatch(/^export type (Assets|Content) =/m);
-  });
+  it("leaves an id the plain name of a helper type or of TypeScript's own", async () => {
+    const ids = ['assets', 'content', 'content-asset', 'content-data', 'links', 'record', 'array'];
+    const result = generateTypes([
+      ...ids.map((id): SchemaExport => ({ id, type: 'node', fields: [{ name: 'body', kind: 'richtext' }] })),
+      { id: 'page', type: 'root', fields: [{ name: 'items', kind: 'schemas', schemas: ids }] },
+    ]);
+    for (const id of ids) expect(result).toContain(`export type ${toPascalCase(id)} = {`);
+    expect(await compileErrors({ 'localess.ts': result, 'check.ts': `export type { Page } from './localess';` })).toEqual([]);
+  }, 30_000);
 
-  it('reserves every type the preamble declares', () => {
+  it('gives 2 to an id that takes the name of any type the file declares', () => {
     const declared = [...generateTypes([]).matchAll(/^export type (\w+)/gm)].map(m => m[1]);
-    expect(declared).toEqual(['ContentAsset', 'ContentLink', 'ContentReference', 'ContentRichTextMark', 'ContentRichText', 'ContentData']);
-    expect(declared.filter(name => !RESERVED_SCHEMA_NAMES.includes(name))).toEqual([]);
+    expect(declared).toHaveLength(6);
+    const result = generateTypes(declared.map((id): SchemaExport => ({ id, type: 'node', fields: [] })));
+    for (const name of declared) {
+      expect(name).toMatch(/^Localess/);
+      expect(result).toContain(`export type ${name}2 = {`);
+      expect(result.match(new RegExp(`^export type ${name} =`, 'gm'))).toHaveLength(1);
+    }
   });
 });
 
@@ -544,8 +474,8 @@ const ASSERT_HELPERS = [
 ];
 
 describe('generateTypes – preamble and @localess/model', () => {
-  // A generated `body?: ContentRichText` goes to the SDK's rich text renderers, typed with the model's: the two must fit.
-  it('declares each helper type assignable both ways to the model type of the same name', async () => {
+  // A generated `body?: LocalessContentRichText` goes to the SDK's rich text renderers, typed with the model's: the two must fit.
+  it('declares each helper type assignable both ways to the model type it is named after', async () => {
     const names = ['ContentAsset', 'ContentLink', 'ContentReference', 'ContentRichText', 'ContentRichTextMark'];
     const errors = await compileErrors({
       'localess.d.ts': generateTypes([]),
@@ -553,7 +483,7 @@ describe('generateTypes – preamble and @localess/model', () => {
         `import type * as Model from '@localess/model';`,
         `import type * as Generated from './localess';`,
         ...ASSERT_HELPERS,
-        ...names.map(name => `export type ${name}Fits = Assert<Same<Generated.${name}, Model.${name}>>;`),
+        ...names.map(name => `export type ${name}Fits = Assert<Same<Generated.Localess${name}, Model.${name}>>;`),
       ].join('\n'),
     });
     expect(errors).toEqual([]);
@@ -576,7 +506,15 @@ describe('generateTypes – preamble and @localess/model', () => {
     ];
     const result = generateTypes(schemas);
     expect(result).not.toMatch(/\binterface\b/);
-    const names = ['Page', 'Hero', 'ContentAsset', 'ContentLink', 'ContentReference', 'ContentRichText', 'ContentRichTextMark'];
+    const names = [
+      'Page',
+      'Hero',
+      'LocalessContentAsset',
+      'LocalessContentLink',
+      'LocalessContentReference',
+      'LocalessContentRichText',
+      'LocalessContentRichTextMark',
+    ];
     const errors = await compileErrors({
       'localess.d.ts': result,
       'check.ts': [

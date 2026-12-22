@@ -44,13 +44,12 @@ gains a consumer in another group, promote it again to `src/` root.
 
 ## Importing from `@localess/schema`
 
-**`src/schema-lib.ts` is the only file allowed to import from `@localess/schema` directly.** It sits at `src/` because two command groups
-use it: `schema` and `type generate` (for `RESERVED_SCHEMA_NAMES`). It re-exports the runtime functions and constant
-`toSchemaExport`/`validate`/`RESERVED_SCHEMA_NAMES` and the config/validation types (`LocalessSchemaConfig`, `ValidationIssue`,
-`ValidationResult`). The `SchemaExport`/`SchemaField`/… export types live in `@localess/model`, and files import them from there (the former
-`src/models/schema.ts` shim was removed); the CLI's own push request/response types live in `src/models/schema-push.ts`. Every other file
-imports from `schema-lib` or `models`, never from `@localess/schema` directly. (The `'@localess/schema'` strings inside `pull/emitter.ts`
-are emitted into generated files, not imports.)
+**`src/schema-lib.ts` is the only file allowed to import from `@localess/schema` directly.** It re-exports the runtime functions
+`toSchemaExport`/`validate` and the config/validation types (`LocalessSchemaConfig`, `ValidationIssue`, `ValidationResult`). The
+`SchemaExport`/`SchemaField`/… export types live in `@localess/model`, and files import them from there (the former `src/models/schema.ts`
+shim was removed); the CLI's own push request/response types live in `src/models/schema-push.ts`. Every other file imports from `schema-lib`
+or `models`, never from `@localess/schema` directly. (The `'@localess/schema'` strings inside `pull/emitter.ts` are emitted into generated
+files, not imports.)
 
 ### Schema command module map
 

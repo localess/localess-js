@@ -1,36 +1,25 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), item 4 done · **Spans:** platform; the SDK side is done unless an item says otherwise
-**Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line numbers are
-at platform commit `6fd84ab`.
+**Status:** Suggestions for the platform (`localess`), items 1 and 4 done · **Spans:** platform; the SDK side is done unless an item says
+otherwise · **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line
+numbers are at platform commit `6fd84ab`.
 
 Each item is a place where the platform and what the SDK now assumes disagree. The first three change what a spec consumer gets; the rest
-are smaller. [type-name-namespacing.md](type-name-namespacing.md) is the long-term fix for items 1 and 3; the changes here make sense before
-it.
+are smaller.
 
-## 1. Reserve the fixed components the spec already has
+## 1. Reserve the fixed components the spec already has — done
 
-**Where:** `RESERVED_SCHEMA_NAMES` in `packages/shared/src/models/schema.model.ts:20` (10 names);
-`apps/server/src/modules/schemas/utils/open-api.ts:459`.
+Done on 2026-12-22, by a prefix instead of a list: every fixed component starts with `Localess` (`LocalessContent`), and no schema's type
+name may ([type-name-namespacing.md](type-name-namespacing.md)). A stored schema that has such a name keeps it, and gets a component with a
+number (`LocalessAssets2`).
 
-`generateOpenApi` puts 13 fixed components in `components.schemas` (`Translations`, `AssetMetadata`, `ContentAsset`, `ContentLink`,
-`ContentReference`, `ContentRichText`, `ContentRichTextMark`, `Content`, `ContentMetadata`, `Links`, `Assets`, `References`, `ContentData`),
-then adds one component per schema to the same map. The reserved list covers 10 of them, so a schema named `assets`, `references` or
-`asset-metadata` passes validation and **replaces** the fixed component: every `$ref: '#/components/schemas/Assets'` in `Content` then
-points at the user's schema.
-
-**Suggestion:** add `AssetMetadata`, `Assets` and `References` to `RESERVED_SCHEMA_NAMES`. `@localess/schema`'s `RESERVED_SCHEMA_NAMES`
-already refuses all 13, and `type generate` already renames a clashing type with a `2` suffix (`Assets2`). Before the release, look for
-spaces that have a schema with one of these names: Localess refuses to rename a schema that content uses, so they need a migration path, or
-the check applies only to new schemas.
-
-## 2. Map `_schema` values to components in the `ContentData` discriminator
+## 2. Map `_schema` values to components in the `LocalessContentData` discriminator
 
 **Where:** `open-api.ts:445-455`.
 
-`ContentData` is a `oneOf` of the root schemas with `discriminator: { propertyName: '_schema' }` and no `mapping`. Without a mapping,
-OpenAPI 3.0 takes the property's value as the component name. But the value is the schema id (`docArticle`), and the component is the
-capitalized id (`DocArticle`), so they never match and generators can't choose the type from `_schema`.
+`LocalessContentData` is a `oneOf` of the root schemas with `discriminator: { propertyName: '_schema' }` and no `mapping`. Without a
+mapping, OpenAPI 3.0 takes the property's value as the component name. But the value is the schema id (`docArticle`), and the component is
+the capitalized id (`DocArticle`), so they never match and generators can't choose the type from `_schema`.
 
 **Suggestion:** add `mapping: { docArticle: '#/components/schemas/DocArticle', … }`, one entry per root schema, built in the same loop that
 builds `rootSchemas`.
@@ -42,17 +31,15 @@ the `$ref`s to them.
 
 The platform validates schema names, and reserved-name clashes, with `schemaTypeName` (`hero-banner`, `hero_banner` and `heroBanner` all
 take `HeroBanner`), and the SDK uses the same rule (`type generate`, `schema pull`, component names). The spec doesn't: `hero-banner`
-becomes the component `Hero-banner`. So a user who generates a client from the spec gets different type names from `type generate`, and the
-reserved check (`content-data` → `ContentData`) protects a name the spec never produces (`Content-data`).
+becomes the component `Hero-banner`. So a user who generates a client from the spec gets different type names from `type generate`.
 
 **Suggestion:** use `schemaTypeName` in all six places, ideally through one helper. This renames components for any schema whose name has
-`-`, `_` or `.`, so it is breaking for anyone with a client generated from the spec; it fits a major release, possibly together with the
-namespacing.
+`-`, `_` or `.`, so it is breaking for anyone with a client generated from the spec; it fits 5.0.0, with the `Localess` prefix.
 
 ## 4. Describe rich text fully, and add `ContentRichTextMark` — done
 
-Done on 2026-12-22: `ContentRichText` has `text`, `marks` and `attrs`, with the attributes of each node listed, `ContentRichTextMark` is a
-component, and its name is reserved.
+Done on 2026-12-22: `LocalessContentRichText` has `text`, `marks` and `attrs`, with the attributes of each node listed, and
+`LocalessContentRichTextMark` is a component.
 
 ## 5. `Content` is always a document
 

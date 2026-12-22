@@ -11,5 +11,5 @@ export { defineConfig, defineEnum, defineField, defineSchema } from './define.js
 export { toSchemaExport } from './export.js';
 export type { InferContent, InferContentData, InferEnum } from './infer.js';
 export type { ValidationIssue, ValidationResult } from './validate.js';
-export { RESERVED_SCHEMA_NAMES, validate } from './validate.js';
+export { RESERVED_SCHEMA_PREFIX, validate } from './validate.js';
 export type * from '@localess/model';

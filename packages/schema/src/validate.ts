@@ -7,28 +7,12 @@ const FIELD_NAME_PATTERN = /^[a-z][a-zA-Z0-9_]*[a-zA-Z0-9]$/;
 const ENUM_VALUE_PATTERN = /^[a-zA-Z]$|^[a-zA-Z][a-zA-Z0-9-_]*[a-zA-Z0-9]$/;
 
 /**
- * The type names no schema may take, compared in any case: the fixed components of the OpenAPI spec Localess serves
- * (`Content`, `Links`, `Assets`, …) and the helper types `localess type generate` declares (`ContentAsset`,
- * `ContentRichTextMark`, …), which a schema's type would collide with. `validate` refuses a schema id whose type name
- * is one of them (`schema/reserved-id`), and `type generate` gives such a schema a `2` suffix.
- *
- * Localess refuses the first ten; `Assets`, `References` and `AssetMetadata` are reserved here ahead of it.
+ * The start of every type name Localess gives its own types: the fixed components of the OpenAPI spec it serves
+ * (`LocalessContent`) and the helper types `localess type generate` declares (`LocalessContentAsset`). `validate` refuses a
+ * schema id whose type name starts with it (`schema/reserved-id`), as Localess does: `localess-hero`, but not
+ * `locales-switcher` (`LocalesSwitcher`).
  */
-export const RESERVED_SCHEMA_NAMES: readonly string[] = [
-  'Translations',
-  'Links',
-  'ContentMetadata',
-  'ContentReference',
-  'ContentRichText',
-  'ContentLink',
-  'ContentData',
-  'ContentAsset',
-  'Content',
-  'ContentRichTextMark',
-  'Assets',
-  'References',
-  'AssetMetadata',
-];
+export const RESERVED_SCHEMA_PREFIX = 'Localess';
 const RESERVED_FIELD_NAMES = ['_id', '_schema'];
 
 // The name Localess gives a schema's types and components: `-`, `_` and `.` separate words, and every word starts
@@ -141,8 +125,12 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
       error('schema/invalid-id', path, `Schema id '${schema.id}' must match ${SCHEMA_ID_PATTERN} and be 2-50 characters`);
     }
     const typeName = typeNameOf(schema.id);
-    if (RESERVED_SCHEMA_NAMES.some(it => it.toLowerCase() === typeName.toLowerCase())) {
-      error('schema/reserved-id', path, `Schema id '${schema.id}' is reserved: it takes the type name ${typeName}`);
+    if (typeName.startsWith(RESERVED_SCHEMA_PREFIX)) {
+      error(
+        'schema/reserved-id',
+        path,
+        `Schema id '${schema.id}' is reserved: its type name ${typeName} starts with ${RESERVED_SCHEMA_PREFIX}`
+      );
     }
     const other = firstByTypeName.get(typeName);
     if (other !== undefined && other !== schema.id) {

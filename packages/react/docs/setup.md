@@ -122,8 +122,8 @@ strategy. See [vite-plugin.md](vite-plugin.md).
 Install `@localess/cli` as a dev dependency, log in once with `npx @localess/cli login` (it asks for the origin, the space ID and a
 Management token), then run `npx @localess/cli type generate`. It writes TypeScript types for your schemas to `.localess/localess.d.ts` in
 the folder you run it from, usually the project root. Each schema becomes a type named after its id (`HeroSection`), and the file also
-declares the field shapes it uses: a rich text field is `ContentRichText`, a link `ContentLink`, an asset `ContentAsset`, a reference
-`ContentReference` (each with the `--prefix` you pass, if any). Use them as the type parameter of `LocalessSchemaProps`, `Content`,
+declares the field shapes it uses: a rich text field is `LocalessContentRichText`, a link `LocalessContentLink`, an asset
+`LocalessContentAsset`, a reference `LocalessContentReference`. Use them as the type parameter of `LocalessSchemaProps`, `Content`,
 `getContentBySlug` and `useLocaless`:
 
 ```typescript

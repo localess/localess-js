@@ -25,8 +25,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 - **Schema ids:** a letter first, then letters, digits, `-`, `_` or `.`, a letter or digit last, 2-50
   characters (`HeroBanner`). An id's type name is its PascalCase (`-`, `_`, `.` separate words):
-  `hero-banner` and `HeroBanner` both take `HeroBanner`, so only one can exist. Ids whose type name is
-  an SDK type (`Content`, `ContentData`, `Links`, …) are reserved: `docs/validation.md`.
+  `hero-banner` and `HeroBanner` both take `HeroBanner`, so only one can exist. An id whose type
+  name starts with `Localess` (`localess-hero`) is reserved: `docs/validation.md`.
 - **Field names:** a lowercase letter first, then letters, digits or `_`, 2-30 characters
   (`heroImage`); case-sensitive.
 - **Run `tsc --noEmit` on the schema files.** A property of the wrong kind (`maxLength` on a `number`)

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getLocaless, LocalessApiError, LocalessDocument } from '@localess/svelte';
 
-  import type { ContentData } from '../../shared/models/localess';
+  import type { LocalessContentData } from '../../shared/models/localess';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -9,7 +9,7 @@
   // The client localessInit() created in +layout.svelte, with its public token.
   const client = getLocaless();
   const content = $derived(
-    client.getContentBySlug<ContentData>(data.slug, { locale: data.locale, resolveLink: true, resolveReference: true, resolveAsset: true })
+    client.getContentBySlug<LocalessContentData>(data.slug, { locale: data.locale, resolveLink: true, resolveReference: true, resolveAsset: true })
   );
 </script>
 

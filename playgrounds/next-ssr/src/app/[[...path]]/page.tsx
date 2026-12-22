@@ -3,12 +3,12 @@ import {notFound, redirect} from "next/navigation";
 import { Content, LocalessDocument, LocalessApiError} from "@localess/react/rsc";
 import {localeName, localessClient, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
 import {resolveLocaleAndSlug} from "@/shared/utils/route";
-import {ContentData} from "@/shared/models/localess";
+import {LocalessContentData} from "@/shared/models/localess";
 import {ThemeToggle} from "@/components/theme-toggle";
 
-async function fetchData(locale: string | undefined, slug: string): Promise<Content<ContentData>> {
+async function fetchData(locale: string | undefined, slug: string): Promise<Content<LocalessContentData>> {
   try {
-    return await localessClient.getContentBySlug<ContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+    return await localessClient.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {
       notFound();

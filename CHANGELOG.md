@@ -141,25 +141,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   gains the optional `text`, `marks` (the new `ContentRichTextMark`: `type`, `attrs?`) and `attrs` of the TipTap JSON Localess stores, plus
   `kind?: never`, so a link, asset or reference value is never mistaken for rich text. `attrs` values are `string | number | boolean | null`
   (a heading's `level`, a link's `href`), which also keeps the type serializable for frameworks that check it, such as TanStack Start server
-  functions. The `ContentRichText` that `type generate` writes into `localess.d.ts` changes the same way (with `ContentRichTextMark` beside
-  it); a test keeps the two in step. **Migration:** run `localess type generate` again: a `localess.d.ts` from an older CLI has
-  `type?: string`, and its rich text fields no longer fit the rich text components
+  functions. The `LocalessContentRichText` that `type generate` writes into `localess.d.ts` changes the same way (with
+  `LocalessContentRichTextMark` beside it); a test keeps the two in step. **Migration:** run `localess type generate` again: a
+  `localess.d.ts` from an older CLI has `type?: string`, and its rich text fields no longer fit the rich text components
   (`Type 'ContentRichText' is not assignable to type 'LocalessRichTextInput'`). A rich text value built by hand needs its `type`
-  (`{ type: 'doc', content: [...] }`). `content-rich-text-mark` is now a reserved schema id. `@localess/richtext`'s
-  `LocalessRichTextLinkAttrs` is a type alias instead of an interface, so its documents fit `ContentRichText`.
+  (`{ type: 'doc', content: [...] }`). `@localess/richtext`'s `LocalessRichTextLinkAttrs` is a type alias instead of an interface, so its
+  documents fit `ContentRichText`.
 - **`@localess/model`: `Content` is a type alias, and its `kind` is `'document'`.** `getContentBySlug`, `getContentById` and resolved
   `references` serve documents only; a folder slug fails with not found. It was typed `'folder' | 'document'`, inherited from
   `ContentMetadata`, which keeps both because `getLinks()` and `links` list folders too. A `Content` is still a `ContentMetadata`.
   **Migration:** remove `content.kind === 'folder'` checks, which never matched and now fail to compile. Augmenting it with
   `declare module '@localess/model' { interface Content { … } }` no longer merges.
-- **`@localess/schema` and `localess type generate` share one list of reserved type names, `RESERVED_SCHEMA_NAMES`, now exported.** It is
-  Localess's nine (`Content`, `ContentData`, `Links`, …) plus `ContentRichTextMark`, `Assets`, `References` and `AssetMetadata`: the OpenAPI
-  spec Localess serves has fixed components of those names, which a schema of the same type name overwrote. `validate()` refused 10 of them
-  and `type generate` avoided only the six types it declares, so a schema `content` passed `type generate` as `Content` while `validate()`
-  refused it. Now `validate()` refuses all 13 (`schema/reserved-id`), and `type generate` names such a schema with a `2` suffix (`Assets2`,
-  `Content2`). **Migration:** a schema `assets`, `references` or `asset-metadata` (any spelling taking that type name) fails
-  `schema validate` and `schema push`, and its generated type is renamed (`Assets2`): rename the schema in Localess, which refuses that
-  while content or another schema uses it, or update the imports of the generated type.
+- **`localess type generate`: the types it declares itself start with `Localess`, and `--prefix` is gone.** `ContentAsset`, `ContentLink`,
+  `ContentReference`, `ContentRichText`, `ContentRichTextMark` and `ContentData` are now `LocalessContentAsset`, …, `LocalessContentData`. A
+  schema's type can no longer clash with one, so a schema may be called `content`, `assets` or `content-link`, and its type is no longer
+  renamed (`Content`, not `Content2`). A schema `record` works too: the file no longer uses TypeScript's `Record`, which its type replaced.
+  `--prefix` had only that clash to solve. The fixed components of the OpenAPI spec that Localess 5 serves have the same prefix. The types
+  of `@localess/model` and the framework packages keep their names. **Migration:** run `localess type generate` without `--prefix`, and
+  rename the helper types where you import them from the generated file (`ContentData` → `LocalessContentData`); schema types lose the
+  prefix you passed.
+- **`@localess/schema`: only ids whose type name starts with `Localess` are reserved.** `validate()` refused 10 names such as `Content` and
+  `Links` (`schema/reserved-id`); it now accepts them and refuses `localess-hero`, as Localess 5 does. The prefix is exported as
+  `RESERVED_SCHEMA_PREFIX`. **Migration:** rename a schema whose id starts with `localess`, in Localess and in code.
 - **Kinds and types are lower case, as Localess 5.0.0 stores and returns them.** Field kinds are `text`, `textarea`, `richtext` (was
   `RICH_TEXT`), `markdown`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options`, `link`, `reference`, `references`,
   `asset`, `assets`, `schema` and `schemas`; schema types are `root`, `node` and `enum`; the `kind` of a link, asset and reference value in

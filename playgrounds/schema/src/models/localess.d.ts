@@ -6,7 +6,7 @@
 /**
  * Content Asset define reference to a Asset.
  */
-export type ContentAsset = {
+export type LocalessContentAsset = {
   /** Define the type of Asset */
   kind: 'asset';
   /** Unique identifier for the asset. */
@@ -16,7 +16,7 @@ export type ContentAsset = {
 /**
  * Content Link define reference to a Link.
  */
-export type ContentLink = {
+export type LocalessContentLink = {
   /** Define the type of Link */
   kind: 'link';
   /** Define the target of the link. _blank for new tab and _self for same tab. */
@@ -30,7 +30,7 @@ export type ContentLink = {
 /**
  * Content Reference define reference to a Content.
  */
-export type ContentReference = {
+export type LocalessContentReference = {
   /** Define the type of Reference */
   kind: 'reference';
   /** Unique identifier for the Content Document. */
@@ -40,27 +40,27 @@ export type ContentReference = {
 /**
  * A rich text mark: inline formatting on a `text` node (`bold`, `italic`, `link` with `attrs.href`, …).
  */
-export type ContentRichTextMark = {
+export type LocalessContentRichTextMark = {
   /** The mark's name, e.g. `bold` or `link`. */
   type: string;
   /** The mark's attributes, e.g. `href` and `target` of a `link`. */
-  attrs?: Record<string, string | number | boolean | null | undefined>;
+  attrs?: { [name: string]: string | number | boolean | null | undefined };
 };
 
 /**
  * A rich text field value as Localess stores it (TipTap JSON): a `doc` node whose `content` holds the block nodes.
  */
-export type ContentRichText = {
+export type LocalessContentRichText = {
   /** The node's name: `doc` for a field value, then `paragraph`, `heading`, `text`, …. */
   type: string;
   /** The child nodes. */
-  content?: ContentRichText[];
+  content?: LocalessContentRichText[];
   /** The text of a `text` node. */
   text?: string;
   /** The formatting of a `text` node. */
-  marks?: ContentRichTextMark[];
+  marks?: LocalessContentRichTextMark[];
   /** The node's attributes, e.g. `level` of a `heading`. */
-  attrs?: Record<string, string | number | boolean | null | undefined>;
+  attrs?: { [name: string]: string | number | boolean | LocalessContentAsset | null | undefined };
   /** Never set: tells a rich text value apart from a link, asset or reference, which carry one. */
   kind?: never;
 };
@@ -90,7 +90,7 @@ export type Page = {
   _schema: 'Page';
   buttons?: Button[];
   /** Rich Text example */
-  content?: ContentRichText;
+  content?: LocalessContentRichText;
   description?: string;
   title?: string;
 };
@@ -103,6 +103,6 @@ export type Section = {
 };
 
 /**
-* ContentData defined Object to connect all possible root Schemas.
+* LocalessContentData defined Object to connect all possible root Schemas.
 */
-export type ContentData = Page;
+export type LocalessContentData = Page;

@@ -3,7 +3,7 @@ import {notFound} from "next/navigation";
 import type {Content} from "@localess/react/ssr";
 import {localeName, localessClient, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
 import {resolveLocaleAndSlug} from "@/shared/utils/route";
-import {ContentData} from "@/shared/models/localess";
+import {LocalessContentData} from "@/shared/models/localess";
 import {ThemeToggle} from "@/components/theme-toggle";
 import PageClient from "./page-client";
 
@@ -25,8 +25,8 @@ export async function generateStaticParams() {
   }).concat({path: []});
 }
 
-async function fetchData(locale: string | undefined, slug: string): Promise<Content<ContentData>> {
-  return localessClient.getContentBySlug<ContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+async function fetchData(locale: string | undefined, slug: string): Promise<Content<LocalessContentData>> {
+  return localessClient.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
 }
 
 export default async function Home({params}: PageProps<'/[[...path]]'>) {

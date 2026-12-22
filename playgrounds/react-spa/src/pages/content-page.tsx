@@ -1,7 +1,7 @@
 import { useParams } from "react-router";
 import { LocalessDocument, useLocalessContent } from "@localess/react";
 
-import type { ContentData } from "../models/localess";
+import type { LocalessContentData } from "../models/localess";
 import { resolveLocaleAndSlug } from "../utils/route";
 
 /** The page at a URL: a document's slug under a locale, or the missing page for a path outside every locale. */
@@ -14,7 +14,7 @@ export function ContentPage() {
 
 /** A document read from Localess in the browser, with its loading, missing and failed states. */
 function ContentDocument({ locale, slug }: { locale: string; slug: string }) {
-  const result = useLocalessContent<ContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
+  const result = useLocalessContent<LocalessContentData>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
   switch (result.status) {
     case "loading":
       return null;

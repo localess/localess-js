@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { defineConfig, defineEnum, defineSchema } from './define.js';
-import { RESERVED_SCHEMA_NAMES, validate } from './validate.js';
+import { validate } from './validate.js';
 
 function issuesOf(config: Parameters<typeof validate>[0]) {
   return validate(config)
@@ -35,7 +35,7 @@ describe('validate', () => {
 
   it('rejects invalid and reserved schema ids', () => {
     expect(issuesOf({ schemas: [{ id: '1Bad', type: 'node' }] })).toContain('schema/invalid-id');
-    expect(issuesOf({ schemas: [{ id: 'ContentData', type: 'node' }] })).toContain('schema/reserved-id');
+    expect(issuesOf({ schemas: [{ id: 'LocalessHero', type: 'node' }] })).toContain('schema/reserved-id');
     expect(issuesOf({ schemas: [{ id: 'x', type: 'node' }] })).toContain('schema/invalid-id'); // length < 2
     expect(issuesOf({ schemas: [{ id: 'hero-', type: 'node' }] })).toContain('schema/invalid-id');
     expect(issuesOf({ schemas: [{ id: 'hero banner', type: 'node' }] })).toContain('schema/invalid-id');
@@ -62,28 +62,13 @@ describe('validate', () => {
     ]);
   });
 
-  it('reserved id check is case-insensitive', () => {
-    expect(issuesOf({ schemas: [{ id: 'contentdata', type: 'node' }] })).toContain('schema/reserved-id');
-  });
-
-  it('reserves an id whose type name is reserved (content-data takes ContentData)', () => {
-    expect(issuesOf({ schemas: [{ id: 'content-data', type: 'node' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'content_asset', type: 'node' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'content-rich-text-mark', type: 'node' }] })).toContain('schema/reserved-id');
-  });
-
-  it("reserves the OpenAPI spec's map and asset components (assets, references, asset-metadata)", () => {
-    expect(issuesOf({ schemas: [{ id: 'assets', type: 'node' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'references', type: 'node' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'asset-metadata', type: 'node' }] })).toContain('schema/reserved-id');
-    expect(issuesOf({ schemas: [{ id: 'asset', type: 'node' }] })).not.toContain('schema/reserved-id');
-  });
-
-  it('refuses every name of RESERVED_SCHEMA_NAMES as an id', () => {
-    for (const name of RESERVED_SCHEMA_NAMES) {
-      expect(issuesOf({ schemas: [{ id: name, type: 'node' }] }), name).toContain('schema/reserved-id');
+  it('reserves the ids whose type name starts with Localess, and no other', () => {
+    for (const id of ['localess', 'localess-hero', 'localess_hero', 'localessHero', 'LocalessContentData']) {
+      expect(issuesOf({ schemas: [{ id, type: 'node' }] }), id).toContain('schema/reserved-id');
     }
-    expect(RESERVED_SCHEMA_NAMES).toHaveLength(13);
+    for (const id of ['content', 'content-data', 'assets', 'links', 'locales-switcher', 'my-localess']) {
+      expect(issuesOf({ schemas: [{ id, type: 'node' }] }), id).toEqual([]);
+    }
   });
 
   it('refuses ids that take one type name (hero-banner and HeroBanner), once per later id', () => {

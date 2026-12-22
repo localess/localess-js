@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { LocalessDocument, type Content } from '@localess/vue';
 
-import type { ContentData } from '#shared/models/localess';
+import type { LocalessContentData } from '#shared/models/localess';
 
 const route = useRoute();
 const slug = Array.isArray(route.params.slug) ? route.params.slug.join('/') : route.params.slug || '';
 
 const { data: content, error } = await useAsyncData(`content-${slug}`, () =>
-  $fetch<Content<ContentData>>('/api/content', { query: { slug } })
+  $fetch<Content<LocalessContentData>>('/api/content', { query: { slug } })
 );
 
 if (error.value) {

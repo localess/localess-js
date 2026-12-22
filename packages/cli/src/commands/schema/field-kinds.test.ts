@@ -106,7 +106,7 @@ export const heroBanner: Equal<InferContent<typeof HeroBanner, typeof config>, G
 export const tree: Equal<InferContent<typeof Tree, typeof config>, Generated.Tree> = true;
 export const blogPost: Equal<InferContent<typeof BlogPost, typeof config>, Generated.BlogPost> = true;
 export const size: Equal<InferEnum<typeof Size>, Generated.Size> = true;
-export const data: Equal<InferContentData<typeof config>, Generated.ContentData> = true;
+export const data: Equal<InferContentData<typeof config>, Generated.LocalessContentData> = true;
 `;
 
 // A Record, so a field kind added to @localess/model fails to compile here until EVERY_KIND has a field of it.
