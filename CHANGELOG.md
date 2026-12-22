@@ -118,6 +118,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   tests but were in the public types. A test now resets the shared script load by removing the `#localess-js-sync` tag (and
   `window.localess`) after each test, which test cleanups already did: the load is shared only while its tag is in the page, so a router
   that replaces `<head>` also gets the script loaded again. To reset a controller, call `init(origin, false)`.
+- **`@localess/richtext`: `parseMarkdownToRichText(markdown)` takes no options and returns `{ doc }`**, without `unsupported`. A table was
+  the only thing it reported, and it converts tables now. Remove the second argument and any use of `unsupported`;
+  `@localess/richtext/markdown-parser` no longer exports the parse types and `RichTextParseError`, which `@localess/richtext` and
+  `/html-parser` still do.
+- **`@localess/richtext`: `parseHtmlToRichText` converts tables, images and line breaks.** A `<table>` or `<img>` was `unsupported`, so
+  `unsupported: 'throw'` stopped at it, and a `<br>` became a space. The rich text editor of Localess 5 has all three; that of Localess 4
+  opens a document with one of them as empty.
 - **`@localess/richtext` no longer exports `UnsupportedTracker` and `emptyDocument`.** They are the HTML and Markdown parsers' internals,
   never documented, and were public only because `src/index.ts` re-exported their module whole. `RichTextParseError` and the parse types
   (`RichTextParseOptions`, `RichTextParseResult`, `RichTextUnsupportedPolicy`, `RichTextUnsupportedReport`) are still exported. For an empty
@@ -448,11 +455,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   space. New nodes `table`, `tableRow`, `tableHeader`, `tableCell`, `image` and `hardBreak`, with types `LocalessRichTextImageAttrs` and
   `LocalessRichTextTableCellAttrs`; `renderRichTextToHtml` renders them, and `renderers` and `attributes` take their names. An image's `src`
   is checked as a link's `href` is; one that is refused renders as its `alt`.
-- **Every framework package: images, line breaks and tables of parsed Markdown.** `LocalessRichText` renders the new nodes, inside a link
-  too, and `components` and `attributes` take their names. React gets `colSpan` and `rowSpan`, and Svelte's `attributes` are typed as those
-  of an `<img>`, `<table>`, `<th>` and `<td>`.
+- **Every framework package: images, line breaks and tables**, of a rich text field and of parsed Markdown. `LocalessRichText` renders the
+  new nodes, inside a link too, and `components` and `attributes` take their names. React gets `colSpan` and `rowSpan`, and Svelte's
+  `attributes` are typed as those of an `<img>`, `<table>`, `<th>` and `<td>`. An image that is alone in its paragraph has no `<p>` around
+  it, so a component for it can render a `<figure>`.
 - **Rich text: an image can show an asset of the space**, stored as a reference: an `image` node with `attrs.asset`
-  (`{ kind: 'asset', uri }`) instead of `src`. The rich text editor of Localess will offer these images in a later version.
+  (`{ kind: 'asset', uri }`) instead of `src`. The rich text editor of Localess 5 stores the images picked from the library this way.
   `LocalessRichText` in every framework package (and Vue's composables and Angular's pipe) gives it the asset's address in your space, with
   nothing to set up. The new `assetLink` option replaces that address, e.g. to add transform parameters, and a component for `image` gets
   the `asset` next to `src`, for a `srcset`.
@@ -460,12 +468,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     the image renders as its `alt` text, with a warning in development.
   - `ContentRichText`'s `attrs` can hold a `ContentAsset`, also in the types `localess type generate` writes. `LocalessRichTextImageAttrs`
     has `asset?`, and its `src` is optional. New type `LocalessRichTextAssetLink`; new fixtures `richTextAssetFixtures`.
-- **`@localess/richtext`: `target` says what a parsed document is for.** `'display'` (the default of `parseMarkdownToRichText`) converts
-  tables, images and line breaks; `'field'` (the default of `parseHtmlToRichText`) leaves them out, as before. **Pass `target: 'field'` when
-  you store parsed Markdown in a rich text field:** its editor opens a document with one of these nodes as empty.
 - **`@localess/richtext`, for renderers of other frameworks:** `isInlineNode()`, and `buildMarkTree()` takes images and line breaks too
-  (`MarkTreeNode`); `normalizeInput(input, { withKeys: true })` arranges tables for rendering; new fixtures `richTextMarkdownFixtures` and
-  `richTextMarkdownAttributesFixtures`.
+  (`MarkTreeNode`); `normalizeInput(input, { withKeys: true })` arranges tables and images for rendering; `richTextFixtures` covers the new
+  nodes.
 - **Rich text: `h1` to `h6` override one heading level**, in `components`, `renderers` and `attributes`, next to `heading` for every level.
   A component or renderer of the level is used before `heading`; attributes of both apply, and the level's win.
 - **Rich text: `attributes` adds classes and other attributes to the default elements**, in every package: `LocalessRichText`,
@@ -696,8 +701,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - `[x](</a)b>)` and `![x](/a.png "a) b")` were cut at the first `)`.
 - **`@localess/richtext`: `parseMarkdownToRichText` lost a paragraph that repeated the heading before it** (`# Title`, then `Title`).
 - **`@localess/richtext`: `parseMarkdownToRichText` turned an image into a link.** `![alt](src)` gave the text `!` and a link to the image
-  file labelled `alt`. It is an image now, also inside a link label (`[![badge](/b.svg)](https://x.com)`), and with `target: 'field'` the
-  whole `![alt](src)` stays as text.
+  file labelled `alt`. It is an image now, also inside a link label (`[![badge](/b.svg)](https://x.com)`).
 - **`@localess/richtext`: `parseHtmlToRichText` left text nodes directly in the document.** Inline content outside any block
   (`hello <b>world</b>` gave a paragraph and then a bare bold text node), and the text of an unwrapped `<table>` or `<div>`, ended up in
   `doc.content` next to the blocks, which the Localess editor never produces. Each run of adjacent loose text now becomes one paragraph, a

@@ -8,7 +8,6 @@ export {
   RichTextParseError,
   type RichTextParseOptions,
   type RichTextParseResult,
-  type RichTextParseTarget,
   type RichTextUnsupportedPolicy,
   type RichTextUnsupportedReport,
 } from './parse-common.js';

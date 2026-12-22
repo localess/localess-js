@@ -20,13 +20,12 @@ const TITLE_AND_END = /(?:\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\
  * `` `code` ``, `<u>underline</u>`, `[text](href)`, `![alt](src "title")`,
  * `<br>`, character references, and `\` escapes. Everything else — reference
  * links, autolinks, other HTML — is left as literal text, since the model has
- * nowhere to put it. So is an image when the document is not `forDisplay`, where
- * a line break becomes a space.
+ * nowhere to put it.
  *
  * Code spans win over every other marker, matching CommonMark: the contents of
  * `` `**x**` `` are literal.
  */
-export function parseInline(source: string, forDisplay: boolean, marks: LocalessRichTextMark[] = []): LocalessRichTextNode[] {
+export function parseInline(source: string, marks: LocalessRichTextMark[] = []): LocalessRichTextNode[] {
   const nodes: LocalessRichTextNode[] = [];
   let text = '';
   let index = 0;
@@ -63,9 +62,7 @@ export function parseInline(source: string, forDisplay: boolean, marks: Localess
     if (char === '!' && source[index + 1] === '[') {
       const image = matchLink(source, index + 1);
       if (image) {
-        if (forDisplay)
-          push([{ type: 'image', attrs: { src: image.href, alt: plainText(image.label), title: image.title }, ...withMarks() }]);
-        else text += source.slice(index, image.end);
+        push([{ type: 'image', attrs: { src: image.href, alt: plainText(image.label), title: image.title }, ...withMarks() }]);
         index = image.end;
         continue;
       }
@@ -75,7 +72,7 @@ export function parseInline(source: string, forDisplay: boolean, marks: Localess
       const link = matchLink(source, index);
       if (link) {
         const mark: LocalessRichTextMark = { type: 'link', attrs: { href: link.href, target: null, rel: null, class: null } };
-        push(parseInline(link.label, forDisplay, [...marks, mark]));
+        push(parseInline(link.label, [...marks, mark]));
         index = link.end;
         continue;
       }
@@ -83,15 +80,14 @@ export function parseInline(source: string, forDisplay: boolean, marks: Localess
 
     const lineBreak = (char === '\n' || char === '<') && LINE_BREAK.exec(source.slice(index));
     if (lineBreak) {
-      if (forDisplay) push([{ type: 'hardBreak', ...withMarks() }]);
-      else text += ' ';
+      push([{ type: 'hardBreak', ...withMarks() }]);
       index += lineBreak[0].length;
       continue;
     }
 
     const underline = char === '<' && UNDERLINE.exec(source.slice(index));
     if (underline) {
-      push(parseInline(underline[1], forDisplay, [...marks, { type: 'underline' }]));
+      push(parseInline(underline[1], [...marks, { type: 'underline' }]));
       index += underline[0].length;
       continue;
     }
@@ -105,7 +101,7 @@ export function parseInline(source: string, forDisplay: boolean, marks: Localess
 
     const emphasis = matchEmphasis(source, index);
     if (emphasis) {
-      push(parseInline(emphasis.inner, forDisplay, [...marks, emphasis.mark]));
+      push(parseInline(emphasis.inner, [...marks, emphasis.mark]));
       index = emphasis.end;
       continue;
     }
@@ -120,7 +116,7 @@ export function parseInline(source: string, forDisplay: boolean, marks: Localess
 
 /** The text of Markdown without its formatting, for an `alt`. */
 function plainText(source: string): string {
-  return parseInline(source, true)
+  return parseInline(source)
     .map(node => (node.type === 'text' ? node.text : node.type === 'image' ? (node.attrs.alt ?? '') : ' '))
     .join('');
 }

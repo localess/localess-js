@@ -1,12 +1,5 @@
 import { localessClient } from '@localess/client';
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,14 +25,14 @@ function domHtml(html: string): string {
 afterEach(() => vi.restoreAllMocks());
 
 describe('LocalessRichText', () => {
-  for (const { title, input, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const { title, input, expected } of richTextFixtures) {
     it(title, async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       expect(domHtml(await render({ content: input }))).toBe(domHtml(expected));
     });
   }
 
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, async () => {
       expect(domHtml(await render({ content: input, attributes }))).toBe(domHtml(expected));
     });

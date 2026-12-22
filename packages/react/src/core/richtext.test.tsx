@@ -1,11 +1,4 @@
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,7 +23,7 @@ const toHtml = (markup: string) =>
     .replace(/ (col|row)Span=/g, ' $1span=');
 
 describe('renderRichText fixture parity', () => {
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       expect(toHtml(renderToStaticMarkup(<>{renderRichText(fixture.input)}</>))).toBe(fixture.expected);
     });
@@ -132,7 +125,7 @@ describe('renderRichText overrides', () => {
 
   it('gives every sibling a key, and React no attribute it does not know', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    for (const { input } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+    for (const { input } of richTextFixtures) {
       renderToStaticMarkup(<div>{renderRichText(input)}</div>);
       renderToStaticMarkup(<div>{renderRichText(input, { components: { text: ({ text }) => <>{text}</> } })}</div>);
     }
@@ -181,7 +174,7 @@ describe('sanitizeUrl re-export', () => {
 });
 
 describe('attributes', () => {
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       const html = renderToStaticMarkup(<LocalessRichText content={input} attributes={attributes as LocalessReactRichTextAttributes} />);
       expect(toHtml(html)).toBe(expected);

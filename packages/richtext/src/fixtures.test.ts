@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { renderRichTextToHtml } from './render-html.js';
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from './test-utils/fixtures.js';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from './test-utils/fixtures.js';
 
 describe('renderRichTextToHtml against the fixture corpus', () => {
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       expect(renderRichTextToHtml(fixture.input)).toBe(fixture.expected);
     });
@@ -19,7 +12,7 @@ describe('renderRichTextToHtml against the fixture corpus', () => {
 });
 
 describe('renderRichTextToHtml against the attributes fixtures', () => {
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       expect(renderRichTextToHtml(input, { attributes })).toBe(expected);
     });

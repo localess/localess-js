@@ -174,8 +174,9 @@ import { LocalessRichText, resolveAsset } from '@localess/react';
 rich text in a Server Component, or give `LocalessRichText` an `assetLink` written in the client file. An image without an address renders
 as its `alt` text, with a warning in development.
 
-A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcSet`. `asset` is an object, not an
-attribute: take it out before you spread the rest onto an `<img>`, `({ asset, ...props }) => <img {...props} />`.
+A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcSet`. An image that is alone in its
+paragraph has no `<p>` around it, so the component can render a `<figure>`. `asset` is an object, not an attribute: take it out before you
+spread the rest onto an `<img>`, `({ asset, ...props }) => <img {...props} />`.
 
 ### Markdown
 
@@ -189,9 +190,8 @@ import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 <LocalessRichText content={parseMarkdownToRichText(data.text).doc} attributes={{ image: { loading: 'lazy' } }} />;
 ```
 
-Markdown can also hold images, line breaks and tables, which a rich text field cannot: the types `image`, `hardBreak`, `table`, `tableRow`,
-`tableHeader` and `tableCell`. An image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`,
-shows as text.
+The document has the nodes of a rich text field, images, line breaks and tables included, but its images have a `src` and no `asset`. An
+image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`, shows as text.
 
 ## Assets: `resolveAsset`, `resolveAssetOriginal`, `resolveAssetDownload`
 

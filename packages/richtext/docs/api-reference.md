@@ -47,10 +47,9 @@ export { resolveHeadingTag }; // (attrs) => 'h1' … 'h6'
 export type { NormalizeInputOptions, ProcessAttrsOptions, RichTextRenderSpec };
 export type { MarkTreeSegment, MarkTreeText, MarkTreeMark, MarkTreeNode };
 
-// Parsing types, also exported by the parser entry points (docs/parsing.md)
+// Parsing types, also exported by the HTML parser's entry point (docs/parsing.md)
 export { RichTextParseError }; // Error with .element
-export type { RichTextParseOptions }; // { target?: 'display' | 'field'; unsupported?: 'unwrap' | 'skip' | 'throw' }
-export type { RichTextParseTarget }; // 'display' | 'field'
+export type { RichTextParseOptions }; // { unsupported?: 'unwrap' | 'skip' | 'throw' }
 export type { RichTextParseResult }; // { doc: LocalessRichTextDocument; unsupported: RichTextUnsupportedReport[] }
 export type { RichTextUnsupportedPolicy }; // 'unwrap' | 'skip' | 'throw'
 export type { RichTextUnsupportedReport }; // { element, action: 'unwrapped' | 'skipped', count }
@@ -61,15 +60,13 @@ export type { RichTextUnsupportedReport }; // { element, action: 'unwrapped' | '
 ```typescript
 export { parseHtmlToRichText }; // (html: string | null | undefined, options?) => RichTextParseResult
 export { RichTextParseError };
-export type { RichTextParseOptions, RichTextParseResult, RichTextParseTarget, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
+export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
 ```
 
 ## `@localess/richtext/markdown-parser`
 
 ```typescript
-export { parseMarkdownToRichText }; // (markdown: string | null | undefined, options?) => RichTextParseResult
-export { RichTextParseError };
-export type { RichTextParseOptions, RichTextParseResult, RichTextParseTarget, RichTextUnsupportedPolicy, RichTextUnsupportedReport };
+export { parseMarkdownToRichText }; // (markdown: string | null | undefined) => { doc: LocalessRichTextDocument }
 ```
 
 ## `@localess/richtext/test-utils`
@@ -77,7 +74,6 @@ export type { RichTextParseOptions, RichTextParseResult, RichTextParseTarget, Ri
 ```typescript
 export { richTextFixtures }; // RichTextFixture[]: the corpus every renderer must pass
 export { richTextAttributesFixtures }; // RichTextAttributesFixture[]: the corpus of the attributes option
-export { richTextMarkdownFixtures, richTextMarkdownAttributesFixtures }; // the same for images, line breaks and tables
 export { richTextAssetFixtures, richTextAssetLink }; // images that show an asset, and the `assetLink` to render them with
 export type { RichTextAttributesFixture }; // { title, input, attributes, expected }
 export type { RichTextFixture }; // { title, input, expected, parity }

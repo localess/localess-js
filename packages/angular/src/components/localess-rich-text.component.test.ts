@@ -2,14 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, signal, TemplateRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MARK_RENDER_MAP, NODE_RENDER_MAP } from '@localess/richtext';
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideLocaless } from '../localess.providers';
@@ -109,11 +102,11 @@ describe('LocalessRichText component', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [HostComponent] }));
   afterEach(() => vi.restoreAllMocks());
 
-  for (const { title, input: content, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const { title, input: content, expected } of richTextFixtures) {
     it(title, () => expect(setup(content).html()).toBe(domHtml(expected)));
   }
 
-  for (const { title, input: content, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input: content, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => expect(setup(content, { attributes }).html()).toBe(domHtml(expected)));
   }
 

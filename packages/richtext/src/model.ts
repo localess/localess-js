@@ -46,9 +46,8 @@ export type LocalessRichTextTableCellAttrs = {
 };
 
 /**
- * A rich text node: what the editor of a rich text field can produce, and what only Markdown can hold today
- * (`image`, `hardBreak` and the tables). Do not store those in a rich text field: its editor opens a document
- * that has one as empty.
+ * A rich text node: what the editor of a rich text field can produce. For a document you store in a field, put an
+ * `image` inside a `paragraph` or a `heading`, and give every table cell a `paragraph`, if only an empty one.
  */
 export type LocalessRichTextNode =
   | { type: 'paragraph'; content?: LocalessRichTextNode[] }

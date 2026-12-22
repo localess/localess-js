@@ -26,9 +26,7 @@ import type { Fields, Level, NestedPage, Page, RichTextPage, Target, TargetRef }
 import { localeNames, space } from './mock-server/fixtures/space.mts';
 import type { FixtureAsset, FixtureDocument, FixtureFolder } from './mock-server/types.mts';
 import type { Blocks } from './playgrounds.mts';
-import { richTextVariants } from './rich-text-variants.mts';
-
-const MOCK_PORT = 4400;
+import { ASSET_BASE, assetLink, richTextVariants } from './rich-text-variants.mts';
 
 /** The locales every page is under. */
 export const LOCALES = Object.keys(HOME_TITLES);
@@ -47,7 +45,7 @@ const INJECTIONS = ['href="javascript:', '<script>window.e2eInjected', '<img src
 
 /** The HTML of a rich text value, by the reference renderer that is checked against TipTap. */
 export function richTextHtml(content: LocalessRichTextInput): string {
-  return comparableHtml(renderRichTextToHtml(content));
+  return comparableHtml(renderRichTextToHtml(content, { assetLink }));
 }
 
 /** The HTML of a markdown value, parsed into rich text as the playgrounds do. */
@@ -108,8 +106,6 @@ export function title(data: FixtureDocument['draft'], locale: string): string {
   if (!page.title) throw new Error(`The fixture has no title in ${locale}`);
   return page.title;
 }
-
-const ASSET_BASE = `http://127.0.0.1:${MOCK_PORT}/api/cdn/v1/spaces/${space.id}/assets/`;
 
 const LINKED: (FixtureDocument | FixtureFolder)[] = [targetsFolder, alpha, beta, gamma, delta];
 

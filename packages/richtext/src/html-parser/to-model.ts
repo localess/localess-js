@@ -29,7 +29,7 @@ const INLINE_CONTAINERS = new Set<LocalessRichTextNode['type']>(['paragraph', 'h
 /** Nodes that hold blocks, so bare text inside them is wrapped in a paragraph. */
 const BLOCK_CONTAINERS = new Set<LocalessRichTextNode['type']>(['listItem', 'blockquote', 'tableHeader', 'tableCell']);
 
-/** The parts of a table the model represents, in a document for display. */
+/** The parts of a table the model represents. */
 const TABLE_TAGS: Record<string, LocalessRichTextNode['type']> = {
   table: 'table',
   tr: 'tableRow',
@@ -38,7 +38,7 @@ const TABLE_TAGS: Record<string, LocalessRichTextNode['type']> = {
 };
 
 /** Tags that carry no meaning of their own — their children are simply kept. */
-const TRANSPARENT_TAGS = new Set(['html', 'body', 'head', 'div', 'section', 'article', 'main', 'span', 'font', 'tbody', 'thead']);
+const TRANSPARENT_TAGS = new Set(['html', 'body', 'head', 'div', 'section', 'article', 'main', 'span', 'font', 'tbody', 'thead', 'tfoot']);
 
 /**
  * Tags whose content a browser lays out as a block of its own. When one is unwrapped outside an
@@ -140,7 +140,7 @@ function isLayout(node: LocalessRichTextNode): boolean {
 /**
  * Wraps each run of adjacent inline nodes in a paragraph, for a node that holds blocks. Whitespace and
  * line breaks at either end of a run are layout, not content: they are trimmed, and a run of nothing else
- * goes. An image that is alone in its run is a block itself.
+ * goes.
  */
 function wrapTextRuns(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
   const out: LocalessRichTextNode[] = [];
@@ -155,7 +155,7 @@ function wrapTextRuns(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
       const [first, last] = [content[0], content[content.length - 1]];
       if (first.type === 'text') first.text = first.text.trimStart();
       if (last.type === 'text') last.text = last.text.trimEnd();
-      out.push(content.length === 1 && first.type === 'image' ? first : { type: 'paragraph', content });
+      out.push({ type: 'paragraph', content });
     }
     run = [];
   };
@@ -242,11 +242,11 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     }
 
     if (name === 'br') {
-      appendInline(tracker.forDisplay && !top().preformatted ? { type: 'hardBreak' } : { type: 'text', text: ' ' });
+      appendInline(!top().preformatted ? { type: 'hardBreak' } : { type: 'text', text: ' ' });
       continue;
     }
 
-    if (name === 'img' && tracker.forDisplay) {
+    if (name === 'img') {
       appendInline({ type: 'image', attrs: { src: sanitizeUrl(attrs.src ?? ''), alt: attrs.alt ?? null, title: attrs.title || null } });
       continue;
     }
@@ -279,9 +279,9 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     }
 
     // They hold column widths, which the model has no place for.
-    if (tracker.forDisplay && (name === 'colgroup' || name === 'col')) continue;
+    if (name === 'colgroup' || name === 'col') continue;
 
-    if (TRANSPARENT_TAGS.has(name) || (tracker.forDisplay && name === 'tfoot')) {
+    if (TRANSPARENT_TAGS.has(name)) {
       if (selfClosing) continue;
       const frame = top();
       stack.push({ tag: name, node: null, children: [], marks: [...frame.marks], preformatted: frame.preformatted });
@@ -314,7 +314,7 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
       continue;
     }
 
-    const tableType = tracker.forDisplay && TABLE_TAGS[name];
+    const tableType = TABLE_TAGS[name];
     if (tableType) {
       if (selfClosing) continue;
       // Browsers close an open `<p>` at `<table>`, and ignore a row or a cell outside a table.
@@ -360,7 +360,7 @@ function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
   return nodes.flatMap((node): LocalessRichTextNode | LocalessRichTextNode[] => {
     if (isInlineNode(node)) return node;
     const content = (node as any).content as LocalessRichTextNode[] | undefined;
-    if (!content) return node;
+    if (!content) return node.type === 'table' ? [] : filledCell(node);
 
     if (node.type === 'codeBlock') {
       // A code block holds one plain text run; marks inside it are meaningless.
@@ -376,13 +376,18 @@ function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
     const finalized = finalize(content);
     if (BLOCK_CONTAINERS.has(node.type) && finalized.some(isInlineNode)) {
       // A bare `<li>text</li>` or `<blockquote>text</blockquote>` gets its text wrapped in a paragraph.
-      return { ...(node as any), content: wrapTextRuns(finalized) };
+      return filledCell({ ...(node as any), content: wrapTextRuns(finalized) });
     }
 
     if (node.type === 'table') return tableNodes(finalized);
 
-    return { ...(node as any), content: finalized };
+    return filledCell({ ...(node as any), content: finalized });
   });
+}
+
+/** A cell without content holds an empty paragraph, as in the editor, which has no cell without a block. */
+function filledCell(node: LocalessRichTextNode): LocalessRichTextNode {
+  return isCell(node) && !(node as any).content?.length ? ({ ...node, content: [{ type: 'paragraph' }] } as LocalessRichTextNode) : node;
 }
 
 /** A table with only rows in it, after what else its element held, such as a caption: browsers put it before the table too. */

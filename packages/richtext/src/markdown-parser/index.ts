@@ -1,14 +1,6 @@
-import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common.js';
+import type { LocalessRichTextDocument } from '../model.js';
+import { emptyDocument } from '../parse-common.js';
 import { parseBlocks } from './block.js';
-
-export type {
-  RichTextParseOptions,
-  RichTextParseResult,
-  RichTextParseTarget,
-  RichTextUnsupportedPolicy,
-  RichTextUnsupportedReport,
-} from '../parse-common.js';
-export { RichTextParseError } from '../parse-common.js';
 
 /**
  * Parses a Markdown string into a Localess rich text document.
@@ -27,29 +19,21 @@ export { RichTextParseError } from '../parse-common.js';
  * | `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `<u>underline</u>` | |
  * | `[text](href)`, `![alt](src "title")` | |
  *
- * Inline syntax with no model equivalent is kept as literal text rather than
- * dropped.
+ * Syntax with no model equivalent is kept as literal text rather than dropped,
+ * so there is nothing to report as unsupported.
  *
- * The document is to render. To store it in a rich text field, whose editor has
- * no tables, images or line breaks, pass `target: 'field'`: a table goes through
- * {@link RichTextParseOptions.unsupported} and is listed in the result, an image
- * stays literal text, and a line break becomes a space.
+ * The document can be rendered, or stored in a rich text field.
  *
  * Link hrefs and image sources pass through the same allowlist the renderer applies.
  *
- * Never throws — except under `unsupported: 'throw'`.
+ * Never throws.
  *
  * @example
  * ```ts
- * const { doc, unsupported } = parseMarkdownToRichText('# Title\n\nSome **bold** text.');
+ * const { doc } = parseMarkdownToRichText('# Title\n\nSome **bold** text.');
  * ```
  */
-export function parseMarkdownToRichText(markdown: string | null | undefined, options: RichTextParseOptions = {}): RichTextParseResult {
-  const tracker = new UnsupportedTracker(options, 'display');
-  if (typeof markdown !== 'string' || markdown.trim() === '') {
-    return { doc: emptyDocument(), unsupported: [] };
-  }
-
-  const nodes = parseBlocks(markdown, tracker);
-  return { doc: { type: 'doc', content: nodes }, unsupported: tracker.report() };
+export function parseMarkdownToRichText(markdown: string | null | undefined): { doc: LocalessRichTextDocument } {
+  if (typeof markdown !== 'string' || markdown.trim() === '') return { doc: emptyDocument() };
+  return { doc: { type: 'doc', content: parseBlocks(markdown) } };
 }

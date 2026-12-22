@@ -1,5 +1,4 @@
 import type { LocalessRichTextNode } from '../model.js';
-import { type UnsupportedTracker } from '../parse-common.js';
 import { parseInline } from './inline.js';
 import { parseTable, startsTable } from './table.js';
 
@@ -16,15 +15,14 @@ const BLOCKQUOTE = /^ {0,3}> ?(.*)$/;
  *
  * A documented **subset**, not CommonMark: ATX and setext headings,
  * paragraphs, bullet and ordered lists, fenced and indented code blocks,
- * blockquotes, thematic breaks, and pipe tables, which go through the
- * unsupported policy when the document is for a rich text field.
+ * blockquotes, thematic breaks, and pipe tables.
  */
-export function parseBlocks(markdown: string, tracker: UnsupportedTracker): LocalessRichTextNode[] {
+export function parseBlocks(markdown: string): LocalessRichTextNode[] {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
-  return parseLines(lines, tracker);
+  return parseLines(lines);
 }
 
-function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichTextNode[] {
+function parseLines(lines: string[]): LocalessRichTextNode[] {
   const nodes: LocalessRichTextNode[] = [];
   let index = 0;
 
@@ -66,7 +64,7 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
     const atx = ATX_HEADING.exec(line);
     if (atx) {
       const level = atx[1].length as 1 | 2 | 3 | 4 | 5 | 6;
-      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2].trim(), tracker.forDisplay) });
+      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2].trim()) });
       index++;
       continue;
     }
@@ -96,22 +94,22 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
         }
         break;
       }
-      const content = parseLines(quoted, tracker);
+      const content = parseLines(quoted);
       nodes.push(content.length ? { type: 'blockquote', content } : { type: 'blockquote' });
       continue;
     }
 
     const listItem = BULLET_ITEM.exec(line) ?? ORDERED_ITEM.exec(line);
     if (listItem) {
-      const [list, consumed] = parseList(lines, index, tracker);
+      const [list, consumed] = parseList(lines, index);
       nodes.push(list);
       index = consumed;
       continue;
     }
 
     if (startsTable(lines, index)) {
-      const [table, consumed] = parseTable(lines, index, startsBlock, tracker);
-      nodes.push(...table);
+      const [table, consumed] = parseTable(lines, index, startsBlock);
+      nodes.push(table);
       index = consumed;
       continue;
     }
@@ -132,10 +130,8 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
       paragraph.push(current.trimStart());
       index++;
     }
-    const content = parseInline(joinLines(paragraph), tracker.forDisplay);
+    const content = parseInline(joinLines(paragraph));
     if (level) nodes.push({ type: 'heading', attrs: { level }, content });
-    // An image on its own is a block, so a component for it can render a `<figure>`, which a `<p>` cannot hold.
-    else if (content.length === 1 && content[0].type === 'image') nodes.push(content[0]);
     else nodes.push({ type: 'paragraph', content });
   }
 
@@ -183,7 +179,7 @@ function codeBlock(text: string, language: string | null): LocalessRichTextNode 
 }
 
 /** Parses one list and its nested lists, returning the node and the next line index. */
-function parseList(lines: string[], start: number, tracker: UnsupportedTracker): [LocalessRichTextNode, number] {
+function parseList(lines: string[], start: number): [LocalessRichTextNode, number] {
   const first = BULLET_ITEM.exec(lines[start]) ?? ORDERED_ITEM.exec(lines[start])!;
   const ordered = ORDERED_ITEM.test(lines[start]);
   const baseIndent = first[1].length;
@@ -233,7 +229,7 @@ function parseList(lines: string[], start: number, tracker: UnsupportedTracker):
       break;
     }
 
-    items.push({ type: 'listItem', content: parseLines(childLines, tracker) });
+    items.push({ type: 'listItem', content: parseLines(childLines) });
   }
 
   const node: any = ordered ? { type: 'orderedList' } : { type: 'bulletList' };

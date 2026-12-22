@@ -60,14 +60,14 @@ describe('images of an asset', () => {
 
   it('give a component, a renderer and an attributes function the asset with the src', () => {
     const input = image({ asset, alt: 'A' });
-    const [paragraph] = buildRichTextTree(input, { components: { image: 'Img' }, assetLink }) as any[];
-    expect(paragraph.children).toEqual([{ kind: 'component', component: 'Img', props: { src, alt: 'A', asset }, children: [] }]);
+    const tree = buildRichTextTree(input, { components: { image: 'Img' }, assetLink });
+    expect(tree).toEqual([{ kind: 'component', component: 'Img', props: { src, alt: 'A', asset }, children: [] }]);
 
     const renderers: LocalessRichTextRenderers<string> = { image: ({ attrs }) => `[${attrs?.src} ${attrs?.asset?.uri}]` };
-    expect(renderRichTextToHtml(input, { renderers, assetLink })).toBe(`<p>[${src} one]</p>`);
+    expect(renderRichTextToHtml(input, { renderers, assetLink })).toBe(`[${src} one]`);
 
     const attributes = { image: ({ asset }: { asset?: ContentAsset }) => ({ srcset: `${asset?.uri}?w=400 400w` }) };
-    expect(renderRichTextToHtml(input, { attributes, assetLink })).toBe(`<p><img src="${src}" alt="A" srcset="one?w=400 400w"></p>`);
+    expect(renderRichTextToHtml(input, { attributes, assetLink })).toBe(`<img src="${src}" alt="A" srcset="one?w=400 400w">`);
   });
 
   it('keep their address when a renderer renders its content again', () => {
@@ -75,6 +75,6 @@ describe('images of an asset', () => {
     const renderers: LocalessRichTextRenderers<string> = {
       blockquote: ({ content, context }) => `<aside>${renderRichTextToHtml(content as any, context)}</aside>`,
     };
-    expect(renderRichTextToHtml(input, { renderers, assetLink })).toBe(`<aside><p><img src="${src}" alt="A"></p></aside>`);
+    expect(renderRichTextToHtml(input, { renderers, assetLink })).toBe(`<aside><img src="${src}" alt="A"></aside>`);
   });
 });

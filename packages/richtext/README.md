@@ -52,9 +52,9 @@ const html = renderRichTextToHtml(content.data.content);
 `@localess/model` — and returns `''` for `null`/`undefined`, so you don't need to guard an empty field.
 
 **Supported:** headings (h1–h6), paragraphs, bold, italic, strikethrough, underline, code, code blocks, blockquotes, horizontal rules,
-ordered and unordered lists, and links, plus the images, tables and line breaks of parsed Markdown. A link whose `href` is empty or not on
-the protocol allowlist (`javascript:`, `data:`) renders as its text, and such an image as its `alt`. Unknown node types are skipped rather
-than throwing.
+ordered and unordered lists, links, images, tables and line breaks. An image of the asset library needs its address: pass
+`assetLink: client.assetLink`. A link whose `href` is empty or not on the protocol allowlist (`javascript:`, `data:`) renders as its text,
+and such an image as its `alt`. Unknown node types are skipped rather than throwing.
 
 ### Adding a class or attribute
 
@@ -88,9 +88,8 @@ const html = renderRichTextToHtml(content.data.content, {
 
 ## The document model
 
-`LocalessRichTextDocument` is the shape the Studio editor emits, plus the images, tables and line breaks only parsed Markdown has. Typing a
-field with it — rather than `@localess/model`'s deliberately loose `ContentRichText` — gives you real autocomplete over nodes and marks.
-From the [schema playground](../../playgrounds/schema):
+`LocalessRichTextDocument` is the shape the Studio editor emits. Typing a field with it — rather than `@localess/model`'s deliberately loose
+`ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
 
 ```ts
 import type { LocalessRichTextDocument } from '@localess/richtext';
@@ -135,29 +134,25 @@ Two parsers convert into the model, each behind its own subpath so you only pay 
 import { parseHtmlToRichText } from '@localess/richtext/html-parser';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
-// Render a markdown field, with its tables, images and line breaks
+// Render a markdown field
 const html = renderRichTextToHtml(parseMarkdownToRichText(content.data.body).doc);
 
 // Import existing content into a rich text field
 const { doc } = parseHtmlToRichText('<h1>Title</h1><p>Body</p>');
-const { doc: fromMarkdown } = parseMarkdownToRichText('# Title\n\nBody', { target: 'field' });
+const { doc: fromMarkdown } = parseMarkdownToRichText('# Title\n\nBody');
 ```
 
-**Pass `target: 'field'` when you store parsed Markdown in a rich text field.** The field's editor has no tables, images or line breaks, and
-opens a document that holds one as empty. `parseHtmlToRichText` leaves them out by default; `target: 'display'` converts them, to render the
-document.
-
-Both return `{ doc, unsupported }`. A construct with nowhere to go, like a `<table>` in a document for a field, is **reported** rather than
-silently lost:
+Both convert tables, images and line breaks, and the document can be rendered or stored in a rich text field. Markdown with no place in the
+model stays as literal text. An HTML element with nowhere to go, like a `<figure>`, is **reported** rather than silently lost:
 
 ```ts
 const { doc, unsupported } = parseHtmlToRichText(legacyHtml);
-// unsupported → [{ element: 'table', action: 'unwrapped', count: 347 }]
+// unsupported → [{ element: 'figure', action: 'unwrapped', count: 347 }]
 ```
 
 The `unsupported` option chooses the handling: `'unwrap'` keeps the inner text and drops the wrapper (the default), `'skip'` drops the
 element and its contents, and `'throw'` raises `RichTextParseError` naming the element. Getting a counted report back rather than only a
-console warning is what lets a migration surface "347 tables were unwrapped" and decide whether to proceed _before_ committing a write.
+console warning is what lets a migration surface "347 figures were unwrapped" and decide whether to proceed _before_ committing a write.
 
 `@localess/richtext/test-utils` exports `richTextFixtures`, the same fixture set this package tests against, for asserting your own
 renderers.

@@ -5,7 +5,8 @@ import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 import { richTextFixtures } from '@localess/richtext/test-utils';
 
 import { markdownHtml, richTextHtml } from '../page-checks.mts';
-import { richTextVariants } from '../rich-text-variants.mts';
+import { ASSET_BASE, richTextVariants } from '../rich-text-variants.mts';
+import { IDS } from './fixtures/ids.mts';
 import { markdown, richText } from './fixtures/rich-text.mts';
 import { ANY_PREVIEW_TOKEN, space } from './fixtures/space.mts';
 import { type Fault, type MockServer, type RecordedRequest, startMockServer } from './server.mts';
@@ -53,15 +54,12 @@ function richTextTypes(value: unknown, types = new Set<string>()): Set<string> {
   return types;
 }
 
-/** What markdown holds and a rich text field cannot. */
-const MARKDOWN_TYPES = ['hardBreak', 'image', 'table', 'tableCell', 'tableHeader', 'tableRow'];
-
 describe('fixture rich text', () => {
-  const realistic = richTextFixtures.find(fixture => fixture.title.startsWith('realistic document exercising every node'));
-
   it('has every node and mark of the corpus the framework packages are tested with', () => {
-    assert.ok(realistic);
-    assert.deepEqual([...richTextTypes(richText)].sort(), [...richTextTypes(realistic.input)].sort());
+    const types = richTextTypes({ content: richTextFixtures.map(fixture => fixture.input) });
+    // One fixture has a type the model does not know, which no field holds.
+    types.delete('schema');
+    assert.deepEqual([...richTextTypes(richText)].sort(), [...types].sort());
   });
 
   it('renders the types that must show as markup, and its unsafe link as text', () => {
@@ -81,17 +79,21 @@ describe('fixture rich text', () => {
       '<hr>',
       '<a href="https://example.com/rich-text" rel="noopener noreferrer nofollow" target="_blank">Link</a>',
       '<p>Unsafe link</p>',
+      '<p>A line<br>after a break</p>',
+      `<img alt="Red asset" src="${ASSET_BASE}${IDS.redAsset}"><p>Inline <img alt="Blue asset"`,
+      `<img alt="Linked asset" src="${ASSET_BASE}${IDS.redAsset}"></a> and <img alt="Pasted image"`,
+      '<th align="right">Value</th>',
+      '<td align="center">a<br>b</td>',
+      `<td><img alt="Asset in a cell" src="${ASSET_BASE}${IDS.blueAsset}"></td><td align="right"></td>`,
       '&lt;b>1 &lt; 2 &amp; 3&lt;/b>',
     ]) {
       assert.ok(html.includes(part), `${part} in ${html}`);
     }
   });
 
-  it('parses its markdown into the same types, images, line breaks and tables, keeping raw HTML as text', () => {
-    const { doc, unsupported } = parseMarkdownToRichText(markdown);
-    const expected = [...richTextTypes(richText), ...MARKDOWN_TYPES];
-    assert.deepEqual([...richTextTypes(doc)].sort(), expected.sort());
-    assert.deepEqual(unsupported, []);
+  it('parses its markdown into the same types, keeping raw HTML as text', () => {
+    const { doc } = parseMarkdownToRichText(markdown);
+    assert.deepEqual([...richTextTypes(doc)].sort(), [...richTextTypes(richText)].sort());
     const html = markdownHtml(markdown);
     for (const part of [
       '<h1>Markdown H1</h1>',
@@ -118,7 +120,7 @@ describe('the rich text page', () => {
     const overridden = (name: string) =>
       [...new Set([...variants[name].matchAll(/data-override="(\w+)"/g)].map(([, type]) => type))].sort();
     assert.deepEqual(overridden('replaced-richtext'), [...types, 'h1'].sort());
-    assert.deepEqual(overridden('replaced-markdown'), [...types, ...MARKDOWN_TYPES, 'h1'].sort());
+    assert.deepEqual(overridden('replaced-markdown'), [...types, 'h1'].sort());
     for (const name of ['attributes-richtext', 'attributes-markdown']) {
       const bare = variants[name].match(/<(?!code>[^<]*<\/code><\/pre>|(?:thead|tbody)>)[a-z][a-z0-9]*>/g) ?? [];
       assert.deepEqual(bare, [], `elements without an attribute in ${name}`);

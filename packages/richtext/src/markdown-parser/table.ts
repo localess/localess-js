@@ -1,5 +1,4 @@
 import type { LocalessRichTextNode, LocalessRichTextTableCellAttrs } from '../model.js';
-import { type UnsupportedTracker } from '../parse-common.js';
 import { parseInline } from './inline.js';
 
 const DELIMITER_ROW = /^ {0,3}\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -13,15 +12,10 @@ export function startsTable(lines: string[], index: number): boolean {
 }
 
 /**
- * Parses the pipe table at a line, returning its nodes and the next line index. It ends at a blank line or at
+ * Parses the pipe table at a line, returning its node and the next line index. It ends at a blank line or at
  * the start of another block. A row with too few cells is filled up, one with too many is cut, as on GitHub.
  */
-export function parseTable(
-  lines: string[],
-  start: number,
-  startsBlock: (line: string) => boolean,
-  tracker: UnsupportedTracker
-): [LocalessRichTextNode[], number] {
+export function parseTable(lines: string[], start: number, startsBlock: (line: string) => boolean): [LocalessRichTextNode, number] {
   const header = splitRow(lines[start]);
   const alignments = splitRow(lines[start + 1]).map(alignment);
   const rows: string[][] = [];
@@ -31,26 +25,22 @@ export function parseTable(
     rows.push(header.map((_, column) => cells[column] ?? ''));
     index++;
   }
-  if (!tracker.forDisplay) return [tracker.record('table') === 'skip' ? [] : unwrapRows([header, ...rows]), index];
 
   const row = (type: 'tableHeader' | 'tableCell', cells: string[]): LocalessRichTextNode => ({
     type: 'tableRow',
     content: cells.map((cell, column) => tableCell(type, cell, alignments[column])),
   });
-  return [[{ type: 'table', content: [row('tableHeader', header), ...rows.map(cells => row('tableCell', cells))] }], index];
+  return [{ type: 'table', content: [row('tableHeader', header), ...rows.map(cells => row('tableCell', cells))] }, index];
 }
 
 function tableCell(type: 'tableHeader' | 'tableCell', cell: string, align: Alignment): LocalessRichTextNode {
-  const content: LocalessRichTextNode[] = cell === '' ? [] : [{ type: 'paragraph', content: parseInline(cell, true) }];
-  return { type, ...(align ? { attrs: { align } } : {}), content };
-}
-
-/** Each row's text as a paragraph. */
-function unwrapRows(rows: string[][]): LocalessRichTextNode[] {
-  return rows
-    .map(cells => cells.filter(cell => cell !== '').join(' '))
-    .filter(text => text !== '')
-    .map(text => ({ type: 'paragraph', content: parseInline(text, false) }));
+  // An empty cell holds an empty paragraph too: the editor has no cell without one.
+  const content = parseInline(cell);
+  return {
+    type,
+    ...(align ? { attrs: { align } } : {}),
+    content: [{ type: 'paragraph', ...(content.length > 0 ? { content } : {}) }],
+  };
 }
 
 /** The cells of a row, trimmed. `\|` is a pipe in a cell, in a code span too. */

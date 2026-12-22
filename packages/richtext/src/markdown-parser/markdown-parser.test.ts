@@ -1,15 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { RichTextParseError } from '../parse-common.js';
 import { renderRichTextToHtml } from '../render-html.js';
 import { parseMarkdownToRichText } from './index.js';
 
-const parse = (markdown: string, options?: Parameters<typeof parseMarkdownToRichText>[1]) => parseMarkdownToRichText(markdown, options);
+const parse = parseMarkdownToRichText;
 const html = (markdown: string) => renderRichTextToHtml(parse(markdown).doc);
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('never-throws contract', () => {
   it.each([
@@ -18,10 +13,7 @@ describe('never-throws contract', () => {
     ['empty string', ''],
     ['whitespace only', '   \n\n  '],
   ])('%s yields an empty doc', (_label, input) => {
-    const result = parseMarkdownToRichText(input as unknown as string);
-
-    expect(result.doc).toEqual({ type: 'doc', content: [] });
-    expect(result.unsupported).toEqual([]);
+    expect(parse(input as unknown as string)).toEqual({ doc: { type: 'doc', content: [] } });
   });
 
   it.each([
@@ -200,7 +192,10 @@ describe('inline marks', () => {
 });
 
 describe('images', () => {
-  it('makes an image on its own a block', () => {
+  it('puts an image on its own in a paragraph, as the editor stores it, and shows it without one', () => {
+    expect(parse('![alt](/img.png)').doc.content).toEqual([
+      { type: 'paragraph', content: [{ type: 'image', attrs: { src: '/img.png', alt: 'alt', title: null } }] },
+    ]);
     expect(html('Above\n\n![alt](/img.png "T")\n\nBelow')).toBe('<p>Above</p><img src="/img.png" alt="alt" title="T"><p>Below</p>');
     expect(html('- ![alt](/img.png)')).toBe('<ul><li><img src="/img.png" alt="alt"></li></ul>');
   });
@@ -225,17 +220,11 @@ describe('images', () => {
     ['![a](/i.png "")', null],
     ['![a](/i.png T)', null],
   ])('reads the title of %s', (markdown, title) => {
-    expect((parse(markdown).doc.content![0] as any).attrs.title).toBe(title);
+    expect((parse(markdown).doc.content![0] as any).content[0].attrs.title).toBe(title);
   });
 
   it.each(['javascript:alert(1)', 'data:image/svg+xml,x', 'java&#115;cript:alert(1)', ''])('shows the alt text for the src %s', src => {
     expect(html(`![alt](${src})`)).toBe('<p>alt</p>');
-  });
-
-  it('stays literal text in a document for a field', () => {
-    const { doc, unsupported } = parse('See ![a **b**](/i.png "T") here', { target: 'field' });
-    expect(renderRichTextToHtml(doc)).toBe('<p>See ![a **b**](/i.png "T") here</p>');
-    expect(unsupported).toEqual([]);
   });
 });
 
@@ -260,10 +249,6 @@ describe('line breaks', () => {
     expect(html('one\\\\\ntwo')).toBe('<p>one\\ two</p>');
     expect(html('`one  \ntwo`')).toBe('<p><code>one two</code></p>');
   });
-
-  it('becomes a space in a document for a field', () => {
-    expect(renderRichTextToHtml(parse('one  \ntwo<br>three', { target: 'field' }).doc)).toBe('<p>one two three</p>');
-  });
 });
 
 describe('tables', () => {
@@ -274,7 +259,7 @@ describe('tables', () => {
     );
   });
 
-  it('puts the text of a cell in a paragraph, as the editor stores it', () => {
+  it('gives every cell a paragraph, as the editor stores it', () => {
     expect((parse('| a |\n| :- |\n| |').doc.content![0] as any).content).toEqual([
       {
         type: 'tableRow',
@@ -282,7 +267,7 @@ describe('tables', () => {
           { type: 'tableHeader', attrs: { align: 'left' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }] },
         ],
       },
-      { type: 'tableRow', content: [{ type: 'tableCell', attrs: { align: 'left' }, content: [] }] },
+      { type: 'tableRow', content: [{ type: 'tableCell', attrs: { align: 'left' }, content: [{ type: 'paragraph' }] }] },
     ]);
   });
 
@@ -385,66 +370,6 @@ describe('thematic breaks', () => {
 
   it('ends a list', () => {
     expect(html('- a\n* * *')).toBe('<ul><li><p>a</p></li></ul><hr>');
-  });
-});
-
-describe('unsupported policy, in a document for a field', () => {
-  const field = (markdown: string, unsupported?: 'skip' | 'throw') => parse(markdown, { target: 'field', unsupported });
-  const table = '| a | b |\n|---|---|\n| c | d |';
-
-  it('unwraps a table by default, keeping each row as a paragraph', () => {
-    const { doc, unsupported } = field(table);
-
-    expect(renderRichTextToHtml(doc)).toBe('<p>a b</p><p>c d</p>');
-    expect(unsupported).toEqual([{ element: 'table', action: 'unwrapped', count: 1 }]);
-  });
-
-  it('skips a table with skip', () => {
-    const { doc, unsupported } = field(table, 'skip');
-
-    expect(renderRichTextToHtml(doc)).toBe('');
-    expect(unsupported).toEqual([{ element: 'table', action: 'skipped', count: 1 }]);
-  });
-
-  it('throws with throw', () => {
-    expect(() => field(table, 'throw')).toThrow(RichTextParseError);
-  });
-
-  it('does not treat a lone pipe row as a table', () => {
-    expect(field('| not a table |').unsupported).toEqual([]);
-  });
-
-  it('counts repeated occurrences', () => {
-    expect(field(`${table}\n\n${table}`).unsupported[0].count).toBe(2);
-  });
-
-  it('is empty for fully representable input', () => {
-    expect(field('# T\n\ntext\n\n- a\n\n> q\n\n---\n\n```\nx\n```').unsupported).toEqual([]);
-  });
-});
-
-describe('warnings', () => {
-  const table = '| a | b |\n|---|---|\n| c | d |';
-
-  it('warns once per unsupported construct per parse', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    parse(`${table}\n\n${table}`, { target: 'field' });
-
-    expect(warn).toHaveBeenCalledTimes(1);
-  });
-
-  it('is silent in production', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const previous = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
-
-    try {
-      parse(table, { target: 'field' });
-      expect(warn).not.toHaveBeenCalled();
-    } finally {
-      process.env.NODE_ENV = previous;
-    }
   });
 });
 

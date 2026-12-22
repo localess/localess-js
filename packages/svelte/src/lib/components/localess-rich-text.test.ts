@@ -1,11 +1,4 @@
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -28,7 +21,7 @@ function contentHtml(container: HTMLElement): string {
 }
 
 describe('LocalessRichText fixture parity', () => {
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       const { container } = render(LocalessRichText, { props: { content: fixture.input as any } });
       expect(contentHtml(container)).toBe(domNormalize(fixture.expected));
@@ -131,7 +124,7 @@ describe('LocalessRichText components', () => {
 });
 
 describe('LocalessRichText attributes', () => {
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       const { container } = render(LocalessRichText, { props: { content: input, attributes } });
       expect(contentHtml(container)).toBe(domNormalize(expected));

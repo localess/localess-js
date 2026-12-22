@@ -2,13 +2,7 @@ import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, Uns
 import { tokensToNodes } from './to-model.js';
 import { tokenizeHtml } from './tokenizer.js';
 
-export type {
-  RichTextParseOptions,
-  RichTextParseResult,
-  RichTextParseTarget,
-  RichTextUnsupportedPolicy,
-  RichTextUnsupportedReport,
-} from '../parse-common.js';
+export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common.js';
 export { RichTextParseError } from '../parse-common.js';
 
 /**
@@ -22,13 +16,11 @@ export { RichTextParseError } from '../parse-common.js';
  * dependency.
  *
  * Supported: `p`, `h1`–`h6`, `ul`, `ol` (with `start`), `li`, `pre`/`code`
- * blocks (with `language-*`), and the marks `strong`/`b`, `em`/`i`,
- * `s`/`strike`/`del`, `u`, `code`, `a`. Structural wrappers such as `div` and
+ * blocks (with `language-*`), `blockquote`, `hr`, `table`, `img`, `br`, and the
+ * marks `strong`/`b`, `em`/`i`, `s`/`strike`/`del`, `u`, `code`, `a`. Structural wrappers such as `div` and
  * `span` are transparent; `script` and `style` are always dropped.
  *
- * The document is for a rich text field, whose editor has no tables, images or
- * line breaks, so `table` and `img` are unsupported and `br` becomes a space.
- * To render it instead, `target: 'display'` converts them.
+ * The document can be rendered, or stored in a rich text field.
  *
  * Link hrefs and image sources pass through the same allowlist the renderer applies, so
  * `javascript:` and `data:` become `""`.
@@ -41,7 +33,7 @@ export { RichTextParseError } from '../parse-common.js';
  * ```
  */
 export function parseHtmlToRichText(html: string | null | undefined, options: RichTextParseOptions = {}): RichTextParseResult {
-  const tracker = new UnsupportedTracker(options, 'field');
+  const tracker = new UnsupportedTracker(options);
   if (typeof html !== 'string' || html === '') {
     return { doc: emptyDocument(), unsupported: [] };
   }

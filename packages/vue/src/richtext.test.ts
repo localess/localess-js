@@ -1,11 +1,4 @@
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
@@ -28,7 +21,7 @@ function domNormalize(html: string): string {
 }
 
 describe('renderRichText (vue) fixture parity', () => {
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       expect(renderedHtml(fixture.input)).toBe(domNormalize(fixture.expected));
     });
@@ -134,7 +127,7 @@ describe('LocalessRichText component', () => {
 describe('attributes', () => {
   const html = (props: any) => (mount({ render: () => h('div', h(LocalessRichText, props)) }).element as HTMLElement).innerHTML;
 
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       expect(html({ content: input, attributes })).toBe(domNormalize(expected));
     });

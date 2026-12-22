@@ -11,6 +11,13 @@ const doc = (...content: any[]): any => ({ type: 'doc', content });
 const p = (...content: any[]): any => ({ type: 'paragraph', content });
 const t = (text: string, marks?: any[]): any => ({ type: 'text', text, ...(marks ? { marks } : {}) });
 const li = (...content: any[]): any => ({ type: 'listItem', content });
+const img = (attrs: object, marks?: any[]): any => ({ type: 'image', attrs, ...(marks ? { marks } : {}) });
+const br = (marks?: any[]): any => ({ type: 'hardBreak', ...(marks ? { marks } : {}) });
+const row = (...content: any[]): any => ({ type: 'tableRow', content });
+const th = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableHeader', ...(attrs ? { attrs } : {}), content });
+const td = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableCell', ...(attrs ? { attrs } : {}), content });
+const table = (...content: any[]): any => ({ type: 'table', content });
+const plainLink = { type: 'link', attrs: { href: '/a', target: null, rel: null, class: null } };
 const link = { type: 'link', attrs: { href: 'https://example.com', target: '_blank', rel: 'noopener noreferrer nofollow', class: null } };
 
 /**
@@ -183,26 +190,25 @@ export const richTextFixtures: RichTextFixture[] = [
       '<h1>H1</h1><h2>H2</h2><h3>H3</h3><h4>H4</h4><h5>H5</h5><h6>H6</h6><p>paragraph</p><p><strong>Bold</strong></p><p><em>Italic</em></p><p><s>Strike</s></p><p><u>Underline</u></p><p><code>Code is Here</code></p><p><strong><em>Bold Italic</em></strong></p><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://example.com">Visit</a></p><p></p><p>Ordered List</p><ol><li><p>First</p></li><li><p>Second</p></li></ol><p>Bullet List</p><ul><li><p>First</p></li><li><p>Second</p></li></ul><pre><code>This is Code Block</code></pre><pre><code class="language-typescript">const x: number = 1;</code></pre><blockquote><p>Quote</p></blockquote><hr>',
     parity: true,
   },
-];
-
-const img = (attrs: object, marks?: any[]): any => ({ type: 'image', attrs, ...(marks ? { marks } : {}) });
-const br = (marks?: any[]): any => ({ type: 'hardBreak', ...(marks ? { marks } : {}) });
-const row = (...content: any[]): any => ({ type: 'tableRow', content });
-const th = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableHeader', ...(attrs ? { attrs } : {}), content });
-const td = (attrs: object | undefined, ...content: any[]): any => ({ type: 'tableCell', ...(attrs ? { attrs } : {}), content });
-const table = (...content: any[]): any => ({ type: 'table', content });
-const plainLink = { type: 'link', attrs: { href: '/a', target: null, rel: null, class: null } };
-
-/**
- * The nodes a rich text field cannot hold but Markdown can: images, line breaks and tables. As
- * {@link richTextFixtures}, for a renderer that supports them.
- */
-export const richTextMarkdownFixtures: RichTextFixture[] = [
   {
     title: 'an image that is a block, with a title',
     input: doc(p(t('Above')), img({ src: '/a.png', alt: 'A', title: 'T' })),
     expected: '<p>Above</p><img src="/a.png" alt="A" title="T">',
     parity: true,
+  },
+  {
+    title: 'an image alone in its paragraph, as the editor stores it, has no paragraph around it',
+    input: doc(
+      p(img({ src: '/a.png', alt: 'A' }, [plainLink])),
+      { type: 'blockquote', content: [p(img({ src: '/b.png', alt: 'B' })), p(t('b'))] },
+      { type: 'heading', attrs: { level: 2 }, content: [img({ src: '/c.png', alt: 'C' })] },
+      p(img({ src: '', alt: 'D' })),
+      p(img({ src: '' }))
+    ),
+    expected:
+      '<a href="/a"><img src="/a.png" alt="A"></a><blockquote><img src="/b.png" alt="B"><p>b</p></blockquote>' +
+      '<h2><img src="/c.png" alt="C"></h2><p>D</p>',
+    parity: false,
   },
   {
     title: 'an image and a line break within text',
@@ -238,7 +244,7 @@ export const richTextMarkdownFixtures: RichTextFixture[] = [
       table(
         row(th(undefined, p(t('Name'))), th({ align: 'right' }, p(t('Price')))),
         row(td(undefined, p(t('Tea', [{ type: 'bold' }]))), td({ align: 'right' }, p(t('2')))),
-        row(td(undefined), td({ align: 'right' }, p(t('3'), br(), t('4'))))
+        row(td(undefined, p()), td({ align: 'right' }, p(t('3'), br(), t('4'))))
       )
     ),
     expected:
@@ -253,13 +259,13 @@ export const richTextMarkdownFixtures: RichTextFixture[] = [
         row(th({ rowspan: 2, colspan: 1 }, p(t('H'))), td({ colspan: 2, align: 'diagonal' }, p(t('a')), p(t('b')))),
         row(
           td({ align: 'left' }, { type: 'bulletList', content: [li(p(t('c')))] }),
-          td({ align: 'center' }, img({ src: '/a.png', alt: 'A' }))
+          td({ align: 'center' }, p(img({ src: '/a.png', alt: 'A' })), p(t('d')))
         )
       )
     ),
     expected:
       '<table><tbody><tr><th rowspan="2">H</th><td colspan="2"><p>a</p><p>b</p></td></tr>' +
-      '<tr><td align="left"><ul><li><p>c</p></li></ul></td><td align="center"><img src="/a.png" alt="A"></td></tr></tbody></table>',
+      '<tr><td align="left"><ul><li><p>c</p></li></ul></td><td align="center"><img src="/a.png" alt="A"><p>d</p></td></tr></tbody></table>',
     parity: false,
   },
 ];
@@ -331,10 +337,6 @@ export const richTextAttributesFixtures: RichTextAttributesFixture[] = [
     attributes: { link: { href: 'javascript:alert(1)', title: '"<b>' } },
     expected: '<p><a target="_blank" rel="nofollow" class="editor" title="&quot;&lt;b&gt;">x</a></p>',
   },
-];
-
-/** The `attributes` option on the nodes of {@link richTextMarkdownFixtures}. */
-export const richTextMarkdownAttributesFixtures: RichTextAttributesFixture[] = [
   {
     title: 'adds attributes to every part of a table, but its thead and tbody',
     input: doc(table(row(th({ align: 'right' }, p(t('a')))), row(td({ align: 'right' }, p(t('b')))))),
@@ -378,7 +380,7 @@ export const richTextAssetFixtures: Omit<RichTextFixture, 'parity'>[] = [
   {
     title: 'the asset of an image goes before its src',
     input: doc(p(img({ asset: asset('one'), src: '/old.png', alt: 'A' }))),
-    expected: '<p><img src="https://localess.test/assets/one" alt="A"></p>',
+    expected: '<img src="https://localess.test/assets/one" alt="A">',
   },
   {
     title: 'an image with an empty asset uses its src, and without one its alt text',

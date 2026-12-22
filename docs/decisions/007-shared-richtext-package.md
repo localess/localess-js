@@ -138,8 +138,8 @@ sites showed an image or an underline as source text and a table as a line of wo
 
 ## Amendment — 2026-12-22 (images of an asset)
 
-The rich text editor of Localess will offer images from the asset library. They are stored as a reference, `attrs.asset` of an `image`, not
-as an address.
+The rich text editor of Localess offers images from the asset library. They are stored as a reference, `attrs.asset` of an `image`, not as
+an address.
 
 - **A reference, because Localess tracks it.** An object `{ kind: 'asset', uri }` anywhere in the content counts as a use of the asset, is
   rewritten when a space is imported elsewhere, and survives a change of domain. An address in `src` does none of that.
@@ -150,3 +150,20 @@ as an address.
 - **A component gets `asset` next to `src`,** for a `srcset`. It is an object, so a component that spreads its props has to take it out, as
   it does `level` and `text` of a heading.
 - **`assetLink` over `src`,** when an image has both: the reference is what the editor picked.
+
+---
+
+## Amendment — 2026-12-22 (tables, images and line breaks in rich text fields)
+
+The rich text editor of Localess now has tables, images and line breaks, so a field can hold every node of the model. This replaces two
+points of the amendments above.
+
+- **`target` is gone.** One document serves a page and a field, and the model is again exactly the rich text editor's. The option was never
+  released. `parseMarkdownToRichText` has nothing left to report: what it does not know stays as text. It takes no options and returns
+  `{ doc }`; `unsupported` belongs to the HTML parser.
+- **A parsed document has the editor's shape.** An image is inline there, so one on its own goes inside a paragraph, and an empty cell holds
+  an empty paragraph. ProseMirror opens a document that breaks these rules without a word and then misbehaves on edits, so
+  `src/tiptap-parity.test.ts` checks the parsers against the editor's schema.
+- **The `<p>` around an image that is alone in it is dropped by the arranging step**, no longer by the Markdown parser. An image inserted in
+  the rich text editor then renders as one from Markdown does, and a component can render a `<figure>` for both. It differs from TipTap's
+  output, as tables do. The paragraph's own `attributes` or component do not apply to such an image.

@@ -1,17 +1,8 @@
 import type { LocalessRichTextDocument } from './model.js';
 
 /**
- * What the document is for.
- *
- * - `display` — render it. Tables, images and line breaks are converted.
- * - `field` — store it in a rich text field. The field's editor has no tables, images or line breaks,
- *   and opens a document that holds one as empty, so they are not converted.
- */
-export type RichTextParseTarget = 'display' | 'field';
-
-/**
- * What to do with input that has no representation in the Localess rich text
- * model, such as a `<video>`, or a `<table>` in a document for a field.
+ * What to do with HTML that has no representation in the Localess rich text
+ * model, such as a `<video>`.
  *
  * - `unwrap` — keep the text content, drop the wrapper (default)
  * - `skip` — drop the element and everything inside it
@@ -19,14 +10,8 @@ export type RichTextParseTarget = 'display' | 'field';
  */
 export type RichTextUnsupportedPolicy = 'unwrap' | 'skip' | 'throw';
 
-/** Options accepted by both parsers. */
+/** Options of `parseHtmlToRichText`. */
 export interface RichTextParseOptions {
-  /**
-   * What the document is for: `display` to render it, `field` to store it in a rich text field.
-   *
-   * @default 'display' for `parseMarkdownToRichText`, 'field' for `parseHtmlToRichText`
-   */
-  target?: RichTextParseTarget;
   /**
    * Handling for elements the model cannot represent.
    *
@@ -37,27 +22,27 @@ export interface RichTextParseOptions {
 
 /** One unsupported element type, and what the parser did with it. */
 export interface RichTextUnsupportedReport {
-  /** Element or construct name, e.g. `table`, `video`. */
+  /** Element name, e.g. `video`. */
   element: string;
   action: 'unwrapped' | 'skipped';
   /** How many times it occurred in this parse. */
   count: number;
 }
 
-/** What both parsers return. */
+/** What `parseHtmlToRichText` returns. */
 export interface RichTextParseResult {
   doc: LocalessRichTextDocument;
   /**
    * Every element that could not be represented, with its handling and count.
    * Empty when the input was fully representable.
    *
-   * Returned rather than only warned so a migration can surface "347 tables
+   * Returned rather than only warned so a migration can surface "347 videos
    * were unwrapped" and decide whether to proceed before committing a write.
    */
   unsupported: RichTextUnsupportedReport[];
 }
 
-/** Thrown by both parsers when `unsupported: 'throw'` meets an unrepresentable element. */
+/** Thrown by `parseHtmlToRichText` when `unsupported: 'throw'` meets an unrepresentable element. */
 export class RichTextParseError extends Error {
   /** The element that could not be represented. */
   readonly element: string;
@@ -80,14 +65,11 @@ export class RichTextParseError extends Error {
  * type per render and stays silent in production.
  */
 export class UnsupportedTracker {
-  /** Whether the document is only rendered, so it may hold what a rich text field cannot. */
-  readonly forDisplay: boolean;
   private readonly policy: RichTextUnsupportedPolicy;
   private readonly counts = new Map<string, number>();
   private readonly warned = new Set<string>();
 
-  constructor(options: RichTextParseOptions, defaultTarget: RichTextParseTarget) {
-    this.forDisplay = (options.target ?? defaultTarget) === 'display';
+  constructor(options: RichTextParseOptions) {
     this.policy = options.unsupported ?? 'unwrap';
   }
 

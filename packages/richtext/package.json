@@ -82,6 +82,7 @@
     "@tiptap/extension-ordered-list": "^3.35.3",
     "@tiptap/extension-paragraph": "^3.35.3",
     "@tiptap/extension-strike": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
     "@tiptap/extension-text": "^3.35.3",
     "@tiptap/extension-underline": "^3.35.3",
     "@tiptap/html": "^3.35.3",

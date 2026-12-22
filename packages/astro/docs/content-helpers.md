@@ -202,8 +202,9 @@ gets its address in the space of the `localess()` integration. To change the add
 ```
 
 `resolveAsset` comes from `@localess/astro`. An image without an address renders as its `alt` text, with a warning in development. A
-component for `image` gets the address as `src`, and `asset` with it, to build other sizes for a `srcset`. `asset` is an object, not an
-attribute: take it out before you spread the rest of `Astro.props` onto an `<img>`.
+component for `image` gets the address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
+paragraph has no `<p>` around it, so the component can render a `<figure>`. `asset` is an object, not an attribute: take it out before you
+spread the rest of `Astro.props` onto an `<img>`.
 
 ### Markdown
 
@@ -221,9 +222,8 @@ const { data } = Astro.props;
 <LocalessRichText content={parseMarkdownToRichText(data.text).doc} attributes={{ image: { loading: 'lazy' } }} />
 ```
 
-Markdown can also hold images, line breaks and tables, which a rich text field cannot: the types `image`, `hardBreak`, `table`, `tableRow`,
-`tableHeader` and `tableCell`. An image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`,
-shows as text.
+The document has the nodes of a rich text field, images, line breaks and tables included, but its images have a `src` and no `asset`. An
+image without a usable URL renders as its `alt` text. Raw HTML in the source, other than `<u>` and `<br>`, shows as text.
 
 ### Without the component
 

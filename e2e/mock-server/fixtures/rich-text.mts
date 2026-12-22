@@ -20,9 +20,29 @@ function link(href: string): Marks {
   return [{ type: 'link', attrs: { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: null } }];
 }
 
+const lineBreak: ContentRichText = { type: 'hardBreak' };
+
+/** An image picked from the asset library, as the Localess editor stores it. */
+function assetImage(uri: string, alt: string, marks?: Marks): ContentRichText {
+  return { type: 'image', attrs: { asset: { kind: 'asset', uri }, alt }, ...(marks ? { marks } : {}) };
+}
+
+/** A row of three cells, the second aligned to the right and the third centered. */
+function row(type: 'tableHeader' | 'tableCell', ...cells: ContentRichText[]): ContentRichText {
+  const aligns = [{}, { align: 'right' }, { align: 'center' }];
+  return {
+    type: 'tableRow',
+    content: cells.map((cell, index) => ({ type, attrs: { colspan: 1, rowspan: 1, ...aligns[index] }, content: [cell] })),
+  };
+}
+
+/** The address of `redAsset` on the mock, as an author copies it from Localess. */
+const pixel = `http://127.0.0.1:4400/api/cdn/v1/spaces/e2e-space/assets/${IDS.redAsset}`;
+
 /**
  * Every node and mark of the rich text model, as in the Localess demo space's Home page, with nesting, text to escape and links to
- * another site, to a host the playgrounds trust, to a page of the site, and to `javascript:`, which renders as its text.
+ * another site, to a host the playgrounds trust, to a page of the site, and to `javascript:`, which renders as its text. Its images show
+ * an asset of the space, but for one with an address, as pasted from another site.
  */
 export const richText: ContentRichText = {
   type: 'doc',
@@ -61,12 +81,27 @@ export const richText: ContentRichText = {
     { type: 'codeBlock', attrs: { language: 'typescript' }, content: [text('const list: string[] = [];\nconst ok = 1 < 2;')] },
     { type: 'blockquote', content: [paragraph(text('Quote')), { type: 'bulletList', content: [item(paragraph(text('Quoted item')))] }] },
     { type: 'horizontalRule' },
+    paragraph(text('A line'), lineBreak, text('after a break')),
+    paragraph(assetImage(IDS.redAsset, 'Red asset')),
+    paragraph(
+      text('Inline '),
+      assetImage(IDS.blueAsset, 'Blue asset'),
+      text(', '),
+      assetImage(IDS.redAsset, 'Linked asset', link('https://localess.app/rich-text-image')),
+      text(' and '),
+      { type: 'image', attrs: { src: pixel, alt: 'Pasted image', title: 'Image title' } }
+    ),
+    {
+      type: 'table',
+      content: [
+        row('tableHeader', paragraph(text('Name')), paragraph(text('Value')), paragraph(text('Note'))),
+        row('tableCell', paragraph(text('Cell', [{ type: 'bold' }])), paragraph(text('42')), paragraph(text('a'), lineBreak, text('b'))),
+        row('tableCell', paragraph(assetImage(IDS.blueAsset, 'Asset in a cell')), paragraph(), paragraph()),
+      ],
+    },
     paragraph(text('The end')),
   ],
 };
-
-/** The address of `redAsset` on the mock, as an author copies it from Localess. */
-const pixel = `http://127.0.0.1:4400/api/cdn/v1/spaces/e2e-space/assets/${IDS.redAsset}`;
 
 /**
  * Every construct `parseMarkdownToRichText` supports, with an underline and characters as the Localess editor writes them. Raw HTML stays

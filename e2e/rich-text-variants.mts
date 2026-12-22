@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  type LocalessRichTextAssetLink,
   type LocalessRichTextAttributes,
   type LocalessRichTextInput,
   type LocalessRichTextRenderers,
@@ -8,6 +9,9 @@ import {
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
 import type { RichTextPage } from './mock-server/fixtures/schemas.mts';
+import { space } from './mock-server/fixtures/space.mts';
+
+const MOCK_PORT = 4400;
 
 type Attrs = Record<string, string | number | null | undefined>;
 
@@ -118,6 +122,12 @@ const textRun: LocalessRichTextRenderers<string> = {
   },
 };
 
+/** The start of the address of an asset on the mock. */
+export const ASSET_BASE = `http://127.0.0.1:${MOCK_PORT}/api/cdn/v1/spaces/${space.id}/assets/`;
+
+/** The address of a rich text image's asset, as every framework package gives it without an `assetLink` of the app. */
+export const assetLink: LocalessRichTextAssetLink = asset => `${ASSET_BASE}${asset.uri}`;
+
 /** The page's renderings of each field, by the name they start `data-e2e` with, `site` (`SiteRichText`) aside. */
 const VARIANTS: Record<string, Parameters<typeof renderRichTextToHtml>[1]> = {
   default: {},
@@ -131,7 +141,7 @@ export function richTextVariants(data: Pick<RichTextPage, 'richtext' | 'markdown
   const fields: Record<string, LocalessRichTextInput> = { richtext: data.richtext, markdown: parseMarkdownToRichText(data.markdown).doc };
   return Object.fromEntries(
     Object.entries(VARIANTS).flatMap(([name, options]) =>
-      Object.entries(fields).map(([field, content]) => [`${name}-${field}`, renderRichTextToHtml(content, options)])
+      Object.entries(fields).map(([field, content]) => [`${name}-${field}`, renderRichTextToHtml(content, { ...options, assetLink })])
     )
   );
 }

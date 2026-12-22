@@ -21,14 +21,14 @@ empty field needs no check. It never throws: inside a document, an entry that is
 is not an array renders as empty, and so does a `text` node without `text`.
 
 The output is the HTML TipTap's `generateHTML` produces for the Localess editor's extensions, byte for byte (a test checks it), except for
-the URL check below, tables, and an `alt` on every image.
+the URL check below, tables, an `alt` on every image, and an image that is alone in its paragraph.
 
 ## What each node becomes
 
 | Node                        | HTML                                                                                                |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
 | `doc`                       | its content, no element                                                                             |
-| `paragraph`                 | `<p>`                                                                                               |
+| `paragraph`                 | `<p>`; none around an image that is its only content                                                |
 | `heading`                   | `<h1>` to `<h6>` from `attrs.level`; any other level `<h1>`                                         |
 | `bulletList`, `orderedList` | `<ul>`, `<ol>`; `start` only when set and not `1`                                                   |
 | `listItem`                  | `<li>`                                                                                              |
@@ -50,6 +50,9 @@ the URL check below, tables, and an `alt` on every image.
 | `underline` | `<u>`                                                                            |
 | `code`      | `<code>`                                                                         |
 | `link`      | `<a>` with `target`, `rel`, `href`, `class` in that order; empty values left out |
+
+The editor always stores an image inside a paragraph or a heading. One that is alone in its paragraph takes the paragraph's place, so a
+renderer or component for it can return a `<figure>`, which a `<p>` cannot hold; attributes and renderers of `paragraph` do not apply to it.
 
 Adjacent text nodes that share marks share one element, as in the editor: `<strong>a<em>b</em></strong>`, and one `<a>` for a link that
 spans differently formatted text, images and line breaks.

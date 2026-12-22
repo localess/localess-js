@@ -1,10 +1,10 @@
-import { richTextFixtures, richTextMarkdownFixtures } from '@localess/richtext/test-utils';
+import { richTextFixtures } from '@localess/richtext/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { renderLocalessRichTextToHtml } from './richtext.js';
 
 describe('renderLocalessRichTextToHtml fixture parity', () => {
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       expect(renderLocalessRichTextToHtml(fixture.input as any)).toBe(fixture.expected);
     });

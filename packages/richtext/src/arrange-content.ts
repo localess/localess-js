@@ -4,8 +4,8 @@ import { isNode } from './is-node.js';
 import type { LocalessRichTextAssetLink, LocalessRichTextInput, LocalessRichTextNode } from './model.js';
 import { warnImageWithoutLink } from './warn-unknown.js';
 
-/** Where a lone image is a block of its own, next to paragraphs. */
-const BLOCK_PARENTS = ['doc', 'listItem', 'blockquote'];
+/** Nodes that hold blocks, where an image can stand on its own next to paragraphs. */
+const BLOCK_PARENTS = ['doc', 'listItem', 'blockquote', 'tableHeader', 'tableCell'];
 
 export interface ArrangeContext {
   assetLink?: LocalessRichTextAssetLink;
@@ -18,6 +18,8 @@ export interface ArrangeContext {
  * - entries that are not nodes are dropped, and a `content` that is not an array is empty
  * - a table's rows are grouped under `thead` (the leading rows of only header cells) and `tbody`
  * - a cell that holds one paragraph holds its content instead, so its text has no `<p>` around it
+ * - an image that is alone in its paragraph, as the editor stores it, takes the paragraph's place, so a component
+ *   for it can render a `<figure>`, which a `<p>` cannot hold
  * - an image of an asset gets the asset's address as its `src`
  * - an image without a usable `src` is replaced by its `alt` text
  *
@@ -29,11 +31,14 @@ export function arrangeContent(parent: string, content: unknown, ctx: ArrangeCon
   if ((parent === 'tableHeader' || parent === 'tableCell') && nodes.length === 1 && nodes[0].type === 'paragraph') {
     return arrangeContent('paragraph', nodes[0].content, ctx);
   }
-  const block = BLOCK_PARENTS.includes(parent) && !nodes.some(node => node.type === 'text');
+  const holdsBlocks = BLOCK_PARENTS.includes(parent);
   return nodes.flatMap(node => {
-    if (node.type !== 'image') return [node];
-    const image = withAssetSrc(node, ctx);
-    return hasUsableSrc(image) ? [image] : altText(image, block);
+    const lone = holdsBlocks ? loneImage(node) : undefined;
+    const source = lone ?? node;
+    if (source.type !== 'image') return [node];
+    const image = withAssetSrc(source, ctx);
+    if (hasUsableSrc(image)) return [image];
+    return altText(image, lone !== undefined || (holdsBlocks && !nodes.some(sibling => sibling.type === 'text')));
   });
 }
 
@@ -76,6 +81,13 @@ function isHeaderRow(node: LocalessRichTextNode): boolean {
 }
 
 type ImageNode = Extract<LocalessRichTextNode, { type: 'image' }>;
+
+/** The image that is a paragraph's only content. */
+function loneImage(node: LocalessRichTextNode): ImageNode | undefined {
+  if (node.type !== 'paragraph' || !Array.isArray(node.content)) return undefined;
+  const content = node.content.filter(isNode);
+  return content.length === 1 && content[0].type === 'image' ? content[0] : undefined;
+}
 
 function withAssetSrc(node: ImageNode, ctx: ArrangeContext): ImageNode {
   const asset = assetOf(node.attrs);

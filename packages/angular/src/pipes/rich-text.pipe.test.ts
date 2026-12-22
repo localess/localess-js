@@ -1,14 +1,7 @@
 import { SecurityContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DomSanitizer } from '@angular/platform-browser';
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from '@localess/richtext/test-utils';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { provideLocaless } from '../localess.providers';
@@ -26,13 +19,13 @@ describe('LocalessRichTextPipe', () => {
 
   const unwrap = (value: unknown): string | null => sanitizer.sanitize(SecurityContext.HTML, value as any);
 
-  for (const fixture of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const fixture of richTextFixtures) {
     it(fixture.title, () => {
       expect(unwrap(pipe.transform(fixture.input as any))).toBe(fixture.expected);
     });
   }
 
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       expect(unwrap(pipe.transform(input, undefined, attributes))).toBe(expected);
     });

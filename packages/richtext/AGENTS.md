@@ -27,12 +27,11 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   escaped, and a link's `href` and an image's `src` pass an allowlist (`http:`, `https:`, `mailto:`, `tel:`, relative).
 - **What a custom renderer returns is inserted as is.** Escape what you put in it: `escapeHtml`
   for text, `escapeAttr` for attribute values, `sanitizeUrl` for a URL of your own.
-- **A `richtext` field cannot hold tables, images or line breaks:** its editor opens such a document as
-  empty. To store a parsed document, pass `target: 'field'` (the default for HTML, **not** for
-  Markdown); to render it, `target: 'display'` (the default for Markdown).
+- **An image of the asset library has an `asset`, not a `src`.** Pass `assetLink: client.assetLink` to
+  `renderRichTextToHtml`, or it renders as its `alt` text. The framework packages do it for you.
 - **The model is closed:** an unknown type is skipped with a warning, unless a custom renderer handles it.
-- **A parser returns `{ doc, unsupported }`:** report `unsupported` to the user; a non-empty list
-  means content was unwrapped or dropped. Use `unsupported: 'throw'` to stop instead.
+- **`parseHtmlToRichText` returns `{ doc, unsupported }`:** report `unsupported` to the user; a non-empty
+  list means content was unwrapped or dropped. Use `unsupported: 'throw'` to stop instead.
 - **The parsers are subsets,** not HTML5 or CommonMark: check the lists in `docs/parsing.md`.
 - **Type a document you build with `LocalessRichTextDocument`**, which only allows known nodes and
   marks; `ContentRichText` accepts any shape.
@@ -45,6 +44,6 @@ Open only the file the task needs.
 |---|---|
 | `docs/rendering.md` | render to HTML; what each node becomes; links and escaping; custom renderers |
 | `docs/model.md` | the node and mark types; type or build a document |
-| `docs/parsing.md` | turn HTML or Markdown into a document; the supported subsets; `target`; the `unsupported` report |
+| `docs/parsing.md` | turn HTML or Markdown into a document; the supported subsets; the `unsupported` report |
 | `docs/walkers.md` | build a renderer for another framework; the shared fixtures |
 | `docs/api-reference.md` | look up every export |

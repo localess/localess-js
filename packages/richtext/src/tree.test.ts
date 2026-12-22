@@ -1,14 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { escapeAttr, escapeHtml } from './escape.js';
-import {
-  richTextAssetFixtures,
-  richTextAssetLink,
-  richTextAttributesFixtures,
-  richTextFixtures,
-  richTextMarkdownAttributesFixtures,
-  richTextMarkdownFixtures,
-} from './test-utils/fixtures.js';
+import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from './test-utils/fixtures.js';
 import { buildRichTextTree, type RichTextTreeNode } from './tree.js';
 
 const VOID = new Set(['hr', 'img', 'br']);
@@ -28,14 +21,14 @@ function toHtml(nodes: RichTextTreeNode<string>[]): string {
 afterEach(() => vi.restoreAllMocks());
 
 describe('buildRichTextTree against the fixture corpora', () => {
-  for (const { title, input, expected } of [...richTextFixtures, ...richTextMarkdownFixtures]) {
+  for (const { title, input, expected } of richTextFixtures) {
     it(title, () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       expect(toHtml(buildRichTextTree<string>(input))).toBe(expected);
     });
   }
 
-  for (const { title, input, attributes, expected } of [...richTextAttributesFixtures, ...richTextMarkdownAttributesFixtures]) {
+  for (const { title, input, attributes, expected } of richTextAttributesFixtures) {
     it(title, () => {
       expect(toHtml(buildRichTextTree<string>(input, { attributes }))).toBe(expected);
     });
@@ -120,9 +113,7 @@ describe('buildRichTextTree with images and tables', () => {
 
   it('gives an image component its props, inside the marks around it', () => {
     const input = { type: 'paragraph', content: [{ type: 'image', attrs: { src: '/a.png', alt: 'A' }, marks: [link] }] };
-    expect(toHtml(buildRichTextTree(input, { components: { image: 'Img' } }))).toBe(
-      '<p><a href="/a">[Img {"src":"/a.png","alt":"A"}][/]</a></p>'
-    );
+    expect(toHtml(buildRichTextTree(input, { components: { image: 'Img' } }))).toBe('<a href="/a">[Img {"src":"/a.png","alt":"A"}][/]</a>');
   });
 
   it('does not call an image component without a usable src', () => {

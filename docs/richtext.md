@@ -30,13 +30,13 @@ The module map and the step-by-step for adding a node or mark type are in
 - **No TipTap at runtime.** The editor's JSON is modelled as plain types and rendered by a hand-written renderer. TipTap is a
   `devDependency`, used only by `src/tiptap-parity.test.ts`, which asserts byte-identical output to `generateHTML` (the editor's extension
   list) for every `parity: true` fixture. **Parity is normative:** a formatting difference is fixed in our output, never by loosening the
-  test. The only allowed differences are security ones (`sanitizeUrl`), an `alt` on every image, and tables (a `<thead>`, no `<p>` around a
-  cell's only paragraph), kept as `parity: false` fixtures.
-- **A closed model.** The unions hold what the rich text editor produces, plus what only the Markdown editor can hold (`image`, `hardBreak`,
-  the tables). The rich text editor opens a document with one of those as empty, so `parseHtmlToRichText` leaves them out by default and
-  `parseMarkdownToRichText` with `target: 'field'` (ADR 007's amendment). Unknown types are skipped with a warning (once per type per call,
-  silent in production), and a custom renderer keyed by an unknown type string is the forward-compatibility seam. Past ~15 node types,
-  revisit ADR 007's note about generating the render map from the TipTap schema.
+  test. The only allowed differences are security ones (`sanitizeUrl`), an `alt` on every image, tables (a `<thead>`, no `<p>` around a
+  cell's only paragraph), and an image alone in its paragraph (no `<p>`), kept as `parity: false` fixtures.
+- **A closed model.** The unions hold what the rich text editor produces, nothing else: it opens a document with an unknown node as empty,
+  and a parsed document may be stored in a field. A test checks the parsers' tables, images and line breaks against the editor's schema.
+  Unknown types are skipped with a warning (once per type per call, silent in production), and a custom renderer keyed by an unknown type
+  string is the forward-compatibility seam. Past ~15 node types, revisit ADR 007's note about generating the render map from the TipTap
+  schema.
 - **One algorithm, many renderers.** `normalizeInput`, `buildMarkTree`, `processAttrs`, `sanitizeElement`, `componentProps`,
   `resolveAttributes`, `resolveOverride` and the render maps encode every rule once; React and Vue walk the content with them, Svelte, Astro
   and Angular walk `buildRichTextTree`'s result, which has them applied; `renderRichTextToHtml` is for strings. Every renderer runs the
@@ -44,9 +44,10 @@ The module map and the step-by-step for adding a node or mark type are in
 - **Escaping floor (never relax):** text `& < >`, attributes `& " < >`, link `href`s through the `sanitizeUrl` allowlist after WHATWG-style
   normalization. A link without a usable `href` renders as its text. Custom renderers receive `sanitizeElement`'s copy (strings) or
   `componentProps` (components), so they never see a raw `href`, and content of an unknown type never becomes props.
-- **Parsers report, not just warn.** Both return `{ doc, unsupported }`, so a migration can show "347 tables were unwrapped" before writing.
-  They are subset parsers, hand-written so they behave the same everywhere with no dependency; differential tests against `happy-dom` and
-  `markdown-it` cover the supported subsets, and a round-trip test covers render → parse → render.
+- **The HTML parser reports, not just warns.** It returns `{ doc, unsupported }`, so a migration can show "347 figures were unwrapped"
+  before writing. The Markdown parser keeps what it does not know as text and has nothing to report. They are subset parsers, hand-written
+  so they behave the same everywhere with no dependency; differential tests against `happy-dom` and `markdown-it` cover the supported
+  subsets, and a round-trip test covers render → parse → render.
 - **Framework packages import this one in designated files only** (CLAUDE.md rule 7): react `src/core/richtext.ts`, vue `src/richtext.ts`,
   svelte `src/lib/components/LocalessRichText.svelte`, astro `src/richtext.ts`, angular `src/pipes/rich-text.pipe.ts` and
   `src/components/localess-rich-text.component.ts`, re-exporting the model types through their models barrels so apps never import
