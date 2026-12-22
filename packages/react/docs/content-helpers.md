@@ -147,6 +147,10 @@ The playground's
 example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (rendered into
 `<body>` with `createPortal`, since a `<p>` can't hold a dialog), a code block with its language as a caption, heading anchors and classes,
 all set in one `SiteRichText` component that the pages use.
+[`everyElement`](https://github.com/localess/localess-js/blob/main/playgrounds/next-ssr/src/shared/components/rich-text/every-element.tsx)
+has a component for each node and mark to start from, and
+[its page](https://github.com/localess/localess-js/blob/main/playgrounds/next-ssr/src/components/localess/rich-text-page.tsx) shows them
+next to the default elements.
 
 Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underline, ordered and unordered lists, inline code, code blocks,
 blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without

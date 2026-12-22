@@ -198,6 +198,10 @@ The playground's
 complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (created
 on the click), a code block with its language as a caption, heading anchors and classes, all set in one `SiteRichTextComponent` that the
 pages use.
+[`everyElement`](https://github.com/localess/localess-js/blob/main/playgrounds/angular-ssr/src/app/shared/components/rich-text/every-element.component.ts)
+has a component for each node and mark to start from, and
+[its page](https://github.com/localess/localess-js/blob/main/playgrounds/angular-ssr/src/app/shared/components/localess/rich-text-page/rich-text-page.component.ts)
+shows them next to the default elements.
 
 ### An HTML string: `llRichText`
 

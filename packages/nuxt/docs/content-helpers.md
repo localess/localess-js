@@ -148,6 +148,10 @@ The playground's [`rich-text` folder](https://github.com/localess/localess-js/tr
 complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (in a
 `<Teleport to="body">`, since a `<p>` can't hold a dialog), a code block with its language as a caption, heading anchors and classes, all
 set in one `SiteRichText` component that the pages use.
+[`everyElement`](https://github.com/localess/localess-js/blob/main/playgrounds/nuxt-ssr/app/utils/rich-text-elements.ts) has a component for
+each node and mark to start from, and
+[its page](https://github.com/localess/localess-js/blob/main/playgrounds/nuxt-ssr/app/components/localess/RichTextPage.vue) shows them next
+to the default elements.
 
 | Auto-imported                                | Returns                                                                                |
 | -------------------------------------------- | -------------------------------------------------------------------------------------- |
