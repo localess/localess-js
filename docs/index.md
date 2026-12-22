@@ -99,6 +99,7 @@ npx vitest run packages/cli/src/commands/login/login.test.ts  # single file
 # Run the built packages against a mock Localess API (after npm run build; see e2e/README.md)
 npm run test:e2e
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock, checks the output (starts its own mock)
+npm run playgrounds:types  # writes every playground's localess.d.ts from the mock's schemas; run it after changing them
 npm run test:browser      # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
 npm run e2e:mock        # the mock alone, on http://127.0.0.1:4400
 ```

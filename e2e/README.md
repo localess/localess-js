@@ -8,6 +8,7 @@ npm run build          # the tests import each package's dist
 npm run test:e2e       # type-checks e2e/ and runs every e2e/**/*.test.mts
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock and checks what it outputs
 npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
+npm run playgrounds:types  # writes the playgrounds' localess.d.ts from the mock's schemas
 npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
 ```
 
@@ -131,12 +132,12 @@ Hand-written, in `mock-server/fixtures/`, and type-checked against `@localess/mo
 | The hero, `red` (64×48 PNG), `blue` (32×32 JPEG) and `readme` (text) assets (`fixtures/space.mts`, `fixtures/fields.mts`) | Asset bytes and metadata                                                                                                                                                                                                           |
 | Translations (`fixtures/space.mts`)                                                                                       | `car`, `hello` and `simple`, and the names of the playgrounds' locales for their header (`locale.<id>`, `localeNames`), in all six locales; the draft adds `draftOnly` and ` (draft)` to each name                                 |
 
-Home's text comes from the Localess demo space. Add a fixture when a test needs a case these don't cover, and keep `fixtures/schemas.mts` in
-line with the types in the playgrounds' `shared/models/localess.d.ts`.
+Home's text comes from the Localess demo space. Add a fixture when a test needs a case these don't cover.
 
 `fixtures/schema-exports.mts` holds the schemas of all these documents as the Management API exports them, the platform template's included.
 `mock-server/server.test.mts` checks every document against them (a field its schema lacks, a block a field does not allow, a value no enum
-has), so a content fixture and its schema can't drift apart.
+has), so a content fixture and its schema can't drift apart. After changing a schema, run `npm run playgrounds:types`: it writes every
+playground's `localess.d.ts` with `localess type generate` against the mock (`playground-types.mts`; it needs `npm run build:cli`).
 
 ## The playgrounds
 
@@ -158,6 +159,8 @@ each playground with `npm run build`, one after another, and checks:
   type-check themselves, so the Next.js, Angular and Analog playgrounds are marked `typesCheckedByBuild` in `playgrounds.mts` and have no
   script; any other playground without one fails. A playground whose types fail is not built. This is what catches a change to a package's
   types that breaks an app using it, which their builds alone would not notice.
+- **The generated types.** Its `localess.d.ts` is what `localess type generate` writes for the fixtures; `npm run playgrounds:types` writes
+  it again.
 - **The lint.** The playgrounds whose framework template ships a lint setup run it before the build, as `lint` in `playgrounds.mts` lists:
   ESLint (`npm run lint`) in `next-ssr`, `next-ssg`, `tanstack-start-ssr` and `tanstack-start-ssg`, oxlint then ESLint in `vue-spa`, oxlint
   in `react-spa`, and Prettier (`npm run check`) in the TanStack Start ones, whose `.prettierignore` leaves out the generated

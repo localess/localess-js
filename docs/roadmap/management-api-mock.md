@@ -1,17 +1,18 @@
 # Mock the Management API for `@localess/cli`
 
-**Status:** Steps 1 to 3 done 2026-12-22; step 4 (generated playground types) is open · **Spans:** SDK (this repo) only, so it has no
-platform F-number **Recorded:** 2026-12-21, from the review of what the e2e mock covers.
+**Status:** Done 2026-12-22 · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, from the review of
+what the e2e mock covers.
 
-## As built (steps 1 to 3)
+## As built
 
 - The mock answers the routes in the table below ([`e2e/README.md`](../../e2e/README.md#the-management-api)). What a write may hold is
   decided by a committed bundle of the platform's own rules, so there is no second copy of them to keep right by hand.
 - The schema fixtures are in `e2e/mock-server/fixtures/schema-exports.mts`, and a test checks every content fixture against them.
 - `e2e/cli.test.mts` runs the built command, in `npm run test:e2e` and so in CI.
-- The fixtures' `Page.blocks` lists the schemas it allows. The playgrounds' hand-written types say `{ _id: string; _schema: string }[]`, as
-  for a field that allows none, but Localess 5 refuses a push of such a field, and its editor could add no block to it. Step 4 therefore
-  changes that type in every playground.
+- `npm run playgrounds:types` (`e2e/playground-types.mts`) writes the `localess.d.ts` of the nineteen playgrounds in `e2e/playgrounds.mts`,
+  and `npm run test:playgrounds` fails when a committed one differs. Writing is a script of its own, so a test run never changes a file.
+- `Page.blocks` lists the schemas it allows. The hand-written types said `{ _id: string; _schema: string }[]`, as for a field that allows
+  none, but Localess 5 refuses a push of such a field, and its editor could add no block to it.
 
 ## Problem
 
@@ -49,7 +50,3 @@ Schema fixtures and content fixtures can drift apart unnoticed.
 4. **Generated playground types.** `type generate` against the mock writes every playground's `localess.d.ts`, and
    `npm run test:playgrounds` fails when a committed one differs from what it generates. The content fixtures are then type-checked against
    the types generated from the schema fixtures.
-
-## Open questions (step 4)
-
-- Whether `type generate` should run in `test:playgrounds`, or in its own script that the CI job runs first.

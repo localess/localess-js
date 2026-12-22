@@ -83,18 +83,65 @@ export type Button = {
  */
 export type ButtonType = 'primary' | 'secondary';
 
+/**
+ * A chart, rendered by a server component
+ */
+export type Chart = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'Chart';
+  title: string;
+};
+
+/**
+ * A note rendered in the browser only
+ */
+export type ClientNote = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'ClientNote';
+  text: string;
+};
+
+/**
+ * A block no playground has a component for
+ */
+export type NewBlock = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'NewBlock';
+  text: string;
+};
+
 export type Page = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'Page';
-  /** Blocks of any schema */
-  blocks?: { _id: string; _schema: string }[];
+  blocks?: (Chart | ClientNote | NewBlock | RichText | Section | TeaserCard)[];
   buttons?: Button[];
   /** Rich Text example */
   content?: LocalessContentRichText;
+  cta?: LocalessContentLink;
   description?: string;
+  hero?: LocalessContentAsset;
+  related?: LocalessContentReference;
   title?: string;
+  website?: LocalessContentLink;
+};
+
+/**
+ * A block named like the SDK's LocalessRichText component
+ */
+export type RichText = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'RichText';
+  text: string;
 };
 
 export type Section = {
@@ -104,124 +151,24 @@ export type Section = {
   _schema: 'Section';
 };
 
-/**
- * A block of the field-kind documents, with a translatable title
- */
 export type Card = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'card';
-  title: string;
+  title?: string;
 };
 
-/**
- * A block of the field-kind documents, with a title that is not translatable
- */
 export type Cardplain = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'cardplain';
-  title: string;
-};
-
-/**
- * One field of every kind, none translatable
- */
-export type Fieldsplain = {
-  /** Unique identifier of a component in a content. */
-  _id: string;
-  /** Unique identifier for the Schema object. */
-  _schema: 'fieldsplain';
-  asset?: LocalessContentAsset;
-  assets?: LocalessContentAsset[];
-  block?: Cardplain;
-  blocks?: Cardplain[];
-  boolean?: boolean;
-  color?: string;
-  date?: string;
-  datetime?: string;
-  link?: LocalessContentLink;
-  markdown?: string;
-  number?: number;
-  option?: string;
-  options?: string[];
-  reference?: LocalessContentReference;
-  references?: LocalessContentReference[];
-  richtext?: LocalessContentRichText;
-  text?: string;
-  textarea?: string;
-};
-
-/**
- * One field of every kind, all but the references and blocks translatable
- */
-export type Fieldsi18n = Omit<Fieldsplain, '_schema' | 'block' | 'blocks'> & {
-  /** Unique identifier for the Schema object. */
-  _schema: 'fieldsi18n';
-  block?: Card;
-  blocks?: Card[];
-};
-
-/**
- * The first of five nested levels
- */
-export type Level1 = {
-  /** Unique identifier of a component in a content. */
-  _id: string;
-  /** Unique identifier for the Schema object. */
-  _schema: 'level1';
-  child?: Level2;
   title?: string;
 };
 
-export type Level2 = Omit<Level1, '_schema' | 'child'> & { _schema: 'level2'; child?: Level3 };
+export type Colour = 'red' | 'green' | 'blue';
 
-export type Level3 = Omit<Level1, '_schema' | 'child'> & { _schema: 'level3'; child?: Level4 };
-
-export type Level4 = Omit<Level1, '_schema' | 'child'> & { _schema: 'level4'; child?: Level5 };
-
-export type Level5 = Omit<Level1, '_schema' | 'child'> & { _schema: 'level5' };
-
-/**
- * A page whose child nests five levels deep
- */
-export type Nestedpage = {
-  /** Unique identifier of a component in a content. */
-  _id: string;
-  /** Unique identifier for the Schema object. */
-  _schema: 'nestedpage';
-  child?: Level1;
-  title?: string;
-};
-
-/**
- * What the field-kind documents link to and reference
- */
-export type Target = {
-  /** Unique identifier of a component in a content. */
-  _id: string;
-  /** Unique identifier for the Schema object. */
-  _schema: 'target';
-  title?: string;
-};
-
-/**
- * A target that references another document
- */
-export type Targetref = {
-  /** Unique identifier of a component in a content. */
-  _id: string;
-  /** Unique identifier for the Schema object. */
-  _schema: 'targetref';
-  reference?: LocalessContentReference;
-  title?: string;
-};
-
-/**
- * Links, references and assets that point nowhere, or somewhere the CDN does not resolve
- */
 export type Edgecases = {
   /** Unique identifier of a component in a content. */
   _id: string;
@@ -241,9 +188,109 @@ export type Edgecases = {
   unpublishedReference?: LocalessContentReference;
 };
 
-/**
- * A rich text and a markdown field, for the page that shows every way to render them
- */
+export type Fieldsi18n = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'fieldsi18n';
+  asset?: LocalessContentAsset;
+  assets?: LocalessContentAsset[];
+  block?: Card;
+  blocks?: Card[];
+  boolean?: boolean;
+  color?: string;
+  date?: string;
+  datetime?: string;
+  link?: LocalessContentLink;
+  markdown?: string;
+  number?: number;
+  option?: Colour;
+  options?: Colour[];
+  reference?: LocalessContentReference;
+  references?: LocalessContentReference[];
+  richtext?: LocalessContentRichText;
+  text?: string;
+  textarea?: string;
+};
+
+export type Fieldsplain = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'fieldsplain';
+  asset?: LocalessContentAsset;
+  assets?: LocalessContentAsset[];
+  block?: Cardplain;
+  blocks?: Cardplain[];
+  boolean?: boolean;
+  color?: string;
+  date?: string;
+  datetime?: string;
+  link?: LocalessContentLink;
+  markdown?: string;
+  number?: number;
+  option?: Colour;
+  options?: Colour[];
+  reference?: LocalessContentReference;
+  references?: LocalessContentReference[];
+  richtext?: LocalessContentRichText;
+  text?: string;
+  textarea?: string;
+};
+
+export type Level1 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level1';
+  child?: Level2;
+  title?: string;
+};
+
+export type Level2 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level2';
+  child?: Level3;
+  title?: string;
+};
+
+export type Level3 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level3';
+  child?: Level4;
+  title?: string;
+};
+
+export type Level4 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level4';
+  child?: Level5;
+  title?: string;
+};
+
+export type Level5 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level5';
+  title?: string;
+};
+
+export type Nestedpage = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'nestedpage';
+  child?: Level1;
+  title?: string;
+};
+
 export type RichTextPage = {
   /** Unique identifier of a component in a content. */
   _id: string;
@@ -253,7 +300,36 @@ export type RichTextPage = {
   richtext?: LocalessContentRichText;
 };
 
+export type Target = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'target';
+  title?: string;
+};
+
+export type Targetref = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'targetref';
+  reference?: LocalessContentReference;
+  title?: string;
+};
+
+/**
+ * A teaser card: its schema id is not a type name
+ */
+export type TeaserCard = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'teaser-card';
+  text: string;
+  title: string;
+};
+
 /**
 * LocalessContentData defined Object to connect all possible root Schemas.
 */
-export type LocalessContentData = Page | Fieldsplain | Fieldsi18n | Nestedpage | Target | Targetref | Edgecases | RichTextPage;
+export type LocalessContentData = Page | Edgecases | Fieldsi18n | Fieldsplain | Nestedpage | RichTextPage | Target | Targetref;

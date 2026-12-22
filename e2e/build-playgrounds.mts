@@ -10,6 +10,7 @@ import { plain } from './mock-server/fixtures/fields.mts';
 import { ANY_PREVIEW_TOKEN, space } from './mock-server/fixtures/space.mts';
 import { type Fault, type RecordedRequest, startMockServer } from './mock-server/server.mts';
 import { contentProblems, LOCALES, MISSING_PATHS, pageChecks } from './page-checks.mts';
+import { generateTypes, staleTypes } from './playground-types.mts';
 import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, resolveProgram } from './playgrounds.mts';
 
 const SERVER_CODE = new Set(['.js', '.mjs', '.cjs', '.map', '.json']);
@@ -319,6 +320,13 @@ try {
   process.exit(2);
 }
 
+const outdated = values['no-typecheck']
+  ? []
+  : await staleTypes(
+      selected.map(playground => playground.name),
+      await generateTypes(mock)
+    );
+
 const failures: { name: string; problems: string[] }[] = [];
 for (const playground of selected) {
   const dir = join(root, 'playgrounds', playground.name);
@@ -346,6 +354,9 @@ for (const playground of selected) {
 
   let lint = '';
   const lintProblems: string[] = [];
+  if (outdated.includes(playground.name)) {
+    lintProblems.push('its localess.d.ts is not what `localess type generate` writes for the fixtures: run `npm run playgrounds:types`');
+  }
   if (!values['no-lint'] && playground.lint) {
     const lintStarted = Date.now();
     for (const script of playground.lint) {
