@@ -1,6 +1,6 @@
 # Platform fixes the SDK would like
 
-**Status:** Suggestions for the platform (`localess`), items 1, 2 and 4 done · **Spans:** platform; the SDK side is done unless an item says
+**Status:** Suggestions for the platform (`localess`), items 1 to 4 done · **Spans:** platform; the SDK side is done unless an item says
 otherwise · **Recorded:** 2026-12-20, from the reviews of `@localess/cli`, `@localess/client`, `@localess/model` and `type generate`. Line
 numbers are at platform commit `6fd84ab`.
 
@@ -18,17 +18,10 @@ number (`LocalessAssets2`).
 Done on 2026-12-22: `LocalessContentData` and every `schema` and `schemas` field have the `mapping` from the schema's id (`docArticle`), the
 value of `_schema`, to its component (`DocArticle`).
 
-## 3. Name schema components with `schemaTypeName`
+## 3. Name schema components with `schemaTypeName` — done
 
-**Where:** `open-api.ts` lines 441, 1129, 1257, 1268, 1341 and 1362, each `name[0].toUpperCase() + name.slice(1)`: the component names and
-the `$ref`s to them.
-
-The platform validates schema names, and reserved-name clashes, with `schemaTypeName` (`hero-banner`, `hero_banner` and `heroBanner` all
-take `HeroBanner`), and the SDK uses the same rule (`type generate`, `schema pull`, component names). The spec doesn't: `hero-banner`
-becomes the component `Hero-banner`. So a user who generates a client from the spec gets different type names from `type generate`.
-
-**Suggestion:** use `schemaTypeName` in all six places, ideally through one helper. This renames components for any schema whose name has
-`-`, `_` or `.`, so it is breaking for anyone with a client generated from the spec; it fits 5.0.0, with the `Localess` prefix.
+Done on 2026-12-22: a component has the name `type generate` gives the schema's type (`hero-banner` is `HeroBanner`, no longer
+`Hero-banner`), and a clash gets a number by the same rule.
 
 ## 4. Describe rich text fully, and add `ContentRichTextMark` — done
 
