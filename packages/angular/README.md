@@ -14,13 +14,14 @@ sync.
 
 One entry point for the browser and the server, for client-side rendered, server-rendered and prerendered apps, and for AnalogJS.
 
-> **Security:** `app.config.ts` is bundled into the browser, so give `provideLocalessClient()` a **Public** (read-only) token there. In an
-> SSR > app, `app.config.server.ts` never reaches the browser: a client there may hold a Preview token.
+> **Security:** with server rendering, on request or at build time, the token stays in `app.config.server.ts`, which never reaches the
+> browser. Only a browser-only app has a token in `app.config.ts`, where every visitor can read it: use a **Public** (read-only) token
+> there.
 
 ## Requirements
 
 - Node.js >= 24.0.0
-- Angular 22: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser` (peer dependencies)
+- Angular 22: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser`, `@angular/router` (peer dependencies)
 
 ## Installation
 
@@ -39,16 +40,16 @@ pnpm add @localess/angular
 
 ## Setup
 
-Two providers in `app.config.ts`: `provideLocaless()` renders, with the components for your schemas, and takes no token;
-`provideLocalessClient()` fetches, from the same space:
+Two providers. `provideLocaless()`, in `app.config.ts`, renders, with the components for your schemas, and takes no token:
 
 ```ts
 // app.config.ts
-import { provideLocaless, provideLocalessClient, withLocalessComponents } from '@localess/angular';
+import { provideLocaless, withLocalessComponents } from '@localess/angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
+    provideClientHydration(),
     provideLocaless(
       {
         origin: 'https://my-localess.web.app',
@@ -60,19 +61,28 @@ export const appConfig: ApplicationConfig = {
         Hero: () => import('./hero.component').then(m => m.HeroComponent), // lazy
       })
     ),
-    provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' }), // bundled into the browser
   ],
 };
 ```
 
-The keys are your schema ids. In an SSR app, `app.config.server.ts` can have a `provideLocalessClient()` of its own, with the server's
-token: it replaces the browser's during server rendering. When only the server fetches, it is the only one, and no token reaches the
-browser. Every option: [setup.md](./docs/setup.md).
+The keys are your schema ids. `provideLocalessClient()` fetches, from the same space, with the token. With server rendering it goes in
+`app.config.server.ts`, so no token reaches the browser:
+
+```ts
+// app.config.server.ts
+import { provideLocalessClient } from '@localess/angular';
+
+const serverConfig: ApplicationConfig = {
+  providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
+};
+```
+
+A browser-only app calls it in `app.config.ts` instead, with a Public token. Every option: [setup.md](./docs/setup.md).
 
 ## Fetching content
 
-`LocalessContentService` fetches in a route resolver. In an SSR app, what the server fetched reaches the browser through `TransferState`, so
-hydration makes no second request:
+`LocalessContentService` fetches in a route resolver. With server rendering, only the server fetches from Localess: the browser takes over
+what it fetched, on the first page and after a click on a `routerLink`:
 
 ```ts
 const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
@@ -156,7 +166,7 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 | File                                            | Covers                                                                                              |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [setup.md](./docs/setup.md)                     | Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types |
-| [fetching.md](./docs/fetching.md)               | `LocalessContentService`, `TransferState`, missing pages, translations, `LocalessClientService`     |
+| [fetching.md](./docs/fetching.md)               | `LocalessContentService`, from the server to the browser, missing pages, translations               |
 | [components.md](./docs/components.md)           | `<ll-document>`, `[llComponent]`, writing a `SchemaComponent`, editor attributes                    |
 | [rendering-modes.md](./docs/rendering-modes.md) | SSR, prerendering a static site, AnalogJS                                                           |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `LocalessSyncService`                     |

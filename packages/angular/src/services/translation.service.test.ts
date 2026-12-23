@@ -2,7 +2,9 @@ import { PLATFORM_ID, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
+import { LOCALESS_CLIENT_CONFIG } from '../localess.config';
 import { LocalessClientService } from './client.service';
+import { LocalessPageState } from './page-state.service';
 import { LocalessTranslationService } from './translation.service';
 
 describe('LocalessTranslationService', () => {
@@ -15,6 +17,8 @@ describe('LocalessTranslationService', () => {
     TestBed.configureTestingModule({
       providers: [
         LocalessTranslationService,
+        LocalessPageState,
+        { provide: LOCALESS_CLIENT_CONFIG, useValue: { token: 'pub_token123' } },
         { provide: TransferState, useValue: transferState },
         { provide: PLATFORM_ID, useValue: platformId },
         { provide: LocalessClientService, useValue: client },

@@ -1,24 +1,23 @@
 # Rendering modes: SSR, static sites, AnalogJS
 
-The same `provideLocaless()` and `provideLocalessClient()` work in every Angular rendering mode. What changes is where the content is
-fetched, and so which token each configuration may hold.
+`provideLocaless()` works in every Angular rendering mode, in `app.config.ts`. What changes is where the content is fetched, and so where
+`provideLocalessClient()` and its token go.
 
-| Mode                    | Built with                          | Fetches on                                      | `app.config.server.ts`                                                 |
-| ----------------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
-| Client-side rendering   | Angular CLI                         | the browser only                                | none: Public token only                                                |
-| SSR                     | Angular CLI, `outputMode: "server"` | the server for the first page, then the browser | a Preview token allowed                                                |
-| Static (prerendered)    | Angular CLI, `outputMode: "static"` | the build for each page, then the browser       | Public token: drafts fetched with a Preview token would be in the HTML |
-| AnalogJS, SSR or static | Vite and Nitro                      | as above                                        | as above                                                               |
+| Mode                    | Built with                          | Fetches on  | `provideLocalessClient()` in             |
+| ----------------------- | ----------------------------------- | ----------- | ---------------------------------------- |
+| SSR                     | Angular CLI, `outputMode: "server"` | the server  | `app.config.server.ts`                   |
+| Static (prerendered)    | Angular CLI, `outputMode: "static"` | the build   | `app.config.server.ts`                   |
+| AnalogJS, SSR or static | Vite and Nitro                      | as above    | `app.config.server.ts`                   |
+| Browser-only (SPA)      | Angular CLI, without `ssr`          | the browser | `app.config.ts`, with a **Public token** |
 
-In every mode the browser fetches on client-side navigation, with the Public token `provideLocalessClient()` has in `app.config.ts`
-(`docs/setup.md`). On a deployment that shows drafts, load the next page from the server instead: "After a click" in
-`docs/visual-editor.md`.
+Only a browser-only app has a token in the browser. In the others, the browser reads the next page's content from the next page itself:
+"From the server to the browser" in `docs/fetching.md`.
 
 ## SSR
 
-Call `provideLocalessClient()` in `app.config.ts` with a Public token. Call it in `app.config.server.ts` too when the server needs another
-token, where a Preview token may go (`docs/setup.md`). Content a route resolver fetches on the server reaches the browser through
-`TransferState`, so hydration makes no second request (`docs/fetching.md`).
+Call `provideLocalessClient()` in `app.config.server.ts` (`docs/setup.md`). Content a route resolver fetches on the server reaches the
+browser with the page, so hydration makes no second request, and a click on a `routerLink` requests the next page from your server. Every
+page view is therefore one page rendered on the server: `cacheTTL` keeps most of them from reaching Localess.
 
 ## Static sites: prerendering
 
@@ -35,7 +34,7 @@ export const serverRoutes: ServerRoute[] = [
   {
     path: '**',
     renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Client,
+    fallback: PrerenderFallback.None,
     async getPrerenderParams() {
       const links = await inject(LocalessContentService).links({ kind: 'document' });
       return Object.values(links).map(link => ({ '**': link.fullSlug }));
@@ -45,10 +44,13 @@ export const serverRoutes: ServerRoute[] = [
 ```
 
 - Add one entry per locale when your routes carry a locale prefix.
-- `PrerenderFallback.Client` renders a document published after the build in the browser, from `index.csr.html`, instead of a 404.
+- `PrerenderFallback.None` makes a page the build did not write a 404. Have your host answer `404` for it, not the home page with `200`: the
+  browser would look for the page's content there. A document published after the build needs a new build, as in any static site. With
+  `PrerenderFallback.Client` the browser would render it, which takes a client with a Public token in `app.config.ts`.
 - Keep `"server": "src/main.server.ts"` in `angular.json`: it drives prerendering. Remove `ssr.entry`.
-- The site is still a live Angular app after it loads, so the Visual Editor works on it, and the browser fetches with the Public token on
-  navigation.
+- The build fetches published content, with a Preview token too: only `version: 'draft'` puts drafts into the HTML.
+- The site is still a live Angular app after it loads, so the Visual Editor works on it, and a click on a `routerLink` reads the next page's
+  prerendered file.
 
 ## AnalogJS
 
@@ -92,7 +94,11 @@ import nitro from '@analogjs/vite-plugin-nitro';
 import { localessClient } from '@localess/client';
 import { defineConfig } from 'vite';
 
-const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_PUBLIC_TOKEN' });
+const client = localessClient({
+  origin: 'https://my-localess.web.app',
+  spaceId: 'YOUR_SPACE_ID',
+  token: process.env['LOCALESS_API_TOKEN']!,
+});
 
 export default defineConfig({
   ssr: { noExternal: ['@localess/angular'] },

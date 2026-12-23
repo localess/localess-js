@@ -1,7 +1,8 @@
 # Drafts after a click in an Angular preview deployment
 
-**Status:** Done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-23, after the Angular split
-([browser-token-split.md](browser-token-split.md)).
+**Status:** Done, then replaced the same day: the browser now reads the next page's content, drafts included, from that page, so the guard
+below is gone from the docs and the playgrounds (step 7 of [browser-token-split.md](browser-token-split.md)) · **Spans:** SDK (this repo)
+only, so it has no platform F-number **Recorded:** 2026-12-23, after the Angular split ([browser-token-split.md](browser-token-split.md)).
 
 ## Problem
 
@@ -57,8 +58,8 @@ A copy of `angular-ssr` with these two changes, one build served twice, opened a
 
 - **Fetch drafts through the app's own server** (an `/api` route holding the Preview token): navigation stays in the browser, but the app
   needs a route per kind of read, written differently for Express and Nitro.
-- **No client in the browser on the preview deployment**, as in "Fetch on the server only" in
-  [`setup.md`](../../packages/angular/docs/setup.md): needs a build of its own for preview, and logs an error on every click.
+- **No client in the browser on the preview deployment**, with a full page load for every click: needs a build of its own for preview, and
+  logs an error on every click.
 
 ## Checked by
 

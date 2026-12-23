@@ -133,19 +133,24 @@ npm install @localess/angular
 ```
 
 ```ts
-import { provideLocaless, provideLocalessClient } from '@localess/angular';
+// app.config.ts: renders, no token
+import { provideLocaless } from '@localess/angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    // renders, no token
     provideLocaless({
       origin: 'https://my-localess.web.app',
       spaceId: 'YOUR_SPACE_ID',
       enableSync: true,
     }),
-    // fetches, in the browser too
-    provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' }),
   ],
+};
+
+// app.config.server.ts: fetches, so the token never reaches the browser
+import { provideLocalessClient } from '@localess/angular';
+
+const serverConfig: ApplicationConfig = {
+  providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
 };
 ```
 

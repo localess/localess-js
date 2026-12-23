@@ -2,8 +2,8 @@
 
 ## `LocalessContentService`
 
-Fetch documents and links with `LocalessContentService`. It fetches with the client of `provideLocalessClient()` (`docs/setup.md`); without
-one, every method rejects with an error that says where to add it. Each method returns a `Promise`, so call it where `await` works: a route
+Fetch documents and links with `LocalessContentService`. The server fetches with the client of `provideLocalessClient()` (`docs/setup.md`),
+and the browser takes over its values, so it needs no token. Each method returns a `Promise`, so call it where `await` works: a route
 resolver, an event handler, or Angular's `resource()` when a component should fetch again as its inputs change.
 
 ```typescript
@@ -36,12 +36,43 @@ With `withComponentInputBinding()` in `provideRouter()`, the resolved value arri
 | `contentById<T>(id, params?)`     | `Promise<Content<T>>`: one document by its id                    |
 | `links(params?)`                  | `Promise<Links>`: the space's documents and folders, keyed by id |
 
-### Server to browser: `TransferState`
+### From the server to the browser
 
-In an SSR app, what a method fetches on the server is written to Angular's `TransferState`. When the browser runs the same call while
-hydrating, it reads that value once instead of fetching. The same call means the same method with the same arguments: a slug read in two
-locales, or with and without `resolveLink`, is two values. After that, including on every client-side navigation, the browser fetches with
-the token `provideLocalessClient()` has in `app.config.ts`. A client-side rendered app always fetches in the browser.
+In an app with server rendering, on request or at build time, only the server fetches from Localess. It writes what it fetched for a page
+into that page's HTML, with Angular's `TransferState`. The browser reads it from there:
+
+- **On the first page**, while hydrating: each value once, without a request.
+- **After a click on a `routerLink`**, the resolver runs in the browser. It requests the next page from your site, as a full page load
+  would, and takes the values from its HTML. The app stays loaded and renders the page itself. One request serves every value of that page.
+
+So the browser needs no token, and an SSR page that shows drafts keeps showing them after a click. For this to work, **the server has to
+make the same call while it renders the page**: the same method with the same arguments. A slug read in two locales, or with and without
+`resolveLink`, is two values. A resolver, or a component on the page, makes the same call on both sides by itself. A call the server did not
+make rejects with an error that names it.
+
+| The browser requests the next page, and | The method                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| the page holds the value                | resolves with it, whatever the page's status                                         |
+| the page answers `404`                  | rejects with a `LocalessApiError` of status `404`, as for a missing document         |
+| the page answers another error          | rejects with a `LocalessApiError` of that status                                     |
+| the site cannot be reached              | rejects with a `LocalessNetworkError`                                                |
+| the page does not hold the value        | rejects with an `Error`: the server did not make the same call, or did not render it |
+
+Answer `404` for a missing page, as below, so the browser can tell it from an outage. To load a page in full when its request fails, use
+Angular's `withNavigationErrorHandler()`:
+
+```typescript
+provideRouter(
+  routes,
+  withComponentInputBinding(),
+  withNavigationErrorHandler(error => {
+    if (isPlatformBrowser(inject(PLATFORM_ID)) && inject(Router).navigated) inject(DOCUMENT).location.assign(error.url);
+  })
+);
+```
+
+**With a client in `app.config.ts`**, the browser fetches from Localess itself, after the first page: a browser-only app, or one that needs
+content no page holds. A route with `RenderMode.Client` is not rendered on the server, so its content needs such a client too.
 
 ### Slugs and missing pages
 
@@ -51,7 +82,8 @@ segments, as above.
 
 A document that does not exist, or has no published version when you read published content, rejects with `LocalessApiError` and
 `status === 404`. Show your 404 page for it and rethrow every other error: a `401` or `403` is a token problem, and `LocalessNetworkError`
-means the API could not be reached.
+means the API could not be reached. With server rendering, give the page the status `404` too:
+`const response = inject(RESPONSE_INIT); if (response) response.status = 404;` (`RESPONSE_INIT` from `@angular/core`).
 
 ### `ContentFetchParams`
 
@@ -81,8 +113,7 @@ has no maps of its own. A deleted target is left out of its map without an error
 ## Translations: `LocalessTranslationService`
 
 `fetch(locale, params?)` returns `Promise<Translations>`, a flat map of key to text. `TranslationFetchParams` takes `version`, `fetchInit`
-and `signal`. Like content, the translations the server fetched reach the browser through `TransferState`, keyed by the locale and the
-params: hydration reads them once instead of fetching, and later calls fetch.
+and `signal`. Like content, the browser takes the translations the server fetched for the page, by the locale and the params.
 
 ```typescript
 const translations = await inject(LocalessTranslationService).fetch('en');
@@ -91,8 +122,8 @@ const translations = await inject(LocalessTranslationService).fetch('en');
 ## The client itself: `LocalessClientService`
 
 `LocalessClientService` wraps the `localessClient()` that `provideLocalessClient()` configures: `getContentBySlug`, `getContentById`,
-`getLinks`, `getTranslations`, `assetLink`, `assetOriginalLink` and `assetDownloadLink`, with no `TransferState`. Prefer
-`LocalessContentService`, so the browser does not fetch what the server already did.
+`getLinks`, `getTranslations`, `assetLink`, `assetOriginalLink` and `assetDownloadLink`. It always fetches from Localess, and hands nothing
+to the browser, where it rejects without a client. Prefer `LocalessContentService`.
 
 Outside Angular, in a Node build script with no injector, create a client with `localessClient` from `@localess/client`
 (`docs/rendering-modes.md`). `@localess/angular` re-exports everything `@localess/client` exports, including `LocalessApiError`,

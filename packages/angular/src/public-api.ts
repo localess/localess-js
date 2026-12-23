@@ -11,6 +11,7 @@ export * from './localess.components';
 export * from './localess.config';
 export * from './localess.providers';
 export type * from './models';
+export { LocalessApiError, LocalessNetworkError } from './models';
 export * from './pipes/asset.pipe';
 export * from './pipes/link.pipe';
 export * from './pipes/rich-text.pipe';

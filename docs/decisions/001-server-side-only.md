@@ -176,3 +176,15 @@ file, or in the browser when the browser fetches.
 - `@localess/angular` keeps a Public token in the browser in most apps: a route resolver runs there on client-side navigation. What changes
   is that the token is in one provider, so an app that fetches on the server only calls `provideLocalessClient()` in `app.config.server.ts`
   alone and ships none, and that asset URLs and live edits work without it.
+
+## Amendment (2026-12-23): only a browser-only app has a token in the browser
+
+**Rule.** An app rendered on a server or by a build (SSR, SSG) has no token in the browser, Public or Preview, in any framework. Only a
+browser-only app (SPA) has one, a Public token, because it fetches there.
+
+Angular broke it: the last amendment left a Public token in the browser of most Angular apps, whose resolvers run there on client-side
+navigation. `@localess/angular` now reads the next page's content from the next page's own HTML, which carries what the server fetched
+(`docs/angular.md`). `provideLocalessClient()` goes in `app.config.server.ts`, and in `app.config.ts` only for an SPA.
+
+**Checked by** `npm run test:playgrounds`, which fails for any token in a file or an answer a browser gets, but for a Public one in the
+browser-only apps, and by the browser tests, where no other app reads Localess after a click.

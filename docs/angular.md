@@ -61,10 +61,20 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
 ## Design decisions
 
 - **Rendering and fetching are two providers** (ADR 001's last amendment). `provideLocaless()` takes no token, `provideLocalessClient()`
-  does, and reads the space from `LOCALESS_CONFIG`. `app.config.server.ts` merges after `app.config.ts`, so its `LOCALESS_CLIENT_CONFIG`
-  wins on the server while the browser keeps the Public token. An app that fetches on the server only has no client in the browser, so
-  `LocalessClientService` injects without one and rejects each fetch instead: the services must still inject there, to hydrate from
-  `TransferState`.
+  does, and reads the space from `LOCALESS_CONFIG`. With server rendering, the client is in `app.config.server.ts` alone, so the browser has
+  none: `LocalessClientService` injects without one and rejects each fetch, since the services must still inject there.
+- **Without a client, the browser reads the next page's content from the next page** (`LocalessPageState`). Angular runs resolvers in the
+  browser on a `routerLink` navigation and has no data request of its own, as Next.js, Nuxt and SvelteKit do. But each page it renders
+  carries the server's `TransferState` in `<script id="ng-state">`, so the browser requests that page from the site and reads the value
+  under the same key. It works for a server and for prerendered files, with the Angular CLI and Analog, with no endpoint in the app, and
+  shows drafts where the server does. The cost is a whole page per navigation, instead of its data alone.
+  - The URL is that of the router's current navigation, since the address bar changes only once resolvers are done; between navigations it
+    is the address. That is why `@angular/router` is a peer dependency. It is injected on the first read, so an app without routes does not
+    create it.
+  - One request per navigation, by its id: a page read again later is requested again. A `5xx` or a failed request is not kept.
+  - The state is found with a regular expression, not `DOMParser`, whose `parseFromString` a Trusted Types policy blocks. Angular escapes
+    every `<` in it.
+  - A page's `404` rejects as a `LocalessApiError`, so an app handles a missing document in one way.
 - **Asset URLs need no client.** `LocalessAssetService`, the `llAsset` pipe, `SchemaComponent.assetUrl()` and rich text images build them
   with `localessAssets()` from `@localess/client`, so they work in a browser without a token.
 - **One client per `provideLocalessClient()` call per server process.** Angular bootstraps a new application, with a new injector, for every
@@ -78,10 +88,10 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
   seconds more. The task keeps SSR waiting for the fetch, with zone.js or without it, and is removed in a `setTimeout`, after the caller's
   continuation has written `TransferState` or set its signal.
 - **`TransferState` in `LocalessContentService` and `LocalessTranslationService`, not in `LocalessClientService`.** Both go through
-  `loadAndHydrate` in `src/services/transfer-state.ts`. The server writes each result under a key built from the method and all its
-  arguments (`stateKey`: the slug or id, then the params with `undefined` dropped and keys sorted), so one slug in two locales is two
-  values. Only the browser reads a key, once, and removes it, so later navigations fetch; the server never reads one, and relies on the
-  client's cache for repeated reads. Translations use the same key, `['translations', locale]` and the params.
+  `injectLoader()` in `src/services/transfer-state.ts`. The server writes each result under a key built from the method and all its
+  arguments (`stateKey`: the slug or id, then the params with `undefined` and `signal` dropped and keys sorted), so one slug in two locales
+  is two values. Only the browser reads a key, once, and removes it, so later navigations load it again; the server never reads one, and
+  relies on the client's cache for repeated reads. Translations use the same key, `['translations', locale]` and the params.
 - **The sync script loads after `ApplicationRef.whenStable()`**, through `provideAppInitializer`, never at bootstrap. The script hooks every
   `[data-ll-id]` element when the editor answers its ping; `[llComponent]` recreates server-rendered DOM once a lazy loader resolves, so an
   eager load left late-rendered blocks unclickable. `LocalessComponentResolver` wraps each lazy loader in a `PendingTasks` task, so

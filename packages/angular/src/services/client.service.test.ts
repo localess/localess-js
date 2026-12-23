@@ -103,8 +103,8 @@ describe('LocalessClientService', () => {
     });
 
     it.each([
-      ['browser', /in the browser.*`app\.config\.ts`, with a Public token/],
-      ['server', /`app\.config\.ts`, or of `app\.config\.server\.ts`/],
+      ['browser', /in the browser.*`LocalessContentService`.*`app\.config\.ts`, with a Public token/],
+      ['server', /`app\.config\.server\.ts`/],
     ])('rejects a fetch on the %s, and says where to add it', async (platformId, message) => {
       const fetch = vi.fn();
       vi.stubGlobal('fetch', fetch);

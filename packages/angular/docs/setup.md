@@ -6,44 +6,51 @@
 npm install @localess/angular
 ```
 
-Node.js 24 or later, Angular 22 (`@angular/core`, `@angular/common`, `@angular/compiler` and `@angular/platform-browser` are peer
-dependencies). One entry point, `@localess/angular`, for the browser and the server alike.
+Node.js 24 or later, Angular 22 (`@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser` and `@angular/router`
+are peer dependencies). One entry point, `@localess/angular`, for the browser and the server alike.
 
 ## Tokens
 
 Create tokens in the space's settings in Localess, under Tokens.
 
-| Token                | Reads                                   | Where to use it                                                |
-| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
-| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
-| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
-| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
+| Token                | Reads                                   | Where to use it                                                            |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                             |
+| Preview (`prv_…`)    | drafts and published content            | on a server or in a build only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                                         |
 
-`app.config.ts` is bundled into the browser, so only a Public token goes there. A Preview token goes in `app.config.server.ts`, which never
-reaches the browser.
+Where the token goes depends on where the app renders:
 
-The browser fetches on every client-side navigation, so an app usually needs a token there: a Public one. In an SSR app the server may hold
-a Preview token besides, or the only token (see [Fetch on the server only](#fetch-on-the-server-only)).
+| App                               | `provideLocalessClient({ token })` in | Token in the browser |
+| --------------------------------- | ------------------------------------- | -------------------- |
+| SSR, rendered on request          | `app.config.server.ts`                | never                |
+| SSG, prerendered by the build     | `app.config.server.ts`                | never                |
+| SPA, rendered in the browser only | `app.config.ts`                       | yes: a Public token  |
+
+`app.config.ts` is bundled into the browser, `app.config.server.ts` never is. With server rendering the browser needs no token, not even
+after a click on a `routerLink`: it reads what the server fetched for the next page from that page (`docs/fetching.md`).
 
 Keep the app's token out of the `LOCALESS_TOKEN` variable: `@localess/cli` reads it, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN` on the server.
 
 ## Two providers
 
-`provideLocaless()` sets up rendering: the space, the components, the Visual Editor. It takes no token. `provideLocalessClient()` creates
-the client that fetches, and takes the token. Register both in `app.config.ts`:
+`provideLocaless()` sets up rendering: the space, the components, the Visual Editor. It takes no token. Register it in `app.config.ts`, for
+the server and the browser:
 
 ```typescript
 // app.config.ts
 import { ApplicationConfig } from '@angular/core';
+import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { provideLocaless, provideLocalessClient, withLocalessComponents } from '@localess/angular';
+import { provideLocaless, withLocalessComponents } from '@localess/angular';
 import { routes } from './app.routes';
 import { PageComponent } from './localess/page.component';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
+    provideClientHydration(),
     provideLocaless(
       {
         origin: 'https://my-localess.web.app',
@@ -55,10 +62,43 @@ export const appConfig: ApplicationConfig = {
         Hero: () => import('./localess/hero.component').then(m => m.HeroComponent), // lazy
       })
     ),
-    provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' }), // bundled into the browser
   ],
 };
 ```
+
+`provideLocalessClient()` creates the client that fetches, and takes the token. Register it in `app.config.server.ts`, which only the server
+and the build load. `provideLocaless()` and the component registry carry over, so do not repeat them:
+
+```typescript
+// app.config.server.ts
+import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideLocalessClient } from '@localess/angular';
+import { appConfig } from './app.config';
+import { serverRoutes } from './app.routes.server';
+
+const serverConfig: ApplicationConfig = {
+  providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
+};
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);
+```
+
+`ng build` loads this file too, so set the variable when you build as well: a static site fetches then, while an SSR build needs any valid
+token, which the server reads again when it starts. The value is in no build output. To show drafts to editors, add `version: 'draft'` on
+their deployment only: `docs/visual-editor.md`.
+
+### A browser-only app
+
+An app without server rendering has no `app.config.server.ts`, and fetches in the browser. Call `provideLocalessClient()` next to
+`provideLocaless()` in `app.config.ts`, with a **Public token**, which every visitor can read:
+
+```typescript
+provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' });
+```
+
+An app with server rendering can do the same, to fetch in the browser what no page holds, such as search results. The browser then fetches
+from Localess on every navigation too. To keep the token on the server, answer such a request from an endpoint of your own instead.
 
 ### Options of `provideLocaless()`
 
@@ -80,7 +120,7 @@ with `provideLocaless()` alone: they carry no token.
 
 | Option      | Type                            | What it does                                                                         |
 | ----------- | ------------------------------- | ------------------------------------------------------------------------------------ |
-| `token`     | `string`, required              | A Public token in `app.config.ts`, a Preview token allowed in `app.config.server.ts` |
+| `token`     | `string`, required              | In `app.config.server.ts`; a Public one in the `app.config.ts` of a browser-only app |
 | `version`   | `'draft'`                       | Fetch drafts; needs a Preview token. Omitted: published content                      |
 | `cacheTTL`  | `number \| false`               | Seconds a response is cached in memory; default `300`, `false` turns it off          |
 | `cache`     | `ICache`                        | Your own cache, in place of the one in memory                                        |
@@ -93,37 +133,6 @@ with `provideLocaless()` alone: they carry no token.
 It throws at startup for an empty token, a Management token or one without a prefix, and `version: 'draft'` with a Public token. It provides
 `LOCALESS_CLIENT_CONFIG`. On the server, every request (and every prerendered page) shares the client of its `provideLocalessClient()` call,
 and so its cache: content changed in Localess shows up after `cacheTTL` at most. In the browser, each app has its own client.
-
-## Another token on the server
-
-In an SSR app, `provideLocalessClient()` in `app.config.server.ts` replaces the one of `app.config.ts` during server rendering, since the
-server's providers come after the browser's. The browser never loads this file, so a Preview token may stay here. `provideLocaless()` and
-the component registry carry over, so do not repeat them:
-
-```typescript
-// app.config.server.ts
-import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
-import { provideServerRendering, withRoutes } from '@angular/ssr';
-import { provideLocalessClient } from '@localess/angular';
-import { appConfig } from './app.config';
-import { serverRoutes } from './app.routes.server';
-
-const serverConfig: ApplicationConfig = {
-  providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
-};
-
-export const config = mergeApplicationConfig(appConfig, serverConfig);
-```
-
-`ng build` loads this file too, so set the variable when you build as well, to any valid token: the server reads it again when it starts,
-and the value is in no build output. To show drafts to editors, add `version: 'draft'` on their deployment only: `docs/visual-editor.md`.
-
-### Fetch on the server only
-
-Leave `provideLocalessClient()` out of `app.config.ts`, and no token is in the browser. Hydration still works, since it reads what the
-server fetched (`docs/fetching.md`). But a fetch in the browser then rejects, with an error that says what to add, and a resolver fetches
-there on every `routerLink` navigation. So link between pages with a plain `href`, which loads the next page from the server, or load the
-URL in full from `withNavigationErrorHandler()`.
 
 ## Check the configuration
 
@@ -151,9 +160,8 @@ When the app starts in development mode, as with `ng serve`, it prints how it is
 ```
 
 The first is `provideLocaless()`, the second `provideLocalessClient()`. Each prints once where the app runs: as a collapsed group in the
-browser's console, and in the terminal on a server. In an SSR app whose `app.config.server.ts` has a client of its own, the terminal shows
-that client, the console the browser's. The token's type is shown, never its value. In a production build they print with `debug: true`
-only, and never while `ng build` prerenders.
+browser's console, and in the terminal on a server, so the client of `app.config.server.ts` prints in the terminal only. The token's type is
+shown, never its value. In a production build they print with `debug: true` only, and never while `ng build` prerenders.
 
 ## Register components: `withLocalessComponents(components, fallback?)`
 

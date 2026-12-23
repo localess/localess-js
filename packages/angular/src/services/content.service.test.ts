@@ -2,8 +2,10 @@ import { PLATFORM_ID, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
+import { LOCALESS_CLIENT_CONFIG } from '../localess.config';
 import { LocalessClientService } from './client.service';
 import { LocalessContentService } from './content.service';
+import { LocalessPageState } from './page-state.service';
 
 describe('LocalessContentService', () => {
   const answer = (target: string, params?: object) => Promise.resolve({ target, params });
@@ -21,6 +23,8 @@ describe('LocalessContentService', () => {
     TestBed.configureTestingModule({
       providers: [
         LocalessContentService,
+        LocalessPageState,
+        { provide: LOCALESS_CLIENT_CONFIG, useValue: { token: 'pub_token123' } },
         { provide: TransferState, useValue: transferState },
         { provide: PLATFORM_ID, useValue: platformId },
         { provide: LocalessClientService, useValue: client },
@@ -101,6 +105,16 @@ describe('LocalessContentService', () => {
     await service.contentBySlug('c1', { locale: 'de' });
 
     expect(entries(transferState)).toHaveLength(5);
+  });
+
+  it('leaves an abort signal out of the key, so the server and the browser agree', async () => {
+    const server = createService('server');
+    await server.service.contentBySlug('home', { locale: 'de' });
+
+    const browser = createService('browser', createClient(), server.transferState);
+    await browser.service.contentBySlug('home', { locale: 'de', signal: new AbortController().signal });
+
+    expect(browser.client.getContentBySlug).not.toHaveBeenCalled();
   });
 
   it('falls back to calling the client on the browser when nothing was hydrated (pure CSR)', async () => {

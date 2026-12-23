@@ -28,8 +28,8 @@ export type LocalessConfig = {
  * How `provideLocalessClient()` fetches: the options of `localessClient()` but `origin` and `spaceId`, which it takes from
  * `provideLocaless()`.
  *
- * The `token` of `app.config.ts` is in the browser, where every visitor can read it: use a Public token (`pub_…`) there, and
- * keep a Preview token (`prv_…`), which reads drafts, in `app.config.server.ts`.
+ * In `app.config.server.ts` the `token` never reaches the browser. In the `app.config.ts` of a browser-only app every visitor can
+ * read it: use a Public token (`pub_…`) there, never a Preview token (`prv_…`), which reads drafts.
  */
 export type LocalessClientConfig = Omit<LocalessClientOptions, 'origin' | 'spaceId'>;
 

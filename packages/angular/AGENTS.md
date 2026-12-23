@@ -21,11 +21,11 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 - **Two providers: `provideLocaless()` renders and takes no token; `provideLocalessClient({ token })`
   fetches**, from the same space.
-- **`app.config.ts` ships to the browser: give its client a Public token** (published content only).
-  A Preview token goes in a `provideLocalessClient()` of `app.config.server.ts`, which replaces it on
-  the server. Management tokens (`mgt_…`) are for `@localess/cli` only.
-- **Fetch with `LocalessContentService`**, in a route resolver: it hands server-fetched content to the
-  browser through `TransferState`. `LocalessClientService` skips that.
+- **SSR and SSG: `provideLocalessClient()` in `app.config.server.ts` only, so no token reaches the
+  browser.** `app.config.ts` ships to it: a client goes there only in a browser-only app, with a Public
+  token. Management tokens (`mgt_…`) are for `@localess/cli` only.
+- **Fetch with `LocalessContentService`**, in a route resolver: the browser takes over what the server
+  fetched, after a `routerLink` click too, for the same call. `LocalessClientService` skips that.
 - **Register components with `withLocalessComponents()`**, keyed by the schema ids in Localess.
   Every entry, and the fallback, extends `SchemaComponent<T>`. Lazy entries are
   `() => import(...).then(m => m.X)`.
@@ -54,7 +54,7 @@ Open only the file the task needs.
 | File | Read it to |
 |---|---|
 | `docs/setup.md` | pick a token; both providers and their options; register components; generated types |
-| `docs/fetching.md` | fetch content, links and translations; `TransferState` hydration; handle a missing page |
+| `docs/fetching.md` | fetch content, links and translations; server to browser; handle a missing page |
 | `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
 | `docs/rendering-modes.md` | SSR, prerendering a static site, AnalogJS |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `LocalessSyncService` |

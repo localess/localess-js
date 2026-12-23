@@ -66,10 +66,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - `@localess/angular`: `provideLocaless()` and `LocalessConfig` have no `token`, `version` or `cacheTTL`. Move them to the new
     `provideLocalessClient({ token, version, cacheTTL })`, next to it in `providers`; it takes `origin` and `spaceId` from
     `provideLocaless()`, and the other options of `localessClient()` too (`cache`, `fetch`, `fetchInit`, `retry`, `timeoutMs`). In
-    `app.config.server.ts`, replace the second `provideLocaless()` with a `provideLocalessClient()`. Leave it out of `app.config.ts` when
-    only the server fetches, and no token is in the browser. New exports: `LOCALESS_CLIENT_CONFIG` and the type `LocalessClientConfig`.
-    Asset URLs, in `LocalessAssetService`, `llAsset`, `assetUrl()` and rich text, need `provideLocaless()` alone; a test that provided
-    `LocalessClientService` for them now provides `LocalessAssetService`.
+    `app.config.server.ts`, replace the second `provideLocaless()` with a `provideLocalessClient()`. With server rendering or prerendering,
+    call it there only, and no token is in the browser (next entry). A browser-only app calls it in `app.config.ts`, with a Public token.
+    New exports: `LOCALESS_CLIENT_CONFIG` and the type `LocalessClientConfig`. Asset URLs, in `LocalessAssetService`, `llAsset`,
+    `assetUrl()` and rich text, need `provideLocaless()` alone; a test that provided `LocalessClientService` for them now provides
+    `LocalessAssetService`.
+- **`@localess/angular`: with server rendering, the browser needs no token.** A `routerLink` navigation runs the next page's resolver in the
+  browser, which fetched from Localess, so an SSR or prerendered app had to ship a token. Without a `provideLocalessClient()` in
+  `app.config.ts`, `LocalessContentService` and `LocalessTranslationService` now request the next page from your own site and read from its
+  HTML what the server fetched for it: one request per navigation, still without a full page load, from a server or from prerendered files,
+  with the Angular CLI and AnalogJS. A preview deployment that renders drafts keeps showing them after a click.
+  - Move `provideLocalessClient()` from `app.config.ts` to `app.config.server.ts`. A resolver needs no change. A call the server does not
+    make while it renders the page, such as a search, rejects with an error that names it: answer it from an endpoint of your own, or keep a
+    client with a Public token in `app.config.ts`.
+  - Answer `404` for a missing page: the browser then gets a `LocalessApiError` of status `404`, as from Localess. In a static site, replace
+    `PrerenderFallback.Client`, which renders in the browser, with `PrerenderFallback.None`.
+  - `@angular/router` is a new peer dependency (`>=22.0.0 <23.0.0`). Every app made with `ng new` lists it.
+  - An abort `signal` no longer counts as a different call when the browser takes over what the server fetched.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7

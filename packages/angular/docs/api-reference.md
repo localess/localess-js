@@ -22,8 +22,8 @@ export { LOCALESS_COMPONENTS }; // InjectionToken<LocalessComponentsMap>, set by
 export { LOCALESS_FALLBACK_COMPONENT }; // InjectionToken<AnySchemaComponent | false>, set by withLocalessComponents()
 
 // Fetching (docs/fetching.md)
-export { LocalessContentService }; // contentBySlug, contentById, links; handed from server to browser via TransferState
-export { LocalessTranslationService }; // fetch(locale, params?) => Promise<Translations>; handed from server to browser via TransferState
+export { LocalessContentService }; // contentBySlug, contentById, links; the browser takes over what the server fetched
+export { LocalessTranslationService }; // fetch(locale, params?) => Promise<Translations>; the browser takes over what the server fetched
 export { LocalessClientService }; // getContentBySlug, getContentById, getLinks, getTranslations, assetLink, assetOriginalLink, assetDownloadLink
 
 // Rendering (docs/components.md)

@@ -17,61 +17,35 @@ configuration. Not `isDevMode()`: a deployed preview is a production build too.
 
 ## Drafts
 
-The browser's token is a Public token, which reads published content only. What that means for the page the editor opens:
-
-- **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
-  connects, and `<ll-document>` shows the draft.
-- **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
-
-In an SSR app, the preview deployment can render drafts from the first byte: a client with a Preview token in `app.config.server.ts`, chosen
-by a variable of your own when the server starts, so one build serves both deployments:
+An app with server rendering can render drafts from the first byte, on a deployment of its own for editors: the client of
+`app.config.server.ts` fetches them, with a Preview token. Choose with a variable of your own, read when the server starts, so one build
+serves both deployments:
 
 ```typescript
 // app.config.server.ts
+const preview = process.env['LOCALESS_PREVIEW'] === 'true';
+
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
-    process.env['LOCALESS_PREVIEW'] === 'true'
-      ? [
-          provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false }),
-          provideAppInitializer(() => inject(TransferState).set(SHOWS_DRAFTS, true)), // see "After a click" below
-        ]
-      : [],
+    provideLocalessClient({
+      token: process.env['LOCALESS_API_TOKEN']!, // drafts need a Preview token
+      version: preview ? 'draft' : undefined,
+      cacheTTL: preview ? false : 300,
+    }),
   ],
 };
 ```
 
 `cacheTTL: false` makes a reload show what was just saved.
 
-### After a click
+After a click on a `routerLink` the next page shows its draft too, since the browser reads it from that page (`docs/fetching.md`).
 
-A `routerLink` navigation runs the route's resolver in the browser, with the Public token: the next page would show published content, or a
-404 if it was never published. A guard on the content route loads it in full from the server instead. `SHOWS_DRAFTS`, which the server sets
-above, tells it that the page shows drafts, so the public deployment keeps navigating in the browser:
+When the page is fetched as published, on the public deployment or in a browser-only app with its Public token:
 
-```typescript
-// drafts.ts
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { inject, makeStateKey, PLATFORM_ID, TransferState } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-
-export const SHOWS_DRAFTS = makeStateKey<boolean>('shows-drafts');
-
-export const draftPageFromServer: CanActivateFn = (_route, state) => {
-  const inBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  if (!inBrowser || !inject(Router).navigated || !inject(TransferState).get(SHOWS_DRAFTS, false)) return true;
-  inject(DOCUMENT).location.assign(state.url);
-  return false;
-};
-
-// app.routes.ts
-export const routes: Routes = [
-  { path: '**', component: SlugComponent, canActivate: [draftPageFromServer], resolve: { content: contentResolver } },
-];
-```
-
-In AnalogJS, add `canActivate: [draftPageFromServer]` to the page's `routeMeta`. A component that fetches in the browser without navigating,
-such as a search, still gets published content.
+- **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
+  connects, and `<ll-document>` shows the draft.
+- **A document that was never published returns `404`**, so the page cannot render until it is published once.
 
 ## Letting the editor load your site
 

@@ -50,8 +50,9 @@ given a client: a router's loader, TanStack Query or SWR does the job, as Storyb
    keep both in the config file, but Astro has no run-time configuration as Nuxt does: the token was written into the server bundle, and the
    client was missing in an endpoint until a page had been rendered.
 6. **Done:** Angular. `provideLocaless()` takes no token, and the new `provideLocalessClient()` takes it, with `origin` and `spaceId` from
-   the first. Most Angular apps still need a Public token in the browser, where resolvers fetch on client-side navigation; one that fetches
-   on the server only now ships none.
+   the first. Most Angular apps still needed a Public token in the browser, where resolvers run on client-side navigation, until step 7.
+7. **Done:** Angular without a token in the browser. With server rendering or prerendering, the browser reads the next page's content from
+   that page's HTML, so `provideLocalessClient()` goes in `app.config.server.ts` only.
 
-**The check that it holds:** `npm run test:playgrounds` fails for any token in a file a browser loads, except in the playgrounds marked
-`publicTokenInBrowser` (Angular and Analog) and the browser-only apps.
+**The check that it holds:** `npm run test:playgrounds` fails for any token in a file a browser loads, but for a Public one in the
+browser-only apps.

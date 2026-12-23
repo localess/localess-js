@@ -4,9 +4,9 @@
 
 `@localess/angular` is a single unified Angular library built with ng-packagr — one entry point, `@localess/angular`, usable identically in
 SSR and pure client-side-rendered apps. There is no browser/server split: components, directives, and pipes are platform-agnostic, and there
-are two providers: `provideLocaless()` sets up rendering and takes no token, and `provideLocalessClient({ token })` creates the client (a
-Public token in `app.config.ts`, which reaches the browser; a Preview token in `app.config.server.ts` only). Nothing that only renders may
-inject `LocalessClientService`: asset URLs come from `LocalessAssetService`.
+are two providers: `provideLocaless()` sets up rendering and takes no token, and `provideLocalessClient({ token })` creates the client (in
+`app.config.server.ts` with server rendering, so no token reaches the browser; in `app.config.ts`, with a Public token, in a browser-only
+app only). Nothing that only renders may inject `LocalessClientService`: asset URLs come from `LocalessAssetService`.
 
 **`src/models/index.ts`, `src/utils/index.ts`, and `src/services/client.service.ts` are the only internal files allowed to import from
 `@localess/client` directly** (the first two are likewise the only internal importers of `@localess/live-preview`). Each has one job:
@@ -15,9 +15,9 @@ inject `LocalessClientService`: asset URLs come from `LocalessAssetService`.
   `LocalessClientOptions`, `TranslationFetchParams`), plus the `@localess/live-preview` event types (`EventToAppOf`, `EventToAppType`,
   `LiveEdit`), type-only (`export type { ... }`). It also re-exports the `@localess/richtext` model types (`LocalessRichTextInput`,
   `LocalessRichTextNode`, …). `@localess/model` types never pass through here: it holds types only, so every file imports them straight from
-  `@localess/model`, and `public-api.ts` re-exports them all with `export type * from '@localess/model'`. No runtime values live here —
-  `LocalessApiError` is not re-exported through `models`; consumers get it from the package's `export * from '@localess/client'`
-  pass-through (see below), and no internal file currently needs it.
+  `@localess/model`, and `public-api.ts` re-exports them all with `export type * from '@localess/model'`. The only runtime values here are
+  the error classes `LocalessApiError` and `LocalessNetworkError`, which `LocalessPageState` throws; `public-api.ts` exports them by name,
+  since its `export type *` of this file would otherwise make them types.
 - `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString`, `localessAssets`, `localessTokenProblem` and
   `logLocalessConfig` from `@localess/client`, `applyLiveEdit`, `isBrowser`, `isIframe`, and `loadLocalessSync` from
   `@localess/live-preview` (ADR 013), and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its
@@ -116,10 +116,11 @@ and `LocalessComponentDirective` sets the `data`/`links`/`references`/`assets` i
 4. Export from `packages/angular/src/public-api.ts`
 5. Document it in the topic file it belongs to and `docs/api-reference.md`
 
-Content-fetching methods belong on `LocalessContentService`, which wraps each call in `TransferState` hydration (`loadAndHydrate` and
-`stateKey`, in `src/services/transfer-state.ts`; `LocalessTranslationService` uses them too): on the server the result is written to
-`TransferState`; in the browser a present key is read and removed instead of re-fetching. This is what keeps the browser from requesting
-again what the server fetched in SSR apps — new fetch methods must go through it rather than calling `LocalessClientService` directly.
+Content-fetching methods belong on `LocalessContentService`, which passes each call through the loader of `injectLoader()`, with a key from
+`stateKey()` (`src/services/transfer-state.ts`; `LocalessTranslationService` does the same). On the server the result is written to
+`TransferState`. In the browser a present key is read and removed; after that a browser with a client fetches, and one without reads the
+value from the page being navigated to (`LocalessPageState`). A new fetch method must go through it rather than calling
+`LocalessClientService` directly, or it rejects in the browser of every app that keeps its token on the server.
 
 Every fetching method of `LocalessClientService` goes through its private `run()`: the call runs outside the Angular zone, inside a
 `PendingTasks` task that is removed in a `setTimeout` after the call settles. A new fetching method must do the same. Outside the zone, the

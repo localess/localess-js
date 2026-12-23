@@ -16,6 +16,7 @@ import { LocalessAssetService } from './services/asset.service';
 import { LocalessClientService } from './services/client.service';
 import { LocalessComponentResolver } from './services/component-resolver.service';
 import { LocalessContentService } from './services/content.service';
+import { LocalessPageState } from './services/page-state.service';
 import { LocalessSyncService } from './services/sync.service';
 import { LocalessTranslationService } from './services/translation.service';
 import { buildAssetQueryString, isBrowser, isIframe, loadLocalessSync, localessTokenProblem, logLocalessConfig } from './utils';
@@ -194,6 +195,7 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
         },
       },
       LocalessClientService,
+      LocalessPageState,
       LocalessAssetService,
       LocalessTranslationService,
       LocalessContentService,
@@ -220,21 +222,21 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
  * Provides the client that fetches content, links and translations, for `LocalessContentService`,
  * `LocalessTranslationService` and `LocalessClientService`. It needs {@link provideLocaless}, whose space it reads.
  *
- * In `app.config.ts` the token is in the browser, where every visitor can read it: use a Public token there. In
- * `app.config.server.ts` it stays on the server, and replaces the one of `app.config.ts` there. An app that fetches on the
- * server only calls it in `app.config.server.ts` alone, and has no token in the browser.
+ * In an app with server rendering, on request or at build time, call it in `app.config.server.ts`: the token stays on the
+ * server, and the browser takes over what the server fetched. In a browser-only app, call it in `app.config.ts` with a Public
+ * token: every visitor can read it there.
  *
  * It throws for a token that cannot work. In development it prints how the client is configured, once: the token's type,
  * never its value; `debug: true` prints it in production too.
  *
  * @param options - The token, and how to fetch and cache.
  *
- * @example A preview deployment that shows drafts
+ * @example An app with server rendering
  * ```ts
  * // app.config.server.ts
  * providers: [
  *   provideServerRendering(withRoutes(serverRoutes)),
- *   provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false }),
+ *   provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! }),
  * ]
  * ```
  */

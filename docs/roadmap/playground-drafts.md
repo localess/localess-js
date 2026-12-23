@@ -23,14 +23,14 @@ The same SSR playground, started a second time in preview mode. The React and Sv
 starts, so one build serves both. Nuxt's module options are runtime config, which variables replace when the server starts, so its one build
 serves both too. Astro's client reads its settings when the server starts, too.
 
-| Playground                                           | Server token today           | Preview mode                                                                                                                                                         |
-| ---------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                |
-| `nuxt-ssr`                                           | Preview (`token`)            | **Done:** the server starts with `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, with no code in the playground                                   |
-| `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                                                  |
-| `astro-ssr`                                          | Preview, server-only         | **Done:** the same, with the variable declared in `env.schema`, read from `astro:env/server`                                                                         |
-| `angular-ssr`                                        | Public                       | **Done:** with the variable, `app.config.server.ts` adds a `provideLocalessClient()` with a Preview token and `version: 'draft'`; the browser keeps the Public token |
-| `analog-ssr`                                         | Public                       | **Done:** the same                                                                                                                                                   |
+| Playground                                           | Server token today           | Preview mode                                                                                                                       |
+| ---------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                              |
+| `nuxt-ssr`                                           | Preview (`token`)            | **Done:** the server starts with `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, with no code in the playground |
+| `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                |
+| `astro-ssr`                                          | Preview, server-only         | **Done:** the same, with the variable declared in `env.schema`, read from `astro:env/server`                                       |
+| `angular-ssr`                                        | Public                       | **Done:** the same, in `app.config.server.ts`; at first the browser kept a Public token                                            |
+| `analog-ssr`                                         | Public                       | **Done:** the same                                                                                                                 |
 
 1. **The switch.** The playgrounds read `LOCALESS_PREVIEW === 'true'` and set `version: 'draft'`, `cacheTTL: false` and `enableSync: true`.
    The harness strips every `LOCALESS_*` variable on purpose, and passes this one alone, to the preview run alone.
@@ -48,7 +48,7 @@ serves both too. Astro's client reads its settings when the server starts, too.
    - no file a browser loads and no server answer contains `prv_E2ePreviewToken00000000000000000000000`: preview mode is where a Preview
      token is in use.
 4. **In a browser:** each preview deployment is clicked through (`e2e/browser/preview.spec.mts`), which found that Angular showed published
-   content after a click ([angular-draft-navigation.md](angular-draft-navigation.md)).
+   content after a click ([angular-draft-navigation.md](angular-draft-navigation.md)), until its browser had no token at all.
 5. **Docs:** a "Preview deployment" section in each README, `e2e/README.md`, and [playground-builds-in-ci.md](playground-builds-in-ci.md).
 
 Each of these five servers takes about a second.

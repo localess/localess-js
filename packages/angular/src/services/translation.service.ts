@@ -1,27 +1,21 @@
-import { isPlatformServer } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID, TransferState } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import type { Translations } from '@localess/model';
 
 import type { TranslationFetchParams } from '../models';
 import { LocalessClientService } from './client.service';
-import { loadAndHydrate, stateKey } from './transfer-state';
+import { injectLoader, stateKey } from './transfer-state';
 
 @Injectable()
 export class LocalessTranslationService {
   private readonly client = inject(LocalessClientService);
-  private readonly transferState = inject(TransferState);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly load = injectLoader();
 
   /**
-   * Retrieve all Translations by Localess for the given locale. In an SSR app the server's result reaches
-   * the browser through `TransferState`, so hydration reads it once instead of fetching; later calls fetch.
+   * Fetches every translation of a locale, with the same hand-over from the server as
+   * `LocalessContentService.contentBySlug()`.
    */
   fetch(locale: string, params?: TranslationFetchParams): Promise<Translations> {
-    return loadAndHydrate(
-      this.transferState,
-      isPlatformServer(this.platformId),
-      stateKey<Translations>(['translations', locale], params),
-      () => this.client.getTranslations(locale, params)
-    );
+    const key = stateKey<Translations>(['translations', locale], params);
+    return this.load(key, () => this.client.getTranslations(locale, params), params?.signal);
   }
 }
