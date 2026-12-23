@@ -37,6 +37,9 @@ export function vitePluginLocalessInit({ origin, spaceId, debug, enableSync }: L
       if (id !== RESOLVED_VIRTUAL_MODULE_ID) {
         return;
       }
+      if (!origin || !spaceId) {
+        throw new Error('[@localess/vue/vite] localess() requires "origin" and "spaceId".');
+      }
 
       return {
         code: `

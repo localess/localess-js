@@ -93,7 +93,8 @@ The Vite plugin lives in `src/vite/`:
 - `vite-plugin-localess-init.ts` — `virtual:localess`, the generated `defineLocaless()` call, the same on a server and in a browser.
 - `vite-plugin-localess-config-message.ts` — prints the configuration in the terminal (`logLocalessConfig` with Vite's logger). The
   generated call passes the internal `__configPrinted`, so it does not print again.
-- `localess.ts` — `localess()`, the public entry point combining the three plugins; validates `origin` and `spaceId`.
+- `localess.ts` — `localess()`, the public entry point combining the three plugins. A missing `origin` or `spaceId` throws when
+  `virtual:localess` is loaded, not here, so a tool that only loads the Vite config works without them.
 - `virtual-modules.d.ts` — the `@localess/vue/vite/virtual-modules` entry: the ambient `declare module` declarations that consumers add to
   their tsconfig `types`. A hand-written declaration file, not a build entry: the dts plugin copies it to `dist/vite/`
   (`copyDtsFiles: true`), and its `exports` entry has `types` alone.

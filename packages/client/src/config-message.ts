@@ -41,6 +41,7 @@ export type LocalessConfigMessage = Pick<
 };
 
 const PRINTED = Symbol.for('localess.config.printed');
+const NOT_SET = '⚠ not set';
 const TOKEN_LABELS = {
   public: 'Public, published content only',
   preview: 'Preview, can read drafts',
@@ -117,8 +118,8 @@ function rowsIf(condition: boolean, row: ConfigRow): ConfigRow[] {
 function configRows(config: LocalessConfigMessage): ConfigRow[] {
   const fetches = 'token' in config;
   return [
-    ['Origin', config.origin],
-    ['Space', config.spaceId],
+    ['Origin', config.origin || NOT_SET],
+    ['Space', config.spaceId || NOT_SET],
     ...rowsIf(fetches, ['Token', tokenLabel(config.token, config.unsetToken)]),
     ...rowsIf(fetches, ['Version', config.version ?? 'published (default)']),
     ...(config.components

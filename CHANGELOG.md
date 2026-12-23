@@ -98,6 +98,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     (it registered the module object, which failed at render).
   - `*.test.*`, `*.spec.*` and `*.stories.*` files are no longer registered.
   - `components` paths are relative to `componentsDir`, or to the project root without one; an entry always wins over a file in the folder.
+  - A missing `origin` or `spaceId` fails the build when `virtual:localess` is loaded, no longer when the Vite config is: Vitest and
+    `react-router typegen` load the config too, where the environment variables may not be set.
   - New `fallbackComponent` option, a path like a `components` entry: an app using the plugin could not give `localessInit()` a fallback
     component. A fallback file inside `componentsDir` is not registered for a schema.
   - `normalizeComponentKey`, `createComponentIndex`, `formatComponentKeyCollisions` and the `ComponentNamingStrategy` type are no longer

@@ -45,6 +45,9 @@ export interface LocalessOptions extends LocalessInitOptions {
  *
  * It takes no token: its options reach the browser bundle. Fetch with a `localessClient()` of your own.
  *
+ * A missing `origin` or `spaceId` fails when `virtual:localess` is built or first served, not here: tools that only load
+ * the Vite config, such as Vitest, run without the environment variables too.
+ *
  * @example
  * ```ts
  * // vite.config.ts
@@ -69,9 +72,6 @@ export interface LocalessOptions extends LocalessInitOptions {
  * ```
  */
 export function localess(options: LocalessOptions): Plugin[] {
-  if (!options.origin || !options.spaceId) {
-    throw new Error('[@localess/vue/vite] localess() requires "origin" and "spaceId".');
-  }
   const { componentsDir, components, fallbackComponent, ...initOptions } = options;
 
   return [

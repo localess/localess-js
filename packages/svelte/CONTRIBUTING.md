@@ -73,9 +73,9 @@ script.
 
 Rules:
 
-- **Keep it the same as the React and Vue plugins:** options, module names, messages. A change to one goes into the others. One difference
-  is on purpose: a missing `origin` or `spaceId` throws when `virtual:localess` is loaded, not in `localess()`, because `svelte-kit sync`
-  loads the Vite config on install, before a fresh clone has its environment variables.
+- **Keep it the same as the React and Vue plugins:** options, module names, messages. A change to one goes into the others. A missing
+  `origin` or `spaceId` throws when `virtual:localess` is loaded, not in `localess()`, because `svelte-kit sync` loads the Vite config on
+  install, before a fresh clone has its environment variables.
 - `components` and `fallbackComponent` stay file paths, resolved with `this.resolve`: the modules are generated as strings.
 - `vite-plugin-localess-init.ts` writes only the options it names into the browser bundle. Never add a token, or an option that could hold
   one.

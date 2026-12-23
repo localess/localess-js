@@ -82,6 +82,11 @@ describe('logLocalessConfig', () => {
     );
   });
 
+  it('marks a missing origin or space, as a plugin prints them before the build fails', () => {
+    expect(row('Origin', { origin: undefined as unknown as string })).toBe('⚠ not set');
+    expect(row('Space', { spaceId: '' })).toBe('⚠ not set');
+  });
+
   it('does not mark a value that was set, even to the default', () => {
     expect(row('Visual Editor', { enableSync: true })).toBe('enabled');
     expect(row('Visual Editor', { enableSync: false })).toBe('disabled');

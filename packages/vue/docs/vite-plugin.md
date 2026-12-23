@@ -67,8 +67,9 @@ you add `vite/client`:
 | `components`        | none      | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `'blocks.ts#HeroBlock'` for a named export. An entry always wins over a file in `componentsDir` |
 | `fallbackComponent` | a message | What a block whose schema has no component renders: the path of a component, written as in `components`; `false` for nothing, with no warning. Unset, a message naming the schema                                          |
 
-A missing `origin` or `spaceId`, or a path that does not resolve, fails the build. The fallback's file is not registered for a schema, even
-inside `componentsDir`. An option that is not in the table, such as a `token` passed by mistake, never reaches the browser bundle.
+A missing `origin` or `spaceId`, or a path that does not resolve, fails the build. A tool that only loads the Vite config, such as Vitest,
+works without them. The fallback's file is not registered for a schema, even inside `componentsDir`. An option that is not in the table,
+such as a `token` passed by mistake, never reaches the browser bundle.
 
 An app that learns its `origin` at run time, or registers components lazily, does without the plugin: call `defineLocaless()` with a
 registry of your own (`docs/setup.md`).

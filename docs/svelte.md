@@ -41,9 +41,9 @@ Import boundaries, the package layout and the step-by-step for adding a store ar
 ## Design decisions
 
 - **The Vite plugin is the one of `@localess/react/vite` and `@localess/vue/vite`, for `.svelte` files** (since 5.0.0): the same options,
-  `virtual:localess` for the setup call, and the configuration printed in the terminal. It checks `origin` and `spaceId` later than theirs,
-  because `svelte-kit sync` loads the Vite config on install. Its values are fixed in the build; `defineLocaless()` stays the way to read
-  them when the server starts, so one build can serve the public site and the preview.
+  `virtual:localess` for the setup call, and the configuration printed in the terminal. A missing `origin` or `spaceId` fails when
+  `virtual:localess` is loaded, because `svelte-kit sync` loads the Vite config on install. Its values are fixed in the build;
+  `defineLocaless()` stays the way to read them when the server starts, so one build can serve the public site and the preview.
 - **The setup and the client are two calls, and nothing is in Svelte context** (since 5.0.0). The root layout runs in the browser, so
   `defineLocaless()` takes no token; `localessClient()` belongs in `src/lib/server/`. `LocalessComponent` reads the registry from
   module-level state wherever it renders, so `defineLocaless()` must run in server-rendered apps too. `client.ts` is a hand-kept counterpart

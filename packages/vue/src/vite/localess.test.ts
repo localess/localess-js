@@ -38,8 +38,13 @@ describe('localess', () => {
     expect(loaded.code).toContain('import __fallback_component__ from "/app/localess/Fallback.vue";');
   });
 
-  it('throws when origin or spaceId is missing', () => {
-    expect(() => localess({ ...baseOptions, origin: '' })).toThrow('[@localess/vue/vite] localess() requires "origin" and "spaceId".');
-    expect(() => localess({ origin: baseOptions.origin } as any)).toThrow('requires "origin" and "spaceId"');
+  it('fails without origin or spaceId when the setup module is loaded, not when a tool loads the config', async () => {
+    for (const options of [{ ...baseOptions, origin: '' }, { origin: baseOptions.origin } as any]) {
+      const init = localess(options)[1];
+
+      await expect((init.load as any)('\0virtual:localess')).rejects.toThrow(
+        '[@localess/vue/vite] localess() requires "origin" and "spaceId".'
+      );
+    }
   });
 });
