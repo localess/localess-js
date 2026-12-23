@@ -43,13 +43,26 @@ export function useLocalessServerClient(): LocalessClient {
     origin,
     spaceId,
     token,
-    version: version === 'draft' ? version : undefined,
+    version: resolveVersion(version),
     debug,
     cacheTTL: resolveCacheTTL(cacheTTL),
     __configPrinted: true,
   };
   client = localessClient(options);
   return client;
+}
+
+/**
+ * Reads `version` from runtime config: `'draft'`, or unset, which arrives as `''`, for published content. Anything else
+ * is ignored with a warning, rather than silently showing published content on a preview deployment.
+ */
+function resolveVersion(value: unknown): 'draft' | undefined {
+  if (value === 'draft') return value;
+  if (value === undefined || value === '') return undefined;
+  console.warn(
+    `[@localess/nuxt] Ignoring version ${JSON.stringify(value)}: it must be "draft", or empty for published content. The server client reads published content.`
+  );
+  return undefined;
 }
 
 /**

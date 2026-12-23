@@ -92,12 +92,26 @@ describe('useLocalessServerClient', () => {
     expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: 'draft' }));
   });
 
-  it('reads published content when version is unset, which Nuxt stores as an empty string', () => {
+  it('reads published content, silently, when version is unset, which Nuxt stores as an empty string', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     runtimeConfig.localess.version = '';
 
     useLocalessServerClient();
 
     expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: undefined }));
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each(['drafts', 'Draft', true])('warns and reads published content when version is %j', value => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    runtimeConfig.localess.version = value;
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: undefined }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`Ignoring version ${JSON.stringify(value)}`));
+    warn.mockRestore();
   });
 
   it('throws a message naming token when it is missing', () => {

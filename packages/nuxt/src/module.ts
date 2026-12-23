@@ -213,22 +213,36 @@ export default defineNuxtModule<ModuleOptions>({
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url);
 
-    if (!nuxt.options._prepare) assertConfigured(options);
+    const { runtimeConfig } = nuxt.options;
+    const ownPublic = (runtimeConfig.public.localess ?? {}) as Partial<PublicModuleOptions>;
+    const ownPrivate = (runtimeConfig.localess ?? {}) as PrivateModuleOptions;
+    const config: ModuleOptions = {
+      ...options,
+      enableSync: options.enableSync ?? ownPublic.enableSync,
+      debug: options.debug ?? ownPublic.debug,
+      token: options.token || ownPrivate.token,
+      version: options.version || ownPrivate.version,
+      cacheTTL: options.cacheTTL ?? ownPrivate.cacheTTL,
+    };
+
+    if (!nuxt.options._prepare) assertConfigured(config);
 
     const publicOptions: PublicModuleOptions = {
-      origin: options.origin,
-      spaceId: options.spaceId,
-      enableSync: options.enableSync ?? false,
-      debug: options.debug ?? false,
+      ...ownPublic,
+      origin: config.origin,
+      spaceId: config.spaceId,
+      enableSync: config.enableSync ?? false,
+      debug: config.debug ?? false,
     };
     const privateOptions: PrivateModuleOptions = {
-      token: options.token,
-      version: options.version,
-      cacheTTL: options.cacheTTL,
+      ...ownPrivate,
+      token: config.token,
+      version: config.version,
+      cacheTTL: config.cacheTTL,
     };
 
-    nuxt.options.runtimeConfig.public.localess = publicOptions;
-    nuxt.options.runtimeConfig.localess = privateOptions;
+    runtimeConfig.public.localess = publicOptions;
+    runtimeConfig.localess = privateOptions;
 
     nuxt.options.build.transpile.push(resolver.resolve('./runtime'), '@localess/vue');
     nuxt.options.vite.optimizeDeps ||= {};
@@ -274,9 +288,8 @@ export default defineNuxtModule<ModuleOptions>({
       const { serverFiles } = resolveComponentRegistry(files, overrides);
       logLocalessConfig(
         {
-          ...options,
+          ...config,
           sdk: '@localess/nuxt',
-          token: options.token,
           unsetToken: nuxt.options.dev ? undefined : 'not set at build time: `NUXT_LOCALESS_TOKEN` sets it at run time',
           components: {
             registered: overrides.length,
@@ -334,7 +347,7 @@ export default defineNuxtModule<ModuleOptions>({
             buildDevtoolsPayload({
               origin: options.origin,
               spaceId: options.spaceId,
-              token: options.token,
+              token: config.token,
               componentsDir,
               files: await findComponentFiles(),
               overrides: options.components ?? {},

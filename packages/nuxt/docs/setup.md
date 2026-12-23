@@ -115,8 +115,12 @@ from a matching `NUXT_` variable, so one build can serve more than one deploymen
 | `cacheTTL`            | `NUXT_LOCALESS_CACHE_TTL`: seconds, or `false`                   |
 
 Nuxt parses each value, so `NUXT_LOCALESS_CACHE_TTL=false` turns the cache off and `60` sets a minute. A `cacheTTL` that is neither a number
-of seconds (0 or more) nor `false` is ignored with a warning, and the server client caches for the default 300 seconds. The component
-options (`componentsDir`, `components`, `fallbackComponent`) are build time only.
+of seconds (0 or more) nor `false` is ignored with a warning, and the server client caches for the default 300 seconds. A `version` other
+than `draft` or empty is ignored with a warning too, and it reads published content. The component options (`componentsDir`, `components`,
+`fallbackComponent`) are build time only.
+
+Your own `runtimeConfig.localess` and `runtimeConfig.public.localess` keys are kept next to the module's. For a key both set, the option
+under `localess` wins.
 
 Because the build output holds the token it was built with, keep it as private as the token, or build without `token` and set it with
 `NUXT_LOCALESS_TOKEN` where the server runs.

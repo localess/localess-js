@@ -787,6 +787,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/nuxt`: `h3` was missing from its `dependencies`.** The module imports it for the DevTools tab, so it failed to load with
   `Cannot find package 'h3'` where a package manager lets a package reach only what it declares (pnpm with `hoist: false`). The check of the
   packed packages now fails when a package imports one it does not declare.
+- **`@localess/nuxt`: a wrong `version` was dropped silently.** With `NUXT_LOCALESS_VERSION=drafts` a preview deployment showed published
+  content without a word. The server client now warns, naming the value.
+- **`@localess/nuxt`: an app's own `runtimeConfig.localess` and `runtimeConfig.public.localess` were replaced.** Their keys are now kept.
+  For a key the module also has, the option under `localess` wins, and an option that is not set leaves the app's value.
 - **`@localess/nuxt`: an invalid `cacheTTL` was dropped silently.** A value that is neither seconds nor `false` (such as
   `NUXT_LOCALESS_CACHE_TTL=off`, or a negative number) left the server client caching for the default 300 seconds without a word. It now
   warns, naming the value. The docs said a `NUXT_` variable cannot set `cacheTTL` to `false`; it can, because Nuxt parses

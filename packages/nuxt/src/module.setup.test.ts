@@ -93,6 +93,38 @@ describe('module setup — token placement', () => {
     expect(nuxt.options.runtimeConfig.localess).toHaveProperty('token');
   });
 
+  describe("the app's own runtimeConfig.localess", () => {
+    async function setupWith(runtimeConfig: Record<string, unknown>, options: Record<string, unknown> = {}) {
+      const nuxt = createNuxt();
+      nuxt.options.runtimeConfig = { public: {}, ...runtimeConfig };
+      await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions, ...options }, nuxt);
+      return nuxt.options.runtimeConfig;
+    }
+
+    it('keeps its other keys, each on its own side', async () => {
+      const config = await setupWith({ localess: { webhookSecret: 's' }, public: { localess: { theme: 'dark' }, other: 1 } });
+
+      expect(config.localess).toMatchObject({ webhookSecret: 's' });
+      expect(config.public).toMatchObject({ localess: { theme: 'dark', ...baseOptions }, other: 1 });
+      expect(JSON.stringify(config.public)).not.toContain('webhookSecret');
+    });
+
+    it('is replaced by an option that is set, and used for one that is not', async () => {
+      const own = { localess: { token: 'pub_own', cacheTTL: 60 }, public: { localess: { origin: 'https://own', enableSync: true } } };
+
+      const config = await setupWith(own, { token: 'prv_option' });
+
+      expect(config.localess).toMatchObject({ token: 'prv_option', cacheTTL: 60 });
+      expect(config.public.localess).toEqual({ ...baseOptions, enableSync: true, debug: false });
+      expect((await setupWith(own, { cacheTTL: false, enableSync: false })).localess).toMatchObject({ token: 'pub_own', cacheTTL: false });
+      expect((await setupWith(own, { enableSync: false })).public.localess.enableSync).toBe(false);
+    });
+
+    it('has its token checked like the option', async () => {
+      await expect(setupWith({ localess: { token: 'mgt_own' } })).rejects.toThrow(/Management token/);
+    });
+  });
+
   it('fails when origin or spaceId is missing', async () => {
     await expect(setup({ spaceId: 'space-1' })).rejects.toThrow(/origin/);
     await expect(setup({ origin: 'https://cms.example.com' })).rejects.toThrow(/spaceId/);
