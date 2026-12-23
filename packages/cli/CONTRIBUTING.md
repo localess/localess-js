@@ -2,9 +2,9 @@
 
 CLI tool built with Commander.js. Entry point: `src/index.ts` (shebang + `program.parseAsync`), which loads the `Command` tree from
 `src/program.ts`. `program.ts` registers the six top-level commands (`login`, `logout`, `schema`, `translation`, `type`, `agents-md`) and
-the `preAction`/`postAction` hooks that run the platform compatibility check (`src/platform-version.ts`, in `preAction` — exits `1` on a
-confirmed incompatibility) and the npm update check (`src/version-check.ts`). All commands live under `src/commands/`. The published binary
-is `localess` (`bin` in `package.json`).
+the `preAction`/`postAction` hooks that switch verbose mode on, name the running command for the version check (`src/platform-version.ts`;
+the client applies it to every answer) and run the npm update check (`src/version-check.ts`). All commands live under `src/commands/`. The
+published binary is `localess` (`bin` in `package.json`).
 
 ## Importing from `@localess/client` or `@localess/model`
 
@@ -191,8 +191,8 @@ import { myCommand } from './commands/my-command';
 program.addCommand(myCommand);
 ```
 
-**3. Declare its minimum platform version in `COMMAND_REQUIREMENTS` (`src/platform-version.ts`)**, keyed by the full command path
-(`'my-command'`, or e.g. `'translation my-sub'` for a subcommand); use `null` if it never talks to the platform.
+**3. Declare the minimum version of Localess it needs in `COMMAND_REQUIREMENTS` (`src/platform-version.ts`)**, keyed by the full command
+path (`'my-command'`, or e.g. `'translation my-sub'` for a subcommand); use `null` if it never talks to the platform.
 `platform-version.matrix.test.ts` walks the Commander tree and fails on a missing or stale entry — this applies to new subcommands too. Add
 the command to `COMMANDS` in `verbose.rule.test.ts` as well.
 

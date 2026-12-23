@@ -5,6 +5,7 @@ import { chalkStderr } from './color';
 import { networkReason, request } from './http';
 import type { SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
+import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
 import { verbose } from './verbose';
 
@@ -140,6 +141,8 @@ function isImporting(response: Response): boolean {
 
 function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
+  const requiredCli = requiredCliVersion(response.status, body);
+  if (requiredCli) return updateCliHint(requiredCli, version);
   if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
   switch (response.status) {
     case 401:
@@ -147,9 +150,9 @@ function hintForResponse(response: Response, body: unknown, tokensUrl: string): 
     case 403:
       return `The token doesn't have access to this resource. Check the token in your Localess Space settings: ${tokensUrl}`;
     case 404:
-      return message && message !== 'Not Found'
-        ? `API responded with: "${message}".`
-        : `Not found. Check the origin and the space ID. The Management API (${MANAGEMENT_API_PATH}) needs Localess 5.0.0 or later.`;
+      if (!platformVersion(response))
+        return `There is no Management API (${MANAGEMENT_API_PATH}) at this origin: it needs Localess 5.0.0 or later. Check the origin. ${LOCALESS_4_HINT}`;
+      return message && message !== 'Not Found' ? `API responded with: "${message}".` : 'Not found. Check the space ID.';
     default:
       return message ? `API responded with: "${message}".` : 'Unexpected response from the Localess API.';
   }
@@ -253,7 +256,7 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
     const body = await response.json().catch(() => undefined);
     const hint = hintForResponse(response, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
-    const details = detailLines(body);
+    const details = requiredCliVersion(response.status, body) ? [] : detailLines(body);
     if (!silent) {
       console.error(
         renderErrorBox(`Localess API Error — ${methodLabel}`, [
@@ -268,7 +271,9 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
     throw new LocalessApiError(response.status, response.statusText, url, body, hint);
   }
   return response.json().catch((error: unknown) => {
-    throw new Error(`${url} did not answer with JSON. Check that the origin is a Localess 5.0.0 (or later) instance.`, { cause: error });
+    throw new Error(`${url} did not answer with JSON. Check that the origin is a Localess 5.0.0 (or later) instance. ${LOCALESS_4_HINT}`, {
+      cause: error,
+    });
   });
 }
 
@@ -287,6 +292,17 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     'X-Localess-Agent': 'Localess-CLI-Client',
     'X-Localess-Agent-Version': version,
   };
+
+  let checkedVersion: string | undefined;
+
+  /** Stops the command when the answer comes from a Localess too old for it. A command reads before it writes, so nothing is changed by then. */
+  function checkPlatform(response: Response): void {
+    const found = platformVersion(response);
+    const problem = platformProblem(found);
+    if (problem) throw new Error(problem);
+    if (found && found !== checkedVersion) verbose(`version check: Localess ${found} works with CLI ${version}`);
+    checkedVersion = found;
+  }
 
   async function call<T>(
     methodLabel: string,
@@ -308,6 +324,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
       options.retryCount,
       options.retryDelay
     );
+    checkPlatform(response);
     return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
   }
 

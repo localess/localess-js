@@ -109,19 +109,21 @@ origin.
 | A warning that the token does not look like a Management token | A Public or Preview token, or one from before Localess 5.0.0                                                                                                                    | Create a Management token (`mgt_…`) in Space Settings → Tokens                                            |
 | `401`                                                          | The token is invalid, revoked or replaced; or environment variables override a good credentials file                                                                            | Check the `credentials:` line; `localess logout`, then `login` with an active token, or fix the variables |
 | `403`                                                          | The token has no access to this resource                                                                                                                                        | Check the token in Space Settings → Tokens                                                                |
-| `404`                                                          | A wrong origin or space ID, or Localess older than 5.0.0                                                                                                                        | Check both values; use `@localess/cli@4` for Localess 4.x                                                 |
+| `404` or `did not answer with JSON`                            | A wrong origin, or Localess older than 5.0.0                                                                                                                                    | Check the origin; use `@localess/cli@4` for Localess 4.x                                                  |
 
-## Platform compatibility check
+## Version check
 
-The CLI and the platform are released in lockstep. Before each command that calls Localess, the CLI reads the platform's version from
-`<origin>/assets/version.json` and checks two rules: the majors match (a `5.x.x` CLI refuses a `4.x.x` or `6.x.x` platform), and the
-platform meets the command's minimum (`5.0.0` for every command that calls Localess). A confirmed mismatch stops the command with exit `1`
-before any API call.
+Localess names its version on every Management API answer (`X-Localess-Version`). The CLI compares it in the first answer a command gets,
+with no request of its own:
 
-The check is skipped, never blocking, when the command makes no platform call (`login`, `logout`, `schema validate`, `agents-md`), no
-credentials are configured, the version cannot be read (non-2xx, unreachable, malformed, a version that is not `major.minor.patch` such as
-`main` from a self-built image, or a 3-second timeout; an API-only deployment does not serve the file; a leading `v` and `+build` metadata
-are ignored), or `LOCALESS_SKIP_VERSION_CHECK` is set to any value.
+| Localess                                                          | What happens                                                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Older than the command needs (`5.0.0` for every command today)    | The command stops with `needs Localess … or later`, before it writes anything. Update Localess, or use an older CLI |
+| The same or newer, a newer major included; or it names no version | The command runs                                                                                                    |
+| It can no longer serve this CLI                                   | It answers `426`, and the hint says which `@localess/cli` to install                                                |
+| Localess 4.x                                                      | It has no Management API, so the first request fails, with the advice to install `@localess/cli@4`                  |
+
+There is no switch to turn the check off. `logout`, `schema validate` and `agents-md` never call Localess.
 
 ## Update check
 
@@ -134,12 +136,11 @@ it). `--verbose` says which.
 
 - stdout holds the command's result; warnings and errors go to stderr. Without `-v`, each is one line.
 - `-v, --verbose` works on every command and prints a `[verbose]` line to stderr for every connection and file action: the npm update check,
-  the platform check, each request (`→` before, `←` with status and time, or `✗` with the reason) and retry, each file read, written or
-  deleted, where the credentials came from, the stack trace of an error and the exit code. Never the token (shown as `***`) or translation
-  text.
+  each request (`→` before, `←` with status and time, or `✗` with the reason) and retry, each file read, written or deleted, where the
+  credentials came from, the stack trace of an error and the exit code. Never the token (shown as `***`) or translation text.
 - Commands exit `0` on success and `1` on an error. The two `diff` commands differ, as `diff(1)` does: `0` when nothing differs, `1` when
   something differs, `2` when the comparison failed (not logged in, a file that cannot be read, an API or network error), including a usage
-  error and a blocked platform version.
+  error and a Localess too old for the command.
 - Commands that need credentials exit `1` (`diff`: `2`) with `Not logged in` when there are none. An unknown `--format` or `--type` value is
   refused with the allowed choices.
 - After each command the CLI checks npm (3-second timeout, failures ignored) and prints an "Update available" box to stderr when a newer
@@ -153,7 +154,8 @@ it). `--verbose` says which.
 - Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL`
   (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed,
   point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there
-  too. A bare `404` points at the origin, the space ID or a platform older than 5.0.0.
+  too. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the `@localess/cli`
+  version to install.
 - No connection after the retries: one line, `Can't reach <origin>: <reason>. Tried 4 times; check the origin and your network.`
 - Colors follow the stream they are printed to (stdout or stderr): off when it isn't a TTY, or when `NO_COLOR` is set.
 

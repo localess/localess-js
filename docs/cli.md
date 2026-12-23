@@ -26,13 +26,15 @@ sending, in the platform's words, and that `validate()` refuses what the platfor
 
 ## Platform compatibility matrix
 
-Every command declares the minimum platform version it needs in `COMMAND_REQUIREMENTS` (`src/platform-version.ts`); `null` means it makes no
-platform call and the check is skipped.
+Localess sends its version on every Management API answer, `X-Localess-Version`, errors included. `client.ts` compares it in every answer
+with the running command's minimum in `COMMAND_REQUIREMENTS` (`src/platform-version.ts`; `program.ts` names the command) and throws when
+Localess is older. `null` means the command makes no call to Localess. A command must read before it writes, so that an old Localess stops
+it in time.
 
 | Command            | Minimum platform           |
 | ------------------ | -------------------------- |
 | `agents-md`        | — (reads local files only) |
-| `login`            | — (no platform call)       |
+| `login`            | 5.0.0                      |
 | `logout`           | — (no platform call)       |
 | `schema validate`  | — (reads local files only) |
 | `schema pull`      | 5.0.0                      |
@@ -43,10 +45,9 @@ platform call and the check is skipped.
 | `translation diff` | 5.0.0                      |
 | `type generate`    | 5.0.0                      |
 
-Entries are minimums, not ranges: a _future_ platform that breaks a command can't be predicted from the CLI, so that direction is covered by
-the major-match rule instead. `platform-version.matrix.test.ts` walks the command tree and fails on a missing or stale entry, and checks the
-list of exempt commands, so adding a command forces a deliberate choice. `verbose.rule.test.ts` runs every command with and without `-v` and
-needs an entry (and any fixture) for a new one.
-
-The version file the check reads (`<origin>/assets/version.json`) is emitted by the platform's web build and served by the Localess server,
-so every normally deployed instance has it; an API-only deployment does not, and the check reports "unknown" and proceeds.
+Entries are minimums, not ranges: a newer Localess is accepted, a newer major included, because what `/api/management/v1` answers stays
+compatible. An endpoint that can't serve an older CLI any more answers it `426`, with `details: { agent, minimumVersion }`
+(`requiredCliVersion`); no endpoint does yet. The contract is in the platform's `docs/v1-api.md`, "Versions", and the mock server's
+`minimumCliVersion` answers by it. `platform-version.matrix.test.ts` walks the command tree and fails on a missing or stale entry, and
+checks the list of exempt commands, so adding a command forces a deliberate choice. `verbose.rule.test.ts` runs every command with and
+without `-v` and needs an entry (and any fixture) for a new one.

@@ -7,8 +7,7 @@ import { logoutCommand } from './commands/logout';
 import { schemaCommand } from './commands/schema';
 import { translationCommand } from './commands/translation';
 import { typeCommand } from './commands/type';
-import { DIFF_FAILED_EXIT_CODE } from './diff-report';
-import { checkPlatformCompatibility } from './platform-version';
+import { setRunningCommand } from './platform-version';
 import { setVerbose, verbose } from './verbose';
 import { checkForUpdate } from './version-check';
 
@@ -38,17 +37,11 @@ function describeCommand(command: Command): string {
   return ['localess', commandPath(command), ...command.args, ...(given.length > 0 ? [`(${given.join(', ')})`] : [])].join(' ');
 }
 
-program.hook('preAction', async (_thisCommand, actionCommand) => {
+program.hook('preAction', (_thisCommand, actionCommand) => {
   setVerbose(actionCommand.opts().verbose === true);
   verbose(`CLI ${version}: ${describeCommand(actionCommand)}`);
-
-  // Started first so the registry lookup overlaps the platform version fetch.
+  setRunningCommand(commandPath(actionCommand));
   updateCheckPromise = checkForUpdate(version);
-
-  const result = await checkPlatformCompatibility(commandPath(actionCommand), version);
-  if (result === 'blocked') {
-    process.exit(actionCommand.name() === 'diff' ? DIFF_FAILED_EXIT_CODE : 1);
-  }
 });
 
 program.hook('postAction', async () => {

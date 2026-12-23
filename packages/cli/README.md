@@ -502,10 +502,10 @@ markers, or one with no END), naming the lines.
 ## Verbose Output
 
 `-v, --verbose` is accepted by **every command** and prints one `[verbose]` line for every connection and file action: the npm update check,
-the platform version check, each API request (a `→` line before it is sent, then `←` with the status and the time, or `✗` with the reason)
-and retry, and each file read, written, deleted or run. It also shows where the credentials come from, what was compared or planned, the
-stack trace of an error, and the exit code. Never in it: the token (shown as `***`) and the text of translations; only names and counts.
-Verbose lines go to **stderr**, so stdout is the same with and without `-v` and can be piped.
+each API request (a `→` line before it is sent, then `←` with the status and the time, or `✗` with the reason) and retry, and each file
+read, written, deleted or run. It also shows where the credentials come from, what was compared or planned, the stack trace of an error, and
+the exit code. Never in it: the token (shown as `***`) and the text of translations; only names and counts. Verbose lines go to **stderr**,
+so stdout is the same with and without `-v` and can be piped.
 
 Without `-v`, a command prints its result, warnings, and errors in one line.
 
@@ -514,11 +514,9 @@ $ localess translation pull en -p en.json -v
 [verbose] CLI 5.0.0: localess translation pull en (format=flat, path=en.json)
 [verbose] → GET https://registry.npmjs.org/@localess/cli/latest
 [verbose] credentials: environment variables (space demo on https://cms.example.com)
-[verbose] → GET https://cms.example.com/assets/version.json
-[verbose] ← 200 GET https://cms.example.com/assets/version.json (18 ms)
-[verbose] version check: platform 5.0.0 works with CLI 5.0.0
 [verbose] → GET https://cms.example.com/api/management/v1/spaces/demo/translations/en
 [verbose] ← 200 GET https://cms.example.com/api/management/v1/spaces/demo/translations/en (42 ms)
+[verbose] version check: Localess 5.0.0 works with CLI 5.0.0
 [verbose] received 4 translations for "en"
 [verbose] wrote en.json (102 bytes)
 Saved 4 translations for "en" to en.json
@@ -531,13 +529,14 @@ Saved 4 translations for "en" to en.json
 
 ## Platform Compatibility Check
 
-The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads
-`<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's
-or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API,
-which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, `schema validate` and `agents-md` are exempt. The check
-is skipped (said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable,
-malformed, a version that isn't `major.minor.patch` such as `main`, or a 3-second timeout; a leading `v` is ignored). Set
-`LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
+Localess names its version on every Management API answer (`X-Localess-Version`), and the CLI compares it in the first answer a command
+gets: no extra request. A Localess older than the command needs (currently `5.0.0` for every command that calls it) stops the command with
+exit `1`, `diff` with `2`. Commands read before they write, so nothing was changed by then. A newer Localess is fine, a newer major
+included, and so is one that names no version.
+
+The other way round, a Localess that can no longer serve your CLI answers `426`, and the error box says which `@localess/cli` to install.
+
+CLI 5 talks to the Management API, which Localess 4 doesn't have: use `@localess/cli@4` there.
 
 ## Update Notifications
 
@@ -554,22 +553,22 @@ lockfile, and a network without npm access would wait for the timeout on every c
 The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token
 never appears in a URL, the verbose output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`,
 and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a
-Management token is needed. A bare `404` points at the origin, the space ID or a platform older than 5.0.0. A `503` with `Retry-After` (the
-space is being imported) is reported at once. Network errors and other `5xx` responses are retried 3 times with a 500 ms delay before
-failing.
+Management token is needed. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the
+CLI version to install. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx`
+responses are retried 3 times with a 500 ms delay before failing.
 
 ---
 
 ## Documentation
 
-| File                                      | Covers                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)               | Install, the Management token, `login` / `logout`, credentials, the platform check, output and `--verbose`, API errors, files written |
-| [translations.md](./docs/translations.md) | `translation push`, `pull` and `diff`, update strategies, file formats, sync directions                                               |
-| [types.md](./docs/types.md)               | `type generate` and the generated file                                                                                                |
-| [schemas.md](./docs/schemas.md)           | `schema validate`, `pull`, `diff` and `push`                                                                                          |
-| [ci.md](./docs/ci.md)                     | which check on pull requests, on merge, on a schedule; the local workflow                                                             |
-| [agents-md.md](./docs/agents-md.md)       | `agents-md` and its options                                                                                                           |
+| File                                      | Covers                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [setup.md](./docs/setup.md)               | Install, the Management token, `login` / `logout`, credentials, the version check, output and `--verbose`, API errors, files written |
+| [translations.md](./docs/translations.md) | `translation push`, `pull` and `diff`, update strategies, file formats, sync directions                                              |
+| [types.md](./docs/types.md)               | `type generate` and the generated file                                                                                               |
+| [schemas.md](./docs/schemas.md)           | `schema validate`, `pull`, `diff` and `push`                                                                                         |
+| [ci.md](./docs/ci.md)                     | which check on pull requests, on merge, on a schedule; the local workflow                                                            |
+| [agents-md.md](./docs/agents-md.md)       | `agents-md` and its options                                                                                                          |
 
 Guide on the Localess website: [CLI](https://localess.app/docs/cli).
 

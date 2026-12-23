@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { networkReason, request } from './http';
 import { setVerbose } from './verbose';
 
-const URL = 'https://cms.example.com/assets/version.json';
+const URL = 'https://cms.example.com/api/management/v1/spaces/demo';
 const lines = () => vi.mocked(console.error).mock.calls.map(call => String(call[0]));
 
 describe('request', () => {
@@ -28,7 +28,7 @@ describe('request', () => {
     vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 201 }));
     await request(URL, { method: 'POST' }, '2 keys');
     expect(lines()[0]).toContain(`→ POST ${URL} (2 keys)`);
-    expect(lines()[1]).toMatch(/← 201 POST https:\/\/cms\.example\.com\/assets\/version\.json \(\d+ ms\)/);
+    expect(lines()[1]).toMatch(/← 201 POST https:\/\/cms\.example\.com\/api\/management\/v1\/spaces\/demo \(\d+ ms\)/);
   });
 
   it('logs why a connection failed, and still throws', async () => {

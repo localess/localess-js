@@ -54,7 +54,7 @@ describe('COMMAND_REQUIREMENTS', () => {
       .map(([command]) => command)
       .sort();
 
-    // login/logout manage credentials; schema validate and agents-md only read local files.
-    expect(exempt).toEqual(['agents-md', 'login', 'logout', 'schema validate']);
+    // logout empties the credentials file; schema validate and agents-md only read local files.
+    expect(exempt).toEqual(['agents-md', 'logout', 'schema validate']);
   });
 });

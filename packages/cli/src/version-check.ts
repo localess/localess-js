@@ -66,20 +66,18 @@ function visibleLength(s: string): number {
  * Width is measured with {@link visibleLength} so ANSI colour codes don't inflate it.
  *
  * @param lines - Already-coloured content lines, each with its own leading/trailing spacing.
- * @param color - Border colour.
  * @returns The boxed message, with a blank line above and below.
  */
-export function buildBox(lines: string[], color: 'yellow' | 'red' = 'yellow'): string {
-  const paint = color === 'red' ? chalk.red : chalk.yellow;
+function buildBox(lines: string[]): string {
   const width = Math.max(...lines.map(visibleLength));
   const pad = (s: string) => s + ' '.repeat(width - visibleLength(s));
-  const border = paint('─'.repeat(width + 1));
+  const border = chalk.yellow('─'.repeat(width + 1));
 
   return [
     '',
-    paint('┌') + border + paint('┐'),
-    ...lines.map(line => paint('│') + ' ' + pad(line) + paint('│')),
-    paint('└') + border + paint('┘'),
+    chalk.yellow('┌') + border + chalk.yellow('┐'),
+    ...lines.map(line => chalk.yellow('│') + ' ' + pad(line) + chalk.yellow('│')),
+    chalk.yellow('└') + border + chalk.yellow('┘'),
     '',
   ].join('\n');
 }

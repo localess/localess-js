@@ -258,9 +258,32 @@ describe('mock server', () => {
     assert.equal(write.status, 405);
   });
 
-  it('names its platform version', async () => {
-    const { version } = (await (await fetch(`${server.origin}/assets/version.json`)).json()) as { version: string };
-    assert.match(version, /^\d+\.\d+\.\d+/);
+  it('names its version on every Management API answer, refusals included, and on no other', async () => {
+    const version = async (path: string) => (await fetch(`${server.origin}${path}`)).headers.get('x-localess-version');
+    assert.match((await version(`/api/management/v1/spaces/${server.space.id}`)) ?? '', /^\d+\.\d+\.\d+/); // 401
+    assert.equal(await version(`/api/cdn/v1/spaces/${server.space.id}/links?token=${server.space.publicToken}`), null);
+  });
+
+  it('refuses only a CLI below `minimumCliVersion`, with 426', async () => {
+    const strict = await startMockServer({ minimumCliVersion: '5.10.0' });
+    const ask = (headers: Record<string, string>) =>
+      fetch(`${strict.origin}/api/management/v1/spaces/${strict.space.id}`, {
+        headers: { authorization: `Bearer ${strict.space.managementToken}`, ...headers },
+      });
+    const agent = { 'x-localess-agent': 'Localess-CLI-Client' };
+    try {
+      const refused = await ask({ ...agent, 'x-localess-agent-version': '5.9.0' });
+      assert.equal(refused.status, 426);
+      assert.deepEqual(await refused.json(), {
+        message: 'This endpoint needs Localess-CLI-Client 5.10.0 or later',
+        status: 'FAILED_PRECONDITION',
+        details: { agent: 'Localess-CLI-Client', minimumVersion: '5.10.0' },
+      });
+      assert.equal((await ask({ ...agent, 'x-localess-agent-version': '5.10.0-dev.1' })).status, 200);
+      assert.equal((await ask({})).status, 200);
+    } finally {
+      await strict.close();
+    }
   });
 
   describe('Management API', () => {

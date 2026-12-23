@@ -239,8 +239,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`, instead of `/api/v1/…?token=` and
   `X-API-KEY`. Create a **Management token** (`mgt_…`) in Space Settings → Tokens (shown once) and run `localess logout` + `localess login`
   again, or update `LOCALESS_TOKEN` in CI: tokens from before Localess 5.0.0 no longer exist, and public/preview tokens are for websites.
-  `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`. The platform check now needs 5.0.0 for
-  every platform-facing command; keep `@localess/cli@4` for Localess 4.x.
+  `login`, `LOCALESS_TOKEN` and the credentials file warn when the token doesn't start with `mgt_`. Every command that calls Localess needs
+  5.0.0; keep `@localess/cli@4` for Localess 4.x.
+- **`@localess/cli` no longer stops for a newer Localess, and `LOCALESS_SKIP_VERSION_CHECK` is removed.** Before each command the CLI
+  downloaded `/assets/version.json` and refused any other major version, or a self-built image that called its version `v5.0.0` or `main`.
+  Now it reads the version from the first Management API answer (`X-Localess-Version`), without a request of its own, and stops only when
+  Localess is older than the command needs, before it writes anything. `login` checks it too. When Localess can no longer serve an older
+  CLI, it answers `426`, and the CLI says which version to install.
 - **`@localess/cli` needs Node.js 24.15.0 or later** (was 24.0.0), as its dependency `@inquirer/prompts` 10 does. The other packages still
   need 24.0.0.
 - **`@localess/cli`: `translation push` plans locally, and `pull` / `diff` read stored values.** `push` reads the space's keys (and, for
@@ -388,9 +393,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   applied both bounds, so such a field could never be filled; Localess 5.0.0 refuses them too. An `options` field whose `minValues` is more
   than its enum's values gets a warning (`field/min-values-unreachable`).
 - **`@localess/cli`: `--verbose` shows every connection and file action, on every command.** That now includes the npm update check, the
-  platform version check, retries with their delay, the time of each request, every file read, written, deleted or run, where the
-  credentials come from, stack traces and the exit code; `logout` has the option too. The lines go to stderr instead of stdout, start with
-  `[verbose]`, and never hold the token or the text of a translation.
+  version check, retries with their delay, the time of each request, every file read, written, deleted or run, where the credentials come
+  from, stack traces and the exit code; `logout` has the option too. The lines go to stderr instead of stdout, start with `[verbose]`, and
+  never hold the token or the text of a translation.
 - **`@localess/cli` prints less without `--verbose`, and errors in one line.** Gone from the normal output: the credentials line, the
   options received and the progress lines. Results say how much: `Saved 4 translations for "en" to en.json`,
   `Types for 3 schemas written to …`. Errors name the cause (`File not found: en.json`,
@@ -418,9 +423,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli`: `schema diff` and `schema push` report `Only in code` / `Different` / `Only in Localess`**, the section names
   `translation diff` uses, instead of `Create` / `Update` / `Stale`. `schema diff` also runs the checks `push` runs before sending and
   prints any under `Localess would refuse a push:`, exiting `1`, so a CI drift gate catches a push Localess would refuse.
-- **`@localess/cli` error hints:** a `401` explains that a Management token is needed; a bare `404` points at the origin, the space ID or a
-  platform older than 5.0.0; a `503` with `Retry-After` (a space being imported) is reported at once instead of retried. The token is never
-  part of a URL, the debug output or an error box.
+- **`@localess/cli` error hints:** a `401` explains that a Management token is needed; a `404` or an answer that isn't JSON, from an origin
+  without the Management API, names the CLI for Localess 4; a `503` with `Retry-After` (a space being imported) is reported at once instead
+  of retried. The token is never part of a URL, the debug output or an error box.
 - **`@localess/client` error hints name the token types of Localess 5.0.0.** A `401` says the SDK needs a Public token (published content)
   or a Preview token (drafts, Visual Editor) and that Management tokens don't work here; a `403` says draft content (`version=draft`) needs
   a Preview token. The `Required` row of the error box and the `hint` read the API's `details.requiredTypes` (e.g.
@@ -770,10 +775,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli`: `schema pull --print-width` took any value.** `abc` became `NaN` and `0` or `-5` a width nothing fits in, so every
   `defineField(...)` silently wrapped to one property per line; `100px` passed as `100`. It now takes a positive whole number only, and
   anything else exits `1` with `option '--print-width <n>' argument 'abc' is invalid. Expected a positive whole number.` before any request.
-- **`@localess/cli`: a platform version like `v5.0.0` or `main` blocked every command.** The version check read the major of
-  `/assets/version.json` as a number, so anything that wasn't `5.0.0`-shaped came out `NaN`, a "major mismatch", and stopped the command. A
-  self-built platform image can serve any `BUILD_VERSION`. Now a leading `v` and `+build` metadata are ignored, and a value that isn't
-  `major.minor.patch` counts as unknown: the command runs, as it does when the file can't be read, and `--verbose` says why.
 - **`@localess/cli`: `type generate` typed a block field that allows no schema as `unknown`.** A `schema` or `schemas` field with an empty
   `schemas` list is now `{ _id: string; _schema: string }` (a list of it for `schemas`), the shape every block has and what
   `@localess/schema` infers for the same field, so its `_schema` can be read without a cast.

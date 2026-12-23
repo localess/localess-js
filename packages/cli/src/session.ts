@@ -37,7 +37,7 @@ export const CREDENTIALS_FILE = `${DEFAULT_CONFIG_DIR}/credentials.json`;
 
 const announced = new Set<string>();
 
-/** Prints `message` once per process: the version check and the command both read the session. */
+/** Prints `message` once per process, however often the session is read. */
 function announce(message: string, print: (message: string) => void): void {
   if (announced.has(message)) return;
   announced.add(message);

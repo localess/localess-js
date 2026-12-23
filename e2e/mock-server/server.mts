@@ -48,8 +48,10 @@ export type MockServerOptions = {
   space?: FixtureSpace;
   /** Faults to apply from the start. */
   faults?: Fault[];
-  /** The platform version `/assets/version.json` names. Defaults to this repository's, which a CLI built from it accepts. */
-  platformVersion?: string;
+  /** The version `X-Localess-Version` names on every Management API answer. Defaults to this repository's; `null` sends none. */
+  platformVersion?: string | null;
+  /** Makes every Management API route refuse an older `@localess/cli` with the platform's `426` (its `docs/v1-api.md`). None by default. */
+  minimumCliVersion?: string;
 };
 
 /** A running mock server. */
@@ -74,7 +76,7 @@ type Version = 'published' | 'draft';
 type BytesReply = { status: number; bytes: Uint8Array; headers: Record<string, string> };
 
 const CDN_PREFIX = '/api/cdn/v1/spaces/';
-const VERSION_ASSET = '/assets/version.json';
+const CLI_AGENT = 'Localess-CLI-Client';
 const RECORDED_HEADERS = ['x-localess-agent', 'x-localess-agent-version', 'origin', 'accept'];
 
 /**
@@ -518,6 +520,18 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
+/** Whether `request` comes from a `@localess/cli` below `minimum`, compared by `major.minor.patch`. Any other client is served. */
+function isCliOlderThan(minimum: string | undefined, request: IncomingMessage): minimum is string {
+  const version = request.headers['x-localess-agent-version'];
+  if (!minimum || request.headers['x-localess-agent'] !== CLI_AGENT || typeof version !== 'string') return false;
+  const core = (value: string) => value.split('-')[0];
+  return core(version).localeCompare(core(minimum), 'en', { numeric: true }) < 0;
+}
+
+/** The platform's answer to a CLI too old for an endpoint. */
+const upgradeCli = (minimumVersion: string): Reply =>
+  apiError(426, 'FAILED_PRECONDITION', `This endpoint needs ${CLI_AGENT} ${minimumVersion} or later`, { agent: CLI_AGENT, minimumVersion });
+
 function recordedHeaders(request: IncomingMessage): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const name of RECORDED_HEADERS) {
@@ -531,8 +545,8 @@ function recordedHeaders(request: IncomingMessage): Record<string, string> {
 /**
  * Starts a mock of Localess on a local port, answered from fixtures: the CDN API routes `@localess/client` and the
  * framework packages call (`links`, `contents/slugs/*`, `contents/{id}`, `translations/{locale}`, `assets/{uri}` with
- * `/original` and `/download`), the Management API routes `@localess/cli` calls ({@link MockManagement}), the platform's
- * version (`/assets/version.json`) and its Visual Editor sync script (`/scripts/sync-v1.js`).
+ * `/original` and `/download`), the Management API routes `@localess/cli` calls ({@link MockManagement}), with the platform's
+ * version in `X-Localess-Version`, and its Visual Editor sync script (`/scripts/sync-v1.js`).
  *
  * Also serves `GET /__e2e/requests` (the recorded requests, tokens masked) and `DELETE /__e2e/requests` (clears them),
  * and `GET`, `POST` (adds a JSON array of {@link Fault}s) and `DELETE` (removes them all) on `/__e2e/faults`, for checks
@@ -558,10 +572,15 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     return entry?.fault;
   };
 
+  const { minimumCliVersion } = options;
+  const version = options.platformVersion === undefined ? packageJson.version : options.platformVersion;
+  const versionHeaders: Record<string, string> = version === null ? {} : { 'X-Localess-Version': version };
+
   const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url ?? '/', 'http://mock.localess');
     const method = request.method ?? 'GET';
-    const cors = url.pathname.startsWith(MANAGEMENT_PREFIX) ? {} : corsHeaders(request);
+    const management = url.pathname.startsWith(MANAGEMENT_PREFIX);
+    const apiHeaders = management ? versionHeaders : corsHeaders(request);
 
     let faulted = false;
     const record = (status: number) => {
@@ -577,7 +596,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     };
     const send = (status: number, headers: Record<string, string>, body?: string | Uint8Array) => {
       record(status);
-      response.writeHead(status, { ...cors, ...headers });
+      response.writeHead(status, { ...apiHeaders, ...headers });
       response.end(method === 'HEAD' ? undefined : body);
     };
     const sendReply = (reply: Reply) =>
@@ -610,7 +629,6 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     if (url.pathname === '/__e2e/editor') {
       return send(200, { 'Content-Type': 'text/html; charset=utf-8' }, EDITOR_PAGE);
     }
-    const management = url.pathname.startsWith(MANAGEMENT_PREFIX);
     if (method === 'OPTIONS' && !management) return send(204, {});
     if (method !== 'GET' && method !== 'HEAD' && !management)
       return sendReply(apiError(405, 'METHOD_NOT_ALLOWED', `${method} is not supported`));
@@ -618,7 +636,6 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     if (url.pathname === '/scripts/sync-v1.js') {
       return send(200, { 'Content-Type': 'text/javascript; charset=utf-8' }, SYNC_SCRIPT);
     }
-    if (url.pathname === VERSION_ASSET) return sendReply(json(200, { version: options.platformVersion ?? packageJson.version }));
     if (!management && !url.pathname.startsWith(CDN_PREFIX)) return sendReply(apiError(404, 'NOT_FOUND', 'Not found'));
 
     const segments = url.pathname
@@ -641,6 +658,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       await new Promise(resolve => setTimeout(resolve, fault.delayMs));
       if (response.destroyed) return;
     }
+    if (management && isCliOlderThan(minimumCliVersion, request)) return sendReply(upgradeCli(minimumCliVersion));
     if (management) return sendReply(mock.management.handle(method, segments, request.headers.authorization, await readJson(request)));
     const reply = mock.handle(`http://${request.headers.host ?? 'localhost'}`, segments, url.searchParams);
     if ('bytes' in reply) return send(reply.status, reply.headers, reply.bytes);

@@ -53,7 +53,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | install; the token; `login` / `logout`; credentials and environment variables; the platform and update checks; output and `--verbose`; API errors; files the CLI writes |
+| `docs/setup.md` | install; the token; `login` / `logout`; credentials and environment variables; the version and update checks; output and `--verbose`; API errors; files the CLI writes |
 | `docs/translations.md` | push, pull or diff translations; update strategies; flat and nested files; which direction to sync |
 | `docs/types.md` | generate types; what the generated file contains; use it in app code |
 | `docs/schemas.md` | validate, pull, diff or push schemas defined with `@localess/schema` |

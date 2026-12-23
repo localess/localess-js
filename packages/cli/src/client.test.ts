@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { detailLines, localessCliClient } from './client';
 import { LocalessApiError } from './models';
+import { setRunningCommand } from './platform-version';
 
 function jsonResponse(body: unknown, init?: { status?: number; ok?: boolean; headers?: Record<string, string> }): Response {
   return {
@@ -130,11 +131,52 @@ describe('localessCliClient', () => {
     });
   });
 
-  it('explains a bare 404 as a wrong origin or space, or a platform older than 5.0.0', async () => {
+  it('explains a 404 without a version as an origin that has no Management API, such as Localess 4', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+
+    await expect(localessCliClient(baseOptions).getSpace({ silent: true })).rejects.toMatchObject({
+      status: 404,
+      hint: expect.stringMatching(/needs Localess 5\.0\.0 or later.*@localess\/cli@4/),
+    });
+  });
+
+  it("repeats the reason of a Localess's own 404", async () => {
+    const headers = { 'x-localess-version': '5.0.0' };
+    const answers = [{ message: 'Not Found' }, { message: 'Space is gone' }];
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(answers.shift(), { ok: false, status: 404, headers })));
     const client = localessCliClient(baseOptions);
 
-    await expect(client.getSpace({ silent: true })).rejects.toMatchObject({ status: 404, hint: expect.stringContaining('5.0.0') });
+    await expect(client.getSpace({ silent: true })).rejects.toMatchObject({ hint: 'Not found. Check the space ID.' });
+    await expect(client.getSpace({ silent: true })).rejects.toMatchObject({ hint: 'API responded with: "Space is gone".' });
+  });
+
+  it('refuses the answer of a Localess older than the running command needs, a refusal included', async () => {
+    const headers = { 'x-localess-version': '4.9.0' };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse([], { headers }))
+      .mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 404, headers }));
+    const client = localessCliClient(baseOptions);
+    setRunningCommand('schema pull');
+    try {
+      await expect(client.getSchemas()).rejects.toThrow('"localess schema pull" needs Localess 5.0.0 or later, and this one is 4.9.0.');
+      await expect(client.getSchemas()).rejects.toThrow('needs Localess 5.0.0 or later');
+    } finally {
+      setRunningCommand('');
+    }
+  });
+
+  it('explains a 426 with the command that updates the CLI, without its details as JSON or a retry', async () => {
+    const body = { message: 'Too old', status: 'FAILED_PRECONDITION', details: { agent: 'Localess-CLI-Client', minimumVersion: '99.0.0' } };
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(body, { ok: false, status: 426 })));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(localessCliClient(baseOptions).pushSchemas([])).rejects.toMatchObject({
+      status: 426,
+      hint: expect.stringMatching(/needs @localess\/cli 99\.0\.0 or later\..*npm install --save-dev @localess\/cli@99$/),
+    });
+    expect(String(errorSpy.mock.calls[0][0])).not.toContain('Details');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
   });
 
   it('answers a 503 with Retry-After (a space being imported) at once, without retrying', async () => {
@@ -288,7 +330,7 @@ describe('localessCliClient', () => {
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(new Response('<html></html>')));
     const client = localessCliClient(baseOptions);
 
-    await expect(client.getSpace()).rejects.toThrow(/did not answer with JSON.*Localess 5\.0\.0/);
+    await expect(client.getSpace()).rejects.toThrow(/did not answer with JSON.*Localess 5\.0\.0.*@localess\/cli@4/);
   });
 
   it('never prints the token in the error box', async () => {

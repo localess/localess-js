@@ -30,7 +30,6 @@ const COMMANDS: Record<string, string[]> = {
 
 function answer(url: string, method: string): unknown {
   if (url.startsWith('https://registry.npmjs.org/')) return { version: '0.0.1' };
-  if (url.endsWith('/assets/version.json')) return { version: '5.0.0' };
   if (url.endsWith('/schemas')) {
     if (method === 'GET') return [{ id: 'Hero', type: 'node', fields: [] }];
     return { message: 'Created 1, updated 0 schemas (0 unchanged)', counts: {}, ids: { created: ['Card'], updated: [] } };
@@ -61,15 +60,7 @@ describe('--verbose rule', () => {
   beforeEach(() => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'localess-verbose-')));
     process.chdir(dir);
-    for (const name of [
-      'LOCALESS_ORIGIN',
-      'LOCALESS_SPACE',
-      'LOCALESS_TOKEN',
-      'LOCALESS_SKIP_VERSION_CHECK',
-      'LOCALESS_SKIP_UPDATE_CHECK',
-      'NO_UPDATE_NOTIFIER',
-      'CI',
-    ])
+    for (const name of ['LOCALESS_ORIGIN', 'LOCALESS_SPACE', 'LOCALESS_TOKEN', 'LOCALESS_SKIP_UPDATE_CHECK', 'NO_UPDATE_NOTIFIER', 'CI'])
       vi.stubEnv(name, undefined);
     vi.stubGlobal(
       'fetch',

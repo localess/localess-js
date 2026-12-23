@@ -6,7 +6,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import type { SchemaExport } from '@localess/model';
 
-import { type MockServer, startMockServer } from './mock-server/server.mts';
+import { type MockServer, type MockServerOptions, startMockServer } from './mock-server/server.mts';
 
 /*
  * The built `localess` command against the mock's Management API. Each test runs it in a directory of its own, inside
@@ -145,18 +145,53 @@ describe('localess login', () => {
 });
 
 describe('localess and the platform version', () => {
-  it('stops before the command on a platform of another major version', async () => {
-    const old = await startMockServer({ platformVersion: '4.2.0' });
+  /** Runs commands against a mock started with `options`; the requests it got, as `METHOD path`. */
+  async function against(options: MockServerOptions, run: (env: Record<string, string>) => Promise<void>): Promise<string[]> {
+    const other = await startMockServer(options);
     try {
-      const blocked = await node([CLI, 'type', 'generate'], credentials(old.origin));
-      assert.equal(blocked.code, 1);
-      assert.match(blocked.stderr, /Incompatible versions — type generate aborted/);
-      write('de.json', {});
-      assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], credentials(old.origin))).code, 2);
-      assert.deepEqual([...new Set(old.requests.map(request => request.path))], ['/assets/version.json']);
+      await run(credentials(other.origin));
+      return other.requests.map(request => `${request.method} ${request.path}`);
     } finally {
-      await old.close();
+      await other.close();
     }
+  }
+
+  it('stops at the first answer of a Localess that is too old, before any write', async () => {
+    writeConfig([{ id: 'Card', type: 'node', fields: [] } as SchemaExport]);
+    write('de.json', { 'brand.new': 'Neu' });
+    const requests = await against({ platformVersion: '4.9.0' }, async env => {
+      const push = await node([CLI, 'schema', 'push', 'config.ts'], env);
+      assert.equal(push.code, 1);
+      assert.match(push.stderr, /"localess schema push" needs Localess 5\.0\.0 or later, and this one is 4\.9\.0/);
+      assert.equal((await node([CLI, 'translation', 'push', 'de', '--path', 'de.json', '--yes'], env)).code, 1);
+      assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], env)).code, 2);
+    });
+    assert.equal(requests.length, 3);
+    assert.deepEqual(
+      requests.filter(request => !request.startsWith('GET ')),
+      []
+    );
+  });
+
+  it('works with a newer major version, and with a server that names none', async () => {
+    for (const platformVersion of ['6.0.0', null, 'main']) {
+      const requests = await against({ platformVersion }, async env => {
+        const { code, stderr } = await node([CLI, 'type', 'generate'], env);
+        assert.equal(code, 0, stderr);
+      });
+      assert.deepEqual(requests, ['GET /api/management/v1/spaces/e2e-space/schemas']);
+    }
+  });
+
+  it('says how to update the CLI when an endpoint asks for a newer one (426)', async () => {
+    const requests = await against({ minimumCliVersion: '99.1.0' }, async env => {
+      const { code, stderr } = await node([CLI, 'type', 'generate'], env);
+      assert.equal(code, 1);
+      const text = stderr.replace(/[\s│]+/g, ' ');
+      assert.match(text, /This Localess needs @localess\/cli 99\.1\.0 or later\. You have \d+\.\d+\.\d+/);
+      assert.match(text, /npm install --save-dev @localess\/cli@99 /);
+    });
+    assert.equal(requests.length, 1);
   });
 });
 

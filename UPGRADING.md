@@ -418,6 +418,7 @@ Create a **Management token** and put it in `LOCALESS_TOKEN`.
 | `translation pull --draft`, `diff --draft`             | removed                                                         |
 | `translation push --type delete-missing-value`         | removed                                                         |
 | `translation push --type delete-missing-key`           | runs with the space's default locale only                       |
+| `LOCALESS_SKIP_VERSION_CHECK`                          | removed: a Localess newer than the CLI no longer stops it       |
 | a failed `schema diff` or `translation diff`: exit `1` | exit `2`. `1` means only that something differs                 |
 
 `translation pull` now writes only what is stored for the locale. If your site reads the pulled file, it must fill the gaps itself, or read
