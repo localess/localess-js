@@ -8,6 +8,7 @@ import {
   beta,
   blueAsset,
   delta,
+  draftOnly,
   edgeCases,
   edgeCasesFields,
   edgeCasesLegacy,
@@ -20,7 +21,7 @@ import {
   targetsFolder,
   translated,
 } from './mock-server/fixtures/fields.mts';
-import { DRAFT_SUFFIX, HOME_TITLES } from './mock-server/fixtures/home.mts';
+import { DRAFT_SUFFIX, home, HOME_TITLES } from './mock-server/fixtures/home.mts';
 import { richText } from './mock-server/fixtures/rich-text.mts';
 import type { Fields, Level, NestedPage, Page, RichTextPage, Target, TargetRef } from './mock-server/fixtures/schemas.mts';
 import { localeNames, space } from './mock-server/fixtures/space.mts';
@@ -37,8 +38,21 @@ export const LOCALES = Object.keys(HOME_TITLES);
  */
 export type Marker = { name: string; attr?: string; values: string[] };
 
+/** The content a page shows: `published`, or `draft`, as a preview deployment reads it with a Preview token. */
+export type Version = 'published' | 'draft';
+
 /** The text a page must contain, text it must not, what its marked elements show, and rendered rich text it must hold in full. */
-export type PageCheck = { path: string; contains: string[]; excludes?: string[]; markers?: Marker[]; richTexts?: string[] };
+export type PageCheck = {
+  path: string;
+  version: Version;
+  contains: string[];
+  excludes?: string[];
+  markers?: Marker[];
+  richTexts?: string[];
+};
+
+/** What a page shows under one locale, in one version. */
+type Check = Omit<PageCheck, 'path' | 'version'>;
 
 /** What no page may hold: the fixtures' `javascript:` links and raw HTML as working markup. */
 const INJECTIONS = ['href="javascript:', '<script>window.e2eInjected', '<img src="x"'];
@@ -82,8 +96,8 @@ function named(block: { _schema: string }): string {
   return `>${block._schema}</`;
 }
 
-function blockCheck(blocks: Blocks): Omit<PageCheck, 'path'> {
-  const page = components.published?.en as Page;
+function blockCheck(blocks: Blocks, version: Version): Check {
+  const page = dataOf<Page>(components, 'en', version);
   const contains = [llId(page)];
   const excludes = [];
   const missing = [newBlock, ...(blocks.nuxt ? [chart] : [clientNote, chart, richTextBlock])];
@@ -115,14 +129,14 @@ export function title(data: FixtureDocument['draft'], locale: string): string {
   return page.title;
 }
 
-const LINKED: (FixtureDocument | FixtureFolder)[] = [targetsFolder, alpha, beta, gamma, delta];
+const LINKED: (FixtureDocument | FixtureFolder)[] = [targetsFolder, alpha, beta, gamma, delta, draftOnly];
 
 const ASSETS: FixtureAsset[] = [redAsset, blueAsset, readmeAsset];
 
-/** A document's published data in a locale, or in the default locale (en) when it has none in that one. */
-function published<T>(document: FixtureDocument, locale: string): T {
-  const data = document.published?.[locale] ?? document.published?.en;
-  if (!data) throw new Error(`${document.fullSlug} is not published`);
+/** A document's data of a version in a locale, or in the default locale (en) when it has none in that one. */
+function dataOf<T>(document: FixtureDocument, locale: string, version: Version): T {
+  const data = document[version]?.[locale] ?? document[version]?.en;
+  if (!data) throw new Error(`${document.fullSlug} has no ${version} content`);
   return data as T;
 }
 
@@ -138,10 +152,10 @@ function assetName(uri: string): string {
   return asset.metadata.name;
 }
 
-function referencedTitle(uri: string, locale: string): string {
-  const document = [alpha, beta, gamma, delta].find(candidate => candidate.id === uri);
+function referencedTitle(uri: string, locale: string, version: Version): string {
+  const document = [alpha, beta, gamma, delta, draftOnly].find(candidate => candidate.id === uri);
   if (!document) throw new Error(`No target fixture has the id ${uri}`);
-  return published<Target>(document, locale).title;
+  return dataOf<Target>(document, locale, version).title;
 }
 
 function text(values: Record<string, string[]>): Marker[] {
@@ -189,8 +203,8 @@ function customRichTextCheck(...contents: RichTextPart[]): Required<Pick<PageChe
 }
 
 /** `fields/plain` and `fields/translated`: every field kind, rendered by one component for `fieldsplain` and `fieldsi18n`. */
-function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
-  const data = published<Fields>(document, locale);
+function fieldsCheck(document: FixtureDocument, locale: string, version: Version): Check {
+  const data = dataOf<Fields>(document, locale, version);
   const blocks = [data.block, ...data.blocks];
   return {
     contains: [llId(data), ...blocks.map(llId)],
@@ -206,8 +220,8 @@ function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck,
         boolean: [String(data.boolean)],
         option: [data.option],
         options: [data.options.join(', ')],
-        reference: [referencedTitle(data.reference.uri, locale)],
-        references: data.references.map(reference => referencedTitle(reference.uri, locale)),
+        reference: [referencedTitle(data.reference.uri, locale, version)],
+        references: data.references.map(reference => referencedTitle(reference.uri, locale, version)),
         'asset-name': [assetName(data.asset.uri)],
         assets: data.assets.map(asset => assetName(asset.uri)),
         locale: [locale],
@@ -221,8 +235,8 @@ function fieldsCheck(document: FixtureDocument, locale: string): Omit<PageCheck,
 }
 
 /** `rich-text`: a rich text and a markdown, in every way the playgrounds render them. */
-function richTextPageCheck(locale: string): Omit<PageCheck, 'path'> {
-  const data = published<RichTextPage>(richTextPage, locale);
+function richTextPageCheck(locale: string, version: Version): Check {
+  const data = dataOf<RichTextPage>(richTextPage, locale, version);
   const site = customRichTextCheck(data.richtext as RichTextPart, parseMarkdownToRichText(data.markdown).doc as RichTextPart);
   return {
     contains: [llId(data), ...site.contains],
@@ -238,43 +252,43 @@ function richTextPageCheck(locale: string): Omit<PageCheck, 'path'> {
 }
 
 /** `nested`: a root schema and five levels of blocks, each in the previous one's `child`. */
-function nestedCheck(locale: string): Omit<PageCheck, 'path'> {
-  const page = published<NestedPage>(nested, locale);
+function nestedCheck(locale: string, version: Version): Check {
+  const page = dataOf<NestedPage>(nested, locale, version);
   const levels: (NestedPage | Level)[] = [page];
   for (let level: Level | undefined = page.child; level; level = level.child) levels.push(level);
   return { contains: levels.map(llId), markers: text({ level: levels.map(level => level.title) }) };
 }
 
 /** `targets/*`: a title, and for `targets/delta` the title of the document it references. */
-function targetCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
-  const data = published<Target | TargetRef>(document, locale);
-  const reference = 'reference' in data ? [referencedTitle(data.reference.uri, locale)] : [];
+function targetCheck(document: FixtureDocument, locale: string, version: Version): Check {
+  const data = dataOf<Target | TargetRef>(document, locale, version);
+  const reference = 'reference' in data ? [referencedTitle(data.reference.uri, locale, version)] : [];
   return { contains: [llId(data)], markers: text({ target: [data.title], 'target-reference': reference }) };
 }
 
 /**
  * `fields/edge-cases` and `fields/edge-cases-legacy`: the platform's rules for a link, reference or asset field the CDN
  * has nothing to resolve for, written out rather than derived. An empty link is `#`, left out or of either type, a
- * content link to a document a published read has no link for is `/not-found` (under the page's locale, as every content
- * link is), a folder is a link like a document, an
+ * content link to a document the read has no link for is `/not-found` (under the page's locale, as every content link is):
+ * one that was deleted, and in a published read one that was never published. A folder is a link like a document, an
  * empty asset field has the URL `''`, and a reference resolves one level deep: Delta, not the Gamma that Delta
  * references.
  */
-function edgeCasesCheck(document: FixtureDocument, locale: string): Omit<PageCheck, 'path'> {
-  const deltaTitle = referencedTitle(delta.id, locale);
+function edgeCasesCheck(document: FixtureDocument, locale: string, version: Version): Check {
+  const deltaTitle = referencedTitle(delta.id, locale, version);
   return {
-    contains: [llId(published<{ _id: string }>(document, locale))],
+    contains: [llId(dataOf<{ _id: string }>(document, locale, version))],
     markers: [
       { name: 'emptyLink', attr: 'href', values: ['#'] },
       { name: 'emptyContentLink', attr: 'href', values: ['#'] },
       { name: 'folderLink', attr: 'href', values: [`/${locale}/targets`] },
-      { name: 'unpublishedLink', attr: 'href', values: [`/${locale}/not-found`] },
+      { name: 'unpublishedLink', attr: 'href', values: [`/${locale}${version === 'draft' ? linkedSlug(draftOnly.id) : '/not-found'}`] },
       { name: 'deletedLink', attr: 'href', values: [`/${locale}/not-found`] },
       { name: 'emptyAsset', attr: 'data-url', values: [''] },
       { name: 'deletedAsset', attr: 'data-url', values: [`${ASSET_BASE}${edgeCasesFields.deletedAsset.uri}`] },
       ...text({
         emptyReference: ['none'],
-        unpublishedReference: ['none'],
+        unpublishedReference: [version === 'draft' ? referencedTitle(draftOnly.id, locale, version) : 'none'],
         deletedReference: ['none'],
         nestedReference: [deltaTitle],
         emptyAsset: ['none'],
@@ -287,34 +301,46 @@ function edgeCasesCheck(document: FixtureDocument, locale: string): Omit<PageChe
 }
 
 /** The header's link to each locale, named in the page's locale from the space's translations. */
-function headerMarkers(locale: string): Marker[] {
-  return Object.entries(localeNames[locale]).map(([id, name]) => ({ name: `locale-${id}`, values: [name] }));
+function headerMarkers(locale: string, version: Version): Marker[] {
+  const suffix = version === 'draft' ? DRAFT_SUFFIX : '';
+  return Object.entries(localeNames[locale]).map(([id, name]) => ({ name: `locale-${id}`, values: [name + suffix] }));
 }
 
 /**
  * Every page of the fixtures, under every locale, and what it must show, whichever way a playground renders it: the harness
  * checks the HTML its build prerendered or its server answers, the browser tests what a browser-only app renders.
+ * `draft` is what a preview deployment shows: the drafts, and the documents never published.
  */
-export function pageChecks(blocks: Blocks): PageCheck[] {
-  const checks: PageCheck[] = [];
+export function pageChecks(blocks: Blocks, version: Version = 'published'): PageCheck[] {
+  const checks: Omit<PageCheck, 'version'>[] = [];
+  const targets = [alpha, beta, gamma, delta, ...(version === 'draft' ? [draftOnly] : [])];
   for (const locale of LOCALES) {
     const prefix = `${locale}/`;
+    const homeCheck: Check = {
+      contains: [title(home[version] ?? {}, locale), 'data-ll-id="e2e-home-page"'],
+      richTexts: [richTextHtml(richText)],
+    };
     checks.push(
-      { path: locale, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"'], richTexts: [richTextHtml(richText)] },
-      { path: `${prefix}home`, contains: [HOME_TITLES[locale], 'data-ll-id="e2e-home-page"'], richTexts: [richTextHtml(richText)] },
-      { path: `${prefix}blog/hello-world`, contains: [title(helloWorldPost.published ?? {}, locale)] },
-      { path: `${prefix}blog/archive/first-post`, contains: [title(firstPost.published ?? {}, locale)] },
-      { path: `${prefix}${components.fullSlug}`, ...blockCheck(blocks) },
-      { path: `${prefix}${plain.fullSlug}`, ...fieldsCheck(plain, locale) },
-      { path: `${prefix}${translated.fullSlug}`, ...fieldsCheck(translated, locale) },
-      { path: `${prefix}${nested.fullSlug}`, ...nestedCheck(locale) },
-      { path: `${prefix}${richTextPage.fullSlug}`, ...richTextPageCheck(locale) },
-      { path: `${prefix}${edgeCases.fullSlug}`, ...edgeCasesCheck(edgeCases, locale) },
-      { path: `${prefix}${edgeCasesLegacy.fullSlug}`, ...edgeCasesCheck(edgeCasesLegacy, locale) },
-      ...[alpha, beta, gamma, delta].map(target => ({ path: `${prefix}${target.fullSlug}`, ...targetCheck(target, locale) }))
+      { path: locale, ...homeCheck },
+      { path: `${prefix}home`, ...homeCheck },
+      { path: `${prefix}blog/hello-world`, contains: [title(helloWorldPost[version] ?? {}, locale)] },
+      { path: `${prefix}blog/archive/first-post`, contains: [title(firstPost[version] ?? {}, locale)] },
+      { path: `${prefix}${components.fullSlug}`, ...blockCheck(blocks, version) },
+      { path: `${prefix}${plain.fullSlug}`, ...fieldsCheck(plain, locale, version) },
+      { path: `${prefix}${translated.fullSlug}`, ...fieldsCheck(translated, locale, version) },
+      { path: `${prefix}${nested.fullSlug}`, ...nestedCheck(locale, version) },
+      { path: `${prefix}${richTextPage.fullSlug}`, ...richTextPageCheck(locale, version) },
+      { path: `${prefix}${edgeCases.fullSlug}`, ...edgeCasesCheck(edgeCases, locale, version) },
+      { path: `${prefix}${edgeCasesLegacy.fullSlug}`, ...edgeCasesCheck(edgeCasesLegacy, locale, version) },
+      ...targets.map(target => ({ path: `${prefix}${target.fullSlug}`, ...targetCheck(target, locale, version) }))
     );
+    if (version === 'draft') checks.push({ path: `${prefix}${upcomingPost.fullSlug}`, contains: [title(upcomingPost.draft, locale)] });
   }
-  return checks.map(check => ({ ...check, markers: [...(check.markers ?? []), ...headerMarkers(check.path.split('/')[0])] }));
+  return checks.map(check => ({
+    ...check,
+    version,
+    markers: [...(check.markers ?? []), ...headerMarkers(check.path.split('/')[0], version)],
+  }));
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#x27': "'" };
@@ -363,7 +389,7 @@ export function contentProblems(check: PageCheck, html: string, transferState: b
   for (const text of INJECTIONS) {
     if (html.includes(text)) problems.push(`${check.path}: contains the markup ${JSON.stringify(text)}`);
   }
-  for (const text of DRAFT_TEXTS) {
+  for (const text of check.version === 'published' ? DRAFT_TEXTS : []) {
     if (html.includes(text)) problems.push(`${check.path}: contains draft content ${JSON.stringify(text)}`);
   }
   for (const text of check.excludes ?? []) {
@@ -390,11 +416,11 @@ export function contentProblems(check: PageCheck, html: string, transferState: b
   return problems;
 }
 
+/** The path of a document never published: a page of the drafts, and a missing one of the published content. */
+const UPCOMING_PATH = `${space.defaultLocale}/${upcomingPost.fullSlug}`;
+
 /** Paths with no page: no locale, an unknown slug, a document never published. */
-export const MISSING_PATHS = [
-  'home',
-  helloWorldPost.fullSlug,
-  plain.fullSlug,
-  `${space.defaultLocale}/does-not-exist`,
-  `${space.defaultLocale}/${upcomingPost.fullSlug}`,
-];
+export const MISSING_PATHS = ['home', helloWorldPost.fullSlug, plain.fullSlug, `${space.defaultLocale}/does-not-exist`, UPCOMING_PATH];
+
+/** The paths with no page in a preview deployment, which shows the documents never published. */
+export const MISSING_DRAFT_PATHS = MISSING_PATHS.filter(path => path !== UPCOMING_PATH);

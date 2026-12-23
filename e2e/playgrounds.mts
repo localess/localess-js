@@ -34,6 +34,11 @@ export type Playground = {
    * `node_modules/.bin`, or the root's, as `npm run` finds it.
    */
   serve?: string[];
+  /**
+   * It has a preview mode: the server of the same build, started with `LOCALESS_PREVIEW=true`, shows drafts, as the deployment
+   * editors use would. The harness starts it a second time to check that.
+   */
+  preview?: true;
   /** How the `components` page renders its blocks. Required with {@link Playground.pages}, {@link Playground.serve} and {@link Playground.spa}. */
   blocks?: Blocks;
   /** Text the build's output must contain, such as a warning. */
@@ -86,6 +91,7 @@ export const PLAYGROUNDS: Playground[] = [
     served: ['.next/server/app'],
     clean: ['.next'],
     serve: ['next', 'start', '-p', '{port}'],
+    preview: true,
     blocks: { registry: 'hand' },
     saveEvents: 'render',
     typesCheckedByBuild: true,
@@ -104,6 +110,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssr',
     public: ['build/client'],
     serve: ['react-router-serve', './build/server/index.js'],
+    preview: true,
     output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder', fallback: 'component' },
   },
@@ -118,6 +125,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'tanstack-start-ssr',
     public: ['dist/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    preview: true,
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder' },
     lint: ['lint', 'check'],
@@ -235,6 +243,9 @@ export const PLAYGROUNDS: Playground[] = [
     lint: ['lint'],
   },
 ];
+
+/** What {@link Playground.preview} adds to the environment: the only `LOCALESS_*` variable a playground gets, and no credential. */
+export const PREVIEW_ENV = { LOCALESS_PREVIEW: 'true' };
 
 /** The environment a playground builds and runs in: this one, without any `LOCALESS_*` variable, so no real credential reaches it. */
 export function playgroundEnv(): NodeJS.ProcessEnv {

@@ -33,6 +33,20 @@ npm run dev
 
 Open the local URL printed in the terminal (Vite's default is `http://localhost:5173`).
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm start
+```
+
+`app/shared/server/localess.server.ts` then reads drafts (`version: "draft"`) and keeps no cache, so a reload shows what was just saved.
+With the mock, Home's title ends in "(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. Drafts need a
+Preview token. This playground uses one for both; a real public site can use a Public token.
+
 ## Point it at your own Localess space
 
 Replace `origin` and `spaceId` in `vite.config.ts` and in `app/shared/server/localess.server.ts`, and `token` in the latter, with your own:

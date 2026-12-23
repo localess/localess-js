@@ -35,6 +35,20 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm start
+```
+
+`src/shared/utils/localess.ts` then reads drafts (`version: "draft"`) and keeps no cache, so a reload shows what was just saved. With the
+mock, Home's title ends in "(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. Drafts need a Preview
+token. This playground uses one for both; a real public site can use a Public token.
+
 ## Point it at your own Localess space
 
 `src/shared/utils/localess.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`, and `token` there with your

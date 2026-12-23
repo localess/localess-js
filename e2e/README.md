@@ -226,6 +226,11 @@ each playground with `npm run build`, one after another, and checks:
   `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
   the client retried. No error page may contain such a token.
+- **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`): the server of the same
+  build is started again with `LOCALESS_PREVIEW=true`, the only `LOCALESS_*` variable the harness passes on, and asked for every page. Each
+  must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which were never published, and a link
+  and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for again must be read again, since an
+  editor who reloads expects what was just saved, and no answer may contain a token the browser must not hold.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good

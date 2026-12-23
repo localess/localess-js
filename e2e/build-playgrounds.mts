@@ -9,9 +9,9 @@ import { helloWorldPost } from './mock-server/fixtures/blog.mts';
 import { plain } from './mock-server/fixtures/fields.mts';
 import { ANY_SECRET_TOKEN, ANY_TOKEN, space } from './mock-server/fixtures/space.mts';
 import { type Fault, type RecordedRequest, startMockServer } from './mock-server/server.mts';
-import { contentProblems, LOCALES, MISSING_PATHS, pageChecks } from './page-checks.mts';
+import { contentProblems, LOCALES, MISSING_DRAFT_PATHS, MISSING_PATHS, pageChecks } from './page-checks.mts';
 import { generateTypes, staleTypes } from './playground-types.mts';
-import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, resolveProgram } from './playgrounds.mts';
+import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, PREVIEW_ENV, resolveProgram } from './playgrounds.mts';
 
 const SERVER_CODE = new Set(['.js', '.mjs', '.cjs', '.map', '.json']);
 
@@ -244,6 +244,44 @@ async function servedProblems(base: string, playground: Playground, blocks: Bloc
   return { problems, urls };
 }
 
+/**
+ * What is wrong with a server in preview mode ({@link Playground.preview}): the drafts it must show, on every page, without a
+ * token in an answer; whether each read asked for drafts; and whether a page asked for again is read again, so an editor who
+ * reloads sees what was just saved.
+ */
+async function previewProblems(base: string, playground: Playground, blocks: Blocks): Promise<{ problems: string[]; urls: number }> {
+  const problems: string[] = [];
+  const firstRequest = mock.requests.length;
+  let urls = 0;
+  const get = async (path: string) => {
+    urls++;
+    const response = await fetch(new URL(`/${path}`, base), { redirect: 'manual' });
+    const html = await response.text();
+    const token = tokenIn(html, playground);
+    if (token) problems.push(`${path}: the answer contains ${token}`);
+    return { status: response.status, html };
+  };
+  for (const check of pageChecks(blocks, 'draft')) {
+    const { status, html } = await get(check.path);
+    if (status !== 200) problems.push(`${check.path}: answered ${status}, expected 200`);
+    else problems.push(...contentProblems(check, html, playground.transferState ?? false));
+  }
+  for (const path of MISSING_DRAFT_PATHS) {
+    const { status } = await get(path);
+    if (status !== 404) problems.push(`${path}: answered ${status}, expected 404, since no page is there`);
+  }
+  const beforeReload = mock.requests.length;
+  await get(`en/${helloWorldPost.fullSlug}`);
+  if (!mock.requests.slice(beforeReload).some(request => request.path.endsWith(`/contents/slugs/${helloWorldPost.fullSlug}`))) {
+    problems.push(`en/${helloWorldPost.fullSlug}: shown from a cache when asked for again, so a reload hides what an editor saved`);
+  }
+  const reads = mock.requests.slice(firstRequest);
+  const published = new Set(reads.filter(request => request.query.version !== 'draft').map(request => request.path));
+  for (const path of published) problems.push(`it read published content from ${path}`);
+  problems.push(...requestProblems(reads));
+  return { problems: problems.map(problem => `in preview mode, ${problem}`), urls };
+}
+
 /** The pid of the running SSR server, whose process group is killed if this script exits while it runs. */
 let serverPid: number | undefined;
 process.on('exit', () => {
@@ -274,12 +312,16 @@ function freePort(): Promise<number> {
 type Server = { url: string; output: () => string; stop: () => Promise<void> };
 
 /** Starts a playground's built server and waits until it answers, for 30 seconds at most. */
-async function startServer(dir: string, command: string[]): Promise<Server | { problem: string; output: string }> {
+async function startServer(
+  dir: string,
+  command: string[],
+  env: NodeJS.ProcessEnv = {}
+): Promise<Server | { problem: string; output: string }> {
   const port = await freePort();
   const [program, ...args] = command.map(part => part.replaceAll('{port}', String(port)));
   const child = spawn(resolveProgram(dir, program), args, {
     cwd: dir,
-    env: { ...playgroundEnv(), PORT: String(port) },
+    env: { ...playgroundEnv(), ...env, PORT: String(port) },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -438,11 +480,31 @@ for (const playground of selected) {
     }
   }
 
+  let previewed = '';
+  if (problems.length === 0 && playground.serve && playground.preview && !values['no-serve']) {
+    if (!playground.blocks) throw new Error(`${playground.name} has preview but no blocks`);
+    const previewStarted = Date.now();
+    const server = await startServer(dir, playground.serve, PREVIEW_ENV);
+    if ('problem' in server) {
+      problems.push(`in preview mode, ${server.problem}`);
+      if (!values.verbose) console.error(server.output.split('\n').slice(-60).join('\n'));
+    } else {
+      try {
+        const result = await previewProblems(server.url, playground, playground.blocks);
+        problems.push(...result.problems);
+        previewed = `; drafts on ${result.urls} URLs in ${((Date.now() - previewStarted) / 1000).toFixed(1)}s`;
+      } finally {
+        await server.stop();
+      }
+      if (problems.length > 0 && !values.verbose) console.error(server.output().split('\n').slice(-30).join('\n'));
+    }
+  }
+
   problems.push(...lintProblems);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const requests = values['no-build'] || !typesChecked ? '' : `, ${buildRequests} API requests`;
   console.log(
-    `${problems.length === 0 ? 'ok  ' : 'FAIL'} ${playground.name} (${typecheck}${lint}${seconds}s${requests}${served}${problems.length === 0 ? outage : ''})`
+    `${problems.length === 0 ? 'ok  ' : 'FAIL'} ${playground.name} (${typecheck}${lint}${seconds}s${requests}${served}${previewed}${problems.length === 0 ? outage : ''})`
   );
   for (const problem of problems) console.log(`       ${problem}`);
   if (problems.length > 0) failures.push({ name: playground.name, problems });
@@ -457,7 +519,9 @@ if (failures.length > 0) {
 const servedCount = values['no-serve'] ? 0 : selected.filter(playground => playground.serve).length;
 const servedText = servedCount > 0 ? `, ${servedCount} of them served and requested,` : '';
 const checked = [values['no-typecheck'] ? '' : 'type-checked', values['no-lint'] ? '' : 'linted'].filter(Boolean).join(', ');
+const previewCount = values['no-serve'] ? 0 : selected.filter(playground => playground.preview).length;
+const previewText = previewCount > 0 ? ` ${previewCount} showed drafts in preview mode,` : '';
 const typesText = checked ? ` ${checked} and` : '';
 console.log(
-  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText} with no token in what a browser loads that should not be there.`
+  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText}${previewText} with no token in what a browser loads that should not be there.`
 );
