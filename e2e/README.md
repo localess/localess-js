@@ -371,6 +371,10 @@ page. The tests check that:
 - a reload of the page tells the editor with `unload`, then pings again, reports its blocks and hooks them;
 - an `input` and a `change` event update the page without reloading it, an event for another document changes nothing, and a block an edit
   adds is hooked, so a click on it selects it;
+- a block type the page has never shown renders when an edit adds it, without a reload, and a click on it selects it: a `Button` on the
+  `components` page, whose component file the playgrounds marked `lazyComponents` in `playgrounds.mts` (Angular and Analog, which register
+  with `import()`) load only then; and `teaser-card` and `NewBlock` on Home, each by its component, the fallback component or the message,
+  or hidden where `fallbackComponent` is `false`;
 - an edit the editor sent for Home before the page showing it was reached by client-side navigation (the header's locale link) shows as soon
   as that page opens, and the page reports its new blocks (Astro, which loads every page in full, aside);
 - on `save`, `publish` and `unpublish`, the page does what its framework does, as `saveEvents` in `playgrounds.mts` records: `keep` (the

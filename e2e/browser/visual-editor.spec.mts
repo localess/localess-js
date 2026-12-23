@@ -1,10 +1,10 @@
-import { expect, type Frame, type Page, test } from '@playwright/test';
+import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
-import { newBlock } from '../mock-server/fixtures/components.mts';
+import { components, newBlock, teaserCard } from '../mock-server/fixtures/components.mts';
 import { delta, draftOnly, gamma, readmeAsset, redAsset, richTextPage, translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
-import type { Card, Fields, Page as HomePage, RichTextPage } from '../mock-server/fixtures/schemas.mts';
+import type { Button, Card, Fields, Page as HomePage, RichTextPage } from '../mock-server/fixtures/schemas.mts';
 import { metadataOf } from '../mock-server/server.mts';
 import type { FixtureDocument } from '../mock-server/types.mts';
 import { comparableHtml, markdownHtml, richTextHtml } from '../page-checks.mts';
@@ -86,14 +86,39 @@ async function wasReloaded(frame: Frame): Promise<boolean> {
   return frame.evaluate(() => (window as unknown as { e2eLoaded?: string }).e2eLoaded !== 'before the edits');
 }
 
-/** Waits for the handshake, then types into the text field until the page shows it: it listens then. */
-async function typeOnceListening(page: Page, frame: Frame): Promise<void> {
+/** Waits for the handshake, then sends the `edited` document until `field` shows `text`: the page listens then. */
+async function editOnceListening(
+  page: Page,
+  frame: Frame,
+  documentId: string,
+  edited: object,
+  field: Locator,
+  text: string
+): Promise<void> {
   await connected(page, frame);
-  const text = frame.locator('[data-e2e="text"]').first();
   await expect(async () => {
-    await send(page, { type: 'input', documentId: translated.id, data: { ...fields, text: 'Text (typed)' } });
-    await expect(text).toHaveText('Text (typed)', { timeout: 1000 });
+    await send(page, { type: 'input', documentId, data: edited });
+    await expect(field).toHaveText(text, { timeout: 1000 });
   }, 'an input event, once the page listens').toPass();
+}
+
+/** Types into the text field of {@link PATH}'s page once it listens. */
+async function typeOnceListening(page: Page, frame: Frame): Promise<void> {
+  const text = 'Text (typed)';
+  await editOnceListening(page, frame, translated.id, { ...fields, text }, frame.locator('[data-e2e="text"]').first(), text);
+}
+
+/** Shows the English page of `document` in the editor, and types into its title once it listens. */
+async function openPageEdited(
+  page: Page,
+  baseURL: string | undefined,
+  document: FixtureDocument
+): Promise<{ frame: Frame; data: HomePage }> {
+  const data = { ...published<HomePage>(document, 'en'), title: 'Title (typed)' };
+  const root = `[data-ll-id="${data._id}"]`;
+  const frame = await openInEditor(page, `${baseURL}/en/${document.fullSlug}`, root);
+  await editOnceListening(page, frame, document.id, data, frame.locator(`${root} [data-ll-field="title"]`).first(), data.title);
+  return { frame, data };
 }
 
 /**
@@ -660,6 +685,83 @@ test.describe('in the Visual Editor', () => {
     await expect
       .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the added block')
       .toEqual([expect.objectContaining({ type: 'selectSchema', id: added._id })]);
+  });
+
+  test.describe('a block type the page has never shown', () => {
+    test.beforeEach(() => {
+      const { liveEditing } = currentPlayground();
+      test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
+    });
+
+    /** Checks that the added block is hooked, and that a click on it selects it. */
+    async function expectSelectable(page: Page, block: Locator, id: string, schema: string): Promise<void> {
+      await expect(block, `the added ${schema}, hooked`).toHaveAttribute('data-ll-hook', 'true');
+      await clearMessages(page);
+      await block.click();
+      await expect
+        .poll(() => messagesOf(page, 'selectSchema'), `selectSchema for the added ${schema}`)
+        .toEqual([expect.objectContaining({ type: 'selectSchema', id, schema })]);
+    }
+
+    test('renders with its component, loaded then where the playground loads it lazily', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const { frame, data } = await openPageEdited(page, baseURL, components);
+      await markLoaded(frame);
+      await settle(page);
+      await expect(frame.locator('[data-ll-schema="Button"]'), 'buttons before the edit').toHaveCount(0);
+      const scripts: string[] = [];
+      page.on('request', request => {
+        if (request.resourceType() === 'script') scripts.push(request.url());
+      });
+
+      const added: Button = { _id: 'e2e-components-button-added', _schema: 'Button', label: 'Added button', type: 'primary' };
+      await send(page, { type: 'change', documentId: components.id, data: { ...data, buttons: [added] } });
+      const button = frame.locator(`[data-ll-id="${added._id}"]`).first();
+      await expect(button, 'the added button').toHaveText(added.label);
+      if (currentPlayground().lazyComponents) expect(scripts, "the scripts loaded for the button's component").not.toEqual([]);
+      await expectSelectable(page, button, added._id, added._schema);
+
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('renders by its folder component, or as a block with none, next to the rest of the page', async ({ page, baseURL }) => {
+      const { blocks } = currentPlayground();
+      const watched = watch(page);
+      const { frame, data } = await openPageEdited(page, baseURL, home);
+      await markLoaded(frame);
+
+      const teaser = { ...teaserCard, _id: 'e2e-home-teaser-added' };
+      const unknown = { ...newBlock, _id: 'e2e-home-new-block-added' };
+      const title = 'Title (with new blocks)';
+      await send(page, { type: 'change', documentId: home.id, data: { ...data, title, blocks: [teaser, unknown] } });
+      await expect(frame.locator(`[data-ll-id="${data._id}"] [data-ll-field="title"]`).first()).toHaveText(title);
+
+      for (const added of [teaser, unknown]) {
+        const block = frame.locator(`[data-ll-id="${added._id}"]`).first();
+        if (added === teaser && blocks?.registry === 'folder') {
+          await expect(block, 'the added teaser card').toContainText(teaser.title);
+          await expect(block, 'the added teaser card').not.toContainText('No component for schema');
+        } else if (blocks?.fallback === 'hidden') {
+          await frame.waitForTimeout(IGNORED_EVENT_WAIT);
+          await expect(block, `the added ${added._schema}, hidden`).toHaveCount(0);
+          await expect(frame.locator('body'), `the added ${added._schema}, hidden`).not.toContainText(added._schema);
+          continue;
+        } else if (blocks?.fallback === 'component') {
+          await expect(block, `the fallback component of ${added._schema}`).toHaveAttribute('data-e2e', 'fallback');
+          await expect(block, `the fallback component of ${added._schema}`).toContainText(added._schema);
+        } else {
+          await expect(block, `the message for ${added._schema}`).toContainText(`No component for schema ${added._schema}.`);
+        }
+        await expectSelectable(page, block, added._id, added._schema);
+      }
+
+      for (const button of data.buttons ?? []) {
+        await expect(frame.locator(`[data-ll-id="${button._id}"]`).first(), 'a button from before the edit').toHaveText(button.label);
+      }
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
   });
 
   test('shows an edit the editor sent before the page was reached by client-side navigation', async ({ page, baseURL }) => {

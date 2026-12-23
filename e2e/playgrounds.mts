@@ -43,6 +43,8 @@ export type Playground = {
   endpoints?: Record<string, string>;
   /** How the `components` page renders its blocks. Required with {@link Playground.pages}, {@link Playground.serve} and {@link Playground.spa}. */
   blocks?: Blocks;
+  /** It registers its components with `import()`, `Page` aside, so the browser loads a component's file when a page first shows it. */
+  lazyComponents?: true;
   /** Text the build's output must contain, such as a warning. */
   output?: string[];
   /** Each prerendered page hands its locale's translations to the browser in Angular's `TransferState` (`<script id="ng-state">`). */
@@ -205,6 +207,7 @@ export const PLAYGROUNDS: Playground[] = [
     serve: ['node', 'dist/angular-ssr/server/server.mjs'],
     preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
+    lazyComponents: true,
     transferState: true,
     typesCheckedByBuild: true,
   },
@@ -213,6 +216,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist/angular-ssg/browser'],
     pages: 'dist/angular-ssg/browser',
     blocks: { registry: 'hand', fallback: 'hidden' },
+    lazyComponents: true,
     transferState: true,
     typesCheckedByBuild: true,
   },
@@ -222,6 +226,7 @@ export const PLAYGROUNDS: Playground[] = [
     serve: ['node', 'dist/analog/server/index.mjs'],
     preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
+    lazyComponents: true,
     transferState: true,
     typesCheckedByBuild: true,
   },
@@ -230,6 +235,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist/client', 'dist/analog/public'],
     pages: 'dist/analog/public',
     blocks: { registry: 'hand' },
+    lazyComponents: true,
     transferState: true,
     typesCheckedByBuild: true,
   },
@@ -261,6 +267,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist/angular-spa/browser'],
     spa: { dir: 'dist/angular-spa/browser', fallback: 'index.html' },
     blocks: { registry: 'hand' },
+    lazyComponents: true,
     typesCheckedByBuild: true,
   },
 ];
