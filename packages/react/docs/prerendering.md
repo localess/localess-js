@@ -98,6 +98,12 @@ the browser loads (the root route), and render the default export's `LocalessDoc
 
 To prerender CMS pages, the build needs the list of paths before it renders any page. Read it with the client the pages use.
 
+- **List `/` yourself.** `getLinks()` returns documents, so it has `/home` but not `/`, and without `/` the site has no home page. Keep
+  `/home` in the list too: `findLink` returns it for a link to the home document. The examples take `home` as the slug served at `/`, as
+  [setup.md](setup.md#routing-cms-pages) does.
+- **With the locale in the URL**, list every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
+  client does not list a space's locales: keep that list in your app.
+
 **React Router v7 and TanStack Start** compute the list in their config file, which runs before any Vite plugin or virtual module exists.
 Import the client's file there by a relative path. It works because that file imports only `@localess/react/ssr`, not `virtual:localess`:
 
@@ -110,7 +116,7 @@ export default {
   ssr: false,
   async prerender() {
     const links = await client.getLinks({ kind: 'document' });
-    return Object.values(links).map(link => `/${link.fullSlug}`);
+    return ['/', ...Object.values(links).map(link => `/${link.fullSlug}`)];
   },
 } satisfies Config;
 ```
@@ -129,7 +135,7 @@ export default defineConfig(async () => {
       localess({ origin: '...', spaceId: '...', componentsDir: 'src/components/localess' }),
       tanstackStart({
         prerender: { enabled: true },
-        pages: Object.values(links).map(link => ({ path: `/${link.fullSlug}` })),
+        pages: [{ path: '/' }, ...Object.values(links).map(link => ({ path: `/${link.fullSlug}` }))],
       }),
     ],
   };
@@ -149,6 +155,6 @@ import { client } from '@/lib/localess';
 
 export async function generateStaticParams() {
   const links = await client.getLinks({ kind: 'document' });
-  return Object.values(links).map(link => ({ path: link.fullSlug.split('/') }));
+  return [{ path: [] }, ...Object.values(links).map(link => ({ path: link.fullSlug.split('/') }))]; // { path: [] } is `/`
 }
 ```

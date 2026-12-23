@@ -37,13 +37,16 @@ export const serverRoutes: ServerRoute[] = [
     fallback: PrerenderFallback.None,
     async getPrerenderParams() {
       const links = await inject(LocalessContentService).links({ kind: 'document' });
-      return Object.values(links).map(link => ({ '**': link.fullSlug }));
+      return [{ '**': '' }, ...Object.values(links).map(link => ({ '**': link.fullSlug }))]; // { '**': '' } is `/`
     },
   },
 ];
 ```
 
-- Add one entry per locale when your routes carry a locale prefix.
+- **List `/` yourself**, as above: `links()` returns documents, so it has `/home` but not `/`, and without it the site has no `index.html`.
+  Keep `/home` too: `findLink` returns it for a link to the home document.
+- With the locale in the URL, list every page once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client
+  does not list a space's locales: keep that list in your app.
 - `PrerenderFallback.None` makes a page the build did not write a 404. Have your host answer `404` for it, not the home page with `200`: the
   browser would look for the page's content there. A document published after the build needs a new build, as in any static site. With
   `PrerenderFallback.Client` the browser would render it, which takes a client with a Public token in `app.config.ts`.
@@ -108,7 +111,7 @@ export default defineConfig({
       prerender: {
         routes: async () => {
           const links = await client.getLinks({ kind: 'document' });
-          return Object.values(links).map(link => `/${link.fullSlug}`);
+          return ['/', ...Object.values(links).map(link => `/${link.fullSlug}`)];
         },
       },
     }),

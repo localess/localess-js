@@ -113,6 +113,10 @@ export default defineNuxtConfig({
 });
 ```
 
+`/` is added by hand because `getLinks()` returns documents: it has `/home`, which `findLink` returns for a link to the home document, but
+not `/`. With the locale in the URL, add every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
+client does not list a space's locales: keep that list in your app.
+
 **Live editing works on a static site too:** the browser applies the edits, with no server. Generate the site twice:
 
 - **The public site:** as above, with sync off. Its pages hold what the build fetched, so never build it with `version: 'draft'`.

@@ -60,7 +60,7 @@ SvelteKit serializes `data` into the page, so the browser renders the same conte
 ### Prerendering
 
 For a static site, SvelteKit prerenders the pages it reaches through links. List every document with `entries`, so pages no link points to
-are built too:
+are built too, and `/` itself, which SvelteKit does not add for a `[...slug]` route:
 
 ```typescript
 // src/routes/[...slug]/+page.server.ts
@@ -70,9 +70,13 @@ export const prerender = true;
 
 export const entries: EntryGenerator = async () => {
   const links = await client.getLinks({ kind: 'document' });
-  return Object.values(links).map(link => ({ slug: link.fullSlug }));
+  return [{ slug: '' }, ...Object.values(links).map(link => ({ slug: link.fullSlug }))]; // { slug: '' } is `/`
 };
 ```
+
+Keep `/home` in the list, next to `/`: `findLink` returns it for a link to the home document. With the locale in the URL, list every page
+once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client does not list a space's locales: keep that list
+in your app.
 
 The token is read by the build only, and is in no file of the site.
 

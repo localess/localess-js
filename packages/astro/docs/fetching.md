@@ -54,10 +54,10 @@ import type { Page } from '../../.localess/localess';
 
 export async function getStaticPaths() {
   const links = await client.getLinks({ kind: 'document' });
-  return Object.values(links).map(link => ({
-    params: { slug: link.fullSlug === 'home' ? undefined : link.fullSlug },
-    props: { slug: link.fullSlug },
-  }));
+  return [
+    { params: { slug: undefined }, props: { slug: 'home' } }, // `/`
+    ...Object.values(links).map(link => ({ params: { slug: link.fullSlug }, props: { slug: link.fullSlug } })),
+  ];
 }
 
 const { slug } = Astro.props as { slug: string };
@@ -69,6 +69,9 @@ const content: Content<Page> = await client.getContentBySlug<Page>(slug, { local
 </Layout>
 ```
 
+- The home document is built twice, at `/` and at `/home`: `findLink` returns `/home` for a link to it.
+- With the locale in the URL, list every page once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client
+  does not list a space's locales: keep that list in your app.
 - A fetch that fails stops the build, which is what you want: a page is never built half empty.
 - New or changed content shows after the next build. Rebuild on publish, with a webhook from Localess to your host's build hook.
 - `getLinks()` lists the published documents; with `version: 'draft'` (a Preview token), every document, published or not.
