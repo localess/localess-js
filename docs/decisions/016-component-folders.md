@@ -53,7 +53,8 @@ identifies a schema in its space. The CLI names generated types with it.
    no other package has one. The option is a path where the setup is a config file (`@localess/react/vite`, `@localess/nuxt`,
    `@localess/astro`) and the component itself where it is app code (`defineLocaless()`, Vue's plugin, Angular's
    `withLocalessComponents()`), as `components` is. Everywhere `false` renders nothing for such a block and logs no warning: a site chooses
-   to hide it, so nothing overrides the choice, not even the Visual Editor.
+   to hide it, so nothing overrides the choice, not even the Visual Editor. _Update (2026-12-23):_ `@localess/vue/vite` takes the option as
+   a path too, as it now generates the `defineLocaless()` call, like `@localess/react/vite`.
 
 ## Consequences
 

@@ -15,13 +15,14 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 |---|---|
 | A Nuxt app | `@localess/nuxt` instead: it wraps this package and sets it up from `nuxt.config.ts` |
 | `main.ts`, components, composables, the file that creates the client | `@localess/vue` |
-| `vite.config.ts`, to register components from a folder | `@localess/vue/vite` |
+| `vite.config.ts`, to register components from a folder and generate the `defineLocaless()` call | `@localess/vue/vite` |
 
 ## Rules
 
 - **Two calls: `defineLocaless()` renders, `localessClient()` fetches.** `defineLocaless()` goes in
   `main.ts`, before the app mounts, and on the server too if the app renders there. It takes no token
-  and returns nothing. It is not a Vue plugin: no `app.use()`. With `@localess/nuxt`, the module calls it.
+  and returns nothing. It is not a Vue plugin: no `app.use()`. `@localess/nuxt` calls it for you, and
+  with `@localess/vue/vite` `import 'virtual:localess'` does: do not call it too.
 - **Create the client where you fetch, in a file of its own:** in a server-only file, where a Preview
   token (drafts) stays, or in a browser-only app in the browser, with a Public token. Management
   tokens (`mgt_…`) are for `@localess/cli` only.
@@ -56,6 +57,6 @@ Open only the file the task needs.
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
 | `docs/ssr.md` | fetch on the server, drafts included, in Vue SSR or a Nuxt app without `@localess/nuxt` |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; drafts; `useLocalessSync` and `localessSyncOnDocument` |
-| `docs/vite-plugin.md` | register components from a folder with `@localess/vue/vite`; which schema a file serves |
+| `docs/vite-plugin.md` | set up with `@localess/vue/vite` and `virtual:localess`; which schema a file serves |
 | `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; asset URLs and `findAsset`; render rich text and Markdown |
 | `docs/api-reference.md` | look up every export of both entry points |

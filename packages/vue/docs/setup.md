@@ -22,10 +22,10 @@ server.
 
 Neither needs the other. Live editing needs no token either: the Visual Editor sends the edits to the page.
 
-| App                              | `defineLocaless()`               | `localessClient()`                        |
-| -------------------------------- | -------------------------------- | ----------------------------------------- |
-| Browser only, such as a Vite SPA | in `main.ts`                     | in `src/localess.ts`, with a Public token |
-| Rendered on a server             | on the server and in the browser | in a server-only file (`docs/ssr.md`)     |
+| App                              | `defineLocaless()`                  | `localessClient()`                        |
+| -------------------------------- | ----------------------------------- | ----------------------------------------- |
+| Browser only, such as a Vite SPA | in `main.ts`, or by the Vite plugin | in `src/localess.ts`, with a Public token |
+| Rendered on a server             | on the server and in the browser    | in a server-only file (`docs/ssr.md`)     |
 
 ## `defineLocaless()`
 
@@ -51,6 +51,8 @@ createApp(App).mount('#app');
 - **It is not a Vue plugin:** there is no `app.use()`. The settings belong to the module, so there is one set per page, and one per server
   process. An app rendered on a server calls it on both sides with the same options.
 - Calling it again replaces the components and settings.
+- **With Vite, the plugin can make this call**, with the components of a folder: `import 'virtual:localess'` replaces it
+  (`docs/vite-plugin.md`).
 
 | Option (`LocalessOptions`) | Default  | What it does                                                                                                                             |
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

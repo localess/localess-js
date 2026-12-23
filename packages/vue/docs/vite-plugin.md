@@ -1,26 +1,50 @@
-# `@localess/vue/vite`: registering components from a folder
+# `@localess/vue/vite`: components from a folder, and the setup call
 
-The plugin builds the component registry from your files, so you do not list every component in `main.ts`. It only registers components: it
-never sees a token, and fetches nothing.
+The plugin builds the component registry from your files and generates the `defineLocaless()` call, so `main.ts` only imports it. It works
+as `@localess/react/vite` does. For Nuxt, use `@localess/nuxt` instead.
+
+The plugin sets up rendering, not fetching, so it takes no token: what it generates is in the browser bundle, where every visitor can read
+it. Fetch with a client of your own (`docs/setup.md`).
+
+## Setup
 
 ```typescript
 // vite.config.ts
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { localess } from '@localess/vue/vite';
 
-export default defineConfig({
-  plugins: [vue(), localess({ componentsDir: 'src/components/localess' })],
+export default defineConfig(({ mode }) => {
+  // Vite does not put .env values into process.env while it loads this file.
+  const env = loadEnv(mode, process.cwd());
+  return {
+    plugins: [
+      vue(),
+      localess({
+        origin: env.VITE_LOCALESS_ORIGIN,
+        spaceId: env.VITE_LOCALESS_SPACE_ID,
+        enableSync: env.VITE_LOCALESS_PREVIEW === 'true', // only on the deployment editors use
+        componentsDir: 'src/components/localess',
+        components: { HeroSection: 'overrides/Hero.vue' }, // optional
+        fallbackComponent: 'Fallback.vue', // optional
+      }),
+    ],
+  };
 });
 ```
 
+Import the generated module once, before the app mounts:
+
 ```typescript
 // main.ts
-import { defineLocaless } from '@localess/vue';
-import { localessComponents } from 'virtual:localess-vue-components';
+import 'virtual:localess';
+import { createApp } from 'vue';
+import App from './App.vue';
 
-defineLocaless({ origin, spaceId, components: localessComponents });
+createApp(App).mount('#app');
 ```
+
+An app rendered on a server imports it in a module that both its server entry and its browser entry load.
 
 TypeScript learns the virtual module from `@localess/vue/vite/virtual-modules`, a types-only entry. Add it to your `tsconfig.json` the way
 you add `vite/client`:
@@ -29,16 +53,42 @@ you add `vite/client`:
 { "compilerOptions": { "types": ["vite/client", "@localess/vue/vite/virtual-modules"] } }
 ```
 
+`localessClient()` needs the same `origin` and `spaceId`, in its own file: read both from the same environment variables, as above.
+
 ## Options: `LocalessOptions`
 
-| Option          | Default | What it does                                                                                                                                                                                                                                                             |
-| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `componentsDir` | none    | Folder, from the project root, whose `.vue` files are registered, subfolders included, without Histoire stories (`*.story.vue`). Unset, no folder is read                                                                                                                |
-| `components`    | none    | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `'blocks.ts#HeroBlock'` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build |
+| Option              | Default   | What it does                                                                                                                                                                                                               |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`            | required  | The Localess origin, with protocol: `https://my-localess.web.app`                                                                                                                                                          |
+| `spaceId`           | required  | The space ID, from the space settings                                                                                                                                                                                      |
+| `enableSync`        | `false`   | Loads the Visual Editor sync script when the page is open in the editor (`docs/visual-editor.md`)                                                                                                                          |
+| `debug`             | `false`   | Turns on the sync script's messages                                                                                                                                                                                        |
+| `componentsDir`     | none      | Folder, from the project root, whose `.vue` files are registered, subfolders included, without Histoire stories (`*.story.vue`). Unset, no folder is read                                                                  |
+| `components`        | none      | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `'blocks.ts#HeroBlock'` for a named export. An entry always wins over a file in `componentsDir` |
+| `fallbackComponent` | a message | What a block whose schema has no component renders: the path of a component, written as in `components`; `false` for nothing, with no warning. Unset, a message naming the schema                                          |
 
-`VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID` is the module id, `'virtual:localess-vue-components'`.
+A missing `origin` or `spaceId`, or a path that does not resolve, fails the build. The fallback's file is not registered for a schema, even
+inside `componentsDir`. An option that is not in the table, such as a `token` passed by mistake, never reaches the browser bundle.
 
-The plugin has no fallback option: pass `fallbackComponent` to `defineLocaless()` with the registry.
+An app that learns its `origin` at run time, or registers components lazily, does without the plugin: call `defineLocaless()` with a
+registry of your own (`docs/setup.md`).
+
+## Check the configuration
+
+The dev server and the build print how the plugin is configured, in the terminal, so `defineLocaless()` prints nothing in the browser:
+
+```
+[Localess] @localess/vue 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Components      12 from src/components/localess, 3 set by hand
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Debug           disabled (default)
+```
+
+A `⚠` marks a likely mistake, such as a `componentsDir` that does not exist. Vite's `logLevel: 'warn'` or `'silent'` hides the message.
 
 ## Which schema a file serves
 

@@ -72,13 +72,11 @@ whose own docs ship in its package.
 
 ```typescript
 export { localess }; // (options: LocalessOptions) => Plugin[]
-export type { LocalessOptions }; // { componentsDir?, components? }: the plugin's, not those of defineLocaless()
-export { VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID }; // 'virtual:localess-vue-components'
+export type { LocalessOptions }; // the plugin's: { origin, spaceId, enableSync?, debug?, componentsDir?, components?, fallbackComponent? }; its components are paths, not those of defineLocaless()
 
 // @localess/vue/vite/virtual-modules — add to tsconfig compilerOptions.types
-declare module 'virtual:localess-vue-components' {
-  export const localessComponents: Record<string, Component>;
-}
+declare module 'virtual:localess' {} // import it once, before the app mounts: it calls defineLocaless()
+declare module 'virtual:localess-components' {} // internal
 ```
 
-The virtual module exports `localessComponents`, the registry to pass to `defineLocaless()` as `components` (`docs/vite-plugin.md`).
+See `docs/vite-plugin.md`.

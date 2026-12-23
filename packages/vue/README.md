@@ -181,18 +181,32 @@ are available when you need the value rather than a component. It's built on [`@
 ## Auto-registering components with Vite
 
 Rather than listing every component by hand, the Vite plugin registers each `.vue` file in a folder you name, for the schema its file name
-gives (`hero-banner.vue` serves `HeroBanner`):
+gives (`hero-banner.vue` serves `HeroBanner`), and calls `defineLocaless()` for you:
 
 ```ts
 // vite.config.ts
 import { localess } from '@localess/vue/vite';
 
 export default defineConfig({
-  plugins: [vue(), localess({ componentsDir: 'src/components/localess' })],
+  plugins: [
+    vue(),
+    localess({
+      origin: 'https://my-localess.web.app',
+      spaceId: 'YOUR_SPACE_ID',
+      enableSync: true,
+      componentsDir: 'src/components/localess',
+    }),
+  ],
 });
 ```
 
-`components` registers individual components by path, and always wins over a file of the same name.
+```ts
+// main.ts, in place of defineLocaless()
+import 'virtual:localess';
+```
+
+`components` registers individual components by path, and always wins over a file of the same name. `fallbackComponent` is a path too, or
+`false`. The plugin takes no token.
 
 ---
 
@@ -221,7 +235,7 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                              |
 | [ssr.md](./docs/ssr.md)                         | Fetching on the server, drafts included, in Nuxt without `@localess/nuxt` or in Vue SSR                             |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`               |
-| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`, the virtual registry, which schema a file serves                                              |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`: components from a folder, the generated setup call, which schema a file serves                |
 | [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                               |
 | [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                                   |
 

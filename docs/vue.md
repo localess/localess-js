@@ -15,7 +15,7 @@ copy:
 | `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                      | [`components.md`](../packages/vue/docs/components.md)           |
 | Server-side fetching, drafts included (Nuxt without the module, Vue SSR)                           | [`ssr.md`](../packages/vue/docs/ssr.md)                         |
 | Live editing, drafts, CSP, `useLocalessSync`, `localessSyncOnDocument`                             | [`visual-editor.md`](../packages/vue/docs/visual-editor.md)     |
-| `@localess/vue/vite`, the virtual registry, which schema a file serves                             | [`vite-plugin.md`](../packages/vue/docs/vite-plugin.md)         |
+| `@localess/vue/vite`: components from a folder, the setup call, which schema a file serves         | [`vite-plugin.md`](../packages/vue/docs/vite-plugin.md)         |
 | `findLink`, `findReference`, `findAsset`, asset URLs, rich text                                    | [`content-helpers.md`](../packages/vue/docs/content-helpers.md) |
 | Every export of both entry points                                                                  | [`api-reference.md`](../packages/vue/docs/api-reference.md)     |
 
@@ -35,7 +35,7 @@ A change to the components, composables or rich text here usually needs a matchi
 | `src/composables/`          | `useLocalessSync`, `useLocalessRichText`, `useLocalessRichTextHtml`                                                                                                                   |
 | `src/richtext.ts`           | The VNode renderer over `@localess/richtext` (the package's one richtext import)                                                                                                      |
 | `src/models/`, `src/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                              |
-| `src/vite/`                 | `@localess/vue/vite`: the plugin and the `virtual:localess-vue-components` code generator                                                                                             |
+| `src/vite/`                 | `@localess/vue/vite`: the plugin and the `virtual:localess*` modules it generates, as in `@localess/react/vite`                                                                       |
 
 Import boundaries and the step-by-step for adding a composable are in [`packages/vue/CONTRIBUTING.md`](../packages/vue/CONTRIBUTING.md).
 
@@ -48,8 +48,9 @@ Import boundaries and the step-by-step for adding a composable are in [`packages
   ([roadmap/browser-token-split.md](roadmap/browser-token-split.md)).
 - **The Vite plugin matches files by schema type name** (ADR 016, [decisions/016-component-folders.md](decisions/016-component-folders.md)).
   `componentsDir` has no default; the generated registry is a `Proxy` that looks every key up through `schemaTypeName`, so `getComponent`
-  stays an `Object.hasOwn` lookup. Only the default export of a `.vue` file is read. The plugin never sees a token and has no SSR branch or
-  fallback option, unlike `@localess/react/vite`: the app passes `fallbackComponent` to `defineLocaless()` itself.
+  stays an `Object.hasOwn` lookup. Only the default export of a `.vue` file is read.
+- **The Vite plugin is `@localess/react/vite`'s, for `.vue` files:** the same options, `virtual:localess` for the setup call, and the
+  configuration printed in the terminal. It never sees a token. Change both together.
 - **`LocalessDocument` re-subscribes when `document.id` changes**, because Nuxt reuses the page component across client-side navigations.
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.

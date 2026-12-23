@@ -10,7 +10,7 @@ let _fallbackComponent: Component | false | undefined = undefined;
 const _sync = createSyncController('@localess/vue');
 let _assetPathPrefix = '';
 
-/** `@localess/nuxt` sets it: its module printed the configuration in the terminal. */
+/** `@localess/nuxt` and the call `@localess/vue/vite` generates set it: they printed the configuration in the terminal. */
 type WrapperOptions = { __configPrinted?: boolean };
 
 function componentName(component: Component): string {
@@ -51,7 +51,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * It fetches nothing and takes no token: fetch with a client of your own, created with {@link localessClient}.
  *
  * Call it in `main.ts`, before the app mounts; if the app renders on a server, call it there too. In Nuxt the
- * `@localess/nuxt` module calls it. Calling it again replaces the components and settings.
+ * `@localess/nuxt` module calls it, and with the `@localess/vue/vite` plugin `import 'virtual:localess'` does. Calling it again replaces the components and settings.
  *
  * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
  * `debug: true` prints it in production too.

@@ -6,12 +6,12 @@ TailwindCSS for styling.
 
 ## What this demonstrates
 
-- `defineLocaless()` called once in `src/main.ts`: it sets up rendering, with the components and `enableSync` for the Visual Editor's live
-  edits, and takes no token
+- Rendering set up by `@localess/vue/vite`'s `localess()` in `vite.config.ts`, which takes no token: `src/main.ts` imports
+  `virtual:localess`, the `defineLocaless()` call it generates, with the components and `enableSync` for the Visual Editor's live edits
 - The client that fetches, in `src/localess.ts`, with a **Public** token, which is in the bundle every visitor downloads
-- Components registered from a folder by `@localess/vue/vite`'s `localess({ componentsDir })` in `vite.config.ts`: `Page.vue` serves the
-  schema `Page`, and `components` maps the schemas that share a file (`fieldsplain` and `fieldsi18n` to `Fields.vue`, …). The registry
-  reaches `main.ts` as `virtual:localess-vue-components`, typed by `@localess/vue/vite/virtual-modules` in `tsconfig.app.json`
+- Components registered from a folder, with the plugin's `componentsDir`: `Page.vue` serves the schema `Page`, and `components` maps the
+  schemas that share a file (`fieldsplain` and `fieldsi18n` to `Fields.vue`, …). `@localess/vue/vite/virtual-modules` in `tsconfig.app.json`
+  gives `virtual:localess` its type
 - Fetching in the browser in `src/views/ContentView.vue`, with the client of `src/localess.ts`: the view tells a missing page
   (`LocalessApiError` with `status === 404`, `data-e2e="not-found"`) from Localess being down (anything else, `data-e2e="error"`), which a
   browser-only app has no server to answer for
@@ -39,17 +39,17 @@ SPA needs.
 
 ## Point it at your own Localess space
 
-Replace `origin`, `spaceId` and `token` in `src/localess.ts` with your own, and keep the token a **Public** one. Then set
-`SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the header reads,
-`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin` and `spaceId` in `vite.config.ts` and `src/localess.ts`, and `token` in the second, with your own, and keep the token a
+**Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the
+header reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                         | Shows                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`                | `defineLocaless()`, which takes no token, with the folder's component registry                                                                                                                                                                                                                                         |
-| `src/localess.ts`            | The space, and the client that fetches, with a Public token                                                                                                                                                                                                                                                            |
-| `vite.config.ts`             | `localess({ componentsDir, components })` from `@localess/vue/vite`                                                                                                                                                                                                                                                    |
+| `src/main.ts`                | `virtual:localess`, imported before the app mounts                                                                                                                                                                                                                                                                     |
+| `src/localess.ts`            | The client that fetches, with a Public token                                                                                                                                                                                                                                                                           |
+| `vite.config.ts`             | `localess()` from `@localess/vue/vite`: the space, the components' folder and live editing                                                                                                                                                                                                                             |
 | `src/router/index.ts`        | `/` to the default locale, and every other path to `ContentView`                                                                                                                                                                                                                                                       |
 | `src/views/ContentView.vue`  | Fetching in the browser, the missing page and the error message                                                                                                                                                                                                                                                        |
 | `src/App.vue`                | Translations for the header, read in the browser, and the active-locale nav                                                                                                                                                                                                                                            |

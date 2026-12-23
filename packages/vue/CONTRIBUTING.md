@@ -87,23 +87,28 @@ export it from `src/index.ts`, and document it in `packages/vue/docs/`.
 
 The Vite plugin lives in `src/vite/`:
 
-- `vite-plugin-localess-components.ts` — `virtual:localess-vue-components`, the component registry: `components` entries first, then the
-  `.vue` files of `componentsDir` (none by default), matched by `schemaTypeName` (ADR 016). The generated module imports `schemaTypeName`
-  from `@localess/vue` itself, so the registry is a `Proxy` that `getComponent` probes with `Object.hasOwn`.
-- `localess.ts` — `localess()`, the public entry point.
-- `virtual-modules.d.ts` — the `@localess/vue/vite/virtual-modules` entry: the ambient `declare module 'virtual:localess-vue-components'`
-  that consumers add to their tsconfig `types`. A hand-written declaration file, not a build entry: the dts plugin copies it to `dist/vite/`
-  (`copyDtsFiles: true`), and its `exports` entry has `types` alone. Keep it in line with what `generateComponentsModuleCode` exports.
+- `vite-plugin-localess-components.ts` — `virtual:localess-components`, the component registry and fallback component: `components` entries
+  first, then the `.vue` files of `componentsDir` (none by default), matched by `schemaTypeName` (ADR 016). The generated module imports
+  `schemaTypeName` from `@localess/vue` itself, so the registry is a `Proxy` that `getComponent` probes with `Object.hasOwn`.
+- `vite-plugin-localess-init.ts` — `virtual:localess`, the generated `defineLocaless()` call, the same on a server and in a browser.
+- `vite-plugin-localess-config-message.ts` — prints the configuration in the terminal (`logLocalessConfig` with Vite's logger). The
+  generated call passes the internal `__configPrinted`, so it does not print again.
+- `localess.ts` — `localess()`, the public entry point combining the three plugins; validates `origin` and `spaceId`.
+- `virtual-modules.d.ts` — the `@localess/vue/vite/virtual-modules` entry: the ambient `declare module` declarations that consumers add to
+  their tsconfig `types`. A hand-written declaration file, not a build entry: the dts plugin copies it to `dist/vite/`
+  (`copyDtsFiles: true`), and its `exports` entry has `types` alone.
 
 Rules:
 
-- The virtual module is generated as a **string**, not a live JS value — a `vite.config.ts` option can't become a live cross-graph
-  reference. Manual `components` overrides must stay file paths, resolved via `this.resolve`, never direct component references.
-- This plugin only registers components: it takes no token, and there is no equivalent of `@localess/react/vite`'s `virtual:localess`. Don't
-  add SSR branching here; an app fetches in its own server files with `localessClient` (exported by `@localess/vue`, never
-  `@localess/client` directly; see `packages/vue/docs/ssr.md`).
-- Add new tests to the matching `*.test.ts` file, following the existing string-content-assertion style (assert generated code contains
-  expected substrings) rather than evaluating the generated code.
+- **Keep it the same as `@localess/react/vite`:** the options, the virtual module names and the messages. A change to one goes into the
+  other; only the files read from the folder differ.
+- The virtual modules are generated as **strings**, not live JS values — a `vite.config.ts` option can't become a live cross-graph
+  reference. `components` and `fallbackComponent` must stay file paths, resolved via `this.resolve`, never direct component references.
+- `vite-plugin-localess-init.ts` writes only the options it names (`origin`, `spaceId`, `debug`, `enableSync`) into the generated call,
+  which is in the browser bundle: a `token` passed by mistake never gets there, and a test checks it. Never add a token, or an option that
+  could hold one. An app fetches with its own `localessClient` (see `packages/vue/docs/ssr.md`).
+- Add new tests to the matching `*.test.ts` file, asserting the generated code, or running the registry module with its imports stubbed
+  (`evaluate` in `vite-plugin-localess-components.test.ts`).
 
 ## Hard Constraints
 

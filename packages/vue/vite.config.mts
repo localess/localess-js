@@ -25,7 +25,7 @@ export default defineConfig({
       formats: ['es'],
     },
     rolldownOptions: {
-      external: ['vue', '@localess/client', '@localess/live-preview', '@localess/model', '@localess/richtext', 'vite'],
+      external: ['vue', '@localess/client', '@localess/live-preview', '@localess/model', '@localess/richtext', 'vite', /^node:/],
       output: {
         format: 'es',
         dir: 'dist',

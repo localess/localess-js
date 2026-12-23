@@ -237,6 +237,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },
     blocks: { registry: 'folder' },
+    output: [configMessage('src/components/localess')],
     lint: ['lint'],
   },
   {

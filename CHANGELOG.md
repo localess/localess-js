@@ -35,6 +35,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     and the type, for `@localess/nuxt` and for app builds.
 - **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
   `@localess/react/vite`, `import 'virtual:localess-init'` is now `import 'virtual:localess'`.
+- **`@localess/vue/vite` works as `@localess/react/vite` does: it calls `defineLocaless()` for you.** `localess()` now takes `origin` and
+  `spaceId`, both required, and `enableSync`, `debug` and `fallbackComponent` (a path, or `false`), next to `componentsDir` and
+  `components`. In `main.ts`, replace the import of `virtual:localess-vue-components` and the `defineLocaless()` call with
+  `import 'virtual:localess'`. The module `virtual:localess-vue-components` and the export `VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID` are
+  removed. The dev server and the build print the configuration in the terminal, with the number of components the folder holds.
 - **Every framework package: setting up rendering and fetching are two calls, and only the one that fetches takes a token.**
   `localessInit()`, and Vue's `Localess` plugin, did both, so every app that hydrates shipped its token to the browser, where nothing used
   it. Astro's `localess()` wrote it into the server bundle.
@@ -561,7 +566,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
-- **`@localess/vue/vite/virtual-modules`: types for `virtual:localess-vue-components`.** Add it to `compilerOptions.types`, as with
+- **`@localess/vue/vite/virtual-modules`: types for `virtual:localess`.** Add it to `compilerOptions.types`, as with
   `@localess/react/vite/virtual-modules`, instead of declaring the module in your own `.d.ts`. A types-only entry: there is nothing to
   import at run time.
 - **`@localess/vue` exports `LocalessRichTextInput`**, the type of `LocalessRichText`'s `content`, for a component of yours that wraps it.

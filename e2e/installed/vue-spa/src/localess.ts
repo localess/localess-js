@@ -1,6 +1,6 @@
 import { type ContentFetchParams, type ICache, localessClient, type LocalessRetryOptions } from '@localess/vue';
 
-export const space = { origin: import.meta.env.VITE_LOCALESS_ORIGIN, spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID };
+const space = { origin: import.meta.env.VITE_LOCALESS_ORIGIN, spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID };
 
 const stored = new Map<string, unknown>();
 const cache: ICache<unknown> = {

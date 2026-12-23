@@ -1,20 +1,25 @@
 import type { Plugin } from 'vite';
 
-const VIRTUAL_MODULE_ID = 'virtual:localess-vue-components';
-const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
 const COLLISION_HEADER = '[@localess/vue] Two components resolve to one schema name, so only the first is registered:';
 const COLLISION_FOOTER = '\nRename or remove the ignored one: a schema has one component.';
 const EXCLUDED_FILES = ['**/*.story.vue'];
 
-export interface ManualComponentRegistration {
-  key: string;
+export const VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID = 'virtual:localess-components';
+const RESOLVED_VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID = `\0${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}`;
+
+export interface ComponentImport {
   importPath: string;
   exportName?: string;
+}
+
+export interface ManualComponentRegistration extends ComponentImport {
+  key: string;
 }
 
 export interface ComponentsPluginOptions {
   componentsDir?: string;
   components?: Record<string, string>;
+  fallbackComponent?: string | false;
 }
 
 function normalizePath(p: string): string {
@@ -31,36 +36,51 @@ export function componentsGlob(componentsDir: string): string[] {
   return [`${dir}/**/*.vue`, ...EXCLUDED_FILES.map(pattern => `!${dir}/${pattern}`)];
 }
 
-/** Resolves a `components` path, `#ExportName` split off, against `componentsDir`, or the project root without one. */
-export function componentPath(componentsDir: string | undefined, rawPath: string): Omit<ManualComponentRegistration, 'key'> {
+/** Resolves a `components` or `fallbackComponent` path, `#ExportName` split off, against `componentsDir`, or the project root without one. */
+export function componentPath(componentsDir: string | undefined, rawPath: string): ComponentImport {
   const [relativePath, exportName] = rawPath.split('#');
   const base = componentsDir ? normalizePath(componentsDir) : '';
   return { importPath: `${base}${normalizePath(relativePath)}`, exportName: exportName || undefined };
 }
 
 /**
+ * The key `import.meta.glob` gives a file: its path from the Vite root, with a leading `/`; `undefined` outside the
+ * root. Vite gives both the root and resolved ids with `/` separators, on Windows too.
+ */
+export function globKeyOf(root: string, file: string): string | undefined {
+  const base = root.replace(/\/+$/, '');
+  return file.startsWith(`${base}/`) ? file.slice(base.length) : undefined;
+}
+
+function importStatement(component: ComponentImport, local: string): string {
+  const specifier = JSON.stringify(component.importPath);
+  return component.exportName ? `import { ${component.exportName} as ${local} } from ${specifier};` : `import ${local} from ${specifier};`;
+}
+
+/**
  * Generates the virtual module source: the `components` entries, then every file `componentsGlob` finds, registered
- * under the name `schemaTypeName` gives the schema id or the file name, with the file's default export.
+ * under the name `schemaTypeName` gives the schema id or the file name, with the file's default export, and the fallback
+ * component.
  *
  * A `components` entry always wins: a file whose name it holds is skipped, silently. Of two files with one name
  * (`blocks/Hero.vue` and `sections/Hero.vue`, or `HeroBanner.vue` and `hero-banner.vue`) the first in path order is
  * kept, and a warning names both.
  *
  * The exported registry looks a key up through `schemaTypeName` too, so `data._schema` finds its component however
- * the schema id is spelled, and `getComponent` stays a plain `Object.hasOwn` lookup.
+ * the schema id is spelled, and `getComponent` stays a plain `Object.hasOwn` lookup. The fallback is exported apart, so no
+ * schema id can reach it: `excludedFiles` (its own path, as `import.meta.glob` keys it, when it is in the folder) are not
+ * registered.
  */
 export function generateComponentsModuleCode(
   componentsDir: string | undefined,
-  manualRegistrations: ManualComponentRegistration[]
+  manualRegistrations: ManualComponentRegistration[],
+  fallback?: ComponentImport | false,
+  excludedFiles: string[] = []
 ): string {
   const imports = [
     `import { schemaTypeName } from '@localess/vue';`,
-    ...manualRegistrations.map((registration, index) => {
-      const specifier = JSON.stringify(registration.importPath);
-      return registration.exportName
-        ? `import { ${registration.exportName} as __manual_component_${index}__ } from ${specifier};`
-        : `import __manual_component_${index}__ from ${specifier};`;
-    }),
+    ...manualRegistrations.map((registration, index) => importStatement(registration, `__manual_component_${index}__`)),
+    ...(fallback ? [importStatement(fallback, '__fallback_component__')] : []),
   ];
   const manualCalls = manualRegistrations.map(
     (registration, index) =>
@@ -87,8 +107,10 @@ export function generateComponentsModuleCode(
     };
     ${manualCalls.join('\n    ')}
     const __manualNames__ = new Set(__registry__.keys());
+    const __excluded__ = new Set(${JSON.stringify(excludedFiles)});
 
     for (const filePath of Object.keys(__modules__).sort()) {
+      if (__excluded__.has(filePath)) continue;
       const name = schemaTypeName((filePath.split('/').pop() || '').replace(/\\.[^/.]+$/, ''));
       if (!name || __manualNames__.has(name)) continue;
       if (__sources__.has(name)) {
@@ -118,42 +140,56 @@ export function generateComponentsModuleCode(
       },
     });
 
-    export { localessComponents };
+    const localessFallbackComponent = ${fallback ? '__fallback_component__' : fallback === false ? 'false' : 'undefined'};
+
+    export { localessComponents, localessFallbackComponent };
   `.trim();
 }
 
 /**
- * Vite plugin exposing `virtual:localess-vue-components`: the `components` entries and the components found in
- * `componentsDir` when it is set. Paths are relative to `componentsDir`, or to the project root without one, with
- * `#ExportName` for a named export; one that does not resolve fails the build.
+ * Vite plugin exposing `virtual:localess-components`: the `components` entries, the components found in
+ * `componentsDir` when it is set, and the fallback component. Paths are relative to `componentsDir`, or to the
+ * project root without one, with `#ExportName` for a named export; one that does not resolve fails the build.
  */
 export function vitePluginLocalessComponents(options: ComponentsPluginOptions = {}): Plugin {
-  const { componentsDir, components = {} } = options;
+  const { componentsDir, components = {}, fallbackComponent } = options;
+  let root = process.cwd();
   return {
-    name: 'vite-plugin-localess-vue-components',
+    name: 'vite-plugin-localess-components',
+    configResolved(config) {
+      root = config.root;
+    },
     async resolveId(id: string) {
-      if (id === VIRTUAL_MODULE_ID) {
-        return RESOLVED_VIRTUAL_MODULE_ID;
+      if (id === VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID) {
+        return RESOLVED_VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID;
       }
     },
     async load(id: string) {
-      if (id !== RESOLVED_VIRTUAL_MODULE_ID) {
+      if (id !== RESOLVED_VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID) {
         return;
       }
 
-      const manualRegistrations: ManualComponentRegistration[] = [];
-      for (const [key, rawPath] of Object.entries(components)) {
+      const resolveComponent = async (option: string, rawPath: string): Promise<ComponentImport> => {
         const component = componentPath(componentsDir, rawPath);
         const resolved = await this.resolve(component.importPath);
         if (!resolved) {
-          throw new Error(`[@localess/vue/vite] components.${key}: "${component.importPath}" does not exist.`);
+          throw new Error(`[@localess/vue/vite] ${option}: "${component.importPath}" does not exist.`);
         }
-        manualRegistrations.push({ key, importPath: resolved.id, exportName: component.exportName });
-      }
+        return { importPath: resolved.id, exportName: component.exportName };
+      };
 
-      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations), moduleType: 'js' };
+      const manualRegistrations: ManualComponentRegistration[] = [];
+      for (const [key, rawPath] of Object.entries(components)) {
+        manualRegistrations.push({ key, ...(await resolveComponent(`components.${key}`, rawPath)) });
+      }
+      const fallback = fallbackComponent
+        ? await resolveComponent('fallbackComponent', fallbackComponent)
+        : fallbackComponent === false
+          ? false
+          : undefined;
+      const excludedFiles = fallback ? [globKeyOf(root, fallback.importPath)].filter(key => key !== undefined) : [];
+
+      return { code: generateComponentsModuleCode(componentsDir, manualRegistrations, fallback, excludedFiles), moduleType: 'js' };
     },
   };
 }
-
-export { VIRTUAL_MODULE_ID as VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID };
