@@ -91,19 +91,21 @@ hook. `nuxt.config.ts` runs before `#localess/server` exists: use `localessClien
 // nuxt.config.ts
 import { localessClient } from '@localess/vue';
 
+const preview = process.env.LOCALESS_PREVIEW === 'true';
+
 const LOCALESS = {
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
   token: process.env.LOCALESS_API_TOKEN!, // read by the build only
+  version: preview ? ('draft' as const) : undefined,
 };
 
 export default defineNuxtConfig({
   modules: ['@localess/nuxt'],
-  localess: { ...LOCALESS, componentsDir: '~/components/localess' },
+  localess: { ...LOCALESS, enableSync: preview, componentsDir: '~/components/localess' },
   hooks: {
     async 'prerender:routes'({ routes }) {
-      const client = localessClient({ origin: LOCALESS.origin, spaceId: LOCALESS.spaceId, token: LOCALESS.token });
-      const links = await client.getLinks({ kind: 'document' });
+      const links = await localessClient(LOCALESS).getLinks({ kind: 'document' });
       routes.add('/');
       for (const link of Object.values(links)) routes.add(`/${link.fullSlug}`);
     },
@@ -111,7 +113,14 @@ export default defineNuxtConfig({
 });
 ```
 
-A static page shows published content only: leave `enableSync` off, since there is no server to fetch the Visual Editor's drafts.
+**Live editing works on a static site too:** the browser applies the edits, with no server. Generate the site twice:
+
+- **The public site:** as above, with sync off. Its pages hold what the build fetched, so never build it with `version: 'draft'`.
+- **A preview site for editors**, which the Visual Editor opens: generate it with `LOCALESS_PREVIEW=true` and a Preview token, for drafts
+  and sync. Anyone who can open it can read those drafts, so do not make it public.
+
+A static site is fixed at build time: outside the editor, the preview shows the drafts of its last build, and a document created since then
+has no page. Rebuild it when content changes, or run the preview deployment on a server instead (`docs/visual-editor.md`).
 
 ## In the browser
 
