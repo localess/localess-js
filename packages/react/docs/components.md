@@ -24,13 +24,13 @@ import { LocalessComponent } from '@localess/react';
 1. It reads `data._schema` and looks up the registered component.
 2. Found: it renders that component with `data`, `links`, `references`, `assets`, `locale`, any extra props you pass, and the `data-ll-id` /
    `data-ll-schema` attributes the Visual Editor uses.
-3. Not found: it renders `fallbackComponent` with the same props, minus the `data-ll-*` attributes. `defineLocaless()` takes the component,
-   the Vite plugin the path of its file.
+3. Not found: it renders `fallbackComponent` with the same props, the `data-ll-*` attributes included. `defineLocaless()` takes the
+   component, the Vite plugin the path of its file.
 4. Not found, and `fallbackComponent: false`: it renders nothing and logs nothing. An element you put around each block, such as an `<li>`,
    stays.
 5. Not found, and no `fallbackComponent`: it renders a message naming the schema and the component it needs ("No component for schema
-   **teaser-card**. Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`."), and warns the
-   same in the console, once per schema.
+   **teaser-card**. Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`."), with the
+   `data-ll-*` attributes, so an editor can click it to select the block, and warns the same in the console, once per schema.
 
 Props type: `LocalessComponentProps<T>`. It forwards `ref`. It needs no sync setup and works in Server Components. In `/ssr` the same
 component is called `LocalessServerComponent` and adds no `data-ll-*` attributes.

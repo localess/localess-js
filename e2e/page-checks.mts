@@ -104,7 +104,7 @@ function blockCheck(blocks: Blocks, version: Version): Check {
   if (blocks.registry === 'folder') {
     contains.push(llId(teaserCard), `>${teaserCard.title}</`);
   } else {
-    excludes.push(llId(teaserCard));
+    excludes.push(`>${teaserCard.title}</`);
     missing.push(teaserCard);
   }
   if (blocks.fallback === 'component') {
@@ -114,7 +114,8 @@ function blockCheck(blocks: Blocks, version: Version): Check {
     excludes.push('data-e2e="fallback"', 'No component for schema', ...missing.map(llId), ...missing.map(named));
   } else {
     contains.push('No component for schema', ...missing.map(named));
-    excludes.push('data-e2e="fallback"', llId(newBlock));
+    excludes.push('data-e2e="fallback"');
+    (blocks.selectableMessage ? contains : excludes).push(...missing.map(llId));
   }
   if (blocks.nuxt) {
     contains.push(llId(clientNote), llId(richTextBlock), 'data-rich-text-block', '<p>The page rich text.</p>');

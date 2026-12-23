@@ -58,10 +58,11 @@ describe('LocalessServerComponent', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     defineLocaless(baseOptions);
 
-    render(<LocalessServerComponent data={{ _id: 'a', _schema: 'hero-banner' } as any} />);
+    const { container } = render(<LocalessServerComponent data={{ _id: 'a', _schema: 'hero-banner' } as any} />);
 
     expect(screen.getByText(/No component for schema/)).toBeDefined();
     expect(screen.getByText('HeroBanner')).toBeDefined();
+    expect(container.querySelector('[data-ll-id]')).toBeNull();
   });
 
   it('renders an inline error when data is missing', () => {

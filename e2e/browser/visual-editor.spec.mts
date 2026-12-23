@@ -1,5 +1,6 @@
 import { expect, type Frame, type Page, test } from '@playwright/test';
 
+import { newBlock } from '../mock-server/fixtures/components.mts';
 import { delta, draftOnly, gamma, readmeAsset, redAsset, richTextPage, translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
@@ -36,13 +37,13 @@ function expectedSdk(name: string): string {
 
 /**
  * Shows `url` the way the Visual Editor does, in the iframe of the mock's editor stand-in, a page on another origin, and
- * returns the iframe's frame once the page in it has rendered its fields, the element marked `rendered` first.
+ * returns the iframe's frame once the page in it has rendered its fields, the first element matching `rendered`.
  */
-async function openInEditor(page: Page, url: string, rendered = 'text'): Promise<Frame> {
+async function openInEditor(page: Page, url: string, rendered = '[data-e2e="text"]'): Promise<Frame> {
   await page.goto(`${EDITOR_PAGE}?src=${encodeURIComponent(url)}`);
   const frame = await (await page.locator('#preview').elementHandle())?.contentFrame();
   if (!frame) throw new Error('The iframe has no frame');
-  await frame.locator(`[data-e2e="${rendered}"]`).first().waitFor();
+  await frame.locator(rendered).first().waitFor();
   return frame;
 }
 
@@ -243,6 +244,22 @@ test.describe('in the Visual Editor', () => {
       await frame.waitForTimeout(IGNORED_EVENT_WAIT);
       expect(new URL(frame.url()).pathname, 'where the iframe is, after a click on a link').toBe(PATH);
       expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('selects a block with no component, by its fallback', async ({ page, baseURL }) => {
+      const { blocks } = currentPlayground();
+      test.skip(blocks?.fallback !== 'component' && !blocks?.selectableMessage, 'its fallback cannot be selected');
+      const watched = watch(page);
+      const shown = `[data-ll-id="${newBlock._id}"]`;
+      const frame = await openInEditor(page, `${baseURL}/en/components`, shown);
+      await connected(page, frame);
+
+      await clearMessages(page);
+      await frame.locator(shown).click();
+      await expect
+        .poll(() => messagesOf(page, 'selectSchema'), 'selectSchema for the block')
+        .toEqual([expect.objectContaining({ type: 'selectSchema', id: newBlock._id, schema: newBlock._schema })]);
       expect(watched.errors, 'console errors').toEqual([]);
     });
 
@@ -584,7 +601,7 @@ test.describe('in the Visual Editor', () => {
     const playground = currentPlayground();
     test.skip(playground.liveEditing !== true && playground.liveEditing !== undefined, 'applies no edit');
     const watched = watch(page);
-    const frame = await openInEditor(page, `${baseURL}/de/${richTextPage.fullSlug}`, 'default-richtext');
+    const frame = await openInEditor(page, `${baseURL}/de/${richTextPage.fullSlug}`, '[data-e2e="default-richtext"]');
     await markLoaded(frame);
     await connected(page, frame);
     const data = published<RichTextPage>(richTextPage, 'de');

@@ -184,13 +184,14 @@ each playground with `npm run build`, one after another, and checks:
   in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
-  `Button` only. A block with no component shows the "No component for schema" message with its schema name; in `react-router-ssr`,
-  `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and
-  never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the
-  schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips
-  `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about
-  `Chart.server.vue`. Those two, the two Astro builds and the four builds with `@localess/react/vite` must print the configuration message
-  with their components counted (`10 set by hand`).
+  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React playgrounds
+  with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`,
+  it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and
+  `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg` also renders
+  `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's
+  `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those two, the two
+  Astro builds and the four builds with `@localess/react/vite` must print the configuration message with their components counted
+  (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,
@@ -320,6 +321,7 @@ page. The tests check that:
 - the mouse over a field sends `hoverSchema` for its block, then for the field, and outlines it in full; leaving sends `leaveSchema` for
   both;
 - a click sends `selectSchema` for the innermost block or field, and a click on a link in a block does not follow it;
+- where a block with no component shows a fallback component or a `selectableMessage`, a click on it selects that block;
 - the editor's `hoverSchema` and `enterSchema` highlight and select a block or field, which stay through an edit of it; `leaveSchema` and
   entering the root clear them;
 - a selected block shows the actions its place in the edited document allows (move up or down in a list, duplicate, delete; delete only in a

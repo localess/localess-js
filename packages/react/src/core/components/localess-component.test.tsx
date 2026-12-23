@@ -57,6 +57,23 @@ describe('LocalessComponent', () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
+  it('gives the fallback component the same props as a registered one, the editor attributes included', () => {
+    const received: Record<string, unknown>[] = [];
+    function Probe(props: any) {
+      received.push(props);
+      return null;
+    }
+    defineLocaless({ ...baseOptions, components: { hero: Probe }, fallbackComponent: Probe });
+    const shared = { links: {}, references: {}, assets: {}, locale: 'fr', className: 'wide' };
+
+    render(<LocalessComponent data={{ _id: 'a', _schema: 'hero' } as any} {...shared} />);
+    render(<LocalessComponent data={{ _id: 'b', _schema: 'missing-schema' } as any} {...shared} />);
+
+    const [registered, fallback] = received;
+    expect(Object.keys(fallback)).toEqual(Object.keys(registered));
+    expect(fallback).toMatchObject({ ...shared, 'data-ll-id': 'b', 'data-ll-schema': 'missing-schema' });
+  });
+
   it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     defineLocaless({ ...baseOptions, components: { hero: () => <h1>Hero</h1> }, fallbackComponent: false });
@@ -86,6 +103,10 @@ describe('LocalessComponent', () => {
     expect(container.querySelector('p')?.innerHTML).toBe(
       'No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.'
     );
+    expect([...container.querySelectorAll('p')].map(message => [message.dataset.llId, message.dataset.llSchema])).toEqual([
+      ['a', 'teaser-card'],
+      ['b', 'teaser-card'],
+    ]);
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledWith(
       '[Localess] No component for schema "teaser-card". Add a TeaserCard component to componentsDir, or register one for "teaser-card" in components.'

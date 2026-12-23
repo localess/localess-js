@@ -75,6 +75,8 @@ export type Blocks = {
    * for schema" message.
    */
   fallback?: 'component' | 'hidden';
+  /** Its "No component for schema" message has the block's `data-ll-*` attributes, so an editor can click it. */
+  selectableMessage?: true;
   /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
   nuxt?: boolean;
 };
@@ -92,7 +94,7 @@ export const PLAYGROUNDS: Playground[] = [
     clean: ['.next'],
     serve: ['next', 'start', '-p', '{port}'],
     preview: true,
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', selectableMessage: true },
     saveEvents: 'render',
     typesCheckedByBuild: true,
     lint: ['lint'],
@@ -102,7 +104,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['out'],
     pages: 'out',
     clean: ['.next', 'out'],
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', selectableMessage: true },
     typesCheckedByBuild: true,
     lint: ['lint'],
   },
@@ -119,7 +121,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build/client'],
     pages: 'build/client',
     output: [configMessage('app/components/localess')],
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', selectableMessage: true },
   },
   {
     name: 'tanstack-start-ssr',
@@ -127,7 +129,7 @@ export const PLAYGROUNDS: Playground[] = [
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
     preview: true,
     output: [configMessage('src/components/localess')],
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', selectableMessage: true },
     lint: ['lint', 'check'],
   },
   {
@@ -239,7 +241,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-spa',
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', selectableMessage: true },
     lint: ['lint'],
   },
 ];

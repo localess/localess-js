@@ -50,8 +50,9 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
  * renders the matched component, and always spreads `localessEditable` attributes on the root
  * element (`data-ll-id` / `data-ll-schema`) so the Visual Editor can target it for live editing.
  *
- * Falls back to the `fallbackComponent` (if registered) when the schema key is not found,
- * or renders a message naming the missing component, and warns once per schema in the console.
+ * Falls back to the `fallbackComponent` (if registered), with the same props and attributes, when the schema key
+ * is not found, or renders a message naming the missing component, with those attributes too, and warns once per
+ * schema in the console.
  *
  * **Server-safe** — does not include a `'use client'` directive and can be used in
  * React Server Components. For SSR / static-export environments use {@link LocalessServerComponent}
@@ -83,30 +84,20 @@ export const LocalessComponent = forwardRef<HTMLElement, LocalessComponentProps>
         </div>
       );
     }
-    // Find Component from Mapping
-    const Comp = getComponent(data._schema);
-    if (Comp) {
-      return (
-        <Comp
-          ref={ref}
-          data={data}
-          assets={assets}
-          links={links}
-          references={references}
-          locale={locale}
-          {...localessEditable(data)}
-          {...restProps}
-        />
-      );
-    }
-    // Try to use Fallback Component
-    const FallbackComponent = getFallbackComponent();
-    if (FallbackComponent === false) return null;
-    if (FallbackComponent) {
-      return (
-        <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} locale={locale} {...restProps} />
-      );
-    }
-    return <MissingComponent schema={data._schema} />;
+    const Comp = getComponent(data._schema) ?? getFallbackComponent();
+    if (Comp === false) return null;
+    if (!Comp) return <MissingComponent schema={data._schema} {...localessEditable(data)} />;
+    return (
+      <Comp
+        ref={ref}
+        data={data}
+        assets={assets}
+        links={links}
+        references={references}
+        locale={locale}
+        {...localessEditable(data)}
+        {...restProps}
+      />
+    );
   }
 );
