@@ -81,6 +81,28 @@ Every `localessClient` option of `@localess/client` (`origin`, `spaceId`, `token
 
 `debug: true` logs requests and turns on the sync script's own messages.
 
+## Check the configuration
+
+In development, `localessInit()` prints how it is configured, with `(default)` on what you did not set and `⚠` on a likely mistake, such as
+no component registered:
+
+```
+[Localess] @localess/svelte 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Public, published content only
+  Version         published (default)
+  Components      12 registered
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+It prints once where the layout runs: as a collapsed group in the browser's console, and in the terminal on a server. It shows the token's
+type, never its value. In production it prints with `debug: true` only.
+
 ## Register components
 
 - **Keys** are the schema ids as written in Localess (`Hero`, `docArticle`), matched exactly.

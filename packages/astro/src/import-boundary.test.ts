@@ -12,10 +12,11 @@ import { describe, expect, it } from 'vitest';
  *                       imports `localessClient` from `@localess/astro`, so this re-export is
  *                       load-bearing and must not be "cleaned up".
  *  - `src/models/**`  — the models module.
+ *  - `src/utils/index.ts` — the utils module: the client functions this package's own files need.
  *
- * Everything else reaches the client through `../models`.
+ * Everything else reaches the client through `../models` or `../utils`.
  */
-const SANCTIONED = [join('src', 'index.ts'), join('src', 'models') + sep];
+const SANCTIONED = [join('src', 'index.ts'), join('src', 'models') + sep, join('src', 'utils', 'index.ts')];
 
 const SRC = join(__dirname);
 

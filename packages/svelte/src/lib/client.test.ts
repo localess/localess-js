@@ -113,6 +113,51 @@ describe('client', () => {
   });
 });
 
+describe('configuration message', () => {
+  const options = { origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' };
+
+  beforeEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+    vi.spyOn(console, 'groupCollapsed').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('localessInit prints it once in development, however often the layout runs', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    localessInit({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
+    localessInit({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
+
+    expect(console.groupCollapsed).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^\[Localess\] @localess\/svelte \S+ configuration$/)
+    );
+    const body = vi.mocked(console.log).mock.calls[0][0];
+    expect(body).toMatch(/ Components +1 registered\n/);
+    expect(body).toMatch(/ Fallback +FakeComponent\n/);
+    expect(body).toMatch(/ Visual Editor +disabled \(default\)\n/);
+    expect(body).not.toContain('publictoken');
+  });
+
+  it("names the fallback by its file where Svelte's hot reload wraps it", () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const wrapper = Object.assign(() => undefined, { [Symbol('filename')]: 'src/lib/components/Unknown.svelte' });
+    localessInit({ ...options, fallbackComponent: wrapper as any });
+
+    expect(vi.mocked(console.log).mock.calls[0][0]).toMatch(/ Fallback +Unknown\n/);
+  });
+
+  it('localessInit prints nothing in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    localessInit(options);
+
+    expect(console.groupCollapsed).not.toHaveBeenCalled();
+  });
+});
+
 describe('getLocalessClient before init', () => {
   it('throws when called on a fresh module before localessInit', async () => {
     vi.resetModules();

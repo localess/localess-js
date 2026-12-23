@@ -1,8 +1,8 @@
 import { IMAGE_LOADER, ImageLoaderConfig } from '@angular/common';
-import { ApplicationRef, EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
+import { ApplicationRef, EnvironmentProviders, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import type { AssetTransformParams } from '@localess/model';
 
-import { LocalessFeature } from './localess.components';
+import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT, LocalessFeature } from './localess.components';
 import { LOCALESS_CONFIG, LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY, LocalessConfig } from './localess.config';
 import type { EventToAppOf } from './models';
 import { LocalessAssetService } from './services/asset.service';
@@ -11,7 +11,7 @@ import { LocalessComponentResolver } from './services/component-resolver.service
 import { LocalessContentService } from './services/content.service';
 import { LocalessSyncService } from './services/sync.service';
 import { LocalessTranslationService } from './services/translation.service';
-import { buildAssetQueryString, isBrowser, isIframe, loadLocalessSync } from './utils';
+import { buildAssetQueryString, isBrowser, isIframe, loadLocalessSync, logLocalessConfig } from './utils';
 
 export type LocalessOptions = {
   /**
@@ -46,6 +46,29 @@ export type LocalessOptions = {
    */
   cacheTTL?: number | false;
 };
+
+/** `ng build` prerenders in a worker thread per processor core, each of which would print the configuration again. */
+function isWorkerThread(): boolean {
+  const { process } = globalThis as { process?: { getBuiltinModule?: (id: string) => { isMainThread?: boolean } | undefined } };
+  return process?.getBuiltinModule?.('node:worker_threads')?.isMainThread === false;
+}
+
+/**
+ * Reads the configuration from the injector rather than from the options: in an SSR app `app.config.server.ts` overrides
+ * part of what `app.config.ts` provides. Both initializers then print the same text, which appears once.
+ */
+function printConfig(): void {
+  if (isWorkerThread()) return;
+  const components = inject(LOCALESS_COMPONENTS, { optional: true });
+  const fallback = inject(LOCALESS_FALLBACK_COMPONENT, { optional: true });
+  logLocalessConfig({
+    ...inject(LOCALESS_CONFIG),
+    sdk: '@localess/angular',
+    development: isDevMode(),
+    components: { registered: Object.keys(components ?? {}).length },
+    fallbackComponent: fallback ? fallback.name.replace(/^_/, '') || 'your component' : (fallback ?? undefined),
+  });
+}
 
 export function provideLocaless(options: LocalessOptions, ...features: LocalessFeature[]): EnvironmentProviders[] {
   if (options.origin === undefined || options.origin === '') {
@@ -156,6 +179,7 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
       LocalessComponentResolver,
       ...features.flatMap(feature => feature.ɵproviders),
     ]),
+    provideAppInitializer(printConfig),
     ...(notifyAppStable
       ? [
           provideAppInitializer(() => {

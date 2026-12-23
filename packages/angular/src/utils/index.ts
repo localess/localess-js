@@ -1,3 +1,3 @@
-export { buildAssetQueryString } from '@localess/client';
+export { buildAssetQueryString, logLocalessConfig } from '@localess/client';
 export { applyLiveEdit, isBrowser, isIframe, loadLocalessSync } from '@localess/live-preview';
 export { findAsset, findLink, findReference } from '@localess/model';

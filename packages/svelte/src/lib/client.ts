@@ -6,12 +6,26 @@ export { localessClient };
 import type { ContentData } from '@localess/model';
 
 import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessSvelteInitOptions } from './models/index.js';
-import { createSyncController } from './utils/index.js';
+import { createSyncController, logLocalessConfig } from './utils/index.js';
 
 let _client: LocalessClient | undefined = undefined;
 let _components: Record<string, Component<any>> = {};
 let _fallbackComponent: Component<any> | false | undefined = undefined;
 const _sync = createSyncController('@localess/svelte');
+
+/** In development Svelte's hot reload wraps every component in a function named `wrapper`, and records the source file beside it. */
+function componentName(component: Component<any>): string {
+  const filename = Object.getOwnPropertySymbols(component).find(symbol => symbol.description === 'filename');
+  const path = filename && (component as unknown as Record<symbol, unknown>)[filename];
+  const file =
+    typeof path === 'string'
+      ? path
+          .split(/[\\/]/)
+          .pop()
+          ?.replace(/\.svelte$/, '')
+      : undefined;
+  return file || component.name || 'your component';
+}
 
 export function localessInit(options: LocalessSvelteInitOptions): LocalessClient {
   const { components, fallbackComponent, enableSync, ...restOptions } = options;
@@ -19,6 +33,13 @@ export function localessInit(options: LocalessSvelteInitOptions): LocalessClient
   _components = components || {};
   _fallbackComponent = fallbackComponent;
   _sync.init(restOptions.origin, enableSync, restOptions.debug);
+  logLocalessConfig({
+    ...restOptions,
+    sdk: '@localess/svelte',
+    enableSync,
+    components: { registered: Object.keys(_components).length },
+    fallbackComponent: fallbackComponent && componentName(fallbackComponent),
+  });
   return _client;
 }
 

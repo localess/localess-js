@@ -6,6 +6,7 @@ import type { LocalessOptions } from '../models/index.js';
 import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components.js';
 import { vitePluginLocalessInit } from '../vite-plugins/vite-plugin-localess-init.js';
 import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options.js';
+import { printConfig } from './print-config.js';
 
 const RELOAD_DEBOUNCE_MS = 500;
 
@@ -60,7 +61,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
   return {
     name: '@localess/astro',
     hooks: {
-      'astro:config:setup': ({ updateConfig, injectScript, addDevToolbarApp, addMiddleware, config }) => {
+      'astro:config:setup': ({ updateConfig, injectScript, addDevToolbarApp, addMiddleware, config, command, logger }) => {
         updateConfig({
           vite: {
             plugins: [
@@ -123,6 +124,10 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
           icon: localessLogo,
           entrypoint: '@localess/astro/toolbarApp',
         });
+
+        if ((command === 'dev' || command === 'build') && !process.env.VITEST) {
+          printConfig(options, config.root, message => logger.info(message));
+        }
       },
     },
   };

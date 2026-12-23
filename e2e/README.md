@@ -189,8 +189,8 @@ each playground with `npm run build`, one after another, and checks:
   never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the
   schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips
   `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about
-  `Chart.server.vue`. Those two and the four builds with `@localess/react/vite` must print the configuration message with their components
-  counted (`10 set by hand`).
+  `Chart.server.vue`. Those two, the two Astro builds and the four builds with `@localess/react/vite` must print the configuration message
+  with their components counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,

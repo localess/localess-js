@@ -455,11 +455,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
-- **`@localess/react`, `@localess/vue` and `@localess/nuxt` print how they are configured**: origin, space, the token's type (never its
-  value), version, components, fallback, Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a
-  likely mistake such as no component registered. `localessInit()` and the Vue plugin print it once in development, in the terminal on a
-  server and collapsed in the browser's console, and in production with `debug: true` only. `@localess/react/vite` and the Nuxt module print
-  it in the terminal when the dev server or a build starts.
+- **Every framework package prints how it is configured**: origin, space, the token's type (never its value), version, components, fallback,
+  Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a likely mistake such as no component
+  registered. `localessInit()` of React and Svelte, the Vue plugin and Angular's `provideLocaless()` print it once in development, in the
+  terminal on a server and collapsed in the browser's console, and in production with `debug: true` only. `@localess/react/vite`, the Nuxt
+  module and the Astro integration print it in the terminal when the dev server or a build starts.
 - **`@localess/client`: `logLocalessConfig()`** and its type `LocalessConfigMessage`, the message above, for framework packages.
 - **`@localess/live-preview`: live edits carry what they point to.** The Visual Editor of Localess 5 sends each `input` and `change` with
   the `links`, `references` and `assets` of the edited data, so a link, reference or image picked in the editor can resolve before it is

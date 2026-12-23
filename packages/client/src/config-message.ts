@@ -16,6 +16,13 @@ export type LocalessConfigMessage = Pick<
   unsetToken?: string;
   /** Whether the Visual Editor sync script loads. */
   enableSync?: boolean;
+  /**
+   * Whether edits show as they are typed, where a package has an option for it apart from `enableSync`, which then
+   * reloads the page after a save.
+   */
+  livePreview?: boolean;
+  /** Whether the app runs in development, where a framework has its own way to tell. By default `NODE_ENV` tells. */
+  development?: boolean;
   /** The registered schema components. */
   components: {
     /** How many were registered by hand. */
@@ -36,12 +43,12 @@ const TOKEN_LABELS = {
   management: 'Management ⚠ for @localess/cli only',
 };
 
-/** `true` only where a framework or bundler says so: a bundler replaces the whole expression, and a browser has no `process`. */
-function isDevelopment(): boolean {
+/** A bundler replaces the whole expressions, and a browser has no `process`: without either, only the framework can tell. */
+function isDevelopment(development: boolean | undefined): boolean {
   try {
-    return process.env.NODE_ENV === 'development';
+    return development === undefined ? process.env.NODE_ENV === 'development' : development && process.env.NODE_ENV !== 'test';
   } catch {
-    return false;
+    return development === true;
   }
 }
 
@@ -63,6 +70,11 @@ function tokenLabel(token: string | undefined, unset = 'not set'): string {
 function toggleLabel(value: boolean | undefined): string {
   if (value === undefined) return 'disabled (default)';
   return value ? 'enabled' : 'disabled';
+}
+
+function visualEditorLabel(config: LocalessConfigMessage): string {
+  if (config.livePreview) return 'enabled, edits show as they are typed';
+  return toggleLabel(config.enableSync) + (config.enableSync && 'livePreview' in config ? ', the page reloads after a save' : '');
 }
 
 function durationLabel(seconds: number): string {
@@ -101,7 +113,7 @@ function configRows(config: LocalessConfigMessage): [label: string, value: strin
     ['Version', config.version ?? 'published (default)'],
     ['Components', componentsLabel(config.components)],
     ['Fallback', fallbackLabel(config.fallbackComponent)],
-    ['Visual Editor', toggleLabel(config.enableSync)],
+    ['Visual Editor', visualEditorLabel(config)],
     ['Cache', cacheLabel(config)],
     ['Debug', toggleLabel(config.debug)],
   ];
@@ -112,8 +124,9 @@ function configRows(config: LocalessConfigMessage): [label: string, value: strin
  * A token's type is printed, never its value. Each framework package calls it once it is set up; the same text prints once
  * per process or page load.
  *
- * Without `log` it prints to the console, in development (`NODE_ENV` is `development`) or with `debug: true` only, so
- * visitors do not see it: as text on a server, as a collapsed group in a browser.
+ * Without `log` it prints to the console, in development (`NODE_ENV` is `development`, or the package says so with
+ * `development`) or with `debug: true` only, so visitors do not see it: as text on a server, as a collapsed group in a
+ * browser.
  *
  * @param config the settings to print
  * @param log where to print instead, whatever `NODE_ENV` is: a build tool's logger
@@ -124,7 +137,7 @@ function configRows(config: LocalessConfigMessage): [label: string, value: strin
  * ```
  */
 export function logLocalessConfig(config: LocalessConfigMessage, log?: (message: string) => void): void {
-  if (!log && (isNextWorker() || !(config.debug || isDevelopment()))) return;
+  if (!log && (isNextWorker() || !(config.debug || isDevelopment(config.development)))) return;
 
   const title = `[Localess] ${config.sdk} ${__LOCALESS_VERSION__}`;
   const rows = configRows(config);

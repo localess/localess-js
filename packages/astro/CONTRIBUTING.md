@@ -10,8 +10,8 @@ _generates_ into the consumer's build — `virtual:localess-init`, `virtual:impo
 only ever import from `@localess/astro` — never `@localess/client` directly. If a consumer needs something from `@localess/client` that
 isn't re-exported yet, add it to `src/index.ts`'s re-exports rather than telling consumers to import `@localess/client` themselves.
 
-**The client-import boundary.** This package follows `CLAUDE.md` rule 7. Exactly two locations import `@localess/client` directly, and
-`src/import-boundary.test.ts` fails the build if a third appears:
+**The client-import boundary.** This package follows `CLAUDE.md` rule 7. Exactly three locations import `@localess/client` directly, and
+`src/import-boundary.test.ts` fails the build if a fourth appears:
 
 - `src/index.ts` — the public re-exports (`localessClient` and `LocalessApiError` from `@localess/client`; `loadLocalessSync`,
   `applyLiveEdit`, `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from
@@ -23,12 +23,13 @@ isn't re-exported yet, add it to `src/index.ts`'s re-exports rather than telling
   `LocalessOptions` on top of `LocalessClientOptions`. **Model types come from `@localess/model`**, imported by whichever file needs them,
   never via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all with
   `export type * from '@localess/model'`.
+- `src/utils/index.ts` — the utils module, for the client functions this package's own files need: `logLocalessConfig`.
 
-Everything else reaches the client through `'../models/index.js'` (types) or `'../index.js'` (functions). Relative imports in TypeScript
-source carry a `.js` extension: the package is ESM-only (ADR 015), and its declarations must resolve under `moduleResolution: nodenext`.
-Note the package uses two of rule 7's three roles: there is no `utils` module and no client file, because there is no `localessClient(...)`
-call in TypeScript source — the client is constructed inside the generated `virtual:localess-init` module. The `.astro` components import
-`localessEditable` from `'../'` and types from `'../models'`.
+Everything else reaches the client through `'../models/index.js'` (types) or `'../utils/index.js'` (functions). Relative imports in
+TypeScript source carry a `.js` extension: the package is ESM-only (ADR 015), and its declarations must resolve under
+`moduleResolution: nodenext`. Note the package uses two of rule 7's three roles: there is no client file, because there is no
+`localessClient(...)` call in TypeScript source — the client is constructed inside the generated `virtual:localess-init` module. The
+`.astro` components import `localessEditable` from `'../'` and types from `'../models'`.
 
 For `@localess/richtext` (ADR 007), exactly two files import it: **`src/richtext.ts`** (`buildRichTextTree`, `renderRichTextToHtml` with its
 `renderLocalessRichTextToHtml` alias, the escape helpers, and the types of the `components` prop, which it builds) and
@@ -42,6 +43,10 @@ subpath, renders the result by calling itself. Two things to keep:
   every line break in the template lands in the text. `vitest.config.mts` sets `false`, so the fixture tests fail on one.
 - **`src/richtext.ts` is an entry in `vite.config.mts`**, as is `src/lib/missing-component.ts`: `.astro` files are copied, not bundled, so
   the build does not see what they import and would drop `buildRichTextTree` from `dist/richtext.js`.
+
+**No Node.js import in `src/`.** `@localess/astro` loads in the browser too, for the sync script, so Vite reads the integration's files for
+the browser build and warns about each `node:` import in every site's build log. `src/lib/print-config.ts`, which prints the configuration
+in the terminal, calls `process.getBuiltinModule()` instead. A test checks it.
 
 ## Adding a New Component
 

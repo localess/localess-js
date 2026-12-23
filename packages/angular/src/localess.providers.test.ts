@@ -135,6 +135,66 @@ describe('provideLocaless', () => {
   });
 });
 
+describe('provideLocaless — configuration message', () => {
+  const options = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123', debug: true };
+
+  beforeEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+    vi.spyOn(console, 'groupCollapsed').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  function printed(...providers: ReturnType<typeof provideLocaless>[]): string[] {
+    TestBed.configureTestingModule({ providers });
+    TestBed.inject(ApplicationRef);
+    return vi.mocked(console.log).mock.calls.map(([text]) => String(text));
+  }
+
+  it('prints the settings when the app starts', () => {
+    const [body] = printed(provideLocaless(options, withLocalessComponents({ hero: HeroComponent }, HeroComponent)));
+
+    expect(console.groupCollapsed).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^\[Localess\] @localess\/angular \S+ configuration$/)
+    );
+    expect(body).toMatch(/ Token +Public, published content only\n/);
+    expect(body).not.toContain('token123');
+    expect(body).toMatch(/ Components +1 registered\n/);
+    expect(body).toMatch(/ Fallback +HeroComponent\n/);
+  });
+
+  it.each([
+    [false as const, 'disabled: unknown blocks render nothing'],
+    [undefined, 'message naming the schema (default)'],
+  ])('prints the fallback %s', (fallback, expected) => {
+    expect(printed(provideLocaless(options, withLocalessComponents({ hero: HeroComponent }, fallback)))[0]).toContain(expected);
+  });
+
+  it('prints one message when the server configuration overrides the options, with the components it keeps', () => {
+    const bodies = printed(
+      provideLocaless(options, withLocalessComponents({ hero: HeroComponent })),
+      provideLocaless({ ...options, origin: 'https://internal.example.com' })
+    );
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('https://internal.example.com');
+    expect(bodies[0]).toMatch(/ Components +1 registered\n/);
+  });
+
+  it('prints nothing in a worker thread, where `ng build` prerenders', () => {
+    const { process } = globalThis as unknown as { process: { getBuiltinModule: (id: string) => unknown } };
+    vi.spyOn(process, 'getBuiltinModule').mockReturnValue({ isMainThread: false });
+
+    expect(printed(provideLocaless(options))).toEqual([]);
+  });
+
+  it('prints nothing in a unit test without `debug`, though Angular runs in development mode there', () => {
+    expect(printed(provideLocaless({ ...options, debug: false }))).toEqual([]);
+    expect(console.groupCollapsed).not.toHaveBeenCalled();
+  });
+});
+
 describe('provideLocaless — IMAGE_LOADER', () => {
   const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
   const assetSrc = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1';

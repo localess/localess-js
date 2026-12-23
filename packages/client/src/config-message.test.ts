@@ -61,6 +61,15 @@ describe('logLocalessConfig', () => {
     expect(row('Cache', { cacheTTL: 300 })).toBe('5 minutes');
   });
 
+  it.each([
+    [{ livePreview: true, enableSync: true }, 'enabled, edits show as they are typed'],
+    [{ livePreview: undefined, enableSync: true }, 'enabled, the page reloads after a save'],
+    [{ livePreview: false, enableSync: false }, 'disabled'],
+    [{ livePreview: undefined }, 'disabled (default)'],
+  ])('prints which Visual Editor option is on, where a package has two: %o', (config, expected) => {
+    expect(row('Visual Editor', config)).toBe(expected);
+  });
+
   it('never prints a token, only its type', () => {
     const text = printed({ token: 'prv_secretvalue', serverToken: 'pub_secretvalue' });
 
@@ -126,6 +135,28 @@ describe('logLocalessConfig', () => {
     logLocalessConfig({ ...base, debug });
 
     expect(log).toHaveBeenCalledTimes(times);
+  });
+
+  it.each([
+    [true, 'production', 1],
+    [true, 'test', 0],
+    [false, 'development', 0],
+  ])('lets a framework that says development is %s decide, with NODE_ENV %s: %i time(s)', (development, env, times) => {
+    vi.stubEnv('NODE_ENV', env);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    logLocalessConfig({ ...base, development });
+
+    expect(log).toHaveBeenCalledTimes(times);
+  });
+
+  it('believes a framework that says it is development where there is no `process`', () => {
+    vi.stubGlobal('process', undefined);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    logLocalessConfig({ ...base, development: true });
+
+    expect(log).toHaveBeenCalledTimes(1);
   });
 
   it('stays silent where there is no `process`, as in a browser without a bundler', () => {

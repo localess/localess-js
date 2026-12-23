@@ -17,9 +17,10 @@ fetched directly in the browser).
   `public-api.ts` re-exports them all with `export type * from '@localess/model'`. No runtime values live here — `LocalessApiError` is not
   re-exported through `models`; consumers get it from the package's `export * from '@localess/client'` pass-through (see below), and no
   internal file currently needs it.
-- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString` from `@localess/client`, `applyLiveEdit`,
-  `isBrowser`, `isIframe`, and `loadLocalessSync` from `@localess/live-preview` (ADR 013), and `findLink`, `findReference`, `findAsset` from
-  `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not `localessClient` — see below.
+- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`,
+  `applyLiveEdit`, `isBrowser`, `isIframe`, and `loadLocalessSync` from `@localess/live-preview` (ADR 013), and `findLink`, `findReference`,
+  `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not `localessClient` — see
+  below.
 - `services/client.service.ts` (`LocalessClientService`) — the one place that calls `localessClient(...)`, Angular's DI-shaped equivalent of
   the singleton `client.ts`/`core/client.ts` file the other framework packages use. `localessClient` is a callable factory, not a type or a
   stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.
@@ -58,6 +59,13 @@ Quick audit:
 `grep -rn "from '@localess/client'\|from '@localess/richtext'\|from '@localess/live-preview'" src --include=*.ts --exclude=*.test.ts` should
 list only `models/index.ts`, `utils/index.ts`, `services/client.service.ts`, `pipes/rich-text.pipe.ts`, `models/rich-text.ts` (types),
 `components/localess-rich-text.component.ts`, and `public-api.ts`.
+
+## The configuration message
+
+`provideLocaless()` prints it from an app initializer, not when it is called, and reads it from the injector: in an SSR app both
+configurations call `provideLocaless()`, and only the injector knows which options won. Both initializers print the same text, which
+`logLocalessConfig` shows once. `isDevMode()` tells it whether the app is in development: Angular's server build leaves `NODE_ENV` to the
+environment. It prints nothing in a worker thread: `ng build` prerenders in one per processor core.
 
 ## Build
 

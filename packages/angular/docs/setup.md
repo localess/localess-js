@@ -102,6 +102,29 @@ changed in Localess shows up after `cacheTTL` at most. In the browser, each app 
 `LOCALESS_CONFIG` and `LOCALESS_SYNC_READY` injection tokens, and Angular's `IMAGE_LOADER` for `NgOptimizedImage`
 (`docs/content-helpers.md`).
 
+## Check the configuration
+
+When the app starts in development mode, as with `ng serve`, it prints how it is configured, with `(default)` on what you did not set and
+`⚠` on a likely mistake, such as no component registered:
+
+```
+[Localess] @localess/angular 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Public, published content only
+  Version         published (default)
+  Components      12 registered
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+It prints once where the app runs: as a collapsed group in the browser's console, and in the terminal on a server. In an SSR app whose
+`app.config.server.ts` has its own `provideLocaless()`, the terminal shows the server's options, the console the browser's. It shows the
+token's type, never its value. In a production build it prints with `debug: true` only, and never while `ng build` prerenders.
+
 ## Register components: `withLocalessComponents(components, fallback?)`
 
 The trailing arguments of `provideLocaless()` are features, as with `provideRouter()`; `withLocalessComponents()` is the only one. It maps

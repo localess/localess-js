@@ -86,6 +86,29 @@ export default defineConfig({
 Every option is written into the build with `JSON.stringify`, so each value must survive it: no functions, no class instances. That is why
 `fetch` and `cache` are not accepted. The registry options are in `docs/components.md`, the sync options in `docs/visual-editor.md`.
 
+### Check the configuration
+
+When `astro dev` or a build starts, the integration prints how it is configured in the terminal, so a build log shows which token type and
+fallback a deployment used:
+
+```
+[Localess] @localess/astro 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Preview, can read drafts
+  Version         draft
+  Components      12 from src/components/localess, 3 set by hand
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled, edits show as they are typed
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+`(default)` marks what you did not set, and `⚠` a likely mistake, such as a `componentsDir` that does not exist. A token's type is shown,
+never its value. `Visual Editor` says which option is on: `livePreview` (above) or `enableSync`, `enabled, the page reloads after a save`.
+The browser's console does not get the message.
+
 ### `componentsDir`
 
 Every `.astro` file under `componentsDir`, at any depth, is registered as the renderer of the schema its file name names

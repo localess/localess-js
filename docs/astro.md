@@ -28,11 +28,13 @@ never named.
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `localessClient`, `LocalessApiError` and the `@localess/live-preview` utilities |
 | `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: resolves defaults, registers the Vite plugins, injects scripts, adds the middleware and the toolbar app       |
+| `src/lib/print-config.ts`         | Prints the configuration in the terminal for `astro dev` and a build, without a `node:` import: Vite reads the package for the browser too            |
 | `src/lib/helpers.ts`              | `getLocalessClient`, `getLivePayload`, `resolveAsset*`                                                                                                |
 | `src/vite-plugins/`               | `virtual:localess-init` (the client, with the token), `virtual:localess-options` (no token), `virtual:import-localess-components` (the registry)      |
 | `src/components/`                 | The four `.astro` components                                                                                                                          |
 | `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                          |
 | `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                          |
+| `src/utils/`                      | `index.ts`, the client functions this package's own files need, and the path helpers                                                                  |
 | `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                      |
 | `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                              |
 | `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                          |

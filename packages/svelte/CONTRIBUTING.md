@@ -21,8 +21,9 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
   `export type * from '@localess/model'`.
 - `utils/index.ts` — every plain **function** the package needs: `applyLiveEdit`, `createSyncController`, `isBrowser`, `isIframe`,
   `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
-  functions), and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are
-  imported anywhere). Not `localessClient` — see below.
+  functions), `logLocalessConfig` from `@localess/client`, which `localessInit()` calls to print the configuration, and `findLink`,
+  `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not
+  `localessClient` — see below.
 - `client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry + Visual
   Editor sync state) that the rest of the package reads through `localessInit()`/`getLocalessClient()`. `localessClient` is a callable
   factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.
