@@ -13,7 +13,7 @@ This is a monorepo containing the official JavaScript/TypeScript SDKs for the Lo
   controller). Zero dependencies beyond `@localess/model` (see ADR 013).
 - `@localess/schema` — Programmatic schema definitions with TypeScript content type inference. Zero dependencies (not even
   `@localess/client`) beyond `@localess/model`.
-- `@localess/react` — React integration (components, hooks, rich text, Visual Editor sync).
+- `@localess/react` — React integration (components, rich text, Visual Editor sync, Vite plugin).
 - `@localess/angular` — Angular integration (components, directives, pipes, Visual Editor sync).
 - `@localess/vue` — Vue integration (components, composables, Vite plugin).
 - `@localess/svelte` — Svelte integration (components, context, stores, Visual Editor sync).
@@ -189,7 +189,7 @@ See each package's CONTRIBUTING.md for step-by-step patterns:
 - `packages/richtext/CONTRIBUTING.md` — adding node/mark types, parity rules
 - `packages/live-preview/CONTRIBUTING.md` — extending the editor event union
 - `packages/schema/CONTRIBUTING.md` — adding field kinds, extending inference/validation
-- `packages/react/CONTRIBUTING.md` — adding components, hooks, utilities
+- `packages/react/CONTRIBUTING.md` — adding components, utilities, extending the Vite plugin
 - `packages/angular/CONTRIBUTING.md` — adding components, directives, pipes
 - `packages/vue/CONTRIBUTING.md` — adding composables, extending the Vite plugin
 - `packages/svelte/CONTRIBUTING.md` — adding stores

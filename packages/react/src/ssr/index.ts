@@ -2,7 +2,7 @@
  * @localess/react/ssr
  *
  * Server-side rendering export — safe for SSR and Next.js static site generation (`output: 'export'`).
- * Does NOT include live Visual Editor editing, client-side hooks, or any browser-only utilities.
+ * Does NOT include live Visual Editor editing or any browser-only utilities.
  * This is the smallest bundle of the three exports.
  *
  * Use this export when:
