@@ -203,7 +203,18 @@ The previous page stays until the next one is there.
 
 - **Slug:** the document's full slug with no leading or trailing `/` and no locale prefix. A router path `/blog/hello` becomes `blog/hello`;
   `/` is usually `home`, or whatever your space calls its start page. A slug with an empty segment throws a `404` without a request.
-- **Locale:** pass the locale code; `content.locale` is the locale actually served.
+- **Locale:** pass the locale code; `content.locale` is the locale actually served. One the space does not have is not an error: Localess
+  serves the default locale, so `/xx/about` would show a real page. With the locale in the URL, let the route accept only yours, and send
+  the rest to your not-found page (the client does not list a space's locales):
+
+  ```typescript
+  const routes = [
+    { path: '/', redirect: '/en' },
+    { path: '/:locale(en|de)/:path(.*)*', component: CmsPage }, // slug: [route.params.path ?? []].flat().join('/') || 'home'
+    { path: '/:rest(.*)*', component: NotFound },
+  ];
+  ```
+
 - **Missing page:** `LocalessApiError` with `status === 404`. Anything else is a failure, such as `LocalessNetworkError` when the API could
   not be reached: a page that exists must not look missing because Localess is down.
 - **Translations:** `client.getTranslations(locale)` returns a flat key-to-text map.

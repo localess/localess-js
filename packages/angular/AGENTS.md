@@ -33,7 +33,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   with `<ng-container [llComponent]>`, inside `@for` for a list, passing `links`, `references`,
   `assets` and `locale` down.
 - **Fetch with `resolveLink: true`** (and `resolveReference`, `resolveAsset` as needed), or
-  `findLink` returns `/not-found`. Its paths have no locale prefix.
+  `findLink` returns `/not-found`. With the locale in the URL,
+  prefix content links only, and answer 404 for a locale not in your own list: Localess serves the
+  default locale for one it does not know.
 - **A missing slug rejects with `LocalessApiError`, `status === 404`:** show your 404 page. Set the
   server's status in the resolver, `404` for it and `500` for any other error, which must not throw
   there: `inject(RESPONSE_INIT)` (AnalogJS: `injectResponse()`) before the first `await`. In the

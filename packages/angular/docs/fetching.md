@@ -96,6 +96,24 @@ no `RESPONSE_INIT`: see [rendering-modes.md](rendering-modes.md#analogjs).
 **Answer `500` for every other error**, as the resolver does. If it throws on the server instead, the CLI's `server.ts` answers `404` with
 that same bare text: during an outage, search engines would take every page for deleted.
 
+### The locale in the URL
+
+A locale the space does not have is not an error: Localess serves the default locale, so `/xx/about` would show a real page. Check the first
+segment against your own list, and treat any other as a missing page (the client does not list a space's locales). In the resolver above:
+
+```typescript
+const LOCALES = ['en', 'de'];
+
+const [locale, ...rest] = route.url.map(segment => segment.path);
+if (!LOCALES.includes(locale)) {
+  if (response) response.status = 404;
+  return undefined;
+}
+const slug = rest.join('/') || 'home';
+```
+
+Then pass `{ locale }`. Links need the prefix too: [content-helpers.md](content-helpers.md#with-the-locale-in-the-url).
+
 ### `ContentFetchParams`
 
 | Parameter          | Type                     | What it does                                                             |

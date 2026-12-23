@@ -14,7 +14,7 @@ const props = defineProps<LocalessSchemaProps<Button>>();
 </script>
 
 <template>
-  <a v-bind="localessEditable(props.data)" :href="findLink(props.links, props.data.link)" :target="props.data.link.target">
+  <a v-bind="localessEditable(props.data)" :href="findLink(props.links, props.data.link)" :target="props.data.link?.target">
     {{ props.data.label }}
   </a>
 </template>
@@ -25,7 +25,24 @@ const props = defineProps<LocalessSchemaProps<Button>>();
 | `'content'` | `'/' + links[uri].fullSlug`; `'/not-found'` when the target is not in `links`; `'#'` when it has no `uri` (an empty field) |
 | `'url'`     | the URL as written; `'#'` when it is missing or a `javascript:`, `data:` or `vbscript:` URL                                |
 
-The path has no locale prefix: add your router's, and use `<RouterLink>` for internal links if you route on the client.
+Use `<RouterLink>` for internal links if you route on the client.
+
+### With the locale in the URL
+
+The path has no locale prefix. When your URLs start with the locale, add it to content links only: a `url` link (`https://…`) and `'#'` stay
+as they are.
+
+```typescript
+// src/locale-href.ts
+import { findLink, type ContentLink, type Links } from '@localess/vue';
+
+export function localeHref(links: Links | undefined, link: ContentLink | undefined, locale: string | undefined): string {
+  const href = findLink(links, link);
+  return locale && link?.type === 'content' && href !== '#' ? `/${locale}${href}` : href;
+}
+```
+
+In a schema component: `:href="localeHref(props.links, props.data.link, props.locale)"`. `locale` is the locale the page was served in.
 
 ## References: `findReference`
 

@@ -239,7 +239,7 @@ export default function HeroSection({ data, links, references, assets, locale }:
 ```
 
 - **Links:** `findLink` returns `'/' + the document's full slug`, or `'/not-found'` when the content was fetched without
-  `resolveLink: true`. The path has no locale prefix; in a locale-prefixed app, add it to document links yourself. See
+  `resolveLink: true`. The path has no locale prefix; in a locale-prefixed app, add it to document links only. See
   [docs/content-helpers.md](./docs/content-helpers.md#links-findlinklinks-link).
 - **Assets:** build URLs with `resolveAsset` (a resized or converted rendition), `resolveAssetOriginal` (the uploaded file) or
   `resolveAssetDownload` (as an attachment). The `download` and `f: 'original'` parameters were removed; the API rejects them.

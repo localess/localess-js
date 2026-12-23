@@ -31,7 +31,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Type schema components with `LocalessSchemaProps<T>`, spread `{...localessEditable(data)}` on their
   root element, and pass `links`, `references`, `assets` and `locale` to every nested
   `LocalessComponent`.** Fetch with `resolveLink: true` (and `resolveReference`, `resolveAsset` as
-  needed), or `findLink` returns `/not-found`. Its paths have no locale prefix.
+  needed), or `findLink` returns `/not-found`. With the locale in the URL,
+  prefix content links only, and answer 404 for a locale not in your own list: Localess serves the
+  default locale for one it does not know.
 - **Render a page with `LocalessDocument`**, which applies live edits; use `LocalessComponent` for
   nested blocks.
 - **A missing slug throws `LocalessApiError` with `status === 404`:** call SvelteKit's `error(404)`

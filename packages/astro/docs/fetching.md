@@ -82,8 +82,21 @@ const content: Content<Page> = await client.getContentBySlug<Page>(slug, { local
 - **A slug** is the document's full slug in Localess, `blog/first-post`: no leading or trailing `/`. Map your site's root
   (`Astro.params.slug` is `undefined` there) to the slug of your home page.
 - **`locale`** picks the translation (`'en'`, `'de'`); without it the space's default locale. `content.locale` is the locale the API served,
-  after any fallback. `LocalessDocument` passes it to components, to format dates and numbers. Put the locale in your routes yourself
-  (`src/pages/[locale]/[...slug].astro`): Localess slugs carry none.
+  after any fallback. `LocalessDocument` passes it to components, to format dates and numbers. Put the locale in your routes yourself:
+  Localess slugs carry none. One the space does not have is not an error: Localess serves the default locale, so `/xx/about` would show a
+  real page. Check it against your own list (the client does not list a space's locales):
+
+  ```typescript
+  // in the frontmatter of src/pages/[locale]/[...slug].astro
+  const LOCALES = ['en', 'de'];
+  const { locale, slug = 'home' } = Astro.params;
+  if (!locale || !LOCALES.includes(locale)) {
+    Astro.response.status = 404;
+    return Astro.rewrite('/404');
+  }
+  // then fetch as above, with { locale }
+  ```
+
 - **`resolveLink: true`** (and `resolveReference`, `resolveAsset`) fill `content.links`, `content.references` and `content.assets`, which
   `findLink`, `findReference` and `findAsset` read (`docs/content-helpers.md`). Without them a content link resolves to `/not-found`. The
   `resolveAsset: true` option fills the metadata map; the `resolveAsset()` function builds a URL. They share a name only.

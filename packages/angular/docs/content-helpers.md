@@ -10,7 +10,7 @@ nested block; without them every content link resolves to `/not-found`.
 
 ```html
 <!-- in a schema component -->
-<a [href]="findLink(data().link)" [target]="data().link.target">{{ data().label }}</a>
+<a [href]="findLink(data().link)" [attr.target]="data().link?.target">{{ data().label }}</a>
 
 <!-- anywhere, with the llLink pipe (LinkPipe): the links map piped, the field as argument -->
 <a [href]="content().links | llLink: data.link">Read more</a>
@@ -24,7 +24,25 @@ with no target (`uri: null`); to render no link for it, wrap the `<a>` in `@if (
 | `'content'` | `'/' + links[uri].fullSlug`; `'/not-found'` when the target is not in `links`; `'#'` when it has no `uri` (an empty field) |
 | `'url'`     | the URL as written; `'#'` when it is missing or a `javascript:`, `data:` or `vbscript:` URL                                |
 
-The path has no locale prefix: add your router's, and use `routerLink` for internal links if the app routes on the client.
+Use `routerLink` for internal links if the app routes on the client.
+
+### With the locale in the URL
+
+The path has no locale prefix. When your URLs start with the locale, add it to content links only: a `url` link (`https://…`) and `'#'` stay
+as they are.
+
+```typescript
+// src/app/locale-href.ts
+import { findLink, type ContentLink, type Links } from '@localess/angular';
+
+export function localeHref(links: Links | undefined, link: ContentLink | undefined, locale: string | undefined): string {
+  const href = findLink(links, link);
+  return locale && link?.type === 'content' && href !== '#' ? `/${locale}${href}` : href;
+}
+```
+
+In a schema component, make it a member, `protected readonly localeHref = localeHref;`, and bind
+`[href]="localeHref(links(), data().link, locale())"`. `locale` is the locale the page was served in.
 
 ## References: `findReference`
 

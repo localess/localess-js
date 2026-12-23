@@ -137,7 +137,19 @@ Fetch in the component and render the promise with `{#await}`:
   empty, `.` or `..` segment (`/home`, `blog/`, `a//b`) throws a `LocalessApiError` of status `404` without a request. `params.slug` of a
   `[...slug]` route is already in that form; use a default such as `'home'` for the root.
 - **The locale:** pass `locale`; `content.locale` is the locale actually served, after any fallback. `LocalessDocument` passes it to every
-  block.
+  block. One the space does not have is not an error: Localess serves the default locale, so `/xx/about` would show a real page. With the
+  locale in the URL, check it against your own list (the client does not list a space's locales):
+
+  ```typescript
+  // src/routes/[locale]/[...slug]/+page.server.ts
+  const LOCALES = ['en', 'de'];
+
+  export const load: PageServerLoad = async ({ params }) => {
+    if (!LOCALES.includes(params.locale)) error(404, 'No such locale');
+    // then fetch as above, with { locale: params.locale }
+  };
+  ```
+
 - **A missing page** throws `LocalessApiError` with `status === 404`. Call SvelteKit's `error(404)` for it, and rethrow every other error: a
   `401` or `403` is a token problem, and a `LocalessNetworkError` means the API could not be reached.
 

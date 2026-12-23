@@ -14,11 +14,25 @@ import { findLink } from '@localess/react';
 // an empty link field  → '#'
 ```
 
-The path has no locale prefix. In an app whose routes start with the locale (`app/[locale]/…`), add it yourself to document links
-(`data.link.type === 'content'`), not to URL links.
-
 A document link resolves only when the content was fetched with its links (`resolveLink: true`) and the `links` map is passed down to the
 component.
+
+### With the locale in the URL
+
+The path has no locale prefix. When your URLs start with the locale, add it to content links only: a `url` link (`https://…`) and `'#'` stay
+as they are.
+
+```typescript
+// lib/locale-href.ts
+import { findLink, type ContentLink, type Links } from '@localess/react';
+
+export function localeHref(links: Links | undefined, link: ContentLink | undefined, locale: string | undefined): string {
+  const href = findLink(links, link);
+  return locale && link?.type === 'content' && href !== '#' ? `/${locale}${href}` : href;
+}
+```
+
+In a schema component: `<a href={localeHref(links, data.link, locale)}>`, with the `locale` prop: the locale the page was served in.
 
 ## References: `findReference(references, reference)`
 

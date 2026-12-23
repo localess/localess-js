@@ -19,12 +19,10 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | Next.js `output: 'export'` with live editing (never `/rsc`) | `/ssr` in the page, `@localess/react` in its `'use client'` file |
 | `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite | `@localess/react/vite` |
 
-Details: `docs/entry-points.md`.
-
 ## Rules
 
 - **`defineLocaless()` renders, `localessClient()` fetches.** Only the client takes a token;
-  `defineLocaless()` (components, live editing) returns nothing. Keep the client in a server-only
+  `defineLocaless()` returns nothing. Keep the client in a server-only
   file (`import 'server-only'` in Next.js, `*.server.ts` in React Router and TanStack Start).
 - **Tokens: a Preview token stays on the server**, and `localessClient()` throws for one in a browser;
   a browser that fetches gets a Public one. `mgt_…` tokens are for `@localess/cli`.
@@ -33,11 +31,12 @@ Details: `docs/entry-points.md`.
   Only a file rendering `@localess/react`'s `LocalessDocument` calls it again.
 - **No fetching hook:** use a router loader, TanStack Query or SWR.
 - **Import from an `@localess/react` entry point, never `@localess/client`.**
-- **Components are matched on `data._schema`** (with the underscore). The Vite plugin's
+- **Components are matched on `data._schema`**. The Vite plugin's
   `componentsDir` matches by type name: `hero-banner.tsx` serves `HeroBanner`.
 - **Fetch with `resolveLink: true`** (and `resolveReference`, `resolveAsset` as needed) and **pass
   `links`, `references`, `assets` and `locale` down** to every nested `LocalessComponent`, or `findLink`
-  returns `/not-found`. Its paths have no locale prefix.
+  returns `/not-found`. With the locale in the URL, prefix content links only, and
+  answer 404 for a locale not in your own list: Localess serves the default one for it.
 - **A missing slug throws `LocalessApiError` with `status === 404`:** render the framework's 404 page
   and rethrow every other error.
 - **Switch the preview deployment on a variable of your own**, not `NODE_ENV` (a deployed preview is a
@@ -50,8 +49,6 @@ Details: `docs/entry-points.md`.
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
 
 ## Docs
-
-Open only the file the task needs.
 
 | File | Read it to |
 |---|---|

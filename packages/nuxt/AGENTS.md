@@ -34,7 +34,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Type schema components with `defineProps<LocalessSchemaProps<T>>()`, and pass `links`,
   `references`, `assets` and `locale` to every nested `LocalessComponent`.** Fetch with
   `resolveLink: true` (and `resolveReference`, `resolveAsset` as needed), or `findLink` returns
-  `/not-found`. Its paths have no locale prefix.
+  `/not-found`. With the locale in the URL,
+  prefix content links only, and answer 404 for a locale not in your own list: Localess serves the
+  default locale for one it does not know.
 - **A missing slug throws `LocalessApiError` with `status === 404`:** turn it into
   `createError({ statusCode: 404 })` and rethrow every other error. A slug starts and ends without `/`.
 - **The preview deployment** (the one the Visual Editor opens) sets `version: 'draft'`,

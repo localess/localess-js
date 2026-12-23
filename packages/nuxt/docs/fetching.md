@@ -60,7 +60,15 @@ if (error.value) {
 - **Slug:** the document's full slug, with no leading or trailing `/` and no locale prefix: the route `/blog/hello` is `blog/hello`. The
   start page is whatever your space calls it (`home` here). A slug with an empty segment throws a `404` without a request.
 - **Locale:** pass it as a query parameter and on to `getContentBySlug`; `content.locale` is the locale actually served. With
-  `@nuxtjs/i18n`, take it from `useI18n().locale`.
+  `@nuxtjs/i18n`, take it from `useI18n().locale`. With a page of your own, `app/pages/[locale]/[...slug].vue`, check it in the server
+  route: one the space does not have is not an error, Localess serves the default locale, so `/xx/about` would show a real page. The client
+  does not list a space's locales, so keep the list in your app:
+
+  ```typescript
+  const LOCALES = ['en', 'de'];
+  if (!locale || !LOCALES.includes(locale)) throw createError({ statusCode: 404, statusMessage: 'No such locale' });
+  ```
+
 - **404:** the route turns `LocalessApiError` with `status === 404` into a `404` response, and the page turns that into Nuxt's error page.
   `fatal: true` shows it after a client-side navigation too. (Nuxt 4 names these `statusCode` and `statusMessage`.)
 - Nuxt sends the fetched content to the browser in its payload; nothing more is needed to hydrate.

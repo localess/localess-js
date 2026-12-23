@@ -39,6 +39,9 @@ try {
 `Content<T>`: the document's metadata (`id`, `name`, `slug`, `fullSlug`, `parentSlug`, `publishedAt`, `createdAt`, `updatedAt`), the
 `locale` actually served (after any fallback), `data` of type `T`, and the three maps below when you asked for them.
 
+**A locale the space does not have is not an error:** Localess serves the default locale, with status 200. If the locale comes from a URL,
+check it against your own list and answer 404 for any other, or `/xx/about` shows a real page. The client does not list a space's locales.
+
 ### `ContentFetchParams`
 
 | Parameter          | Type                     | Default             | What it does                                                               |
@@ -103,8 +106,9 @@ const href = findLink(content.links, content.data!.cta);
 | `'content'` | `'/' + links[uri].fullSlug`; `'/not-found'` when the target is not in `links` or `links` is `undefined`; `'#'` when it has no `uri` (an empty field) |
 | `'url'`     | the `uri` as written; `'#'` when it is missing, or a `javascript:`, `data:` or `vbscript:` URL, which would run script                               |
 
-The path has no locale prefix: add your router's. Use `link.target` (`'_blank'` or `'_self'`) for the anchor's `target`. Without
-`resolveLink: true` every content link resolves to `'/not-found'`.
+The path has no locale prefix. When your URLs start with the locale, add it to links whose `type` is `'content'` only: a `url` link and
+`'#'` stay as they are. Use `link.target` (`'_blank'` or `'_self'`) for the anchor's `target`. Without `resolveLink: true` every content
+link resolves to `'/not-found'`.
 
 ## Links of the whole space: `getLinks`
 

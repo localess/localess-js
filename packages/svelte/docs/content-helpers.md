@@ -14,7 +14,7 @@ A link field holds `{ kind: 'link', type: 'content' | 'url', target, uri }`. `fi
   let { data, links }: LocalessSchemaProps<Button> = $props();
 </script>
 
-<a {...localessEditable(data)} href={findLink(links, data.link)} target={data.link.target}>{data.label}</a>
+<a {...localessEditable(data)} href={findLink(links, data.link)} target={data.link?.target}>{data.label}</a>
 ```
 
 | `link.type` | Returns                                                                                                                    |
@@ -22,7 +22,22 @@ A link field holds `{ kind: 'link', type: 'content' | 'url', target, uri }`. `fi
 | `'content'` | `'/' + links[uri].fullSlug`; `'/not-found'` when the target is not in `links`; `'#'` when it has no `uri` (an empty field) |
 | `'url'`     | the URL as written; `'#'` when it is missing or a `javascript:`, `data:` or `vbscript:` URL                                |
 
-The path has no locale prefix: add your route's.
+### With the locale in the URL
+
+The path has no locale prefix. When your URLs start with the locale, add it to content links only: a `url` link (`https://…`) and `'#'` stay
+as they are.
+
+```typescript
+// src/lib/locale-href.ts
+import { findLink, type ContentLink, type Links } from '@localess/svelte';
+
+export function localeHref(links: Links | undefined, link: ContentLink | undefined, locale: string | undefined): string {
+  const href = findLink(links, link);
+  return locale && link?.type === 'content' && href !== '#' ? `/${locale}${href}` : href;
+}
+```
+
+In a schema component: `href={localeHref(links, data.link, locale)}`, with the `locale` prop: the locale the page was served in.
 
 ## References: `findReference`
 

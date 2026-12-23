@@ -307,6 +307,10 @@ export function resolveLocaleAndSlug(segments: string[] = []): { locale?: string
 // ['de', 'blog', 'a']  → { locale: 'de', slug: 'blog/a' }
 ```
 
+**Check the locale against your own list**, as the helper does. One the space does not have is not an error: Localess serves the default
+locale, with status 200, so on a route like `app/[locale]/page.tsx` `/xx` would show a real page. If every page of your site is under a
+locale, answer the 404 page when the helper returns no `locale`.
+
 Give the home document the slug you chose in Localess. `findLink` builds paths from full slugs, so a link to it is `/home`: either serve
 that path too (the helper above does), or turn it into `/` where you render links.
 

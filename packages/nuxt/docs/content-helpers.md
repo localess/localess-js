@@ -20,7 +20,7 @@ const href = computed(() => findLink(props.links, props.data.link));
 </script>
 
 <template>
-  <NuxtLink :to="href" :target="props.data.link.target">{{ props.data.label }}</NuxtLink>
+  <NuxtLink :to="href" :target="props.data.link?.target">{{ props.data.label }}</NuxtLink>
 </template>
 ```
 
@@ -29,7 +29,23 @@ const href = computed(() => findLink(props.links, props.data.link));
 | `'content'` | `'/' + links[uri].fullSlug`; `'/not-found'` when the target is not in `links`; `'#'` when it has no `uri` (an empty field) |
 | `'url'`     | the URL as written; `'#'` when it is missing or a `javascript:`, `data:` or `vbscript:` URL                                |
 
-The path has no locale prefix: with `@nuxtjs/i18n`, pass it through `useLocalePath()`.
+### With the locale in the URL
+
+The path has no locale prefix. When your URLs start with the locale, add it to content links only: a `url` link (`https://…`) and `'#'` stay
+as they are.
+
+```typescript
+// app/utils/locale-href.ts
+import { findLink, type ContentLink, type Links } from '@localess/vue';
+
+export function localeHref(links: Links | undefined, link: ContentLink | undefined, locale: string | undefined): string {
+  const href = findLink(links, link);
+  return locale && link?.type === 'content' && href !== '#' ? `/${locale}${href}` : href;
+}
+```
+
+Nuxt auto-imports it from `app/utils`: `localeHref(props.links, props.data.link, props.locale)`. `locale` is the locale the page was served
+in. With `@nuxtjs/i18n`, pass the href of a `content` link through `useLocalePath()` instead, and leave the others alone.
 
 ## References: `findReference`
 
