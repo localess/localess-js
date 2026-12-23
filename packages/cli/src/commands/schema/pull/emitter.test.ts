@@ -52,6 +52,15 @@ describe('emitSchemaFiles', () => {
     expect(page).toContain('schemas: [Button]');
   });
 
+  it('imports the files by their .ts name with tsExtensions, and changes nothing else', () => {
+    const files = emitSchemaFiles(schemas, undefined, true);
+    expect(files.get('button.ts')).toContain(`import { ButtonType } from './button-type.ts';`);
+    expect(files.get('page.ts')).toContain(`import { Button } from './button.ts';`);
+    expect(files.get('index.ts')).toContain(`import { Page } from './page.ts';`);
+    const withoutEndings = new Map([...files].map(([name, content]) => [name, content.replaceAll(".ts';", "';")]));
+    expect(withoutEndings).toEqual(emitSchemaFiles(schemas));
+  });
+
   it('prints an enum values array with one value per line', () => {
     const files = emitSchemaFiles([
       {

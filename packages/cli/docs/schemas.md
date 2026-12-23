@@ -23,7 +23,7 @@ per issue. The entry file is loaded with `jiti`, which does not type-check: comp
 typo) pass; run `tsc --noEmit` for them. The default export is checked first, then every named export, and the first value shaped like a
 schema config (`schemas: [{ id, type: 'root'|'node'|'enum', ... }]`) is used.
 
-## `schema pull [--path <dir>] [--print-width <n>]`
+## `schema pull [--path <dir>] [--print-width <n>] [--ts-extensions]`
 
 Fetches the space's schemas and (re)generates one TypeScript definition file per schema plus `index.ts` (a `defineConfig()` call) into
 `--path` (default `schemas`).
@@ -32,6 +32,7 @@ Fetches the space's schemas and (re)generates one TypeScript definition file per
 localess schema pull
 localess schema pull --path src/schemas
 localess schema pull --print-width 100   # match your own .prettierrc printWidth
+localess schema pull --ts-extensions     # import './button.ts' instead of './button' (below)
 ```
 
 - **Ids.** A schema id starts with a letter, then letters, digits, `-`, `_` or `.`, and ends with a letter or digit, 2-50 characters
@@ -59,8 +60,25 @@ localess schema pull --print-width 100   # match your own .prettierrc printWidth
   not tied to this CLI's or any particular project's own `.prettierrc`) sets the column threshold before it wraps to one property per line.
   Set it to match your own project's `printWidth` so pulled files read like the rest of your codebase. It must be a positive whole number:
   `abc`, `0` or `100px` exits `1` before any request.
-- Deterministic: the same server state yields byte-identical files, so re-pulling into a committed directory produces a clean `git diff`
-  when nothing changed.
+- Deterministic: the same server state, with the same options, yields byte-identical files, so re-pulling into a committed directory
+  produces a clean `git diff` when nothing changed.
+
+### Imports between the files
+
+By default the files import each other without an ending, `from './button'`. Every bundler accepts that, and so do this CLI and TypeScript's
+`moduleResolution: "bundler"`. Add `--ts-extensions` to write `from './button.ts'` when:
+
+- TypeScript uses `moduleResolution: "nodenext"`, which reports an import without an ending as an error (`TS2835`); or
+- Node.js runs the files directly, as in `node scripts/export-schemas.ts`.
+
+TypeScript accepts a `.ts` ending only with one of two settings in `tsconfig.json`, and reports `TS5097` without:
+
+| Your project                                              | Setting                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `noEmit: true`: Next.js, Vite, Nuxt, Astro and the like   | `allowImportingTsExtensions: true`                                        |
+| An Angular app, or one `tsc` compiles to JavaScript files | `rewriteRelativeImportExtensions: true`: the output imports `./button.js` |
+
+The option is not remembered: put the command in a `package.json` script, so every pull writes the same files.
 
 ### Editing pulled files
 

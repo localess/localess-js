@@ -377,7 +377,7 @@ localess schema validate ./schemas/index.ts
 localess schema validate ./schemas/index.ts --format json   # machine-readable, for CI
 ```
 
-### `localess schema pull [--path <dir>] [--print-width <n>]`
+### `localess schema pull [--path <dir>] [--print-width <n>] [--ts-extensions]`
 
 Fetches the space's schemas and (re)generates one TypeScript definition file per schema (kebab-case file name, e.g. `HeroBlock` →
 `hero-block.ts`) plus `index.ts` (a `defineConfig()` call) into `--path` (default `schemas`). Repeatable and safe to re-run — only ever
@@ -388,6 +388,7 @@ skipped and reported, and never overwritten.
 localess schema pull
 localess schema pull --path src/schemas
 localess schema pull --print-width 100   # match your own .prettierrc printWidth
+localess schema pull --ts-extensions     # import './button.ts' instead of './button'
 ```
 
 - Every field is emitted wrapped in `defineField(...)` (imported from `@localess/schema` alongside `defineSchema`), not as a bare object
@@ -397,7 +398,10 @@ localess schema pull --print-width 100   # match your own .prettierrc printWidth
   `import { X } from './x'` statements and by-value refs; ids not present in the pulled set stay plain strings.
 - A `defineField(...)` call wraps to one property per line once it would exceed `--print-width` columns (a positive whole number, default
   `80`, Prettier's default; anything else exits `1` before any request) — set it to match your project's `printWidth`.
-- Output is deterministic — the same server state (and `--print-width`) produces byte-identical files.
+- Output is deterministic — the same server state (and the same options) produces byte-identical files.
+- The files import each other without an ending (`'./button'`), which every bundler and TypeScript's `bundler` module resolution accept. Use
+  `--ts-extensions` when TypeScript uses `moduleResolution: "nodenext"` or when Node.js runs the files directly, with a TypeScript setting
+  that accepts the ending ([schemas.md](./docs/schemas.md#imports-between-the-files)).
 
 ### `localess schema diff <entry>`
 

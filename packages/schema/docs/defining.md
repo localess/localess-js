@@ -70,6 +70,10 @@ import { Page } from './page';
 export const config = defineConfig({ schemas: [Button, ButtonType, Page] });
 ```
 
+With TypeScript's `moduleResolution: "nodenext"`, or to run the files with plain Node.js, import them by file name, `from './button.ts'`,
+and turn on TypeScript's `allowImportingTsExtensions` (in an Angular app, or one `tsc` compiles, `rewriteRelativeImportExtensions`).
+`localess schema pull --ts-extensions` writes them that way.
+
 The CLI loads the entry file and uses the first export shaped like a config (the default export is tried first). Check it with
 `npx @localess/cli schema validate ./schemas/index.ts`, compare it with the space with `schema diff`, and send it with `schema push`.
 

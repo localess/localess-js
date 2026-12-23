@@ -205,14 +205,16 @@ function printFields(
  * schemas listing each other), which by value would read a binding before it is initialised. Each
  * schema gets a file of its own, even when ids differ only in case (see {@link fileBaseNames}), and
  * a const named as Localess names its types: `hero-banner` exports `HeroBanner` (see {@link typeNamesOf}).
- * Deterministic: same input and printWidth, byte-identical output.
+ * The files import each other without an extension (`./button`), or with `tsExtensions` by file name (`./button.ts`).
+ * Deterministic: same input, printWidth and tsExtensions, byte-identical output.
  */
-export function emitSchemaFiles(schemas: SchemaExport[], printWidth = DEFAULT_PRINT_WIDTH): Map<string, string> {
+export function emitSchemaFiles(schemas: SchemaExport[], printWidth = DEFAULT_PRINT_WIDTH, tsExtensions = false): Map<string, string> {
   const byId = new Set(schemas.map(schema => schema.id));
   const component = componentsOf(schemas, byId);
   const fileOf = fileBaseNames(schemas.map(schema => schema.id));
   const constOf = typeNamesOf(schemas.map(schema => schema.id));
   const nameOf = (id: string) => constOf.get(id)!;
+  const importOf = (id: string) => `import { ${nameOf(id)} } from './${fileOf.get(id)}${tsExtensions ? '.ts' : ''}';`;
   const files = new Map<string, string>();
 
   for (const schema of schemas) {
@@ -227,7 +229,7 @@ export function emitSchemaFiles(schemas: SchemaExport[], printWidth = DEFAULT_PR
 
     const isByValue = (id: string) => byId.has(id) && component.get(id) !== component.get(schema.id);
     const imports = new Set(referencesOf(schema, byId).filter(isByValue));
-    const importLines = [...imports].sort().map(id => `import { ${nameOf(id)} } from './${fileOf.get(id)}';`);
+    const importLines = [...imports].sort().map(importOf);
     const headProps = Object.entries(schema)
       .filter(([key, val]) => key !== 'id' && key !== 'fields' && val !== undefined)
       .map(([key, val]) => `  ${key}: ${printValue(val)},`);
@@ -242,7 +244,7 @@ export function emitSchemaFiles(schemas: SchemaExport[], printWidth = DEFAULT_PR
   }
 
   const names = schemas.map(schema => nameOf(schema.id));
-  const indexImports = schemas.map(schema => `import { ${nameOf(schema.id)} } from './${fileOf.get(schema.id)}';`);
+  const indexImports = schemas.map(schema => importOf(schema.id));
   files.set(
     'index.ts',
     [

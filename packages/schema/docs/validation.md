@@ -73,6 +73,7 @@ import { config } from '../schemas';
 writeFileSync('schemas.json', JSON.stringify(toSchemaExport(config), null, 2));
 ```
 
-Run it with tsx, a dev dependency of your own: `npm install -D tsx`, then `npx tsx scripts/export-schemas.ts`. Plain `node` cannot: the
-schema files import each other without file extensions (`from './hero-banner'`, as `schema pull` writes them), which Node's ESM loader does
-not resolve.
+Run it with tsx, a dev dependency of your own: `npm install -D tsx`, then `npx tsx scripts/export-schemas.ts`. Plain `node` runs it only
+when every import names its file: `from '../schemas/index.ts'` here, and `from './hero-banner.ts'` between the schema files, which
+`localess schema pull --ts-extensions` writes. TypeScript then needs `allowImportingTsExtensions: true`, or
+`rewriteRelativeImportExtensions: true` where it writes JavaScript files.

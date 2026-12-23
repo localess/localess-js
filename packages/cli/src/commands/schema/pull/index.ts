@@ -16,6 +16,7 @@ const INDEX_FILE = 'index.ts';
 type PullOptions = {
   path: string;
   printWidth: number;
+  tsExtensions?: boolean;
 };
 
 /** `--print-width`: a positive whole number, or Commander refuses it (exit `1`) before any request. */
@@ -33,6 +34,10 @@ export const schemaPullCommand = new Command('pull')
     parsePrintWidth,
     DEFAULT_PRINT_WIDTH
   )
+  .option(
+    '--ts-extensions',
+    "Import the files from each other with their .ts ending, for Node.js and for moduleResolution nodenext (needs TypeScript's allowImportingTsExtensions or rewriteRelativeImportExtensions)"
+  )
   .option(...VERBOSE_OPTION)
   .action(async (options: PullOptions) => {
     const session = await getSession();
@@ -49,7 +54,7 @@ export const schemaPullCommand = new Command('pull')
     });
     try {
       const schemas = await client.getSchemas();
-      const files = emitSchemaFiles(schemas, options.printWidth);
+      const files = emitSchemaFiles(schemas, options.printWidth, options.tsExtensions);
       const dir = resolve(process.cwd(), options.path);
       await createDir(dir);
       const skipped: string[] = [];

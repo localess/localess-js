@@ -89,6 +89,14 @@ describe('schema pull', () => {
     expect(readFileSync(join(dir, 'button.ts'), 'utf8')).toContain('defineField({\n');
   });
 
+  it('passes --ts-extensions through to the emitter, and leaves the ending out without it', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [] }]);
+    await schemaCommand.parseAsync(['pull', '--path', dir, '--ts-extensions'], { from: 'user' });
+    expect(readFileSync(join(dir, 'index.ts'), 'utf8')).toContain(`from './button.ts';`);
+    await schemaCommand.parseAsync(['pull', '--path', dir], { from: 'user' });
+    expect(readFileSync(join(dir, 'index.ts'), 'utf8')).toContain(`from './button';`);
+  });
+
   it('skips a same-named file that lacks the marker and reports it', async () => {
     writeFileSync(join(dir, 'button.ts'), `// hand-written, not from pull`);
     getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [] }]);

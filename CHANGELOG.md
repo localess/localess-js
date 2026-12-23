@@ -506,6 +506,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **`@localess/cli`: `schema pull --ts-extensions`** writes the imports between the generated files with their ending, `from './button.ts'`
+  instead of `from './button'`. TypeScript with `moduleResolution: "nodenext"` refused the files before (`TS2835`), and Node.js could not
+  run them directly. TypeScript needs `allowImportingTsExtensions` or `rewriteRelativeImportExtensions` for it. Without the option, nothing
+  changes.
 - **Every framework package prints how it is configured**: origin, space, the token's type (never its value), version, components, fallback,
   Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a likely mistake such as no component
   registered. `defineLocaless()` of React, Svelte and Vue, `localessClient()` of the same packages and Astro with the client's part, and

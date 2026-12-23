@@ -53,9 +53,10 @@ async function succeeds(...args: string[]): Promise<string> {
 }
 
 /** Type-checks `file` and what it imports, as a project with `strict` on would. */
-async function typeChecks(file: string): Promise<void> {
-  const flags = ['--noEmit', '--strict', '--skipLibCheck', '--ignoreConfig', '--allowImportingTsExtensions', '--module', 'esnext'];
-  const { code, stdout } = await node([TSC, ...flags, '--moduleResolution', 'bundler', file]);
+async function typeChecks(file: string, resolution: 'bundler' | 'nodenext' = 'bundler'): Promise<void> {
+  const module = resolution === 'bundler' ? 'esnext' : 'nodenext';
+  const flags = ['--noEmit', '--strict', '--skipLibCheck', '--ignoreConfig', '--allowImportingTsExtensions', '--module', module];
+  const { code, stdout } = await node([TSC, ...flags, '--moduleResolution', resolution, file]);
   assert.equal(code, 0, stdout);
 }
 
@@ -190,6 +191,18 @@ describe('localess schema', () => {
     assert.deepEqual(writes(), []);
 
     await typeChecks('schemas/index.ts');
+  });
+
+  it('pulls files with --ts-extensions that Node.js runs, and that type-check under nodenext', async () => {
+    await succeeds('schema', 'pull', '--path', 'schemas', '--ts-extensions');
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+
+    write('count.ts', `import { config } from './schemas/index.ts';\nconsole.log(config.schemas.length);\n`);
+    const { code, stdout, stderr } = await node(['count.ts']);
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout.trim(), String(server.space.schemas.length));
+
+    await typeChecks('count.ts', 'nodenext');
   });
 
   it('pushes a new and a changed schema, which a pull then reads back', async () => {
