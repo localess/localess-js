@@ -86,17 +86,18 @@ export const serverRoutes: ServerRoute[] = [
     try {
       return await contentService.contentBySlug(slug, { resolveLink: true });
     } catch (error) {
-      if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
-      if (response) response.statusCode = 404;
-      return undefined; // render your 404
+      const missing = error instanceof LocalessApiError && error.status === 404;
+      if (!missing && !response) throw error; // in the browser
+      if (response) response.statusCode = missing ? 404 : 500;
+      return undefined; // render your 404 or error page
     }
   };
 
   export const routeMeta: RouteMeta = { resolve: { content: contentResolver } };
   ```
 
-- **A missing page sets its status with `injectResponse()`**, as above: AnalogJS does not provide `RESPONSE_INIT`, so with that token the
-  page would answer `200`.
+- **The status is set with `injectResponse()`**, as above: AnalogJS does not provide `RESPONSE_INIT`, so with that token a missing page
+  would answer `200`. So would every page during an outage, empty, if the resolver threw on the server.
 
 ### Static AnalogJS
 
@@ -131,10 +132,12 @@ export default defineConfig({
       },
     }),
     angular(),
-    nitro(),
+    nitro({ prerender: { failOnError: true } }),
   ],
 });
 ```
+
+Keep `failOnError: true`: without it, a page that could not be fetched is only logged, and the build succeeds without that page.
 
 This is Analog 3, where `angular()` and `nitro()` are plugins of their own: add `@analogjs/vite-plugin-angular` and
 `@analogjs/vite-plugin-nitro` to your `devDependencies`. On Analog 2, `analog()` alone covers all three.

@@ -92,9 +92,10 @@ const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
   try {
     return await contentService.contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
   } catch (error) {
-    if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
-    if (response) response.status = 404;
-    return undefined; // render your 404
+    const missing = error instanceof LocalessApiError && error.status === 404;
+    if (!missing && !response) throw error; // in the browser, and in a prerender
+    if (response) response.status = missing ? 404 : 500;
+    return undefined; // render your 404 or error page
   }
 };
 ```

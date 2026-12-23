@@ -21,9 +21,10 @@ const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
   try {
     return await contentService.contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
   } catch (error) {
-    if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
-    if (response) response.status = 404;
-    return undefined; // render your 404
+    const missing = error instanceof LocalessApiError && error.status === 404;
+    if (!missing && !response) throw error; // in the browser, and in a prerender, whose build it stops
+    if (response) response.status = missing ? 404 : 500;
+    return undefined; // render your 404 or error page
   }
 };
 
@@ -84,13 +85,16 @@ or `..` segment (`/home`, `blog/`, `a//b`) rejects with a `LocalessApiError` of 
 segments, as above.
 
 A document that does not exist, or has no published version when you read published content, rejects with `LocalessApiError` and
-`status === 404`. Show your 404 page for it and rethrow every other error: a `401` or `403` is a token problem, and `LocalessNetworkError`
-means the API could not be reached.
+`status === 404`. Every other error is a failure, not a missing page: a `401` or `403` is a token problem, and `LocalessNetworkError` means
+the API could not be reached.
 
 With server rendering, the page has to answer `404` too, as the resolver above does: without it the page answers `200`, and a click on a
 `routerLink` to it fails, because the browser finds neither the content nor a `404`. Call `inject(RESPONSE_INIT)` before the first `await`:
 after one, as inside `catch`, `inject()` throws, and visitors get the server's bare "Cannot GET" text instead of your 404 page. AnalogJS has
 no `RESPONSE_INIT`: see [rendering-modes.md](rendering-modes.md#analogjs).
+
+**Answer `500` for every other error**, as the resolver does. If it throws on the server instead, the CLI's `server.ts` answers `404` with
+that same bare text: during an outage, search engines would take every page for deleted.
 
 ### `ContentFetchParams`
 

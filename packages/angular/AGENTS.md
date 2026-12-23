@@ -34,9 +34,10 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `assets` and `locale` down.
 - **Fetch with `resolveLink: true`** (and `resolveReference`, `resolveAsset` as needed), or
   `findLink` returns `/not-found`. Its paths have no locale prefix.
-- **A missing slug rejects with `LocalessApiError`, `status === 404`:** show your 404 page and
-  rethrow every other error. The server has to answer `404` too: `inject(RESPONSE_INIT)` (AnalogJS:
-  `injectResponse()`) before the first `await`. A slug starts and ends without `/`.
+- **A missing slug rejects with `LocalessApiError`, `status === 404`:** show your 404 page. Set the
+  server's status in the resolver, `404` for it and `500` for any other error, which must not throw
+  there: `inject(RESPONSE_INIT)` (AnalogJS: `injectResponse()`) before the first `await`. In the
+  browser, rethrow the others. A slug starts and ends without `/`.
 - **Turn on `enableSync` on the deployment editors use, with a flag of your own**, not
   `isDevMode()`: a deployed preview is a production build too.
 - **Build asset URLs with `llAsset`, `assetUrl()` or `LocalessAssetService`**, never by hand.
