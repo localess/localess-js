@@ -532,10 +532,10 @@ Saved 4 translations for "en" to en.json
 The CLI and the Localess platform are released in lockstep. Before each command that talks to the platform, the CLI reads
 `<origin>/assets/version.json` and blocks the command (exit `1`, before any API call) if the platform's major version differs from the CLI's
 or the platform is below the command's minimum (currently `5.0.0` for every platform-facing command: CLI 5 talks to the Management API,
-which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, and `schema validate` are exempt. The check is skipped
-(said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable, malformed, a
-version that isn't `major.minor.patch` such as `main`, or a 3-second timeout; a leading `v` is ignored). Set `LOCALESS_SKIP_VERSION_CHECK`
-to any value to bypass it.
+which Localess 4.x doesn't have — use `@localess/cli@4` there). `login`, `logout`, `schema validate` and `agents-md` are exempt. The check
+is skipped (said only with `--verbose`) when no credentials are configured or the version can't be determined (non-2xx, unreachable,
+malformed, a version that isn't `major.minor.patch` such as `main`, or a 3-second timeout; a leading `v` is ignored). Set
+`LOCALESS_SKIP_VERSION_CHECK` to any value to bypass it.
 
 ## Update Notifications
 

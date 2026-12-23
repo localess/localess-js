@@ -13,7 +13,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 | You are writing | Import from |
 |---|---|
-| A Nuxt app | `@localess/nuxt` instead: it wraps this package and sets it up from `nuxt.config.ts` |
+| A Nuxt app | set it up with `@localess/nuxt`, from `nuxt.config.ts`; types and helpers still come from `@localess/vue` |
 | `main.ts`, components, composables, the file that creates the client | `@localess/vue` |
 | `vite.config.ts`, to register components from a folder and generate the `defineLocaless()` call | `@localess/vue/vite` |
 

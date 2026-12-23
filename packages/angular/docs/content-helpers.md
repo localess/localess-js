@@ -95,7 +95,7 @@ check `uri`, as below.
 | `q`         | whole number, 1-100                                       | Output quality. Omitted, each encoder uses its default (JPEG and WebP 80, AVIF 50); PNG ignores it |
 | `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format. Nothing is converted without it                                                     |
 | `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | With both `w` and `h`: `cover` (the default) crops, `inside` shrinks to fit without cropping       |
-| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video                                  |
+| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video (set `w` too)                    |
 
 A `w`, `h` or `q` that is not a whole number in range throws a `TypeError` when the URL is built, because the API would answer `400` and the
 CDN would cache that error for an hour. Guard values from content (`NaN`, `null`) before passing them. `buildAssetQueryString(params)`
@@ -107,9 +107,12 @@ returns the query string alone.
 for each width of its `srcset`, and the loader adds `w`. Pass other parameters through `[loaderParams]`:
 
 ```html
+@if (data().image?.uri) {
 <img [ngSrc]="data().image | llAsset" width="800" height="600" [loaderParams]="{ f: 'webp', q: 70 }" alt="" />
+}
 ```
 
+- Keep the `@if`: `llAsset` gives `''` for an empty field, and `NgOptimizedImage` throws for an empty `ngSrc` in development.
 - Angular's width wins over a `w` in `loaderParams`.
 - The height Angular derives is not sent: `w` and `h` together would crop to a box. Pass `h` in `loaderParams` when you want that.
 - Only URLs under `<origin>/api/cdn/v1/spaces/<spaceId>/assets/` (and the older `/api/v1/` path) are changed; any other `ngSrc` passes
@@ -195,6 +198,9 @@ export class ArticleComponent extends SchemaComponent<Article> {
 - **The selector decides the host element.** Angular creates `<a>` for `a[app-rich-link]`, and an extra `<app-rich-link>` around your
   template for `app-rich-link`. Use `li[…]` for a `listItem`: a `<ul>` may hold only `<li>`. The same goes for `table[…]`, `tr[…]`, `th[…]`
   and `td[…]`.
+- **A `heading` component gets all six levels, and its selector gives one tag:** with `h2[app-heading]` every heading is an `<h2>`. Register
+  a component per level (`{ h1: TitleOne, h2: TitleTwo }`), or use a plain `app-heading` and create the `<h1>` to `<h6>` in its template
+  with `@switch (level())`. For a class or an `id` alone, `attributes` is enough.
 - **Keep block elements out of a `link`** or another mark: it sits inside a `<p>`, where the browser moves a `<div>` or `<dialog>` out of
   the server's HTML, and hydration fails. Create them when they open.
 
@@ -290,7 +296,7 @@ import { escapeAttr } from '@localess/angular';
 type Rendered = { attrs?: Record<string, any>; children: string };
 
 const renderers = {
-  link: ({ attrs, children }: Rendered) => `<a class="link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
+  link: ({ attrs, children }: Rendered) => `<a class="link" href="${escapeAttr(attrs?.['href'] ?? '')}">${children}</a>`,
 };
 ```
 

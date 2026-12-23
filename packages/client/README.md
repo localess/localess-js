@@ -95,9 +95,9 @@ the `resolve*` flags return: [fetching.md](./docs/fetching.md).
 ## Assets
 
 ```ts
-const url = client.assetLink(content.data.image); // a rendition
-const thumb = client.assetLink(content.data.image, { w: 800, f: 'webp' }); // resized and converted
-const file = client.assetDownloadLink(content.data.file); // the original, as a download
+const url = client.assetLink(content.data?.image); // a rendition
+const thumb = client.assetLink(content.data?.image, { w: 800, f: 'webp' }); // resized and converted
+const file = client.assetDownloadLink(content.data?.file); // the original, as a download
 ```
 
 `assetOriginalLink` serves the original inline. Transform parameters and `fit`: [assets.md](./docs/assets.md).

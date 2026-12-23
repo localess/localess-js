@@ -45,7 +45,7 @@ pnpm add @localess/richtext
 ```ts
 import { renderRichTextToHtml } from '@localess/richtext';
 
-const html = renderRichTextToHtml(content.data.content);
+const html = renderRichTextToHtml(content.data?.content);
 ```
 
 `renderRichTextToHtml(input, options?)` accepts a whole document, a single node, an array of nodes, or the loose `ContentRichText` from
@@ -61,7 +61,7 @@ and such an image as its `alt`. Unknown node types are skipped rather than throw
 Pass `attributes` to add to the default elements without replacing them:
 
 ```ts
-const html = renderRichTextToHtml(content.data.content, {
+const html = renderRichTextToHtml(content.data?.content, {
   attributes: { link: { class: 'link' }, heading: ({ text }) => ({ id: text }), h1: { class: 'title' } },
 });
 ```
@@ -76,7 +76,7 @@ receives an already-checked, non-empty `href`; the returned string is trusted HT
 ```ts
 import { escapeAttr, renderRichTextToHtml, resolveHeadingTag } from '@localess/richtext';
 
-const html = renderRichTextToHtml(content.data.content, {
+const html = renderRichTextToHtml(content.data?.content, {
   renderers: {
     heading: ({ attrs, children }) => {
       const tag = resolveHeadingTag(attrs); // 'h1' to 'h6', whatever the content holds
@@ -138,7 +138,7 @@ import { parseHtmlToRichText } from '@localess/richtext/html-parser';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
 // Render a markdown field
-const html = renderRichTextToHtml(parseMarkdownToRichText(content.data.body).doc);
+const html = renderRichTextToHtml(parseMarkdownToRichText(content.data?.body ?? '').doc);
 
 // Import existing content into a rich text field
 const { doc } = parseHtmlToRichText('<h1>Title</h1><p>Body</p>');

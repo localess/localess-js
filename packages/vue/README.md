@@ -185,19 +185,21 @@ gives (`hero-banner.vue` serves `HeroBanner`), and calls `defineLocaless()` for 
 
 ```ts
 // vite.config.ts
+import vue from '@vitejs/plugin-vue';
+import { defineConfig, loadEnv } from 'vite';
 import { localess } from '@localess/vue/vite';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
     localess({
       origin: 'https://my-localess.web.app',
       spaceId: 'YOUR_SPACE_ID',
-      enableSync: true,
+      enableSync: loadEnv(mode, process.cwd()).VITE_LOCALESS_PREVIEW === 'true', // only on the deployment editors use
       componentsDir: 'src/components/localess',
     }),
   ],
-});
+}));
 ```
 
 ```ts

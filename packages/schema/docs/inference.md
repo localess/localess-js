@@ -53,7 +53,7 @@ The inferred type is what the schema allows now; the client does not check conte
 it, and one saved before an enum value was removed can still hold that value. Keep a guard where you render such a field until then:
 
 ```ts
-const label = BUTTON_KIND_LABELS[data.type] ?? data.type;
+const label = data.type && (BUTTON_KIND_LABELS[data.type] ?? data.type);
 ```
 
 ## With a framework package
@@ -78,8 +78,7 @@ export default function ButtonBlock({ data }: LocalessSchemaProps<ButtonContent>
 }
 ```
 
-Next.js App Router server code imports `LocalessSchemaProps` from `@localess/react/rsc` instead. The example imports `Button` and `Page`
-from `./schemas`, so `schemas/index.ts` must export them as well as `config`; or import them from their own files.
+Next.js App Router server code imports `LocalessSchemaProps` from `@localess/react/rsc` instead.
 
 ### Rendering a field's blocks: registry or `switch`
 

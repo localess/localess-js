@@ -12,7 +12,7 @@ it calls this renderer for you.
 ```ts
 import { renderRichTextToHtml } from '@localess/richtext';
 
-const html = renderRichTextToHtml(content.data.body);
+const html = renderRichTextToHtml(content.data?.body);
 ```
 
 `input` is a `LocalessRichTextInput`: a whole document (`{ type: 'doc', content }`), one node, an array of nodes, or a field value as
@@ -83,7 +83,7 @@ const attributes: LocalessRichTextAttributes = {
   h1: { class: 'title' },
 };
 
-const html = renderRichTextToHtml(content.data.body, { attributes });
+const html = renderRichTextToHtml(content.data?.body, { attributes });
 ```
 
 An entry is an object, or a function of the element's props (`href` of a link, `level` and `text` of a heading, `language` and `text` of a
@@ -93,6 +93,26 @@ attributes go on its `<pre>`, and a link's `href` and an image's `src` are check
 none. A heading takes those of `heading`, then those of its level (`h1` to `h6`), which win. A type with an entry in `renderers` ignores
 `attributes`. Values (`LocalessRichTextAttributeValues`) are strings or numbers, and are escaped; the props a function gets are
 `LocalessRichTextComponentProps`.
+
+### A table of contents
+
+`componentProps(node)` gives a heading's `level` and `text`, the same `text` an `attributes.heading` function gets. Build both ids with one
+function, and they match:
+
+```ts
+import { componentProps, escapeAttr, escapeHtml, normalizeInput, renderRichTextToHtml } from '@localess/richtext';
+
+const headingId = (text: string) => text.toLowerCase().replaceAll(' ', '-');
+
+const headings = normalizeInput(content.data?.body)
+  .filter(node => node.type === 'heading')
+  .map(node => componentProps(node)); // [{ level: 2, text: 'Our team' }, …]
+
+const toc = headings.map(({ text }) => `<li><a href="#${escapeAttr(headingId(text))}">${escapeHtml(text)}</a></li>`).join('');
+const html = renderRichTextToHtml(content.data?.body, { attributes: { heading: ({ text }) => ({ id: headingId(text) }) } });
+```
+
+It lists the headings at the top level, not those inside a quote or a table.
 
 ## Images of an asset
 
@@ -105,8 +125,8 @@ import { renderRichTextToHtml } from '@localess/richtext';
 
 const assets = localessAssets({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' });
 
-renderRichTextToHtml(content.data.body, { assetLink: assets.assetLink });
-renderRichTextToHtml(content.data.body, { assetLink: asset => assets.assetLink(asset, { w: 1200, f: 'webp' }) });
+renderRichTextToHtml(content.data?.body, { assetLink: assets.assetLink });
+renderRichTextToHtml(content.data?.body, { assetLink: asset => assets.assetLink(asset, { w: 1200, f: 'webp' }) });
 ```
 
 Without `assetLink`, or when it returns `''`, the image uses its `src` if it has one, else it renders as its `alt` text, with a
@@ -134,7 +154,7 @@ const renderers: LocalessRichTextRenderers<string> = {
   link: ({ attrs, children }) => `<a class="app-link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
 };
 
-const html = renderRichTextToHtml(content.data.body, { renderers });
+const html = renderRichTextToHtml(content.data?.body, { renderers });
 ```
 
 A renderer gets `LocalessRichTextRendererProps<string>`:

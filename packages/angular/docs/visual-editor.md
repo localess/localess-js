@@ -109,6 +109,7 @@ Every method does nothing when sync is not on (`enabled()` is `false`), and wait
 | `ready()`                                          | A `Promise<void>` that resolves when the script has loaded, at once when sync is off; never rejects |
 
 ```typescript
+// src/app/header.component.ts
 import { Component, effect, inject, input, linkedSignal } from '@angular/core';
 import { applyLiveEdit, Content, LocalessSyncService } from '@localess/angular';
 import type { Header } from '../../.localess/localess';

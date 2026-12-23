@@ -44,7 +44,9 @@ import { LocalessApiError } from '@localess/vue';
 import { localess } from '~~/server/localess';
 
 export default defineEventHandler(async event => {
-  const { slug, locale } = getQuery(event) as { slug: string; locale?: string };
+  const query = getQuery(event);
+  const slug = typeof query.slug === 'string' ? query.slug : ''; // '' answers 404
+  const locale = typeof query.locale === 'string' ? query.locale : undefined;
   try {
     return await localess.getContentBySlug(slug, { locale, resolveLink: true });
   } catch (error) {
@@ -78,7 +80,23 @@ if (error.value) {
 `fatal: true` shows Nuxt's error page after a client-side navigation too. (Nuxt 4; later majors rename these to `status` and `statusText`
 and still accept the old names.)
 
-Set up rendering in a Nuxt plugin, which runs on the server and in the browser:
+Set up rendering in a Nuxt plugin, which runs on the server and in the browser, with settings from the public runtime config:
+
+```typescript
+// nuxt.config.ts
+export default defineNuxtConfig({
+  runtimeConfig: {
+    // Sent to the browser: no token here.
+    public: {
+      localess: {
+        origin: process.env.LOCALESS_ORIGIN!,
+        spaceId: process.env.LOCALESS_SPACE_ID!,
+        preview: process.env.LOCALESS_PREVIEW === 'true',
+      },
+    },
+  },
+});
+```
 
 ```typescript
 // app/plugins/localess.ts
@@ -103,3 +121,7 @@ Nuxt sends the fetched content to the browser in its payload; `@localess/vue` ne
 The same split: fetch with the server-only client before `renderToString`, serialize the result into the page with your other initial state,
 and read it back on the client before mounting. Call `defineLocaless()` with the same options in the server's and the browser's entry,
 before `createSSRApp`. Escape the serialized JSON for a `<script>` tag (at least `<` as `\u003c`): content is written by editors.
+
+**After the first page, the browser asks your own server for the next one.** Add a route that fetches with the server-only client, as the
+Nitro route above does, and call it with `fetch()` when the route changes. Do not create a client in the browser, and do not import
+`server/localess.ts` from a file the browser loads: either one puts the token in what every visitor downloads.

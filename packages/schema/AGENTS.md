@@ -18,7 +18,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | Define one field, checked against its kind | `defineField({ name, kind, ... })` |
 | Collect every schema into the file the CLI reads | `defineConfig({ schemas })`, exported from `schemas/index.ts` |
 | Type content fetched from Localess | `InferContent<typeof Page, typeof config>`, `InferContentData<typeof config>` |
-| Check a config without the network | `validate(config)`, or `npx @localess/cli schema validate` |
+| Check a config (schemas, not fetched content) without the network | `validate(config)`, or `npx @localess/cli schema validate` |
 | Push, pull or diff against a space | `@localess/cli`: `schema push`, `schema pull`, `schema diff` |
 
 ## Rules
@@ -29,7 +29,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   name starts with `Localess` (`localess-hero`) is reserved: `docs/validation.md`.
 - **Field names:** a lowercase letter first, then letters, digits or `_`, 2-30 characters
   (`heroImage`); case-sensitive.
-- **Run `tsc --noEmit` on the schema files.** A property of the wrong kind (`maxLength` on a `number`)
+- **Run `tsc --noEmit` on the schema files**, which must be in the `include` of `tsconfig.json`. A property of the wrong kind (`maxLength` on a `number`)
   is a compile error, but the CLI loads the files without checking types, and `validate()` misses it.
 - **Reference schemas by value**, `source: ButtonType` and `schemas: [Button]`, so a typo or a renamed
   schema is a compile error. In a cycle (a block listing itself), use the id string: `schemas: ['MenuItem']`.

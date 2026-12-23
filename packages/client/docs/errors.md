@@ -30,13 +30,13 @@ outside a terminal, or when `NO_COLOR` or `NEXT_RUNTIME` is set.
 `hint` says what probably went wrong and what to check, for the status received. It also folds in what the API sent (`message`, `code`,
 `details`); `body` keeps the raw values.
 
-| Status        | Usual cause                                                                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`         | The token is wrong, revoked, or a Management token. The hint ends with a link to the space's token settings                                                                                         |
-| `403`         | The token may not make this request, such as `version: 'draft'` with a Public token: use a Preview token. The hint names the token types allowed and ends with a link to the space's token settings |
-| `404`         | No document with that slug or id, or it has no published version and you read published content. Also thrown without a request for a slug with an empty, `.` or `..` segment                        |
-| `429`, `5xx`  | Rate limit or a server error; retried first (below)                                                                                                                                                 |
-| 2xx, not JSON | `origin` points at something other than Localess, such as your own site or a proxy page; `body` holds what came back                                                                                |
+| Status        | Usual cause                                                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`         | The token is wrong or revoked. The hint ends with a link to the space's token settings                                                                                                                                    |
+| `403`         | The token may not make this request, such as `version: 'draft'` with a Public token: use a Preview token. The hint names the token types allowed and ends with a link to the space's token settings                       |
+| `404`         | No document with that slug or id, or it has no published version and you read published content. For translations: they were never published. Also thrown without a request for a slug with an empty, `.` or `..` segment |
+| `429`, `5xx`  | Rate limit or a server error; retried first (below)                                                                                                                                                                       |
+| 2xx, not JSON | `origin` points at something other than Localess, such as your own site or a proxy page; `body` holds what came back                                                                                                      |
 
 ## Retries and timeouts
 

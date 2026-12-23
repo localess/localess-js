@@ -134,6 +134,11 @@ const legal = await client.getLinks({ parentSlug: 'legal', excludeChildren: true
 
 A flat map of translation key to text in one locale.
 
+- **It throws a `404` until the space's translations are published for the first time.** Catch it (`LocalessApiError`, `status === 404`) and
+  use `{}` if the site must render without them.
+- **An unknown locale gets the default locale's texts**, with no error and nothing in the answer that says so. Check the locale first.
+- **A key without a text in that locale has the default locale's text.**
+
 ```typescript
 const t = await client.getTranslations('en');
 t['common.submit']; // 'Submit'

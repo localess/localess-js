@@ -131,10 +131,10 @@ const { data } = Astro.props;
 </article>
 ```
 
-`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). It supports headings, paragraphs,
-bold, italic, strike, underline, code, lists, code blocks, blockquotes, horizontal rules and links. A link without a usable URL (empty, or a
-`javascript:` or `data:` one) renders as its text. An unknown node type is skipped with a warning (none when `NODE_ENV === 'production'`),
-unless `components` has one for it.
+`content` takes the field value, a node, an array of nodes, or `null`/`undefined` (which render nothing). It renders every element of the
+Localess editor: headings, paragraphs, bold, italic, strike, underline, code, lists, code blocks, blockquotes, horizontal rules, links,
+images, tables and line breaks. A link without a usable URL (empty, or a `javascript:` or `data:` one) renders as its text. An unknown node
+type is skipped with a warning (none when `NODE_ENV === 'production'`), unless `components` has one for it.
 
 ### Adding a class or attribute
 

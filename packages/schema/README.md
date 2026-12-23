@@ -20,7 +20,7 @@ nested blocks and enum unions.
 
 ## Requirements
 
-- Node.js >= 24.0.0
+- Node.js >= 24.0.0 (24.15.0 for `@localess/cli`)
 
 ## Installation
 
@@ -144,7 +144,7 @@ Use it with the client:
 
 ```ts
 const content = await client.getContentBySlug<PageContent>('home', { locale: 'en' });
-content.data.buttons?.[0].type; // 'primary' | 'secondary' | undefined
+content.data?.buttons?.[0]?.type; // 'primary' | 'secondary' | undefined
 ```
 
 `InferEnum<typeof ButtonType>` gives you the value union on its own.
@@ -187,7 +187,6 @@ field, and a human-readable `message`.
     "schema:diff": "localess schema diff ./src/schemas/index.ts",
     "schema:push": "localess schema push ./src/schemas/index.ts",
     "schema:pull": "localess schema pull --path ./src/schemas/pulled",
-    "localess:types": "localess type generate --path ./src/localess.types.ts",
   },
 }
 ```

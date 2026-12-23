@@ -107,7 +107,7 @@ with a Preview token and `version: 'draft'`, and rebuild the preview on publish.
 
 For `default` and `standalone` builds, prefer `/rsc`'s `LocalessDocument`, which needs none of this.
 
-**React Router v7 (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no call of yours: the `localess()` Vite plugin's
+**React Router (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no call of yours: the `localess()` Vite plugin's
 `virtual:localess` sets up the build and the browser alike. Set `enableSync: true` in `localess()`, import `virtual:localess` in a module
 the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s.
 
@@ -121,7 +121,7 @@ To prerender CMS pages, the build needs the list of paths before it renders any 
 - **With the locale in the URL**, list every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
   client does not list a space's locales: keep that list in your app.
 
-**React Router v7 and TanStack Start** compute the list in their config file, which runs before any Vite plugin or virtual module exists.
+**React Router and TanStack Start** compute the list in their config file, which runs before any Vite plugin or virtual module exists.
 Import the client's file there by a relative path. It works because that file imports only `@localess/react/ssr`, not `virtual:localess`:
 
 ```ts

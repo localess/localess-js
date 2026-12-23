@@ -19,9 +19,10 @@ localess schema validate ./schemas/index.ts --format json   # machine-readable, 
 
 Exit code `1` when any error-severity issue is present; `0` otherwise (warnings alone don't fail). Also exits `1` when the entry file can't
 be loaded or exports no `defineConfig()` result. `--format json` prints the full `ValidationResult` (`{ ok, issues[] }`) instead of one line
-per issue. The entry file is loaded with `jiti`, which does not type-check: compile errors (a property of the wrong kind, a `previewField`
-typo) pass; run `tsc --noEmit` for them. The default export is checked first, then every named export, and the first value shaped like a
-schema config (`schemas: [{ id, type: 'root'|'node'|'enum', ... }]`) is used.
+per issue. The entry file is loaded with `jiti`, which does not type-check: compile errors, such as a property of the wrong kind, pass; run
+`tsc --noEmit` for them. It checks only the files your `tsconfig.json` includes, and passes without a word about the others: add `schemas`
+to its `include`. The default export is checked first, then every named export, and the first value shaped like a schema config
+(`schemas: [{ id, type: 'root'|'node'|'enum', ... }]`) is used.
 
 ## `schema pull [--path <dir>] [--print-width <n>] [--ts-extensions]`
 
@@ -195,7 +196,7 @@ field) do to existing documents is in `node_modules/@localess/schema/docs/defini
 On pull requests (all three exit `1` only on a real problem, never because the schemas changed):
 
 ```yaml
-- run: npx tsc --noEmit # compile errors the CLI does not check
+- run: npx tsc --noEmit # compile errors the CLI does not check; needs `schemas` in the `include` of tsconfig.json
 - run: npx @localess/cli schema validate ./schemas/index.ts # authoring rules, offline
 - run: npx @localess/cli schema push ./schemas/index.ts --dry-run # what Localess would refuse; sends nothing
   env:

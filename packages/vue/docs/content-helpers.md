@@ -8,7 +8,7 @@ A link field holds `{ kind: 'link', type: 'content' | 'url', target, uri }`. `fi
 ```vue
 <script setup lang="ts">
 import { findLink, localessEditable, type LocalessSchemaProps } from '@localess/vue';
-import type { Button } from '../../.localess/localess';
+import type { Button } from '../../../.localess/localess';
 
 const props = defineProps<LocalessSchemaProps<Button>>();
 </script>
@@ -51,7 +51,7 @@ A reference field holds `{ kind: 'reference', uri }`. With `resolveReference: tr
 
 ```typescript
 import { findReference } from '@localess/vue';
-import type { Author } from '../../.localess/localess';
+import type { Author } from '../../../.localess/localess';
 
 const author = findReference<Author>(props.references, props.data.author);
 ```
@@ -79,7 +79,7 @@ An asset field holds `{ kind: 'asset', uri }`, not a URL. Build the URL with `re
 ```vue
 <script setup lang="ts">
 import { findAsset, resolveAsset, type LocalessSchemaProps } from '@localess/vue';
-import type { Hero } from '../../.localess/localess';
+import type { Hero } from '../../../.localess/localess';
 
 const props = defineProps<LocalessSchemaProps<Hero>>();
 const meta = findAsset(props.assets, props.data.image); // fetched with resolveAsset: true
@@ -145,7 +145,7 @@ defineProps<{ href: string }>();
 </script>
 
 <template>
-  <RouterLink v-if="href.startsWith('/')" :to="href" class="link"><slot /></RouterLink>
+  <RouterLink v-if="href.startsWith('/') && !href.startsWith('//')" :to="href" class="link"><slot /></RouterLink>
   <a v-else :href="href" class="link"><slot /></a>
 </template>
 ```

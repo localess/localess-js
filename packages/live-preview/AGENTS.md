@@ -39,7 +39,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `X-Frame-Options`, and the Localess origin in CSP `frame-ancestors` and `script-src`.
 - **`isIframe()` is `true` in any iframe**, not only the editor's. `window.localess.inEditor` tells
   you that the editor has answered.
-- **Sync never throws:** a failed script load is logged, and the page renders as without sync.
+- **The controller never throws:** it logs a failed script load, and the page renders as without sync.
+  `loadLocalessSync()`, called without it, rejects: catch that.
 
 ## Docs
 

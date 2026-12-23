@@ -7,7 +7,7 @@
 | `@localess/react`                      | A client-rendered app (Vite SPA, CRA), or a `'use client'` file outside App Router                 | Yes                                                    | Its helpers do; `LocalessDocument` is a Client Component |
 | `@localess/react/rsc`                  | Next.js App Router: Server Components, and `'use client'` files (it re-exports the sync functions) | Yes, through a Server Action                           | Yes                                                      |
 | `@localess/react/ssr`                  | Server rendering or Next.js `output: 'export'` when you want no live-editing code at all           | No                                                     | Yes                                                      |
-| `@localess/react/vite`                 | `vite.config.ts` of TanStack Start, React Router v7 (framework mode) or Remix Vite                 | Through the generated `defineLocaless({ enableSync })` | Build time only                                          |
+| `@localess/react/vite`                 | `vite.config.ts` of TanStack Start, React Router v7 and v8 (framework mode) or Remix Vite          | Through the generated `defineLocaless({ enableSync })` | Build time only                                          |
 | `@localess/react/vite/virtual-modules` | `compilerOptions.types` in `tsconfig.json`, so `import 'virtual:localess'` type-checks             | —                                                      | Ambient types only                                       |
 
 The default export's `LocalessDocument` and `/rsc`'s internal listener ship `'use client'`, so a Server Component can import from

@@ -57,7 +57,7 @@ export const serverRoutes: ServerRoute[] = [
 
 ## AnalogJS
 
-`@localess/angular` works under AnalogJS, which builds with Vite and Nitro instead of the Angular CLI. Three things differ from a CLI app:
+`@localess/angular` works under AnalogJS, which builds with Vite and Nitro instead of the Angular CLI. Four things differ from a CLI app:
 
 - **Bundle the package for the server.** Add it to `ssr.noExternal` in `vite.config.ts`, so Vite bundles its FESM2022 build instead of
   loading it as an external module:
@@ -67,6 +67,13 @@ export const serverRoutes: ServerRoute[] = [
     ssr: { noExternal: ['@localess/angular'] },
     plugins: [analog()],
   });
+  ```
+
+- **`app.config.server.ts` keeps Analog's own `provideServerRendering()`**, from `@angular/platform-server` and without arguments: an Analog
+  app has no `app.routes.server.ts`. Add only the client next to it:
+
+  ```typescript
+  providers: [provideServerRendering(), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
   ```
 
 - **A catch-all page reads the URL from the router state.** In `[...slug].page.ts`, the resolver's `ActivatedRouteSnapshot` has empty `url`

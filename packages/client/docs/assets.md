@@ -51,7 +51,7 @@ const hero = assets.assetLink(image, { w: 1200, f: 'webp' });
 | `q`         | whole number, 1-100                                       | Output quality. Omitted, each encoder uses its default (JPEG and WebP 80, AVIF 50); PNG ignores it |
 | `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format. Nothing is converted without it                                                     |
 | `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | How `w` and `h` together are applied (below)                                                       |
-| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video                                  |
+| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video (set `w` too)                    |
 
 - A `w`, `h` or `q` that is not a whole number in range throws a `TypeError` when the URL is built, because the API would answer `400` and
   the CDN would cache that error for an hour. Guard values from content (`NaN`, `null`) before passing them.
@@ -87,9 +87,13 @@ const content = await client.getContentBySlug<Page>('home', { resolveAsset: true
 const image = content.data!.image;
 const meta = findAsset(content.assets, image); // undefined when the asset is not in the map
 
-const html = `<img src="${client.assetLink(image, { w: 800, f: 'webp' })}" alt="${meta?.alt ?? ''}"
+const escapeAttr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const html = `<img src="${escapeAttr(client.assetLink(image, { w: 800, f: 'webp' }))}" alt="${escapeAttr(meta?.alt ?? '')}"
   width="${meta?.width ?? ''}" height="${meta?.height ?? ''}">`;
 ```
+
+`alt` and `name` are text an editor wrote: escape them when you build HTML as a string, or a `"` in one breaks out of the attribute. JSX and
+templates do it for you.
 
 ## The query string alone: `buildAssetQueryString`
 

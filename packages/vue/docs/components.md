@@ -36,7 +36,8 @@ Looks the block's `_schema` up in the registry and renders that component with t
 
 It adds `data-ll-id` and `data-ll-schema` to the component's root element, so the editor can select the block. A schema with no component
 renders `fallbackComponent` if you set one, nothing if it is `false`, or else a message naming the schema, also logged as a warning. The
-fallback and the message get the same attributes, so an editor can select that block too. Props type: `LocalessComponentProps`.
+fallback and the message get the same attributes, so an editor can select that block too. The fallback gets the same five props, so it can
+show `data._schema`. Props type: `LocalessComponentProps`.
 
 ## A schema component
 
@@ -45,10 +46,10 @@ A registered component receives the same five props. Type them with `LocalessSch
 content link to `/not-found`.
 
 ```vue
-<!-- components/localess/Page.vue -->
+<!-- src/components/localess/Page.vue -->
 <script setup lang="ts">
 import { LocalessComponent, LocalessRichText, type LocalessSchemaProps, localessEditable, localessEditableField } from '@localess/vue';
-import type { Page } from '../../.localess/localess';
+import type { Page } from '../../../.localess/localess';
 
 const props = defineProps<LocalessSchemaProps<Page>>();
 </script>

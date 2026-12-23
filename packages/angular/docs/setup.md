@@ -94,7 +94,7 @@ An app without server rendering has no `app.config.server.ts`, and fetches in th
 `provideLocaless()` in `app.config.ts`, with a **Public token**, which every visitor can read:
 
 ```typescript
-provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' });
+provideLocalessClient({ token: 'pub_…' }); // your Public token
 ```
 
 With a Preview token, every visitor could read every draft of the space, so `provideLocalessClient()` throws for one in the browser.

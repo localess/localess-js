@@ -65,7 +65,7 @@ rather than an attribute the editor silently ignores.
 `createSyncController()` returns an independent controller that loads the sync script and manages subscriptions:
 
 ```ts
-import { createSyncController } from '@localess/live-preview';
+import { applyLiveEdit, createSyncController } from '@localess/live-preview';
 
 const sync = createSyncController();
 
@@ -77,7 +77,12 @@ await sync.ready();
 
 // Each returns an unsubscribe function — also safe to call before the script has loaded.
 // The edits (`input`/`change`) of one document; other documents on the page are ignored.
-const unsubscribe = sync.onDocument(content.id, data => render(data));
+// Rendering the edited `data` alone would keep the old links, references and assets.
+let current = content;
+const unsubscribe = sync.onDocument(content.id, (_data, event) => {
+  current = applyLiveEdit(current, event);
+  render(current);
+});
 
 sync.on(['save', 'publish', 'unpublish'], event => {
   // Refetch, revalidate, whatever your framework needs

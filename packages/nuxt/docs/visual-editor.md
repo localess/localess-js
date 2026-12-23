@@ -33,8 +33,8 @@ export default defineNuxtConfig({
 
 One build can serve both deployments instead: leave the three options at their production values, and start the preview deployment's server
 with `NUXT_LOCALESS_VERSION=draft`, `NUXT_LOCALESS_CACHE_TTL=false` and `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC=true`, which replace them
-(`docs/setup.md`). A site made with `nuxt generate` has no server to start: generate it twice
-(`docs/fetching.md#static-sites-nuxt-generate`).
+(`docs/setup.md`), and with a Preview token in `NUXT_LOCALESS_TOKEN` if the build has a Public one, which cannot read drafts. A site made
+with `nuxt generate` has no server to start: generate it twice (`docs/fetching.md#static-sites-nuxt-generate`).
 
 Server routes pass no `version`: `useLocalessServerClient()` reads the one set here (`docs/fetching.md`). Switch on a variable of your own,
 not `NODE_ENV`: a deployed preview is a production build too.

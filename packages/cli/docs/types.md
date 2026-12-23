@@ -106,8 +106,11 @@ enough.
 To fail a pull request whose committed types are out of date, regenerate them in CI and compare (see [ci.md](ci.md#check-a-pull-request)):
 
 ```bash
+git ls-files --error-unmatch .localess/localess.d.ts
 npx @localess/cli type generate
 git diff --exit-code .localess/localess.d.ts
 ```
+
+The first line fails when the file was never committed. `git diff` ignores such a file, so without that line the check would pass.
 
 The file has no timestamp, so an unchanged space gives an unchanged file.

@@ -43,7 +43,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/rendering.md` | render to HTML; what each node becomes; links and escaping; custom renderers |
+| `docs/rendering.md` | render to HTML; what each node becomes; links and escaping; a table of contents; custom renderers |
 | `docs/model.md` | the node and mark types; type or build a document |
 | `docs/parsing.md` | turn HTML or Markdown into a document; the supported subsets; the `unsupported` report |
 | `docs/walkers.md` | build a renderer for another framework; the shared fixtures |

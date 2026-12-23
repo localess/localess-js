@@ -17,7 +17,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | A client-rendered app, or a `'use client'` file outside App Router | `@localess/react` |
 | Server rendering without live editing | `@localess/react/ssr` |
 | Next.js `output: 'export'` with live editing (never `/rsc`) | `/ssr` in the page, `@localess/react` in its `'use client'` file |
-| `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite | `@localess/react/vite` |
+| `vite.config.ts` of TanStack Start, React Router v7/v8 or Remix Vite | `@localess/react/vite` |
 
 ## Rules
 
@@ -57,7 +57,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | `docs/browser-fetching.md` | fetch in a browser-only app: a router loader, TanStack Query, SWR, `useEffect` |
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |
-| `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router v7, TanStack Start or Next.js |
+| `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router, TanStack Start or Next.js |
 | `docs/vite-plugin.md` | set up `@localess/react/vite`; a page route; components from a folder; `fallbackComponent` |
 | `docs/content-helpers.md` | resolve links with `findLink`; read references with `findReference`; render rich text and Markdown; build asset URLs; `findAsset` |
 | `docs/api-reference.md` | look up every export by entry point |

@@ -2,6 +2,10 @@
 
 ## `validate(config)`
 
+**It checks schemas, not content.** This package has no check for a document you fetched, and passing one throws. The editor checks a
+document when it is saved ([field-kinds.md](field-kinds.md)). To check one in your app, write a check of your own and type its result with
+[`InferContent`](inference.md).
+
 Checks a config against Localess's authoring rules, with no network. It does not throw: it returns `{ ok, issues }`, where each issue is
 `{ severity: 'error' | 'warning', code, path, message }`. `ok` is `false` when any issue is an error; every rule reports an error except the
 ones marked (warning) below. `path` is the schema id, or `<schemaId>.<fieldName>` / `<schemaId>.<enumValueName>`.
@@ -17,8 +21,8 @@ for (const issue of result.issues) {
 ```
 
 `npx @localess/cli schema validate ./schemas/index.ts` runs the same check and exits `1` on an error, and `schema push` runs it before
-sending. Neither type-checks the files: compile errors, such as a wrong-kind property in `defineField` or a `previewField` typo, need
-`tsc --noEmit`.
+sending. Neither type-checks the files: compile errors, such as a wrong-kind property in `defineField`, need `tsc --noEmit`, with the schema
+files in the `include` of `tsconfig.json`.
 
 | Code                                     | Rule                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

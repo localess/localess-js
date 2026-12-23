@@ -10,7 +10,7 @@ export { defineField }; // (field) => the field unchanged, checked against its k
 export { defineConfig }; // ({ schemas }) => the config unchanged; throws on a duplicate schema id
 
 // Checking and exporting (docs/validation.md)
-export { validate }; // (config) => ValidationResult; never throws
+export { validate }; // (config) => ValidationResult; checks schemas, not content; never throws for a config
 export { toSchemaExport }; // (config) => SchemaExport[], the Management API format
 
 // Inference (docs/inference.md)

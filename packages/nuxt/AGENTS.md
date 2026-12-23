@@ -53,7 +53,7 @@ Open only the file the task needs.
 | File | Read it to |
 |---|---|
 | `docs/setup.md` | install; every module option; the token; runtime config and environment variables |
-| `docs/fetching.md` | fetch with `useLocalessServerClient()` in a server route; pages, locales, 404s, caching; fetching in the browser |
+| `docs/fetching.md` | fetch with `useLocalessServerClient()` in a server route; pages, locales, 404s, caching; static sites (`nuxt generate`); fetching in the browser |
 | `docs/components.md` | register schema components and which schema a file serves, overrides, a fallback; render with `LocalessDocument`; write a schema component; DevTools |
 | `docs/content-helpers.md` | resolve links with `findLink`; `findReference`; asset URLs and `findAsset`; rich text, Markdown |
 | `docs/visual-editor.md` | turn on live editing; a preview deployment; drafts; let the editor frame your site; sync events |

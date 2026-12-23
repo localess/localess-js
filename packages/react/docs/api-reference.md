@@ -33,7 +33,7 @@ export { findLink, buildAssetQueryString };
 export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
 export { schemaTypeName }; // (id) => the name Localess gives a schema: 'hero-banner' -> 'HeroBanner'; from @localess/model
-export { LocalessApiError }; // thrown by getContentBySlug / getContentById on a non-2xx response
+export { LocalessApiError }; // thrown by every method that fetches, on a non-2xx response
 export { LocalessNetworkError }; // Localess could not be reached, or your `signal` cancelled the call: url, hint, cause, attempts, aborted
 export { localessCacheTags }; // (spaceId, target): the Next.js cache tags the client gives a request
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix; from @localess/client

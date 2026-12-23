@@ -16,11 +16,11 @@ with `npx @localess/cli`, so CI uses the version in your lockfile.
 
 Each check fits one moment, depending on who owns the file:
 
-| When            | Code owns it (schemas as code, the source-language file)                                   | Localess owns it (schemas made in the app)                |
-| --------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| Pull request    | `tsc --noEmit`, `schema validate`, `schema push --dry-run`, `translation push … --dry-run` | `type generate`, then `git diff --exit-code` on the types |
-| Merge to `main` | `schema push`, `translation push`                                                          | none                                                      |
-| On a schedule   | `schema diff`, `translation diff`: changes editors made in the app                         | the same pull-request check                               |
+| When            | Code owns it (schemas as code, the source-language file)                                   | Localess owns it (schemas made in the app)                                                |
+| --------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Pull request    | `tsc --noEmit`, `schema validate`, `schema push --dry-run`, `translation push … --dry-run` | `git ls-files --error-unmatch`, `type generate`, then `git diff --exit-code` on the types |
+| Merge to `main` | `schema push`, `translation push`                                                          | none                                                                                      |
+| On a schedule   | `schema diff`, `translation diff`: changes editors made in the app                         | the same pull-request check                                                               |
 
 Do not run `schema diff` or `translation diff` on pull requests for files the code owns. They exit `1` on any difference, so every pull
 request that changes a schema or adds a key fails until it is merged and pushed, and so does a space with schemas or keys made only in the
@@ -50,12 +50,15 @@ jobs:
       - run: npm ci
       # Schemas as code: compile errors first (the CLI loads schema files without type-checking),
       # then the authoring rules, then what Localess would refuse. Sends nothing.
+      # tsc checks only the files tsconfig.json includes: `schemas` must be in its `include`.
       - run: npx tsc --noEmit
       - run: npx @localess/cli schema validate ./schemas/index.ts
       - run: npx @localess/cli schema push ./schemas/index.ts --dry-run
       # The source-language file: what a push would do. Sends nothing (add -f nested for a nested file).
       - run: npx @localess/cli translation push en --path src/locales/en.json --dry-run
       # Types generated from a space whose schemas are made in the app: the committed file is current.
+      # ls-files fails when it was never committed, which `git diff` does not notice.
+      - run: git ls-files --error-unmatch .localess/localess.d.ts
       - run: npx @localess/cli type generate
       - run: git diff --exit-code .localess/localess.d.ts
 ```

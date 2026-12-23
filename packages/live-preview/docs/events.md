@@ -49,7 +49,7 @@ answers them, and `applyLiveEdit` returns the document with both replaced. It ch
   empty (`{}`), so a missing one means the fetch had no `resolveLink`, `resolveReference` or `resolveAsset`. It stays missing, and the
   editor shows the same broken link visitors would see.
 - **Apply each edit to the result of the last one**, not to the fetched document. The editor leaves the three maps out of an edit when it
-  could not read them, or is older than Localess 5.0.0, and the document then keeps those it has.
+  could not read them, and the document then keeps those it has.
 
 Rendering `data` alone is enough for a page that uses none of the three maps.
 

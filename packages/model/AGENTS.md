@@ -32,7 +32,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **`Content.locale` is the locale served,** which is the space's default when the one asked for
   does not exist. Read it rather than assuming.
 - **Render a `ContentRichText` with the rich text component of your framework package** (or
-  `@localess/richtext`), never by walking it yourself.
+  `@localess/richtext`), never with HTML of your own built from the JSON.
 - **The schema wire model mirrors the Localess API exactly:** do not add values to its unions.
 
 ## Docs

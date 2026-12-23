@@ -43,8 +43,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `findReference`, `resolveAsset: true` before `findAsset`. References resolve one level deep, and a
   deleted target is left out of the map without an error: both helpers return `undefined` for it.
 - **Build asset URLs with `assetLink`**, which returns a re-encoded rendition; `assetOriginalLink` for
-  the uploaded bytes, `assetDownloadLink` to make the browser save the file. The `download` and
-  `f: 'original'` parameters were removed in v4. Each gives `''` for an empty field.
+  the uploaded bytes, `assetDownloadLink` to make the browser save the file. Each gives `''` for an
+  empty field. Escape `alt` and other text you put in an HTML string.
 - **Type content through the generic:** `getContentBySlug<Page>('home')`, with `Page` from
   `npx @localess/cli type generate` or `InferContent` from `@localess/schema`. Without one, only
   `_id` and `_schema` type-check.

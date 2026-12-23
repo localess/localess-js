@@ -1,8 +1,8 @@
 # Vite plugin: `@localess/react/vite`
 
-For Vite-based server-rendering frameworks: TanStack Start, React Router v7 (framework mode) and Remix Vite. The plugin builds the component
-registry from your files and generates one `defineLocaless()` call that runs the same way in the server and the browser module graphs.
-Next.js is not Vite-based; use `defineLocaless()` directly there.
+For Vite-based server-rendering frameworks: TanStack Start, React Router v7 and v8 (framework mode) and Remix Vite. The plugin builds the
+component registry from your files and generates one `defineLocaless()` call that runs the same way in the server and the browser module
+graphs. Next.js is not Vite-based; use `defineLocaless()` directly there.
 
 The plugin sets up rendering, not fetching, so it takes no token: what it generates is also in the browser bundle, where every visitor can
 read it. Fetch with a client of your own, in a file only the server loads ([below](#fetch-in-a-server-only-file)).
@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
         origin: env.LOCALESS_ORIGIN,
         spaceId: env.LOCALESS_SPACE_ID,
         enableSync: env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
-        componentsDir: 'src/components/localess', // React Router v7: 'app/components/localess'
+        componentsDir: 'src/components/localess', // React Router: 'app/components/localess'
         components: { HeroSection: 'overrides/Hero.tsx#HeroOverride' }, // optional
         fallbackComponent: 'Fallback.tsx', // optional
       }),
@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
 ```
 
 Import the generated init module once, in a module both the server and the browser load before any page renders, which is the root route:
-`src/routes/__root.tsx` (TanStack Start) or `app/root.tsx` (React Router v7):
+`src/routes/__root.tsx` (TanStack Start) or `app/root.tsx` (React Router):
 
 ```ts
 // src/routes/__root.tsx or app/root.tsx
@@ -49,11 +49,11 @@ For that import to type-check, add the plugin's ambient types to `tsconfig.json`
 
 ## Fetch in a server-only file
 
-Create the client in a file whose name ends in `.server.ts`. React Router v7 and TanStack Start both refuse to put such a file in the
-browser bundle, so a wrong import fails the build instead of shipping the token:
+Create the client in a file whose name ends in `.server.ts`. React Router and TanStack Start both refuse to put such a file in the browser
+bundle, so a wrong import fails the build instead of shipping the token:
 
 ```ts
-// app/localess.server.ts (React Router v7) or src/localess.server.ts (TanStack Start)
+// app/localess.server.ts (React Router) or src/localess.server.ts (TanStack Start)
 import { localessClient } from '@localess/react/ssr';
 
 const preview = process.env.LOCALESS_PREVIEW === 'true';
@@ -88,7 +88,7 @@ import { client } from '../localess.server';
 import { resolveLocaleAndSlug } from '../route'; // src/route.ts: the helper in setup.md, "Routing CMS pages"
 
 const getPage = createServerFn({ method: 'GET' })
-  .validator((data: { locale?: string; slug: string }) => data) // .inputValidator() is its deprecated alias
+  .validator((data: { locale?: string; slug: string }) => data) // older versions of TanStack Start call it .inputValidator()
   .handler(async ({ data }) => {
     try {
       return await client.getContentBySlug<Page>(data.slug, {
@@ -113,8 +113,8 @@ function CatchAllPage() {
 }
 ```
 
-React Router v7, registered as `route('*', 'routes/catch-all.tsx')` and `index('routes/catch-all.tsx')`, each with its own `id`. Its code
-lives in `app/`, so set `componentsDir` under it (`'app/components/localess'`):
+React Router, registered as `route('*', 'routes/catch-all.tsx')` and `index('routes/catch-all.tsx')`, each with its own `id`. Its code lives
+in `app/`, so set `componentsDir` under it (`'app/components/localess'`):
 
 ```tsx
 // app/routes/catch-all.tsx
@@ -149,7 +149,7 @@ browser.
 | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `origin`, `spaceId`   | required | Passed to `defineLocaless()`. The build fails if one is missing; a tool that only loads the Vite config, such as Vitest or `react-router typegen`, works.                                                                                                                                                                                                                                          |
 | `debug`, `enableSync` | `false`  | Passed to `defineLocaless()` unchanged: see [setup.md](setup.md#definelocaless).                                                                                                                                                                                                                                                                                                                   |
-| `componentsDir`       | none     | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                                                                                                                                                            |
+| `componentsDir`       | none     | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router keeps code in `app/`.                                                                                                                                                                                                                                                               |
 | `components`          | none     | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |
 | `fallbackComponent`   | none     | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`. `false` renders nothing for such a block, and logs no warning: to keep the message for the people who edit the site, set it in the public build only. |
 

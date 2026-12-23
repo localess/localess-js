@@ -102,7 +102,9 @@ has no page. Rebuild it when content changes, or run the preview deployment on a
 
 ## In the browser
 
-In an app with no server, create the client in the browser, with a Public token: it is in the JavaScript every visitor downloads.
+In an app with no server, create the client in the browser, with a Public token: it is in the JavaScript every visitor downloads. In
+SvelteKit, turn server rendering off with `export const ssr = false;` in `src/routes/+layout.ts`, and declare the token in `src/env.ts`
+(`docs/setup.md`) as `LOCALESS_PUBLIC_TOKEN: { public: true }`.
 
 ```typescript
 // src/lib/localess.ts

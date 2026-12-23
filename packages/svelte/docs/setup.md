@@ -107,7 +107,8 @@ export const variables = defineEnvVars({
 ```
 
 They are read when the server starts, so one build serves the public site and the preview deployment. On SvelteKit 2, use
-`$env/dynamic/private` and `$env/dynamic/public`, whose public names start with `PUBLIC_`.
+`$env/dynamic/private` and `$env/dynamic/public`, whose public names start with `PUBLIC_`. It cannot read those while it prerenders: for a
+prerendered site, use `$env/static/private` and `$env/static/public`, whose values are fixed when you build.
 
 ## The token
 

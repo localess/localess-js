@@ -140,6 +140,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale?: 
     locale,
     resolveLink: true,
     resolveReference: true,
+    resolveAsset: true,
   });
   return <PageClient initialContent={content} />;
 }
@@ -161,10 +162,18 @@ export function PageClient({ initialContent }: { initialContent: Content<Page> }
     [initialContent.id]
   );
 
+  if (!content.data) return null;
   return (
     <main {...localessEditable(content.data)}>
-      {content.data?.body?.map(item => (
-        <LocalessComponent key={item._id} data={item} links={content.links} references={content.references} />
+      {content.data.body?.map(item => (
+        <LocalessComponent
+          key={item._id}
+          data={item}
+          links={content.links}
+          references={content.references}
+          assets={content.assets}
+          locale={content.locale}
+        />
       ))}
     </main>
   );

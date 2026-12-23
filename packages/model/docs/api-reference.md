@@ -1,6 +1,6 @@
 # Exports
 
-One entry point: `@localess/model`. Everything is a type, except the three helpers.
+One entry point: `@localess/model`. Everything is a type, except the three helpers and `schemaTypeName`.
 
 ```typescript
 // Content (docs/content.md)

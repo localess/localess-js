@@ -10,7 +10,7 @@
 
 `@localess/react` is the official React integration for the [Localess](https://localess.app) headless CMS. It renders Localess content with
 your own React components, makes it editable live in the Localess Visual Editor, and renders rich text and assets. It works with Next.js
-(App Router and static export), TanStack Start, React Router v7, Remix Vite and client-rendered React apps.
+(App Router and static export), TanStack Start, React Router v7 and v8, Remix Vite and client-rendered React apps.
 
 This page is an overview. The full reference is in [`docs/`](./docs), which also ships inside the package (see
 [AI coding agents](#ai-coding-agents)).
@@ -45,13 +45,13 @@ npm install @localess/react
 
 ## Choose the entry point
 
-| You are writing                                                    | Import from                                                      |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| Next.js App Router: Server Components, and `'use client'` files    | `@localess/react/rsc`                                            |
-| A client-rendered app, or a `'use client'` file outside App Router | `@localess/react`                                                |
-| Server rendering without live editing                              | `@localess/react/ssr`                                            |
-| Next.js `output: 'export'` with live editing (never `/rsc`)        | `/ssr` in the page, `@localess/react` in its `'use client'` file |
-| `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite  | `@localess/react/vite`                                           |
+| You are writing                                                      | Import from                                                      |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Next.js App Router: Server Components, and `'use client'` files      | `@localess/react/rsc`                                            |
+| A client-rendered app, or a `'use client'` file outside App Router   | `@localess/react`                                                |
+| Server rendering without live editing                                | `@localess/react/ssr`                                            |
+| Next.js `output: 'export'` with live editing (never `/rsc`)          | `/ssr` in the page, `@localess/react` in its `'use client'` file |
+| `vite.config.ts` of TanStack Start, React Router v7/v8 or Remix Vite | `@localess/react/vite`                                           |
 
 The default entry point's `LocalessDocument` calls React hooks: render it from a `'use client'` file. Details:
 [docs/entry-points.md](./docs/entry-points.md).
@@ -124,7 +124,7 @@ registered in the browser. It needs a running server. For `output: 'export'`, se
 [Live editing on a static export](./docs/prerendering.md#live-editing-on-a-static-export). How live editing works, and its security checks:
 [docs/visual-editor.md](./docs/visual-editor.md).
 
-## Quick start: TanStack Start, React Router v7, Remix Vite
+## Quick start: TanStack Start, React Router, Remix Vite
 
 The Vite plugin registers the components in a folder and generates one `defineLocaless()` call for the server and the browser. It takes no
 token.
@@ -150,7 +150,7 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
-Import `'virtual:localess'` once in the root route (`src/routes/__root.tsx` in TanStack Start, `app/root.tsx` in React Router v7).
+Import `'virtual:localess'` once in the root route (`src/routes/__root.tsx` in TanStack Start, `app/root.tsx` in React Router).
 
 Fetch with a client in a server-only file; both frameworks keep a `*.server.ts` file out of the browser:
 

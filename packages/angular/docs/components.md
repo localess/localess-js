@@ -12,6 +12,7 @@ A document's `data` is a tree of blocks; each block's `_schema` names the schema
 ## `<ll-document [document]>`
 
 ```typescript
+// src/app/slug.component.ts
 import { Component, input } from '@angular/core';
 import { Content, LocalessDocument } from '@localess/angular';
 import type { Page } from '../../.localess/localess';
@@ -76,6 +77,7 @@ Extend `SchemaComponent<T>`, with `T` the schema's generated type. The base clas
 | `locale`     | `string \| undefined`     |
 
 ```typescript
+// src/app/hero.component.ts
 import { Component } from '@angular/core';
 import { AssetPipe, LocalessComponentDirective, SchemaComponent } from '@localess/angular';
 import type { Hero } from '../../.localess/localess';

@@ -16,8 +16,8 @@ Every other `@localess/*` package builds on these types and re-exports the ones 
 Reach for it when you want the types **without** a runtime dependency: a shared `types` workspace, a server DTO, a fixture file, or a
 package of your own that describes Localess content without talking to the API.
 
-**Zero dependencies of any kind.** `package.json` has no `dependencies` key at all. The only runtime values are the three helpers, pure
-functions with no I/O; a bundler drops the ones you do not import, so importing types costs nothing at runtime. See
+**Zero dependencies of any kind.** `package.json` has no `dependencies` key at all. The only runtime values are the three helpers and
+`schemaTypeName`, pure functions with no I/O; a bundler drops the ones you do not import, so importing types costs nothing at runtime. See
 [ADR 009](../../docs/decisions/009-shared-model-package.md).
 
 ## Requirements

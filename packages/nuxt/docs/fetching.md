@@ -11,7 +11,9 @@ import { LocalessApiError } from '@localess/vue';
 import { useLocalessServerClient } from '#localess/server';
 
 export default defineEventHandler(async event => {
-  const { slug, locale } = getQuery(event) as { slug: string; locale?: string };
+  const query = getQuery(event);
+  const slug = typeof query.slug === 'string' ? query.slug : ''; // '' answers 404
+  const locale = typeof query.locale === 'string' ? query.locale : undefined;
   try {
     return await useLocalessServerClient().getContentBySlug(slug, { locale, resolveLink: true });
   } catch (error) {

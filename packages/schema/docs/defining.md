@@ -123,7 +123,31 @@ defineField({ name: 'amount', kind: 'number', maxLength: 5 });
 defineField({ name: 'amount', kind: 'number', minValue: 0 }); // OK
 ```
 
-`validate()` does not check for these, and the CLI loads schema files without checking types, so type-check them (`tsc --noEmit`).
+`validate()` does not check for these, and the CLI loads schema files without checking types, so type-check them (`tsc --noEmit`, with the
+schema files in the `include` of `tsconfig.json`).
+
+### Using a field in several schemas
+
+Keep the field in a constant, or several in an array with `as const`, without which the inferred types are wrong, and put them in each
+schema:
+
+```ts
+// schemas/shared-fields.ts
+import { defineField } from '@localess/schema';
+
+export const slugLine = defineField({ name: 'slugLine', kind: 'text', displayName: 'Slug line' });
+export const seoFields = [
+  defineField({ name: 'seoTitle', kind: 'text', displayName: 'SEO title', maxLength: 60 }),
+  defineField({ name: 'seoImage', kind: 'asset', displayName: 'SEO image', fileType: 'image' }),
+] as const;
+```
+
+```ts
+defineSchema({ id: 'Article', type: 'root', previewField: 'slugLine', fields: [slugLine, ...seoFields] });
+```
+
+The inferred types have them like any other field. Localess keeps a copy per schema, so a change to the constant changes every schema that
+uses it at the next push.
 
 ## `defineConfig({ schemas })`
 

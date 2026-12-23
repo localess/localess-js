@@ -46,6 +46,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
   import { defineLocaless } from '@localess/svelte';
+  import { LOCALESS_PREVIEW } from '$app/env/public'; // declared in src/env.ts: docs/setup.md
   import Button from '#lib/components/localess/Button.svelte';
   import Page from '#lib/components/localess/Page.svelte';
 
@@ -55,7 +56,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
     origin: 'https://demo.localess.org',
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
 
-    enableSync: true,
+    enableSync: LOCALESS_PREVIEW, // only on the deployment editors use
     components: { Page, Button },
   });
 </script>
@@ -76,19 +77,21 @@ The Vite plugin registers each `.svelte` file in a folder you name, for the sche
 
 ```ts
 // vite.config.ts
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig, loadEnv } from 'vite';
 import { localess } from '@localess/svelte/vite';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     localess({
       origin: 'https://my-localess.web.app',
       spaceId: 'YOUR_SPACE_ID',
-      enableSync: true,
+      enableSync: loadEnv(mode, process.cwd(), 'LOCALESS_').LOCALESS_PREVIEW === 'true', // only on the deployment editors use
       componentsDir: 'src/lib/components/localess',
     }),
     sveltekit(),
   ],
-});
+}));
 ```
 
 ```svelte
@@ -128,15 +131,16 @@ export const client = localessClient({
 import { LocalessApiError } from '@localess/svelte';
 import { error } from '@sveltejs/kit';
 import { client } from '#lib/server/localess.js';
+import type { Page } from '../../../.localess/localess';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
+  const slug = params.slug || 'home'; // `/` has no slug
   try {
-    const content = await client.getContentBySlug<Page>(params.slug, { locale: 'en' });
-    return { content };
+    return { content: await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true }) };
   } catch (err) {
     if (err instanceof LocalessApiError && err.status === 404) {
-      error(404, `Content not found for slug "${params.slug}".`);
+      error(404, `No content for "${slug}"`);
     }
     throw err;
   }
@@ -168,10 +172,16 @@ A component for one schema receives its block as `data`:
 ```svelte
 <!-- src/lib/components/localess/Page.svelte -->
 <script lang="ts">
-  import { LocalessComponent, LocalessRichText, localessEditable, localessEditableField } from '@localess/svelte';
-  import type { Page } from '../../../shared/models/localess';
+  import {
+    LocalessComponent,
+    LocalessRichText,
+    localessEditable,
+    localessEditableField,
+    type LocalessSchemaProps,
+  } from '@localess/svelte';
+  import type { Page } from '../../../../.localess/localess';
 
-  let { data }: { data: Page } = $props();
+  let { data, links, references, assets, locale }: LocalessSchemaProps<Page> = $props();
 </script>
 
 <main {...localessEditable(data)} class="flex flex-col gap-4">
@@ -180,7 +190,7 @@ A component for one schema receives its block as `data`:
   {#if data.buttons?.length}
     <div class="flex gap-2">
       {#each data.buttons as button (button._id)}
-        <LocalessComponent data={button} />
+        <LocalessComponent data={button} {links} {references} {assets} {locale} />
       {/each}
     </div>
   {/if}
@@ -195,7 +205,8 @@ A component for one schema receives its block as `data`:
 
 Nested blocks go back through `<LocalessComponent>`, which looks each one up in the registry by its `_schema` — so `Page` never needs to
 know what a `Button` is. `{...localessEditable(data)}` on the root element is what lets the Visual Editor select the block. Pass `links`,
-`references`, `assets` and `locale` on to nested blocks when they read them: [components.md](./docs/components.md).
+`references`, `assets` and `locale` on to every nested block: without `links`, a content link in it leads to `/not-found`. More:
+[components.md](./docs/components.md).
 
 ---
 

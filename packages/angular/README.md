@@ -45,6 +45,7 @@ Two providers. `provideLocaless()`, in `app.config.ts`, renders, with the compon
 ```ts
 // app.config.ts
 import { provideLocaless, withLocalessComponents } from '@localess/angular';
+import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -54,7 +55,7 @@ export const appConfig: ApplicationConfig = {
       {
         origin: 'https://my-localess.web.app',
         spaceId: 'YOUR_SPACE_ID',
-        enableSync: true, // only on the deployment editors use
+        enableSync: environment.preview, // only on the deployment editors use: docs/visual-editor.md
       },
       withLocalessComponents({
         Page: PageComponent, // eager
@@ -141,7 +142,9 @@ More in [components.md](./docs/components.md).
 
 ```html
 <a [href]="findLink(data().link)">{{ data().label }}</a>
+@if (data().image?.uri) {
 <img [ngSrc]="data().image | llAsset" width="800" height="600" alt="" />
+}
 <ll-rich-text [content]="data().body" />
 ```
 

@@ -53,8 +53,7 @@ export default defineNuxtConfig({
     // Components are registered from this folder: Page.vue serves the schema Page.
     componentsDir: '~/components/localess',
 
-    enableSync: true,
-    debug: true,
+    enableSync: process.env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
   },
 });
 ```
