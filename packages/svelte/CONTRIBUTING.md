@@ -10,13 +10,13 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
 **`src/lib/models/index.ts`, `src/lib/utils/index.ts`, and `src/lib/client.ts` are the only files allowed to import from
 `@localess/client`.** Each has one job:
 
-- `models/index.ts` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position
-  via `catch`/`instanceof`, so it lives with the domain model). It also re-exports the richtext model types, and it takes the sync event
-  types (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from `@localess/live-preview`, never from the client, whose re-exports of them are
-  deprecated. `models/options.ts` defines `LocalessOptions`, what `defineLocaless()` takes, and other sibling files (e.g.
-  `models/components.ts`) hold package-specific derived types built from `@localess/model` types. `@localess/model` types never pass through
-  here: it holds types only, so every file imports them straight from `@localess/model`, and `index.ts` re-exports them all with
-  `export type * from '@localess/model'`.
+- `models/index.ts` — every `@localess/client` **type** the package or its users need (the client's options and its methods' params
+  included), plus `LocalessApiError` (a class, but consumed in type position via `catch`/`instanceof`, so it lives with the domain model).
+  It also re-exports the richtext model types, and it takes the sync event types (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from
+  `@localess/live-preview`, never from the client, whose re-exports of them are deprecated. `models/options.ts` defines `LocalessOptions`,
+  what `defineLocaless()` takes, and other sibling files (e.g. `models/components.ts`) hold package-specific derived types built from
+  `@localess/model` types. `@localess/model` types never pass through here: it holds types only, so every file imports them straight from
+  `@localess/model`, and `index.ts` re-exports them all with `export type * from '@localess/model'`.
 - `utils/index.ts` — every plain **function** the package needs: `applyLiveEdit`, `createSyncController`, `isBrowser`, `isIframe`,
   `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
   functions), `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`, for the asset URLs and the configuration

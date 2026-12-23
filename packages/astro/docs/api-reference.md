@@ -15,7 +15,9 @@ export type { LocalessTokenType };
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
 
 export type { LocalessOptions }; // localess()'s options: the space, the components, Visual Editor sync
-export type { LocalessClient, LocalessClientOptions }; // from @localess/client
+export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes
+export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams }; // the params of the client's methods
+export type { ICache, LocalessRetryOptions, LocalessFetchInit }; // its `cache`, `retry` and `fetchInit` options
 
 // Rendering (docs/components.md)
 export { localessEditable }; // (block) => { 'data-ll-id', 'data-ll-schema' }: spread onto a schema component's root

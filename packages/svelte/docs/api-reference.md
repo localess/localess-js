@@ -12,6 +12,8 @@ export type { LocalessTokenType };
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
 export type { LocalessOptions }; // what defineLocaless() takes: origin, spaceId, components?, fallbackComponent?, enableSync?, debug?
 export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes
+export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams }; // the params of the client's methods
+export type { ICache, LocalessRetryOptions, LocalessFetchInit }; // its `cache`, `retry` and `fetchInit` options
 
 // Rendering (docs/components.md)
 export { LocalessDocument }; // <LocalessDocument document={content} />: a page, with live edits
