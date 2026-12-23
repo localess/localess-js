@@ -617,13 +617,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   slug is tagged by slug for revalidation, and Next.js 16's `revalidateTag` takes a second argument; its README is now an overview that
   links to them, as the Vue and Nuxt READMEs are. The Vue docs now say that `defineLocaless()` is needed in server-rendered apps too (it
   holds the component registry), and pass `links`, `references`, `assets` and `locale` to nested blocks in every example. The Nuxt docs say
-  which `NUXT_` variables override each option. The Angular docs add rendering modes (SSR, prerendering, AnalogJS), drafts and the headers
-  the Visual Editor needs, and fix two examples that failed: `onDocument` subscribed in a constructor, where a required input has no value
-  yet (it now subscribes in an `effect`), and custom rich text renderers had untyped parameters, which strict mode rejects. Its README is
-  now an overview. The Svelte docs add that a schema component marks its own root with `{...localessEditable(data)}` (the editor attributes
-  reach it as props), prerendering with `entries`, drafts, and the headers the Visual Editor needs; their examples fetch with one
-  server-only client in `$lib/server/` instead of a new client per `load`, which skipped the response cache, and no longer `await` at a
-  component's top level. See ADR 014.
+  which `NUXT_` variables override each option. The Angular docs add rendering modes (SSR, prerendering, AnalogJS), drafts, also after a
+  click, and the headers the Visual Editor needs, and fix two examples that failed: `onDocument` subscribed in a constructor, where a
+  required input has no value yet (it now subscribes in an `effect`), and custom rich text renderers had untyped parameters, which strict
+  mode rejects. Its README is now an overview. The Svelte docs add that a schema component marks its own root with
+  `{...localessEditable(data)}` (the editor attributes reach it as props), prerendering with `entries`, drafts, and the headers the Visual
+  Editor needs; their examples fetch with one server-only client in `$lib/server/` instead of a new client per `load`, which skipped the
+  response cache, and no longer `await` at a component's top level. See ADR 014.
 - **`@localess/vue`: `findLink` is exported**, as in `@localess/react`, so a schema component resolves a link field without importing
   `@localess/client`.
 - **`@localess/cli`: `translation diff --raw`** compares against the values stored for the locale, without fallback filling — exactly what

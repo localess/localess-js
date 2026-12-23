@@ -4,6 +4,7 @@ import { RouteMeta } from '@analogjs/router';
 import { injectResponse } from '@analogjs/router/tokens';
 import { Content, LocalessApiError, LocalessContentService, LocalessDocument } from '@localess/angular';
 import { Page } from '../shared/models/localess';
+import { draftPageFromServer } from '../shared/utils/drafts';
 import { resolveLocaleAndSlug, segmentsFromUrl } from '../shared/utils/route';
 
 const contentResolver: ResolveFn<Content | undefined> = async (_route, state) => {
@@ -30,6 +31,7 @@ const contentResolver: ResolveFn<Content | undefined> = async (_route, state) =>
 };
 
 export const routeMeta: RouteMeta = {
+  canActivate: [draftPageFromServer],
   resolve: { content: contentResolver },
 };
 

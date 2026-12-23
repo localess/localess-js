@@ -1,11 +1,15 @@
 import { join } from 'node:path';
 
-import { defineConfig } from '@playwright/test';
+import { defineConfig, type Project } from '@playwright/test';
 
 import { type Playground, playgroundEnv, PLAYGROUNDS, resolveProgram, ROOT } from '../playgrounds.mts';
+import { PREVIEW_PROJECT_SUFFIX } from './helpers.mts';
 
-/** Each playground is served on its own port, from this one up, in the order of {@link PLAYGROUNDS}. */
+/** Each playground is served on its own port, from this one up, in the order of {@link PLAYGROUNDS}, then their preview deployments. */
 const FIRST_PORT = 4600;
+
+/** The tests of the preview deployments, which show drafts. The other tests expect published content. */
+const PREVIEW_TESTS = 'preview.spec.mts';
 
 const MOCK_ORIGIN = 'http://127.0.0.1:4400';
 
@@ -30,6 +34,25 @@ function serveCommand(playground: Playground, port: number): string {
 
 const env = Object.fromEntries(Object.entries(playgroundEnv()).filter((entry): entry is [string, string] => entry[1] !== undefined));
 
+/** The project of a playground, or with `preview`, those variables, the one of its preview deployment. */
+function project(playground: Playground, port: number, preview?: Record<string, string>): Project {
+  const name = preview ? playground.name + PREVIEW_PROJECT_SUFFIX : playground.name;
+  return {
+    name,
+    ...(preview ? { testMatch: PREVIEW_TESTS } : { testIgnore: PREVIEW_TESTS }),
+    use: { browserName: 'chromium', baseURL: `http://localhost:${port}` },
+    webServer: {
+      command: serveCommand(playground, port),
+      cwd: join(ROOT, 'playgrounds', playground.name),
+      url: `http://localhost:${port}/en/home`,
+      env: { ...env, ...preview, PORT: String(port) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+      name,
+    },
+  };
+}
+
 export default defineConfig({
   testDir: '.',
   outputDir: join(ROOT, 'e2e', 'browser', '.results'),
@@ -44,21 +67,10 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     name: 'mock',
   },
-  projects: PLAYGROUNDS.map((playground, index) => {
-    const { name } = playground;
-    const port = FIRST_PORT + index;
-    return {
-      name,
-      use: { browserName: 'chromium', baseURL: `http://localhost:${port}` },
-      webServer: {
-        command: serveCommand(playground, port),
-        cwd: join(ROOT, 'playgrounds', name),
-        url: `http://localhost:${port}/en/home`,
-        env: { ...env, PORT: String(port) },
-        reuseExistingServer: false,
-        timeout: 60_000,
-        name,
-      },
-    };
-  }),
+  projects: [
+    ...PLAYGROUNDS.map((playground, index) => project(playground, FIRST_PORT + index)),
+    ...PLAYGROUNDS.flatMap((playground, index) =>
+      playground.preview ? [project(playground, FIRST_PORT + PLAYGROUNDS.length + index, playground.preview)] : []
+    ),
+  ],
 });

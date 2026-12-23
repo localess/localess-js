@@ -56,8 +56,9 @@ LOCALESS_PREVIEW=true npm run serve:ssr
 
 `src/app/app.config.server.ts` then adds a `provideLocalessClient()` with a Preview token, which replaces the one of `app.config.ts` on the
 server: it reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
-"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. The browser still fetches with the Public token
-on client-side navigation, so there it shows published content.
+"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. A click would fetch the next page in the browser
+with the Public token, and show published content, so `draftPageFromServer` (`src/app/shared/utils/drafts.ts`), a guard on the content
+route, loads it in full from the server. The public deployment keeps navigating in the browser.
 
 ## Point it at your own Localess space
 
@@ -80,6 +81,7 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | `src/app/app.routes.ts`                    | Route resolver calling `LocalessContentService.contentBySlug()`; a `LocalessApiError` 404, or no locale, sets the response status to 404                                                                                                                                                                |
 | `src/app/slug/slug.component.html`         | `<ll-document>` usage                                                                                                                                                                                                                                                                                   |
 | `src/app/shared/utils/route.ts`            | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                 |
+| `src/app/shared/utils/drafts.ts`           | `draftPageFromServer`: on a preview deployment, opens the next page from the server, so it shows its draft                                                                                                                                                                                              |
 | `src/app/shared/utils/navigation.ts`       | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                                                 |
 | `src/app/shared/services/theme.service.ts` | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                                                   |
 | `src/app/shared/components/localess/`      | The registered schema components: `page` and `button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields`, `card`, `level`, `target` and `edgecases`, registered lazily in `app.config.ts`                              |

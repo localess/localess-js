@@ -65,8 +65,9 @@ LOCALESS_PREVIEW=true npm run preview
 
 `src/app/app.config.server.ts` then adds a `provideLocalessClient()` with a Preview token, which replaces the one of `app.config.ts` on the
 server: it reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
-"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. The browser still fetches with the Public token
-on client-side navigation, so there it shows published content.
+"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. A click would fetch the next page in the browser
+with the Public token, and show published content, so `draftPageFromServer` (`src/app/shared/utils/drafts.ts`), a guard on the catch-all
+page, loads it in full from the server. The public deployment keeps navigating in the browser.
 
 ## Point it at your own Localess space
 
@@ -86,6 +87,7 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | `src/app/app.config.server.ts`            | `provideLocalessClient()` with a Preview token, and drafts, with `LOCALESS_PREVIEW`                                                                                                                                                                                                                     |
 | `src/app/shared/utils/localess-config.ts` | The space and the Public token, shared with the static playground's build step                                                                                                                                                                                                                          |
 | `src/app/shared/utils/route.ts`           | `resolveLocaleAndSlug` + `segmentsFromUrl`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                             |
+| `src/app/shared/utils/drafts.ts`          | `draftPageFromServer`: on a preview deployment, opens the next page from the server, so it shows its draft                                                                                                                                                                                              |
 | `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                                                 |
 | `vite.config.ts`                          | Analog plugin, plus the monorepo-only `@localess/angular` alias                                                                                                                                                                                                                                         |
 | `src/app/shared/components/rich-text/`    | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichTextComponent`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |

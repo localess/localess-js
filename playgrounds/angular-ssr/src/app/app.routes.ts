@@ -1,6 +1,7 @@
 import { inject, RESPONSE_INIT } from '@angular/core';
 import { ResolveFn, Routes } from '@angular/router';
 import { Content, LocalessApiError, LocalessContentService } from '@localess/angular';
+import { draftPageFromServer } from './shared/utils/drafts';
 import { SPACE_DEFAULT_LOCALE } from './shared/utils/locales';
 import { resolveLocaleAndSlug } from './shared/utils/route';
 import { SlugComponent } from './slug/slug.component';
@@ -37,6 +38,7 @@ export const routes: Routes = [
   {
     path: '**',
     component: SlugComponent,
+    canActivate: [draftPageFromServer],
     resolve: {
       content: contentResolver,
     },

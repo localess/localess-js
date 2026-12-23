@@ -32,13 +32,46 @@ const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
     process.env['LOCALESS_PREVIEW'] === 'true'
-      ? provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false })
+      ? [
+          provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false }),
+          provideAppInitializer(() => inject(TransferState).set(SHOWS_DRAFTS, true)), // see "After a click" below
+        ]
       : [],
   ],
 };
 ```
 
-`cacheTTL: false` makes a reload show what was just saved. A client-side navigation still fetches in the browser, with the Public token.
+`cacheTTL: false` makes a reload show what was just saved.
+
+### After a click
+
+A `routerLink` navigation runs the route's resolver in the browser, with the Public token: the next page would show published content, or a
+404 if it was never published. A guard on the content route loads it in full from the server instead. `SHOWS_DRAFTS`, which the server sets
+above, tells it that the page shows drafts, so the public deployment keeps navigating in the browser:
+
+```typescript
+// drafts.ts
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { inject, makeStateKey, PLATFORM_ID, TransferState } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+
+export const SHOWS_DRAFTS = makeStateKey<boolean>('shows-drafts');
+
+export const draftPageFromServer: CanActivateFn = (_route, state) => {
+  const inBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  if (!inBrowser || !inject(Router).navigated || !inject(TransferState).get(SHOWS_DRAFTS, false)) return true;
+  inject(DOCUMENT).location.assign(state.url);
+  return false;
+};
+
+// app.routes.ts
+export const routes: Routes = [
+  { path: '**', component: SlugComponent, canActivate: [draftPageFromServer], resolve: { content: contentResolver } },
+];
+```
+
+In AnalogJS, add `canActivate: [draftPageFromServer]` to the page's `routeMeta`. A component that fetches in the browser without navigating,
+such as a search, still gets published content.
 
 ## Letting the editor load your site
 

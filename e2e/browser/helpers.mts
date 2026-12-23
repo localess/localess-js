@@ -46,9 +46,13 @@ export function published<T>(document: { published?: Record<string, unknown> }, 
   return (document.published?.[locale] ?? document.published?.en) as T;
 }
 
+/** What the project of a playground's preview deployment adds to the playground's name. */
+export const PREVIEW_PROJECT_SUFFIX = '-preview';
+
 /** The playground the running test's project serves. */
 export function currentPlayground(): Playground {
-  const playground = PLAYGROUNDS.find(candidate => candidate.name === test.info().project.name);
+  const name = test.info().project.name.replace(new RegExp(`${PREVIEW_PROJECT_SUFFIX}$`), '');
+  const playground = PLAYGROUNDS.find(candidate => candidate.name === name);
   if (!playground) throw new Error(`No playground for the project ${test.info().project.name}`);
   return playground;
 }

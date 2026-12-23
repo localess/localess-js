@@ -47,7 +47,9 @@ serves both too. Astro's client reads its settings when the server starts, too.
      again is read again;
    - no file a browser loads and no server answer contains `prv_E2ePreviewToken00000000000000000000000`: preview mode is where a Preview
      token is in use.
-4. **Docs:** a "Preview deployment" section in each README, `e2e/README.md`, and [playground-builds-in-ci.md](playground-builds-in-ci.md).
+4. **In a browser:** each preview deployment is clicked through (`e2e/browser/preview.spec.mts`), which found that Angular showed published
+   content after a click ([angular-draft-navigation.md](angular-draft-navigation.md)).
+5. **Docs:** a "Preview deployment" section in each README, `e2e/README.md`, and [playground-builds-in-ci.md](playground-builds-in-ci.md).
 
 Each of these five servers takes about a second.
 
@@ -60,6 +62,4 @@ Each of these five servers takes about a second.
 
 ## Out of scope
 
-- Client-side navigation in an Angular preview deployment, which fetches in the browser with the Public token and so shows published
-  content: how the package works today, and only a browser would see it.
 - Live edits through the sync script: preview mode turns `enableSync` on, but no editor event is fired without a browser.

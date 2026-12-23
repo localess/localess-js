@@ -11,7 +11,8 @@ fetched, and so which token each configuration may hold.
 | AnalogJS, SSR or static | Vite and Nitro                      | as above                                        | as above                                                               |
 
 In every mode the browser fetches on client-side navigation, with the Public token `provideLocalessClient()` has in `app.config.ts`
-(`docs/setup.md`).
+(`docs/setup.md`). On a deployment that shows drafts, load the next page from the server instead: "After a click" in
+`docs/visual-editor.md`.
 
 ## SSR
 

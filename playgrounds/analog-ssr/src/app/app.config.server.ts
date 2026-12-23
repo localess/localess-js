@@ -1,8 +1,9 @@
-import { mergeApplicationConfig, ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, inject, mergeApplicationConfig, provideAppInitializer, TransferState } from '@angular/core';
 import { provideServerRendering } from '@angular/platform-server';
 import { provideLocalessClient } from '@localess/angular';
 
 import { appConfig } from './app.config';
+import { SHOWS_DRAFTS } from './shared/utils/drafts';
 
 const serverConfig: ApplicationConfig = {
   providers: [
@@ -15,6 +16,7 @@ const serverConfig: ApplicationConfig = {
             version: 'draft',
             cacheTTL: false, // A reload shows what was just saved.
           }),
+          provideAppInitializer(() => inject(TransferState).set(SHOWS_DRAFTS, true)),
         ]
       : []),
   ],

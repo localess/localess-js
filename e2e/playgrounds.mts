@@ -38,7 +38,7 @@ export type Playground = {
   serve?: string[];
   /**
    * It has a preview mode: the server of the same build, started with these variables, shows drafts, as the deployment editors
-   * use would. The harness starts it a second time to check that.
+   * use would. The harness starts it a second time to check that, and the browser tests click through it.
    */
   preview?: Record<string, string>;
   /**
@@ -91,6 +91,12 @@ const configMessage = (dir: string) => `from ${dir}, 10 set by hand`;
 
 const SERVER_COMPONENT_WARNING = '[@localess/nuxt] Server components are not registered';
 
+/**
+ * Vite refuses a second `vite preview` of a project, as a likely mistake. The browser tests run two on purpose, the public and the
+ * preview deployment of one build, which both only read.
+ */
+const VITE_PREVIEW = ['vite', 'preview', '--port', '{port}', '--strictPort', '--bypass-lock'];
+
 /** The {@link Playground.preview} of a playground that reads the variable itself. */
 const PREVIEW_ENV = { LOCALESS_PREVIEW: 'true' };
 
@@ -134,7 +140,7 @@ export const PLAYGROUNDS: Playground[] = [
   {
     name: 'tanstack-start-ssr',
     public: ['dist/client'],
-    serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    serve: VITE_PREVIEW,
     preview: PREVIEW_ENV,
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder' },
@@ -167,7 +173,7 @@ export const PLAYGROUNDS: Playground[] = [
   {
     name: 'svelte-kit-ssr',
     public: ['.svelte-kit/output/client'],
-    serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
+    serve: VITE_PREVIEW,
     preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
   },

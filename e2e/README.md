@@ -276,7 +276,9 @@ Each playground is a Playwright project, served the way it is deployed: an SSR o
 [`static-server.mts`](static-server.mts), which answers like a static host (`/a` is `a`, `a.html` or `a/index.html`, anything else the
 build's `404.html` with `404`), and a browser-only app by the same server as an SPA host does, with its fallback file and `200` for any path
 it has no file for. They listen on their own ports from 4600, in the order of [`playgrounds.mts`](playgrounds.mts), and the mock on 4400, so
-all nineteen run in parallel. Locally an already running mock is reused; in CI the run starts its own.
+all nineteen run in parallel. Each playground with a `preview` has a second project, `angular-ssr-preview` for one: its preview deployment,
+on a port after those, which runs [`browser/preview.spec.mts`](browser/preview.spec.mts) alone. Locally an already running mock is reused;
+in CI the run starts its own.
 
 [`browser/pages.spec.mts`](browser/pages.spec.mts):
 
@@ -307,6 +309,10 @@ all nineteen run in parallel. Locally an already running mock is reused; in CI t
   no console error and no load of the sync script; `/` goes to `/en`; each path with no page (`/home`, `/blog/hello-world`, `/fields/plain`,
   `/en/does-not-exist`, `/en/blog/upcoming`), loaded directly, shows the missing page; and a first load while Localess answers `503` shows
   the message that it is down, then the page once it is back.
+
+[`browser/preview.spec.mts`](browser/preview.spec.mts) clicks through each preview deployment: the header's link to another locale, the back
+button, and a content link to `targets/draft-only`, which was never published, each show the draft. The browser reads nothing from Localess
+on the way, as it has no token for drafts, and no request carries the Preview token.
 
 [`browser/visual-editor.spec.mts`](browser/visual-editor.spec.mts) opens the mock's `/__e2e/editor?src=` with `/de/fields/translated`: the
 site in an iframe of a page on another origin, as the Visual Editor shows it (and a secure context, which TanStack Start's static server
