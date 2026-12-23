@@ -1,6 +1,7 @@
 /**
  * Packs the packages, installs them in the small apps of `e2e/installed/`, the way a user's project gets them, and builds
- * and starts each app against the mock Localess API.
+ * and starts each app against the mock Localess API. A browser-only app, which has no `start` script, is built only: its
+ * page would need a browser.
  *
  * The playgrounds use the packages through workspace links, inside a repository whose `node_modules` holds everything. So
  * they cannot show what fails only once a package is installed: a dependency it does not declare, a `postinstall` that
@@ -48,7 +49,7 @@ const { values } = parseArgs({
 
 /** The environment without what this shell sets for Localess, Nuxt or npm: a fresh clone or a CI job has none of it. */
 function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const inherited = Object.entries(process.env).filter(([name]) => !/^(LOCALESS_|NUXT_|NITRO_|npm_)/i.test(name));
+  const inherited = Object.entries(process.env).filter(([name]) => !/^((VITE_)?LOCALESS_|NUXT_|NITRO_|npm_)/i.test(name));
   return { ...Object.fromEntries(inherited), NEXT_TELEMETRY_DISABLED: '1', NUXT_TELEMETRY_DISABLED: '1', ...extra };
 }
 
@@ -171,7 +172,14 @@ async function checkPage(dir: string, start: string, env: Record<string, string>
 async function checkApp(name: string, mock: MockServer): Promise<string[]> {
   const work = mkdtempSync(join(tmpdir(), `localess-installed-${name}-`));
   const dir = join(work, 'app');
-  const env = { LOCALESS_ORIGIN: mock.origin, LOCALESS_SPACE_ID: mock.space.id, LOCALESS_API_TOKEN: mock.space.publicToken };
+  const env = {
+    LOCALESS_ORIGIN: mock.origin,
+    LOCALESS_SPACE_ID: mock.space.id,
+    LOCALESS_API_TOKEN: mock.space.publicToken,
+    VITE_LOCALESS_ORIGIN: mock.origin,
+    VITE_LOCALESS_SPACE_ID: mock.space.id,
+    VITE_LOCALESS_PUBLIC_TOKEN: mock.space.publicToken,
+  };
   const timings: string[] = [];
   const step = async <T,>(label: string, action: () => Promise<T>): Promise<T> => {
     const started = performance.now();
@@ -191,7 +199,7 @@ async function checkApp(name: string, mock: MockServer): Promise<string[]> {
       const warnings = localessWarnings(await run(dir, ['npm', 'run', 'build'], cleanEnv(env)));
       if (warnings.length > 0) throw new Error(`it warns about our packages:\n${warnings.join('\n')}`);
     });
-    await step('page', () => checkPage(dir, scripts.start, env));
+    if (scripts.start) await step('page', () => checkPage(dir, scripts.start, env));
     return timings;
   } finally {
     if (values.keep) console.log(`     kept in ${work}`);
@@ -214,4 +222,6 @@ for (const name of apps) {
 }
 await mock.close();
 if (failed > 0) process.exit(1);
-console.log(`\n${apps.length} app(s) installed the packed packages, built without a warning about them, and rendered a page.`);
+console.log(
+  `\n${apps.length} app(s) installed the packed packages, built without a warning about them, and rendered a page unless browser-only.`
+);

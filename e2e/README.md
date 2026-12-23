@@ -20,19 +20,21 @@ once a package is installed: `@localess/nuxt` did not declare `h3`, its check st
 warnings about our packages in every build.
 
 `npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/`: `angular`, `astro`, `next`, `nuxt`,
-`svelte-kit` and `tanstack-start`. Each is server-rendered, and set up as its package's `docs/setup.md` says. `@localess/vue` is installed
-with the Nuxt app, and `tanstack-start` covers `@localess/react/vite`, which React Router uses too:
+`svelte-kit`, `tanstack-start` and `vue-spa`. Each is set up as its package's `docs/setup.md` says. `tanstack-start` covers
+`@localess/react/vite`, which React Router uses too, and `vue-spa` covers `@localess/vue/vite`, which the Nuxt app does not use. It is the
+one browser-only app, the others are server-rendered:
 
 1. packs the packages the app needs with `npm pack`, and copies the app to a temporary folder outside the repository;
 2. installs it with pnpm, with `hoist: false` (a package reaches only what it declares) and no `LOCALESS_*` variable set, which also runs
    the app's `postinstall`;
 3. type-checks it (`next build` and `ng build` do so themselves) and builds it. Any line of the build that names one of our packages fails
    it, except the configuration message;
-4. starts it against the mock, and checks that the home page renders its title and rich text.
+4. starts it against the mock, and checks that the home page renders its title and rich text. `vue-spa` has no `start` script and skips
+   this: its page would need a browser.
 
 `--only nuxt` runs one app, `--verbose` prints every command's output, and `--keep` leaves the temporary folder. To add an app, put it in
-`installed/<name>/` with `build` and `start` scripts, a `typecheck` one unless the build checks types, and `*` as the version of each
-`@localess/*` package.
+`installed/<name>/` with a `build` script, a `start` one unless it is browser-only, a `typecheck` one unless the build checks types, and `*`
+as the version of each `@localess/*` package.
 
 It needs the network: the app's other packages are the latest its ranges allow, as in a new project, so a release of Astro, Nuxt or
 SvelteKit can break it with no change here. That is why it has a CI workflow of its own, `installed-apps.yml`, with no publishing rights:
