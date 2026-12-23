@@ -1,13 +1,14 @@
 {
   "name": "@localess/svelte",
   "version": "5.0.0",
-  "description": "Svelte 5 and SvelteKit integration for the Localess headless CMS: components, stores, rich text, and Visual Editor sync.",
+  "description": "Svelte 5 and SvelteKit integration for the Localess headless CMS: components, stores, Vite plugin, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
     "cms",
     "headless-cms",
     "svelte",
     "sveltekit",
+    "vite-plugin",
     "visual-editor",
     "typescript"
   ],
@@ -37,6 +38,13 @@
       "types": "./dist/index.d.ts",
       "svelte": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/index.d.ts",
+      "default": "./dist/vite/index.js"
+    },
+    "./vite/virtual-modules": {
+      "types": "./dist/vite/virtual-modules.d.ts"
     }
   },
   "private": false,
@@ -51,7 +59,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.0.0",
+    "vite": "^5 || ^6 || ^7 || ^8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@localess/client": "*",

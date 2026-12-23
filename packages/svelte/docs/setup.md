@@ -6,7 +6,8 @@
 npm install @localess/svelte svelte
 ```
 
-Node.js 24 or later, Svelte 5. ESM only. Works in SvelteKit and in a plain Svelte app.
+Node.js 24 or later, Svelte 5. ESM only. Works in SvelteKit and in a plain Svelte app. Vite 5 to 8 only for the `@localess/svelte/vite`
+plugin.
 
 ## Two calls: one renders, one fetches
 
@@ -168,9 +169,14 @@ with `debug: true` only.
 
 ## Register components
 
+In `defineLocaless()`:
+
 - **Keys** are the schema ids as written in Localess (`Hero`, `docArticle`), matched exactly.
 - **Values** are Svelte components typed with `LocalessSchemaProps<T>` (`docs/components.md`).
-- **There is no Vite plugin** that finds them in a folder, as `@localess/react` and `@localess/vue` have. List them in the layout.
+
+Or let the Vite plugin find them in a folder and make the call: `localess({ componentsDir })` in `vite.config.ts`, and
+`import 'virtual:localess'` in the layout (`docs/vite-plugin.md`). Its settings are fixed when you build; `defineLocaless()` can read them
+when the server starts, as above.
 
 ## Generated types
 

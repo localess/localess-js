@@ -1,6 +1,6 @@
 # Exports
 
-Everything comes from the one entry point, `@localess/svelte`.
+Everything but the Vite plugin comes from `@localess/svelte`.
 
 ```typescript
 // Setup and fetching (docs/setup.md, docs/fetching.md)
@@ -42,6 +42,9 @@ export type { LocalessRichTextHtmlOptions }; // the options of renderRichTextToH
 export { escapeHtml, escapeAttr, sanitizeUrl }; // for the string `renderers` of renderRichTextToHtml; from @localess/richtext
 export type { LocalessRichTextInput, LocalessRichTextDocument, LocalessRichTextNode, LocalessRichTextMark }; // from @localess/richtext
 
+// Schema names (docs/vite-plugin.md)
+export { schemaTypeName }; // (id: string) => string: 'hero-banner' -> 'HeroBanner', how the Vite plugin matches files
+
 // Visual Editor (docs/visual-editor.md)
 export { localessSyncOnDocument }; // <T>(documentId, callback(data, event)) => unsubscribe
 export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets
@@ -56,3 +59,16 @@ It also exports every type of `@localess/model`, unchanged: `Content`, `ContentD
 The client `localessClient()` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
 `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are those of `@localess/client`,
 whose own docs ship in its package.
+
+## `@localess/svelte/vite`
+
+```typescript
+export { localess }; // (options: LocalessOptions) => Plugin[]
+export type { LocalessOptions }; // the plugin's: { origin, spaceId, enableSync?, debug?, componentsDir?, components?, fallbackComponent? }; its components are paths, not those of defineLocaless()
+
+// @localess/svelte/vite/virtual-modules — reference it in src/app.d.ts
+declare module 'virtual:localess' {} // import it once, in the root layout: it calls defineLocaless()
+declare module 'virtual:localess-components' {} // internal
+```
+
+See `docs/vite-plugin.md`.

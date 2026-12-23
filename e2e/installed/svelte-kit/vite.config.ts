@@ -1,8 +1,20 @@
+import { localess } from '@localess/svelte/vite';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig({
-  plugins: [sveltekit({ preprocess: vitePreprocess(), adapter: adapter() })],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', 'LOCALESS_');
+  return {
+    plugins: [
+      localess({
+        origin: env.LOCALESS_ORIGIN,
+        spaceId: env.LOCALESS_SPACE_ID,
+        componentsDir: 'src/lib/components/localess',
+        fallbackComponent: false,
+      }),
+      sveltekit({ preprocess: vitePreprocess(), adapter: adapter() }),
+    ],
+  };
 });

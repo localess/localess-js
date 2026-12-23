@@ -16,7 +16,7 @@ This is a monorepo containing the official JavaScript/TypeScript SDKs for the Lo
 - `@localess/react` — React integration (components, rich text, Visual Editor sync, Vite plugin).
 - `@localess/angular` — Angular integration (components, directives, pipes, Visual Editor sync).
 - `@localess/vue` — Vue integration (components, composables, Vite plugin).
-- `@localess/svelte` — Svelte integration (components, stores, Visual Editor sync).
+- `@localess/svelte` — Svelte integration (components, stores, Visual Editor sync, Vite plugin).
 - `@localess/astro` — Astro integration (integration, components, live preview).
 - `@localess/nuxt` — Nuxt module wrapping `@localess/vue` (config-driven setup, component auto-registration, a token that stays on the
   server, server client).
@@ -195,7 +195,7 @@ See each package's CONTRIBUTING.md for step-by-step patterns:
 - `packages/react/CONTRIBUTING.md` — adding components, utilities, extending the Vite plugin
 - `packages/angular/CONTRIBUTING.md` — adding components, directives, pipes
 - `packages/vue/CONTRIBUTING.md` — adding composables, extending the Vite plugin
-- `packages/svelte/CONTRIBUTING.md` — adding stores
+- `packages/svelte/CONTRIBUTING.md` — adding stores, extending the Vite plugin
 - `packages/astro/CONTRIBUTING.md` — adding components, integration options, entrypoints
 - `packages/nuxt/CONTRIBUTING.md` — adding module options, component registration
 - `packages/cli/CONTRIBUTING.md` — adding commands and subcommands

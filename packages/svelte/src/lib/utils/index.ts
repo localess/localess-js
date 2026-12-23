@@ -14,4 +14,4 @@ export {
   localessEditable,
   localessEditableField,
 } from '@localess/live-preview';
-export { findAsset, findLink, findReference } from '@localess/model';
+export { findAsset, findLink, findReference, schemaTypeName } from '@localess/model';

@@ -13,9 +13,12 @@ styling.
   pair from `client.getLinks({ kind: 'document' })`, the root of each locale included
 - `prerender: { crawl: false }` in the `sveltekit()` plugin options in `vite.config.ts`: only the pages `entries()` lists are built. The
   mock's edge-case documents link to pages that do not exist, which the crawler would fail on
-- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, registering the schema components, with no token, so none is in
-  what the browser loads; with `enableSync`, `<LocalessDocument>` picks up the Visual Editor's live `input`/`change` events after the page
-  hydrates
+- Rendering set up by `@localess/svelte/vite`'s `localess()` in `vite.config.ts`: the root `src/routes/+layout.svelte` imports
+  `virtual:localess`, the `defineLocaless()` call it generates. It takes no token, so none is in what the browser loads; with `enableSync`,
+  `<LocalessDocument>` picks up the Visual Editor's live `input`/`change` events after the page hydrates
+- Components registered from a folder, with the plugin's `componentsDir`: `Page.svelte` serves the schema `Page`, and `components` maps the
+  schemas that share a file (`fieldsplain` and `fieldsi18n` to `Fields.svelte`, …). `src/app.d.ts` gives `virtual:localess` its type. The
+  `svelte-kit-ssr` playground calls `defineLocaless()` by hand instead
 - An active-locale nav link indicator and light/dark theme toggle (`src/lib/ThemeToggle.svelte`) in the root layout — UX patterns built on
   the SDK, not part of its API
 - **Translations** for interface text: `src/routes/+layout.server.ts` fetches `getTranslations()` for the URL's locale at build time with
@@ -41,8 +44,8 @@ Run `npm run build` to prerender the site into `build/`, and `npm run preview` t
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `src/lib/localess-options.ts`, and `token` in `src/lib/server/localess.ts`, pre-filled with the mock
-Localess API's values, with your own. The root layout reads the first file only: it runs in the browser too, so it takes no token.
+Replace `origin` and `spaceId` in `vite.config.ts` and `src/lib/server/localess.ts`, and `token` in the second, pre-filled with the mock
+Localess API's values, with your own. The Vite plugin takes no token: what it generates runs in the browser too.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -52,15 +55,14 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default 
 | File                                   | Shows                                                                                                                                                                                                                                                                                          |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/server/localess.ts`           | The client that fetches, with the token                                                                                                                                                                                                                                                        |
-| `src/lib/localess-options.ts`          | The space, for that client and for `defineLocaless()` in the root layout                                                                                                                                                                                                                       |
 | `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                                                                                                                                                                                                                  |
 | `src/routes/[...slug]/+page.server.ts` | Build-time fetch, `entries()` listing every page, locale/slug resolution, 404 handling                                                                                                                                                                                                         |
 | `src/routes/+layout.ts`                | `prerender = true` for every page                                                                                                                                                                                                                                                              |
 | `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                        |
-| `src/routes/+layout.svelte`            | `defineLocaless()`, which takes no token, component registration, active-locale nav + theme toggle                                                                                                                                                                                             |
+| `src/routes/+layout.svelte`            | `virtual:localess`, active-locale nav + theme toggle                                                                                                                                                                                                                                           |
 | `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                 |
-| `vite.config.ts`                       | `sveltekit()` with `adapter-static` writing to `build/`, `strict`, no crawling                                                                                                                                                                                                                 |
-| `src/lib/components/localess/`         | The same schema components as `svelte-kit-ssr`, registered for their schemas in `+layout.svelte`                                                                                                                                                                                               |
+| `vite.config.ts`                       | `localess()`: the space, the components' folder and live editing; `sveltekit()` with `adapter-static` writing to `build/`, `strict`, no crawling                                                                                                                                               |
+| `src/lib/components/localess/`         | The same schema components as `svelte-kit-ssr`, and `TeaserCard`, registered by their file names                                                                                                                                                                                               |
 | `package.json`                         | `imports` declares SvelteKit 3's `#lib` alias                                                                                                                                                                                                                                                  |
 | `src/lib/components/rich-text/`        | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |
 

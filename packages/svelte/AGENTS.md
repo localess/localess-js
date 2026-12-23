@@ -13,7 +13,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 | You are writing | Import from |
 |---|---|
-| Components, layouts, `+page.server.ts`, any Svelte or SvelteKit file | `@localess/svelte`, the one entry point |
+| Components, layouts, `+page.server.ts`, any Svelte or SvelteKit file | `@localess/svelte` |
+| `vite.config.ts`, to register components from a folder | `@localess/svelte/vite` |
 
 ## Rules
 
@@ -25,7 +26,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Import from `@localess/svelte`, never `@localess/client`:** it re-exports `localessClient`,
   `findLink`, `findReference`, `findAsset`, `LocalessApiError` and the content types.
 - **Components are matched on `data._schema`.** `components` keys equal the schema ids in Localess.
-  There is no Vite plugin: list them in `defineLocaless()`.
+  With the Vite plugin's `componentsDir`, `hero-banner.svelte` serves `HeroBanner`, and
+  `import 'virtual:localess'` in the layout replaces the `defineLocaless()` call: never use both.
 - **Type schema components with `LocalessSchemaProps<T>`, spread `{...localessEditable(data)}` on their
   root element, and pass `links`, `references`, `assets` and `locale` to every nested
   `LocalessComponent`.** Fetch with `resolveLink: true` (and `resolveReference`, `resolveAsset` as
@@ -51,6 +53,7 @@ Open only the file the task needs.
 | File | Read it to |
 |---|---|
 | `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; environment variables; register components; generated types |
+| `docs/vite-plugin.md` | register components from a folder; when to call `defineLocaless()` instead |
 | `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser; locales; a missing page |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |

@@ -12,6 +12,7 @@ one copy:
 | Topic                                                                                         | File                                                               |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `defineLocaless()`, `localessClient()`, tokens, environment variables, registering components | [`setup.md`](../packages/svelte/docs/setup.md)                     |
+| `@localess/svelte/vite`: components from a folder, the setup call                             | [`vite-plugin.md`](../packages/svelte/docs/vite-plugin.md)         |
 | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, missing pages          | [`fetching.md`](../packages/svelte/docs/fetching.md)               |
 | `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                 | [`components.md`](../packages/svelte/docs/components.md)           |
 | Live editing, drafts, CSP, `localessSync`, `localessSyncOnDocument`                           | [`visual-editor.md`](../packages/svelte/docs/visual-editor.md)     |
@@ -29,6 +30,7 @@ the index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is
 | `src/lib/client.ts`                 | Module-level state: the component registry, the fallback component, the sync controller and the asset address; `defineLocaless`, `localessClient`, `resolveAsset*`, `localessSyncOn*` |
 | `src/lib/components/`               | `LocalessComponent`, `LocalessDocument`, `LocalessRichText` (the package's one richtext import)                                                                                       |
 | `src/lib/stores/`                   | The `localessSync` store                                                                                                                                                              |
+| `src/lib/vite/`                     | `@localess/svelte/vite`: the plugin and the `virtual:localess*` modules it generates                                                                                                  |
 | `src/lib/models/`, `src/lib/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                              |
 | `src/routes/`, `src/app.html`       | The SvelteKit dev shell for `npm run dev`; not shipped                                                                                                                                |
 | `src/lib/__fixtures__/`             | Test harness components; left out of the tarball by `files`                                                                                                                           |
@@ -38,8 +40,10 @@ Import boundaries, the package layout and the step-by-step for adding a store ar
 
 ## Design decisions
 
-- **No Vite plugin.** Components are listed in `defineLocaless()`. A plugin like `@localess/react/vite` was tried and removed because
-  `defineLocaless()` called `setContext`, which works only while a component initializes; since 5.0.0 it does not, so one is possible again.
+- **The Vite plugin is the one of `@localess/react/vite` and `@localess/vue/vite`, for `.svelte` files** (since 5.0.0): the same options,
+  `virtual:localess` for the setup call, and the configuration printed in the terminal. It checks `origin` and `spaceId` later than theirs,
+  because `svelte-kit sync` loads the Vite config on install. Its values are fixed in the build; `defineLocaless()` stays the way to read
+  them when the server starts, so one build can serve the public site and the preview.
 - **The setup and the client are two calls, and nothing is in Svelte context** (since 5.0.0). The root layout runs in the browser, so
   `defineLocaless()` takes no token; `localessClient()` belongs in `src/lib/server/`. `LocalessComponent` reads the registry from
   module-level state wherever it renders, so `defineLocaless()` must run in server-rendered apps too. `client.ts` is a hand-kept counterpart

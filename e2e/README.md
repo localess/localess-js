@@ -21,8 +21,8 @@ warnings about our packages in every build.
 
 `npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/`: `angular`, `astro`, `next`, `nuxt`,
 `svelte-kit`, `tanstack-start` and `vue-spa`. Each is set up as its package's `docs/setup.md` says. `tanstack-start` covers
-`@localess/react/vite`, which React Router uses too, and `vue-spa` covers `@localess/vue/vite`, which the Nuxt app does not use. It is the
-one browser-only app, the others are server-rendered:
+`@localess/react/vite`, which React Router uses too, `svelte-kit` covers `@localess/svelte/vite`, and `vue-spa` covers `@localess/vue/vite`,
+which the Nuxt app does not use. `vue-spa` is the one browser-only app, the others are server-rendered:
 
 1. packs the packages the app needs with `npm pack`, and copies the app to a temporary folder outside the repository;
 2. installs it with pnpm, with `hoist: false` (a package reaches only what it declares) and no `LOCALESS_*` variable set, which also runs
@@ -211,14 +211,14 @@ each playground with `npm run build`, one after another, and checks:
   translations, which the layout fetched for the URL's locale. In `angular-ssg` and `analog-ssg`, each page also carries those translations
   in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
-  `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
-  `Button` only. A block with no component shows the "No component for schema" message with its schema name and `data-ll-*` attributes; in
-  `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead, with the block's
-  `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing,
-  neither the message nor the schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its
-  `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt
-  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds, the four builds with `@localess/react/vite` and
-  `vue-spa` must print the configuration message with their components counted (`10 set by hand`).
+  `tanstack-start-ssg`, `nuxt-ssg`, `svelte-kit-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others
+  register `Page` and `Button` only. A block with no component shows the "No component for schema" message with its schema name and
+  `data-ll-*` attributes; in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead,
+  with the block's `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it
+  shows nothing, neither the message nor the schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps
+  its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt
+  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds, the four builds with `@localess/react/vite`,
+  `vue-spa`, `svelte-kit-ssg` and `svelte-kit-spa` must print the configuration message with their components counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,

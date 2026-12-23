@@ -1,17 +1,10 @@
 <script lang="ts">
-  import { defineLocaless } from '@localess/svelte';
+  // Sets up rendering, as vite.config.ts configures it: no token, as the layout runs in the browser too.
+  import 'virtual:localess';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
-  import Button from '#lib/components/localess/Button.svelte';
-  import Card from '#lib/components/localess/Card.svelte';
-  import Edgecases from '#lib/components/localess/Edgecases.svelte';
-  import Fields from '#lib/components/localess/Fields.svelte';
-  import Level from '#lib/components/localess/Level.svelte';
-  import Page from '#lib/components/localess/Page.svelte';
-  import RichTextPage from '#lib/components/localess/RichTextPage.svelte';
-  import Target from '#lib/components/localess/Target.svelte';
-  import { client, localessOptions } from '#lib/localess.js';
+  import { client } from '#lib/localess.js';
   import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from '#lib/locales.js';
   import { resolveLocaleAndSlug } from '#lib/route.js';
   import ThemeToggle from '#lib/ThemeToggle.svelte';
@@ -19,29 +12,6 @@
   import '../app.css';
 
   let { children }: { children: Snippet } = $props();
-
-  defineLocaless({
-    ...localessOptions,
-    enableSync: true,
-    components: {
-      Page,
-      Button,
-      fieldsplain: Fields,
-      fieldsi18n: Fields,
-      card: Card,
-      cardplain: Card,
-      nestedpage: Level,
-      level1: Level,
-      level2: Level,
-      level3: Level,
-      level4: Level,
-      level5: Level,
-      target: Target,
-      targetref: Target,
-      edgecases: Edgecases,
-      'rich-text-page': RichTextPage,
-    },
-  });
 
   let locale = $derived(resolveLocaleAndSlug(page.url.pathname).locale);
   let translations = $state<Record<string, string>>();

@@ -5,6 +5,9 @@ import type { Component } from 'svelte';
 import type { EventToAppOf, EventToAppType, LocalessClient, LocalessClientOptions, LocalessOptions } from './models/index.js';
 import { buildAssetQueryString, createSyncController, logLocalessConfig } from './utils/index.js';
 
+/** The call `@localess/svelte/vite` generates sets it: the plugin printed the configuration in the terminal. */
+type GeneratedOptions = { __configPrinted?: boolean };
+
 let _components: Record<string, Component<any>> = {};
 let _fallbackComponent: Component<any> | false | undefined = undefined;
 const _sync = createSyncController('@localess/svelte');
@@ -56,7 +59,8 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * It fetches nothing and takes no token: fetch with a client of your own, created with {@link localessClient}.
  *
  * Call it at the top of the root layout's `<script>`, which runs before anything renders, on the server and in the
- * browser. Calling it again replaces the components and settings.
+ * browser. With the `@localess/svelte/vite` plugin `import 'virtual:localess'` calls it. Calling it again replaces the
+ * components and settings.
  *
  * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
  * `debug: true` prints it in production too.
@@ -78,7 +82,8 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * ```
  */
 export function defineLocaless(options: LocalessOptions): void {
-  const { origin, spaceId, debug, enableSync, components, fallbackComponent } = options;
+  const { origin, spaceId, debug, enableSync, components, fallbackComponent, __configPrinted } = options as LocalessOptions &
+    GeneratedOptions;
 
   // Built like @localess/client builds asset URLs: trailing slashes stripped from the origin.
   _assetPathPrefix = `${origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${spaceId}/assets/`;
@@ -86,6 +91,7 @@ export function defineLocaless(options: LocalessOptions): void {
   _components = components || {};
   _fallbackComponent = fallbackComponent;
   _sync.init(origin, enableSync, debug);
+  if (__configPrinted) return;
   logLocalessConfig({
     sdk: '@localess/svelte',
     origin,

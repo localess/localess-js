@@ -177,7 +177,8 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build'],
     pages: 'build',
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand' },
+    output: [configMessage('src/lib/components/localess')],
+    blocks: { registry: 'folder' },
   },
   {
     name: 'astro-ssr',
@@ -245,7 +246,8 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build'],
     spa: { dir: 'build', fallback: '200.html' },
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand' },
+    output: [configMessage('src/lib/components/localess')],
+    blocks: { registry: 'folder' },
   },
   {
     name: 'react-spa',

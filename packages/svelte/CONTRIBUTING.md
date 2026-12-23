@@ -22,8 +22,8 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
   `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
   functions), `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`, for the asset URLs and the configuration
   `defineLocaless()` and `localessClient()` print, `localessTokenProblem` and `localessTokenType`, which `index.ts` re-exports, and
-  `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere).
-  Not `localessClient` — see below.
+  `findLink`, `findReference`, `findAsset`, `schemaTypeName` from `@localess/model` (the only file importing its helpers; its types are
+  imported anywhere). Not `localessClient` — see below.
 - `client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and
   `localessClient`: the client's own, which also prints how it is configured. The package itself never creates a client: the app does, in a
   file of its own, so a token never comes near the code that renders. Keep the two apart (`docs/decisions/001-server-side-only.md`).
@@ -47,20 +47,39 @@ check `packages/react/src/core/client.ts` and `packages/vue/src/client.ts` for t
 
 ## Package Layout
 
-`@localess/svelte` has a single build root: `src/lib/**` — the library surface (components, stores), built by `svelte-package` (ESM-only,
-ships `.svelte` files as-is). `src/routes/+page.svelte` and `src/app.html` are only the SvelteKit dev shell for `npm run dev` (`vite dev`);
-they are not part of the library, not shipped, and excluded from coverage (`src/routes/**` in `vitest.config.ts`). `src/lib/__fixtures__/`
-holds test-only harness components, excluded from the published package via `package.json` `files`.
-
-There is no Vite plugin in this package: components are listed in `defineLocaless()`. A `localess()` plugin mirroring `@localess/react/vite`
-was tried and removed, because `defineLocaless()` called `setContext`, which works only while a component initializes, and a generated
-module runs before that. Since 5.0.0 it sets module-level state only, so that reason is gone.
+`@localess/svelte` has a single build root: `src/lib/**` — the library surface (components, stores, the Vite plugin), built by
+`svelte-package` (ESM-only, ships `.svelte` files as-is). `src/routes/+page.svelte` and `src/app.html` are only the SvelteKit dev shell for
+`npm run dev` (`vite dev`); they are not part of the library, not shipped, and excluded from coverage (`src/routes/**` in
+`vitest.config.ts`). `src/lib/__fixtures__/` holds test-only harness components, excluded from the published package via `package.json`
+`files`.
 
 `svelte-package` also has no way to exclude `*.test.*` files from `dist/` — they get shipped as `.test.js`/`.test.d.ts` alongside real
 source. This is handled at the `package.json` `files` field level instead, via negation patterns (`"!dist/**/*.test.*"`,
 `"!dist/__fixtures__"`) — `npm pack`/`npm publish` respect these even though the files still exist locally in `dist/` after a build. Don't
 try to "fix" this by deleting them from `dist/` in a build step; the negation-pattern approach is simpler and doesn't require a cleanup
 script.
+
+## Extending the Vite Plugin
+
+`src/lib/vite/` is the `@localess/svelte/vite` entry, with the same files as `packages/vue/src/vite/` and `packages/react/src/vite/`:
+
+- `vite-plugin-localess-components.ts` — `virtual:localess-components`: the registry (`components` entries, then the `.svelte` files of
+  `componentsDir`, matched by `schemaTypeName`, ADR 016) and the fallback component.
+- `vite-plugin-localess-init.ts` — `virtual:localess`, the generated `defineLocaless()` call.
+- `vite-plugin-localess-config-message.ts` — prints the configuration in the terminal; the generated call passes `__configPrinted`, so it
+  does not print again.
+- `localess.ts` — `localess()`, the public entry point.
+- `virtual-modules.d.ts` — the types-only `@localess/svelte/vite/virtual-modules` entry, which `svelte-package` copies to `dist/vite/`.
+
+Rules:
+
+- **Keep it the same as the React and Vue plugins:** options, module names, messages. A change to one goes into the others. One difference
+  is on purpose: a missing `origin` or `spaceId` throws when `virtual:localess` is loaded, not in `localess()`, because `svelte-kit sync`
+  loads the Vite config on install, before a fresh clone has its environment variables.
+- `components` and `fallbackComponent` stay file paths, resolved with `this.resolve`: the modules are generated as strings.
+- `vite-plugin-localess-init.ts` writes only the options it names into the browser bundle. Never add a token, or an option that could hold
+  one.
+- `svelte-kit-ssg` and `svelte-kit-spa` use the plugin; `svelte-kit-ssr` calls `defineLocaless()` by hand, so both ways stay tested.
 
 ## Adding a New Store
 

@@ -1,8 +1,8 @@
 # ADR 016 — Component folders: opt-in, matched by schema type name
 
-**Status:** Accepted. Implemented in `@localess/react`, `@localess/vue`, `@localess/nuxt` and `@localess/astro`. **Date:** 2026-12-21
-**Applies to:** `@localess/react`, `@localess/vue`, `@localess/nuxt`, `@localess/astro`, `@localess/model` **Supersedes:**
-[ADR 012](012-component-naming-strategies.md) for the packages that register components from a folder
+**Status:** Accepted. Implemented in `@localess/react`, `@localess/vue`, `@localess/svelte`, `@localess/nuxt` and `@localess/astro`.
+**Date:** 2026-12-21 **Applies to:** `@localess/react`, `@localess/vue`, `@localess/svelte`, `@localess/nuxt`, `@localess/astro`,
+`@localess/model` **Supersedes:** [ADR 012](012-component-naming-strategies.md) for the packages that register components from a folder
 
 ## Context
 
@@ -34,12 +34,13 @@ identifies a schema in its space. The CLI names generated types with it.
    folder-scanning integrations. A hand-written registry passed to `defineLocaless()` keeps exact keys, as before.
 4. **Each framework's conventions decide which files count and which export is the component:**
 
-   | Package                | Files            | Skipped                                                   | Export                                                      |
-   | ---------------------- | ---------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
-   | `@localess/react/vite` | `*.tsx`, `*.jsx` | `*.test.*`, `*.spec.*`, `*.stories.*`                     | default, else the one named after the schema; neither fails |
-   | `@localess/vue/vite`   | `*.vue`          | `*.story.vue` (Histoire)                                  | default (an SFC has no other)                               |
-   | `@localess/nuxt`       | `*.vue`          | what Nuxt's `ignore` skips (`isIgnored()`), `*.story.vue` | default                                                     |
-   | `@localess/astro`      | `*.astro`        | none                                                      | default                                                     |
+   | Package                 | Files            | Skipped                                                   | Export                                                      |
+   | ----------------------- | ---------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+   | `@localess/react/vite`  | `*.tsx`, `*.jsx` | `*.test.*`, `*.spec.*`, `*.stories.*`                     | default, else the one named after the schema; neither fails |
+   | `@localess/vue/vite`    | `*.vue`          | `*.story.vue` (Histoire)                                  | default (an SFC has no other)                               |
+   | `@localess/svelte/vite` | `*.svelte`       | `*.stories.svelte`                                        | default (a Svelte component has no other)                   |
+   | `@localess/nuxt`        | `*.vue`          | what Nuxt's `ignore` skips (`isIgnored()`), `*.story.vue` | default                                                     |
+   | `@localess/astro`       | `*.astro`        | none                                                      | default                                                     |
 
    Nuxt also drops `.client`, `.server` and `.global` from a file's name, as Nuxt does; wraps a `.client.vue` component with
    `createClientOnly`, as Nuxt's own loader does; warns about `.server.vue` and `.island.vue` (islands) and does not register them; resolves
@@ -54,7 +55,7 @@ identifies a schema in its space. The CLI names generated types with it.
    `@localess/astro`) and the component itself where it is app code (`defineLocaless()`, Vue's plugin, Angular's
    `withLocalessComponents()`), as `components` is. Everywhere `false` renders nothing for such a block and logs no warning: a site chooses
    to hide it, so nothing overrides the choice, not even the Visual Editor. _Update (2026-12-23):_ `@localess/vue/vite` takes the option as
-   a path too, as it now generates the `defineLocaless()` call, like `@localess/react/vite`.
+   a path too, as it now generates the `defineLocaless()` call, like `@localess/react/vite`. `@localess/svelte/vite` was added the same way.
 
 ## Consequences
 

@@ -20,6 +20,7 @@ clickable.
 
 - Node.js >= 24.0.0
 - Svelte ^5.0.0 (peer dependency)
+- Vite 5, 6, 7, or 8, only for the `@localess/svelte/vite` plugin (optional peer dependency)
 
 ## Installation
 
@@ -67,6 +68,42 @@ Call `defineLocaless()` once in your root layout, registering the components tha
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of the "No component for schema …"
 message; `false` renders nothing. Call `defineLocaless()` in server-rendered apps too: it holds the component registry. Every option:
 [setup.md](./docs/setup.md).
+
+### Or register components from a folder
+
+The Vite plugin registers each `.svelte` file in a folder you name, for the schema its file name gives (`hero-banner.svelte` serves
+`HeroBanner`), and calls `defineLocaless()` for you:
+
+```ts
+// vite.config.ts
+import { localess } from '@localess/svelte/vite';
+
+export default defineConfig({
+  plugins: [
+    localess({
+      origin: 'https://my-localess.web.app',
+      spaceId: 'YOUR_SPACE_ID',
+      enableSync: true,
+      componentsDir: 'src/lib/components/localess',
+    }),
+    sveltekit(),
+  ],
+});
+```
+
+```svelte
+<!-- src/routes/+layout.svelte: in place of the defineLocaless() call -->
+<script lang="ts">
+  import 'virtual:localess';
+
+  let { children } = $props();
+</script>
+
+{@render children()}
+```
+
+Its settings are fixed when you build. To read them when the server starts, so one build serves the public site and the editors' preview,
+call `defineLocaless()` yourself. When to use which: [vite-plugin.md](./docs/vite-plugin.md).
 
 ---
 
@@ -203,6 +240,7 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 | File                                            | Covers                                                                                                         |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | [setup.md](./docs/setup.md)                     | `defineLocaless()`, `localessClient()`, tokens, environment variables, registering components, generated types |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/svelte/vite`: components from a folder, the generated setup call, which schema a file serves        |
 | [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages                  |
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                         |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument`             |

@@ -174,6 +174,13 @@ describe('configuration message', () => {
     expect(vi.mocked(console.log).mock.calls[0][0]).toMatch(/ Fallback +Unknown\n/);
   });
 
+  it('defineLocaless prints nothing when the Vite plugin printed it', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    defineLocaless({ ...options, __configPrinted: true } as Parameters<typeof defineLocaless>[0]);
+
+    expect(console.groupCollapsed).not.toHaveBeenCalled();
+  });
+
   it('defineLocaless prints nothing in production', () => {
     vi.stubEnv('NODE_ENV', 'production');
     defineLocaless(options);

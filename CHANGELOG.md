@@ -566,6 +566,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
+- **`@localess/svelte/vite`: components from a folder, as in React and Vue.** `localess({ origin, spaceId, componentsDir, … })` in
+  `vite.config.ts` registers every `.svelte` file of the folder and generates the `defineLocaless()` call, which `import 'virtual:localess'`
+  in the root layout runs. It takes `enableSync`, `debug`, `components` and `fallbackComponent` too, and prints the configuration in the
+  terminal. `@localess/svelte/vite/virtual-modules` holds the types, and `@localess/svelte` exports `schemaTypeName`. Vite is an optional
+  peer dependency. Calling `defineLocaless()` yourself works as before, and can read its settings when the server starts.
 - **`@localess/vue/vite/virtual-modules`: types for `virtual:localess`.** Add it to `compilerOptions.types`, as with
   `@localess/react/vite/virtual-modules`, instead of declaring the module in your own `.d.ts`. A types-only entry: there is nothing to
   import at run time.

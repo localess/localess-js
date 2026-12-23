@@ -26,5 +26,6 @@ export {
   localessEditableField,
   localessTokenProblem,
   localessTokenType,
+  schemaTypeName,
 } from './utils/index.js';
 export type * from '@localess/model';

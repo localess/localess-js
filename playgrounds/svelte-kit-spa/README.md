@@ -9,7 +9,8 @@ build time: every page reads Localess in the browser, with a **Public** token. T
 - `export const ssr = false` in `src/routes/+layout.ts`, and `@sveltejs/adapter-static` with `fallback: '200.html'` in the `sveltekit()`
   plugin options in `vite.config.ts`: the build has no page, only `200.html`, which the host answers every path with. SvelteKit advises
   against naming it `index.html`
-- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, registering the schema components; with `enableSync`,
+- Rendering set up by `@localess/svelte/vite`'s `localess()` in `vite.config.ts`, with the components of `src/lib/components/localess`: the
+  root `src/routes/+layout.svelte` imports `virtual:localess`, the `defineLocaless()` call it generates; with `enableSync`,
   `<LocalessDocument>` applies the Visual Editor's live edits
 - Fetching in the browser in `src/routes/[...slug]/+page.svelte`, with the client of `src/lib/localess.ts` and its **Public** token, which
   is in the bundle every visitor downloads. `{#await}` renders the document, the missing page for a `LocalessApiError` with `status === 404`
@@ -35,18 +36,18 @@ Run `npm run build` to build the app into `build/`, and `npm run preview` to ser
 
 ## Point it at your own Localess space
 
-Replace `origin`, `spaceId` and `token` in `src/lib/localess.ts` with your own, and keep the token a **Public** one. Then set
-`SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads, `locale.<id>` for
-each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin` and `spaceId` in `vite.config.ts` and `src/lib/localess.ts`, and `token` in the second, with your own, and keep the token a
+**Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav
+reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                                | Shows                                                                                                                                                                                                                                                                                          |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vite.config.ts`                    | `adapter-static` with the `200.html` fallback                                                                                                                                                                                                                                                  |
-| `src/lib/localess.ts`               | The space, and the client that fetches, with a Public token                                                                                                                                                                                                                                    |
+| `vite.config.ts`                    | `localess()`: the space, the components' folder and live editing; `adapter-static` with the `200.html` fallback                                                                                                                                                                                |
+| `src/lib/localess.ts`               | The client that fetches, with a Public token                                                                                                                                                                                                                                                   |
 | `src/routes/+layout.ts`             | `ssr = false` for every page                                                                                                                                                                                                                                                                   |
-| `src/routes/+layout.svelte`         | `defineLocaless()`, the components, translations read in the browser                                                                                                                                                                                                                           |
+| `src/routes/+layout.svelte`         | `virtual:localess`, translations read in the browser                                                                                                                                                                                                                                           |
 | `src/routes/[...slug]/+page.ts`     | The redirect to the default locale, and the `404` for a path outside every locale                                                                                                                                                                                                              |
 | `src/routes/[...slug]/+page.svelte` | Fetching in the browser, the missing page and the error message                                                                                                                                                                                                                                |
 | `src/routes/+error.svelte`          | The `404` page                                                                                                                                                                                                                                                                                 |
