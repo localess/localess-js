@@ -124,10 +124,13 @@ const attributes: LocalessRichTextAttributes = {
 `options.renderers` maps a node or mark type to a function that returns the HTML for it:
 
 ```ts
-import { escapeAttr, renderRichTextToHtml, type LocalessRichTextRenderers } from '@localess/richtext';
+import { escapeAttr, renderRichTextToHtml, resolveHeadingTag, type LocalessRichTextRenderers } from '@localess/richtext';
 
 const renderers: LocalessRichTextRenderers<string> = {
-  heading: ({ attrs, children }) => `<h${attrs?.level ?? 1} class="title">${children}</h${attrs?.level ?? 1}>`,
+  heading: ({ attrs, children }) => {
+    const tag = resolveHeadingTag(attrs); // 'h1' to 'h6', whatever the content holds
+    return `<${tag} class="title">${children}</${tag}>`;
+  },
   link: ({ attrs, children }) => `<a class="app-link" href="${escapeAttr(attrs?.href ?? '')}">${children}</a>`,
 };
 
@@ -147,7 +150,8 @@ A renderer gets `LocalessRichTextRendererProps<string>`:
 | `context.assetLink` | the `assetLink` option                                                                |
 
 - **Escape what you insert.** The string you return goes into the output unchanged: `escapeHtml` for text, `escapeAttr` for attribute
-  values, `sanitizeUrl` for a URL that is not `attrs.href` or `attrs.src`.
+  values, `sanitizeUrl` for a URL that is not `attrs.href` or `attrs.src`. Every other attribute comes from the content unchecked: take a
+  heading's tag from `resolveHeadingTag(attrs)`, never from `attrs.level`, which can hold HTML.
 - **`h1` to `h6`** override one heading level, before `heading`.
 - **A renderer applies at every depth:** `children` holds a list inside your list rendered by your renderer too.
 - **Rendering your own node again:** call `renderRichTextToHtml(content, context)`. Its `renderers` has your renderer removed, so it does

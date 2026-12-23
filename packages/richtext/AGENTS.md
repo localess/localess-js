@@ -26,7 +26,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Its output is safe to insert** (`innerHTML`, `set:html`, `{@html}`): text and attributes are
   escaped, and a link's `href` and an image's `src` pass an allowlist (`http:`, `https:`, `mailto:`, `tel:`, relative).
 - **What a custom renderer returns is inserted as is.** Escape what you put in it: `escapeHtml`
-  for text, `escapeAttr` for attribute values, `sanitizeUrl` for a URL of your own.
+  for text, `escapeAttr` for attribute values, `sanitizeUrl` for a URL of your own. Only a link's
+  `href` and an image's `src` are checked: a heading's tag is `resolveHeadingTag(attrs)`, never `attrs.level`.
 - **An image of the asset library has an `asset`, not a `src`.** Pass `assetLink: client.assetLink` to
   `renderRichTextToHtml`, or it renders as its `alt` text. The framework packages do it for you.
 - **The model is closed:** an unknown type is skipped with a warning, unless a custom renderer handles it.

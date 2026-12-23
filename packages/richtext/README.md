@@ -74,11 +74,14 @@ receives an already-checked, non-empty `href`; the returned string is trusted HT
 `escapeHtml`):
 
 ```ts
-import { escapeAttr, renderRichTextToHtml } from '@localess/richtext';
+import { escapeAttr, renderRichTextToHtml, resolveHeadingTag } from '@localess/richtext';
 
 const html = renderRichTextToHtml(content.data.content, {
   renderers: {
-    heading: ({ attrs, children }) => `<h${attrs?.level} class="font-bold">${children}</h${attrs?.level}>`,
+    heading: ({ attrs, children }) => {
+      const tag = resolveHeadingTag(attrs); // 'h1' to 'h6', whatever the content holds
+      return `<${tag} class="font-bold">${children}</${tag}>`;
+    },
     link: ({ attrs, children }) => `<a href="${escapeAttr(attrs?.href ?? '')}" rel="noopener">${children}</a>`,
   },
 });
