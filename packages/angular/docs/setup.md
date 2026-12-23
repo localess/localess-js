@@ -97,6 +97,13 @@ An app without server rendering has no `app.config.server.ts`, and fetches in th
 provideLocalessClient({ token: 'YOUR_PUBLIC_TOKEN' });
 ```
 
+With a Preview token, every visitor could read every draft of the space, so `provideLocalessClient()` throws for one in the browser.
+
+**A browser-only app that only editors can open**, such as a preview behind a login, can still use a Preview token: set
+`dangerouslyAllowPreviewTokenInBrowser: true` next to `version: 'draft'` in `provideLocalessClient()`, and the error becomes a warning in
+the console. Try it with a Public token first: the Visual Editor sends the current draft of a published document to the page. Only a
+document that was never published needs the Preview token: without it, it is not found. Never set the option on a public site.
+
 An app with server rendering can do the same, to fetch in the browser what no page holds, such as search results. The browser then fetches
 from Localess on every navigation too. To keep the token on the server, answer such a request from an endpoint of your own instead.
 
@@ -118,21 +125,23 @@ with `provideLocaless()` alone: they carry no token.
 
 `origin` and `spaceId` come from `provideLocaless()`, which it needs. The rest are the options of `localessClient()`:
 
-| Option      | Type                            | What it does                                                                         |
-| ----------- | ------------------------------- | ------------------------------------------------------------------------------------ |
-| `token`     | `string`, required              | In `app.config.server.ts`; a Public one in the `app.config.ts` of a browser-only app |
-| `version`   | `'draft'`                       | Fetch drafts; needs a Preview token. Omitted: published content                      |
-| `cacheTTL`  | `number \| false`               | Seconds a response is cached in memory; default `300`, `false` turns it off          |
-| `cache`     | `ICache`                        | Your own cache, in place of the one in memory                                        |
-| `timeoutMs` | `number \| false`               | Milliseconds a request may take; default `15000`                                     |
-| `retry`     | `LocalessRetryOptions \| false` | Retries of a failed request; default three attempts                                  |
-| `fetch`     | `typeof fetch`                  | Your own `fetch`                                                                     |
-| `fetchInit` | `LocalessFetchInit`             | `fetch` options for every request                                                    |
-| `debug`     | `boolean`                       | Log requests; default: the `debug` of `provideLocaless()`                            |
+| Option                                  | Type                            | What it does                                                                         |
+| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------ |
+| `token`                                 | `string`, required              | In `app.config.server.ts`; a Public one in the `app.config.ts` of a browser-only app |
+| `version`                               | `'draft'`                       | Fetch drafts; needs a Preview token. Omitted: published content                      |
+| `cacheTTL`                              | `number \| false`               | Seconds a response is cached in memory; default `300`, `false` turns it off          |
+| `cache`                                 | `ICache`                        | Your own cache, in place of the one in memory                                        |
+| `timeoutMs`                             | `number \| false`               | Milliseconds a request may take; default `15000`                                     |
+| `retry`                                 | `LocalessRetryOptions \| false` | Retries of a failed request; default three attempts                                  |
+| `fetch`                                 | `typeof fetch`                  | Your own `fetch`                                                                     |
+| `fetchInit`                             | `LocalessFetchInit`             | `fetch` options for every request                                                    |
+| `debug`                                 | `boolean`                       | Log requests; default: the `debug` of `provideLocaless()`                            |
+| `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                       | Accept a Preview token in the browser, on a site only editors can open (above)       |
 
-It throws at startup for an empty token, a Management token or one without a prefix, and `version: 'draft'` with a Public token. It provides
-`LOCALESS_CLIENT_CONFIG`. On the server, every request (and every prerendered page) shares the client of its `provideLocalessClient()` call,
-and so its cache: content changed in Localess shows up after `cacheTTL` at most. In the browser, each app has its own client.
+It throws at startup for an empty token, a Management token or one without a prefix, `version: 'draft'` with a Public token, and a Preview
+token in the browser. It provides `LOCALESS_CLIENT_CONFIG`. On the server, every request (and every prerendered page) shares the client of
+its `provideLocalessClient()` call, and so its cache: content changed in Localess shows up after `cacheTTL` at most. In the browser, each
+app has its own client.
 
 ## Check the configuration
 

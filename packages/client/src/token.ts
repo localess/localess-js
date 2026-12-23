@@ -14,15 +14,25 @@ export function localessTokenType(token: string): LocalessTokenType | undefined 
   return typeof token === 'string' ? TOKEN_TYPES[token.slice(0, 4)] : undefined;
 }
 
+/** What {@link localessTokenProblem} checks a token against. */
+type TokenCheckOptions = {
+  /** The client's content version: `'draft'` needs a Preview token. */
+  version?: 'draft';
+  /** Whether the client runs in a browser. By default, whether this code does; a build script says `true` for a token it bundles. */
+  browser?: boolean;
+  /** Accepts a Preview token in a browser, as the option of `localessClient()` with this name does. */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+};
+
 /**
- * Why a client cannot be created with `token`, or `undefined` when it can. A Public and a Preview token both work, on a server and in a
- * browser, but `version: 'draft'` needs a Preview token. A Management token, or a value without a Localess 5 prefix, never works.
- * `localessClient()` throws this problem when it is created.
+ * Why a client cannot be created with `token`, or `undefined` when it can. A Public token works anywhere, and a Preview token on a server
+ * only: every visitor can read what browser code holds, and read every draft with it. `version: 'draft'` needs a Preview token. A
+ * Management token, or a value without a Localess 5 prefix, never works. `localessClient()` throws this problem when it is created.
  *
  * @param token the token's value
- * @param options the client's content version
+ * @param options the client's content version, and where it runs
  */
-export function localessTokenProblem(token: string, options: { version?: 'draft' } = {}): string | undefined {
+export function localessTokenProblem(token: string, options: TokenCheckOptions = {}): string | undefined {
   const type = localessTokenType(token);
   if (type === undefined) {
     return (
@@ -33,7 +43,15 @@ export function localessTokenProblem(token: string, options: { version?: 'draft'
   if (type === 'management') {
     return (
       'A Management token (`mgt_…`) is for the Management API and `@localess/cli`, and must stay secret. ' +
-      'A website needs a Public token (`pub_…`) or a Preview token (`prv_…`).'
+      'A website needs a Public token (`pub_…`) or, on a server, a Preview token (`prv_…`).'
+    );
+  }
+  const browser = options.browser ?? typeof window !== 'undefined';
+  if (type === 'preview' && browser && !options.dangerouslyAllowPreviewTokenInBrowser) {
+    return (
+      "A Preview token (`prv_…`) can't be used in the browser: every visitor could read all drafts with it. " +
+      'Use a Public token (`pub_…`), from Space Settings → Tokens. ' +
+      'If only editors can open this site, set `dangerouslyAllowPreviewTokenInBrowser: true`.'
     );
   }
   if (type === 'public' && options.version === 'draft') {

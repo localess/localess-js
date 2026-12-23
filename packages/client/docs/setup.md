@@ -30,19 +30,27 @@ Create tokens in the space's settings in Localess, under Tokens.
 | Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
 **Which one to use.** Every visitor can read a token that is in browser code, and use it. With a Public token they can read what the site
-publishes anyway; with a Preview token they can read every draft of the space. So on a public site keep a Preview token on the server, and
-use a Public token for anything that runs in the browser.
+publishes anyway; with a Preview token they can read every draft of the space. So keep a Preview token on the server, and use a Public token
+for anything that runs in the browser.
 
-`localessClient()` accepts both, on a server and in a browser. It does not stop you from putting a Preview token in browser code: it only
-logs a warning there, once. When it is created, before any request, it throws an `Error` naming the fix for:
+When the client is created, before any request, `localessClient()` throws an `Error` naming the fix for:
 
+- a Preview token in a browser (where there is a `window`), unless `dangerouslyAllowPreviewTokenInBrowser` is set;
 - a Management token (`mgt_…`);
 - a value without a `pub_` or `prv_` prefix, such as a token from before Localess 5.0.0, which no longer works;
 - `version: 'draft'` with a Public token, which reads published content only.
 
 `localessTokenProblem(token, { version })` returns that problem or `undefined`, to run the same check in a build script, and
 `localessTokenType(token)` returns `'public'`, `'preview'`, `'management'` or `undefined`. Only the prefix is read: whether a token exists,
-and what it may do, is the API's to say.
+and what it may do, is the API's to say. It checks for where it runs: pass `browser: true` in a build script, for a token that goes into a
+browser bundle.
+
+**A browser-only app that only editors can open**, such as a preview behind a login, can still use a Preview token: set
+`dangerouslyAllowPreviewTokenInBrowser: true` next to `version: 'draft'` in `localessClient()`, and the error becomes a warning in the
+console. Try it with a Public token first: the Visual Editor sends the current draft of a published document to the page. Only a document
+that was never published needs the Preview token: without it, it is not found. Never set the option on a public site.
+
+A test that runs in jsdom or happy-dom has a `window` too: create the client there with a Public token.
 
 A request a token may not make, such as one call asking for `version: 'draft'` with a Public token, fails with a `LocalessApiError` of
 status `401` or `403`, whose `hint` names the token type it needs and links to the space's token settings (`docs/errors.md`).
@@ -75,19 +83,20 @@ request never hits it.
 
 ## Options
 
-| Option      | Type                            | Default        | What it does                                                                                                                                           |
-| ----------- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `origin`    | `string`                        | required       | Address of your Localess instance, with protocol: `https://my-localess.web.app`                                                                        |
-| `spaceId`   | `string`                        | required       | The space's id, from its settings                                                                                                                      |
-| `token`     | `string`                        | required       | A Public token (`pub_…`) or a Preview token (`prv_…`) (above)                                                                                          |
-| `version`   | `'draft'`                       | published      | Read drafts by default (needs a Preview token). Each call can override it                                                                              |
-| `debug`     | `boolean`                       | `false`        | Log the options (token hidden), each response status, retries and cache hits to the console                                                            |
-| `cacheTTL`  | `number \| false`               | `300`          | Lifetime of cached responses in **seconds**; `false` turns the cache off (`docs/caching.md`)                                                           |
-| `cache`     | `ICache<unknown>`               |                | Your own cache; `cacheTTL` is then ignored (`docs/caching.md`)                                                                                         |
-| `fetchInit` | `LocalessFetchInit`             |                | Framework `fetch` options, such as Next.js `next: { revalidate, tags }`, on every request; such a request skips the client's cache (`docs/caching.md`) |
-| `timeoutMs` | `number \| false`               | `15000`        | Time limit of each attempt, in milliseconds; `false` waits indefinitely (`docs/errors.md`)                                                             |
-| `retry`     | `LocalessRetryOptions \| false` | 3 attempts     | Retries of failed requests; `false` turns them off (`docs/errors.md`)                                                                                  |
-| `fetch`     | `typeof fetch`                  | global `fetch` | A replacement `fetch`, for instrumentation, tests or a custom runtime                                                                                  |
+| Option                                  | Type                            | Default        | What it does                                                                                                                                           |
+| --------------------------------------- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `origin`                                | `string`                        | required       | Address of your Localess instance, with protocol: `https://my-localess.web.app`                                                                        |
+| `spaceId`                               | `string`                        | required       | The space's id, from its settings                                                                                                                      |
+| `token`                                 | `string`                        | required       | A Public token (`pub_…`) or a Preview token (`prv_…`) (above)                                                                                          |
+| `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                       | `false`        | Accept a Preview token in a browser, with a warning: only on a site that only editors can open (above)                                                 |
+| `version`                               | `'draft'`                       | published      | Read drafts by default (needs a Preview token). Each call can override it                                                                              |
+| `debug`                                 | `boolean`                       | `false`        | Log the options (token hidden), each response status, retries and cache hits to the console                                                            |
+| `cacheTTL`                              | `number \| false`               | `300`          | Lifetime of cached responses in **seconds**; `false` turns the cache off (`docs/caching.md`)                                                           |
+| `cache`                                 | `ICache<unknown>`               |                | Your own cache; `cacheTTL` is then ignored (`docs/caching.md`)                                                                                         |
+| `fetchInit`                             | `LocalessFetchInit`             |                | Framework `fetch` options, such as Next.js `next: { revalidate, tags }`, on every request; such a request skips the client's cache (`docs/caching.md`) |
+| `timeoutMs`                             | `number \| false`               | `15000`        | Time limit of each attempt, in milliseconds; `false` waits indefinitely (`docs/errors.md`)                                                             |
+| `retry`                                 | `LocalessRetryOptions \| false` | 3 attempts     | Retries of failed requests; `false` turns them off (`docs/errors.md`)                                                                                  |
+| `fetch`                                 | `typeof fetch`                  | global `fetch` | A replacement `fetch`, for instrumentation, tests or a custom runtime                                                                                  |
 
 ## The configuration message of a framework package
 

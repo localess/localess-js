@@ -22,9 +22,10 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 - **Server-side only.** Never import `@localess/client` in a file that reaches the browser bundle.
 - **Tokens:** a Public token (`pub_`) reads published content and translations; a Preview token
-  (`prv_`) also reads drafts and is needed for `version: 'draft'`. Both are accepted anywhere, and
-  nothing stops a mistake: every visitor can read a token in browser code, so on a public site keep a
-  Preview token on the server. Management tokens (`mgt_…`) are for `@localess/cli`: `localessClient()`
+  (`prv_`) also reads drafts and is needed for `version: 'draft'`. Every visitor can
+  read a token in browser code, so keep a Preview token on the server: `localessClient()` throws for
+  one in a browser. Do not silence it with `dangerouslyAllowPreviewTokenInBrowser`, which is for a site
+  only editors can open: use a Public token. Management tokens (`mgt_…`) are for `@localess/cli`: it
   throws for one, for a value without a prefix, and for `version: 'draft'` with a Public token. Read
   tokens from environment variables.
 - **Create one client per token and reuse it:** its cache belongs to the instance.

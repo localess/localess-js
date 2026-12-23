@@ -13,10 +13,11 @@ provides a type-safe API client for fetching content, links, translations, and a
 say what went wrong.
 
 > **⚠️ Security Notice:** This SDK is designed for **server-side use only**. Never import this package in browser/client-side code. Keep a
-> **Preview token** (`prv_…`), which reads drafts, on the server: every visitor can read a token that is in the browser. A **Public token**
-> (`pub_…`) reads published content and translations only, so it is safe there, but only through a framework package, never by importing
-> `@localess/client` directly in the browser. See [ADR 001](../../docs/decisions/001-server-side-only.md). In React applications, always
-> fetch data server-side (e.g., Next.js Server Components, API routes, or server-side rendering).
+> **Preview token** (`prv_…`), which reads drafts, on the server: every visitor can read a token that is in the browser, so
+> `localessClient()` throws for one there. A **Public token** (`pub_…`) reads published content and translations only, so it is safe there,
+> but only through a framework package, never by importing `@localess/client` directly in the browser. See
+> [ADR 001](../../docs/decisions/001-server-side-only.md). In React applications, always fetch data server-side (e.g., Next.js Server
+> Components, API routes, or server-side rendering).
 
 Using a framework? [`@localess/react`](../react), [`@localess/vue`](../vue), [`@localess/nuxt`](../nuxt), [`@localess/angular`](../angular),
 [`@localess/svelte`](../svelte) and [`@localess/astro`](../astro) build on this client and render the content too.

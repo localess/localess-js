@@ -97,6 +97,7 @@ The build fails, naming the fix, for a Management token, for a value without a p
 `version: 'draft'` with a Public token.
 
 An app that fetches in the browser after the page loads creates a client of its own, with a Public token: `docs/fetching.md`.
+`localessClient()` throws for a Preview token there.
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN`.

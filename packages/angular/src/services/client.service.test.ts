@@ -25,6 +25,7 @@ describe('LocalessClientService', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('builds an asset link identical to a direct localessClient() call', () => {
@@ -32,10 +33,12 @@ describe('LocalessClientService', () => {
     expect(service.assetLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
   });
 
-  it('takes a Preview token in the browser, with drafts', () => {
+  it('takes a Preview token in the browser only with dangerouslyAllowPreviewTokenInBrowser', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    expect(() => createService({ token: 'prv_token123', version: 'draft' })).not.toThrow();
+    expect(() => createService({ token: 'prv_token123', version: 'draft' })).toThrowError(/can't be used in the browser/);
+    TestBed.resetTestingModule();
+    expect(() => createService({ token: 'prv_token123', dangerouslyAllowPreviewTokenInBrowser: true })).not.toThrow();
     warn.mockRestore();
   });
 
@@ -125,7 +128,10 @@ describe('LocalessClientService', () => {
   it('fetches from the space of provideLocaless() with the client options', async () => {
     const fetch = vi.fn((_url: string) => Promise.resolve(Response.json({})));
 
-    await createService({ token: 'prv_token123', version: 'draft', fetch: fetch as never }).getLinks();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const client: LocalessClientConfig = { token: 'prv_token123', version: 'draft', dangerouslyAllowPreviewTokenInBrowser: true };
+
+    await createService({ ...client, fetch: fetch as never }).getLinks();
 
     const url = String(fetch.mock.calls[0][0]);
     expect(url).toMatch(/^https:\/\/cms\.example\.com\/api\/cdn\/v1\/spaces\/space-1\/links\?token=prv_token123/);

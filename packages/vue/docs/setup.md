@@ -91,13 +91,16 @@ Create tokens in the space's settings in Localess, under Tokens.
 | Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
 | Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
-The token is in the browser only when the browser fetches: it is then in the JavaScript every visitor downloads, so use a Public token. A
-Preview token works there too, and the client logs a warning once, but nothing stops it: every visitor can then read every draft of the
-space.
+The token is in the browser only when the browser fetches: it is then in the JavaScript every visitor downloads, so use a Public token. With
+a Preview token, every visitor could read every draft of the space, so `localessClient()` throws for one in a browser.
 
-`localessClient()` throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a
-Public token with `version: 'draft'`. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
-of your own.
+It also throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a Public token
+with `version: 'draft'`. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code of your own.
+
+**A browser-only app that only editors can open**, such as a preview behind a login, can still use a Preview token: set
+`dangerouslyAllowPreviewTokenInBrowser: true` next to `version: 'draft'` in `localessClient()`, and the error becomes a warning in the
+console. Try it with a Public token first: the Visual Editor sends the current draft of a published document to the page. Only a document
+that was never published needs the Preview token: without it, it is not found. Never set the option on a public site.
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN` on a server.

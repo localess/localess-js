@@ -7,7 +7,7 @@ Everything comes from the one entry point, `@localess/client`.
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient
 export type { LocalessClient }; // getContentBySlug, getContentById, getLinks, getTranslations,
 // assetLink, assetOriginalLink, assetDownloadLink, syncScriptUrl
-export type { LocalessClientOptions }; // origin, spaceId, token, version, debug, cacheTTL, cache, fetchInit, timeoutMs, retry, fetch
+export type { LocalessClientOptions }; // origin, spaceId, token, dangerouslyAllowPreviewTokenInBrowser, version, debug, cacheTTL, cache, fetchInit, timeoutMs, retry, fetch
 export type { ContentFetchParams }; // locale, version, resolveLink, resolveReference, resolveAsset, fetchInit, signal
 export type { LinksFetchParams }; // kind, parentSlug, excludeChildren, version, fetchInit, signal
 export type { TranslationFetchParams }; // version, fetchInit, signal
@@ -15,7 +15,7 @@ export type { ContentVersion }; // 'draft' | 'published'
 
 // Tokens (docs/setup.md)
 export { localessTokenType }; // (token: string) => LocalessTokenType | undefined, from the prefix: pub_, prv_, mgt_
-export { localessTokenProblem }; // (token: string, options?: { version? }) => string | undefined: why it cannot be used (mgt_, no prefix, drafts with pub_); localessClient() throws it
+export { localessTokenProblem }; // (token: string, options?: { version?, browser?, dangerouslyAllowPreviewTokenInBrowser? }) => string | undefined: why it cannot be used (prv_ in a browser, mgt_, no prefix, drafts with pub_); localessClient() throws it
 export type { LocalessTokenType }; // 'public' | 'preview' | 'management'
 
 // Configuration message, for framework packages (docs/setup.md)

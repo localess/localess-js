@@ -74,7 +74,8 @@ export const client = localessClient({
 ```
 
 > **Security:** a token the browser fetches with is in the JavaScript every visitor downloads, so use a **Public** token there: it reads
-> published content only. A Preview token reads every draft: keep it in a file only your server loads.
+> published content only. A Preview token reads every draft: keep it in a file only your server loads. `localessClient()` throws for one in
+> a browser.
 
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of a message naming the schema;
 `false` renders nothing. If your app renders on a server, call `defineLocaless()` there too: it holds the component registry.

@@ -38,33 +38,40 @@ describe('localessClient', () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it('takes a Public and a Preview token on a server and in a browser, and drafts with a Preview one', () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      const create = () => {
-        expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
-        expect(() => localessClient({ ...baseOptions, token: 'prv_token123' })).not.toThrow();
-        expect(() => localessClient({ ...baseOptions, token: 'prv_token123', version: 'draft' })).not.toThrow();
-      };
-
-      create();
-      vi.stubGlobal('window', {});
-      create();
+    it('takes a Public and a Preview token on a server, and drafts with a Preview one', () => {
+      expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
+      expect(() => localessClient({ ...baseOptions, token: 'prv_token123' })).not.toThrow();
+      expect(() => localessClient({ ...baseOptions, token: 'prv_token123', version: 'draft' })).not.toThrow();
     });
 
-    it('warns once for a Preview token in a browser, and never on a server or for a Public token', async () => {
+    it('takes a Public token in a browser, and throws for a Preview one', () => {
+      vi.stubGlobal('window', {});
+
+      expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
+      expect(() => localessClient({ ...baseOptions, token: 'prv_token123' })).toThrow(
+        /^\[Localess\] A Preview token \(`prv_…`\) can't be used in the browser/
+      );
+      expect(() => localessClient({ ...baseOptions, token: 'prv_token123', version: 'draft' })).toThrow(/can't be used in the browser/);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('takes a Preview token in a browser with dangerouslyAllowPreviewTokenInBrowser, and warns once', async () => {
       vi.resetModules();
       const { localessClient: freshClient } = await import('./client.js');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-      freshClient(baseOptions);
+      const allowed = { ...baseOptions, dangerouslyAllowPreviewTokenInBrowser: true };
+      freshClient(allowed);
       vi.stubGlobal('window', {});
-      freshClient({ ...baseOptions, token: 'pub_token123' });
+      freshClient({ ...allowed, token: 'pub_token123' });
       expect(warn).not.toHaveBeenCalled();
 
-      freshClient(baseOptions);
-      freshClient(baseOptions);
+      freshClient(allowed);
+      freshClient({ ...allowed, version: 'draft' });
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0][0]).toMatch(/^\[Localess\] A Preview token \(`prv_…`\) is used in the browser.*use a Public token/);
+      expect(warn.mock.calls[0][0]).toMatch(
+        /^\[Localess\] A Preview token \(`prv_…`\) is used in the browser, as `dangerouslyAllowPreviewTokenInBrowser` allows/
+      );
     });
   });
 

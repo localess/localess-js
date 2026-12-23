@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { localessTokenProblem, localessTokenType } from './token.js';
 
@@ -21,7 +21,9 @@ describe('localessTokenType', () => {
 });
 
 describe('localessTokenProblem', () => {
-  it('has none for a Public or a Preview token', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('has none for a Public or a Preview token on a server', () => {
     expect(localessTokenProblem(PUBLIC)).toBeUndefined();
     expect(localessTokenProblem(PREVIEW)).toBeUndefined();
   });
@@ -32,6 +34,28 @@ describe('localessTokenProblem', () => {
 
   it('refuses a value without a prefix, naming the prefixes', () => {
     expect(localessTokenProblem('flXVeAzOYCarsy3pYZt8')).toMatch(/not a Localess API token.*`pub_`.*`prv_`.*before Localess 5\.0\.0/);
+  });
+
+  it('refuses a Preview token in a browser, unless it is allowed there', () => {
+    expect(localessTokenProblem(PREVIEW, { browser: true })).toMatch(
+      /Preview token \(`prv_…`\) can't be used in the browser.*Use a Public token.*`dangerouslyAllowPreviewTokenInBrowser: true`/
+    );
+    expect(localessTokenProblem(PREVIEW, { browser: true, version: 'draft' })).toMatch(/can't be used in the browser/);
+    expect(localessTokenProblem(PREVIEW, { browser: true, dangerouslyAllowPreviewTokenInBrowser: true })).toBeUndefined();
+    expect(localessTokenProblem(PUBLIC, { browser: true })).toBeUndefined();
+  });
+
+  it('checks for where this code runs by default', () => {
+    vi.stubGlobal('window', {});
+    expect(localessTokenProblem(PREVIEW)).toMatch(/can't be used in the browser/);
+    expect(localessTokenProblem(PREVIEW, { browser: false })).toBeUndefined();
+  });
+
+  it('allows nothing but a Preview token with dangerouslyAllowPreviewTokenInBrowser', () => {
+    const allowed = { browser: true, dangerouslyAllowPreviewTokenInBrowser: true };
+    expect(localessTokenProblem(MANAGEMENT, allowed)).toMatch(/Management token/);
+    expect(localessTokenProblem('flXVeAzOYCarsy3pYZt8', allowed)).toMatch(/not a Localess API token/);
+    expect(localessTokenProblem(PUBLIC, { ...allowed, version: 'draft' })).toMatch(/needs a Preview token/);
   });
 
   it('refuses drafts with a Public token only', () => {

@@ -37,7 +37,7 @@ export { LocalessApiError }; // thrown by getContentBySlug / getContentById on a
 export { LocalessNetworkError }; // Localess could not be reached, or your `signal` cancelled the call: url, hint, cause, attempts, aborted
 export { localessCacheTags }; // (spaceId, target): the Next.js cache tags the client gives a request
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix; from @localess/client
-export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined (setup.md)
+export { localessTokenProblem }; // (token, { version?, browser?, … }) => why it cannot be used (a Preview token in a browser, a Management token, no prefix, drafts with a Public token), or undefined (setup.md)
 
 // Types
 export type { LocalessOptions, AnyLocalessComponent }; // defineLocaless()'s options; a component in `components`

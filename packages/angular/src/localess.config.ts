@@ -29,7 +29,7 @@ export type LocalessConfig = {
  * `provideLocaless()`.
  *
  * In `app.config.server.ts` the `token` never reaches the browser. In the `app.config.ts` of a browser-only app every visitor can
- * read it: use a Public token (`pub_…`) there, never a Preview token (`prv_…`), which reads drafts.
+ * read it: use a Public token (`pub_…`) there. A Preview token (`prv_…`), which reads drafts, throws in the browser.
  */
 export type LocalessClientConfig = Omit<LocalessClientOptions, 'origin' | 'spaceId'>;
 

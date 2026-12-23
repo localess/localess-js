@@ -52,7 +52,7 @@ export type { LocalessVueRichTextAttributes }; // the `attributes` option: attri
 
 // Tokens (docs/setup.md), from @localess/client
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
-export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined
+export { localessTokenProblem }; // (token, { version?, browser?, … }) => why it cannot be used (a Preview token in a browser, a Management token, no prefix, drafts with a Public token), or undefined
 export { logLocalessConfig }; // (config, log?) => void: prints a package's configuration; for @localess/nuxt, an app does not call it
 export type { LocalessTokenType };
 

@@ -373,6 +373,25 @@ test.describe('in a browser-only app', () => {
     test.skip(!currentPlayground().spa, 'the pages are rendered on a server or at build time: the harness checks their HTML');
   });
 
+  test('refuses a Preview token in place of its Public one, before any read', async ({ page }) => {
+    const watched = watch(page);
+    let replaced = 0;
+    await page.route('**/*.js', async route => {
+      const response = await route.fetch();
+      const script = await response.text();
+      if (script.includes(space.publicToken)) replaced++;
+      await route.fulfill({ response, body: script.replaceAll(space.publicToken, space.previewToken) });
+    });
+
+    await page.goto(`/${space.defaultLocale}`);
+    await expect.poll(() => watched.errors.join('\n')).toContain("can't be used in the browser");
+    await settle(page);
+
+    expect(replaced, 'scripts holding the Public token').toBeGreaterThan(0);
+    expect(watched.reads, 'reads from the Localess API in the browser').toEqual([]);
+    expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
+  });
+
   for (const locale of LOCALES) {
     test(`renders every page under /${locale} from the browser's reads, with the Public token only`, async ({ page }) => {
       const blocks = currentPlayground().blocks;

@@ -21,11 +21,18 @@ export type LocalessClientOptions = {
   spaceId: string;
   /**
    * Localess API token, from Space Settings → Tokens: a Public token (`pub_…`) reads published content, a Preview token (`prv_…`)
-   * drafts too. Every visitor can read a token that is in browser code, so use a Public token there: with a Preview token, visitors
-   * can read every draft of the space. `localessClient()` throws for a Management token (`mgt_…`), a value without a prefix, or a Public token with `version: 'draft'` (see
-   * {@link localessTokenProblem}).
+   * drafts too. Every visitor can read a token that is in browser code, so only a Public token works there. `localessClient()` throws
+   * for a Preview token in a browser, a Management token (`mgt_…`), a value without a prefix, or a Public token with
+   * `version: 'draft'` (see {@link localessTokenProblem}).
    */
   token: string;
+  /**
+   * Accepts a Preview token in a browser, with a warning in its console instead of the error. Everyone who can open the site can read
+   * the token, and every draft of the space with it: set it only on a site that only editors can open, such as one behind a login.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
   /**
    * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft, which needs a Preview token
    */
@@ -713,18 +720,18 @@ let previewTokenWarned = false;
 /**
  * Create a Localess API Client
  *
- * Throws for a Management token, a value without a `pub_`/`prv_` prefix, or a Public token with `version: 'draft'` (see {@link localessTokenProblem}). A Preview token in a
- * browser works, and logs a warning once.
+ * Throws for a Preview token in a browser (unless `dangerouslyAllowPreviewTokenInBrowser` is set, which logs a warning once instead), a
+ * Management token, a value without a `pub_`/`prv_` prefix, or a Public token with `version: 'draft'` (see {@link localessTokenProblem}).
  * @param {LocalessClientOptions} options connection details
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
-  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
+  const tokenProblem = localessTokenProblem(options.token, options);
   if (tokenProblem) throw new Error(`[Localess] ${tokenProblem}`);
   if (!previewTokenWarned && typeof window !== 'undefined' && localessTokenType(options.token) === 'preview') {
     previewTokenWarned = true;
     console.warn(
-      '[Localess] A Preview token (`prv_…`) is used in the browser: every visitor can read it from the page, and read every draft of the ' +
-        'space with it. On a public site, use a Public token (`pub_…`) here.'
+      '[Localess] A Preview token (`prv_…`) is used in the browser, as `dangerouslyAllowPreviewTokenInBrowser` allows: everyone who can ' +
+        'open this site can read every draft of the space with it. Never do this on a public site.'
     );
   }
   if (options.debug) {

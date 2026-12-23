@@ -27,8 +27,9 @@ Localess issues three kinds of token, in the space settings. Which one goes wher
 
 Only `localessClient()`, which fetches, takes a token. `defineLocaless()`, which registers your components and turns on live editing, takes
 none, and neither does the Vite plugin. So an app that fetches on the server (Server Components, loaders, server functions) ships no token
-to the browser. A browser-only app fetches there, with a Public token. The deployment editors open in the Visual Editor needs a Preview
-token with `version: 'draft'` to show unpublished changes. Details: [docs/setup.md](./docs/setup.md#the-token).
+to the browser. A browser-only app fetches there, with a Public token: `localessClient()` throws for a Preview token in a browser. The
+deployment editors open in the Visual Editor needs a Preview token with `version: 'draft'` to show unpublished changes. Details:
+[docs/setup.md](./docs/setup.md#the-token).
 
 ## Requirements
 

@@ -10,7 +10,7 @@ export { localess, localessIntegration }; // (options: LocalessOptions) => Astro
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient; in a file only the server loads
 
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
-export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined
+export { localessTokenProblem }; // (token, { version?, browser?, … }) => why it cannot be used (a Preview token in a browser, a Management token, no prefix, drafts with a Public token), or undefined
 export type { LocalessTokenType };
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
 export { LocalessNetworkError }; // Localess could not be reached, or your `signal` cancelled the call: url, hint, cause, attempts, aborted

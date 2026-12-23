@@ -141,7 +141,8 @@ client is created: a Management token, a value without a prefix, and `version: '
 with it. `localessClient()` logs a warning once in that browser, and the docs of every package say to use a Public token there. The
 recommendation of this ADR is unchanged; only its enforcement is.
 
-Refusing a Preview token in the browser is planned again for later: [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
+**Replaced the same day** by the last amendment below, which refuses a Preview token in the browser again:
+[`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
 
 ## Amendment (2026-12-23): in every framework package, the setup and the client are two calls
 
@@ -188,3 +189,24 @@ navigation. `@localess/angular` now reads the next page's content from the next 
 
 **Checked by** `npm run test:playgrounds`, which fails for any token in a file or an answer a browser gets, but for a Public one in the
 browser-only apps, and by the browser tests, where no other app reads Localess after a click.
+
+## Amendment (2026-12-23): a Preview token in a browser throws again
+
+The error of the 2026-12-21 amendment was taken out because one call set up rendering and created the client, so a token that was right on
+the server failed in a browser that never fetched. The setup and the client are now two calls, and only a browser-only app creates a client
+in the browser, so the error points at the line that is wrong. This replaces the rule of "accepted everywhere, for now".
+
+**Rule.** `localessClient()` throws for a Preview token in a browser (`typeof window !== 'undefined'`), as for a token that cannot work.
+`dangerouslyAllowPreviewTokenInBrowser: true` turns that one error into a warning, logged once, for a site that only editors can open.
+
+**Decisions.**
+
+- **An error in development too, not only in production.** A new space starts with one token, a Preview one, so it is the first a developer
+  copies into a browser-only app: they should learn it on the first run. A library in a browser also cannot tell reliably whether it runs in
+  development.
+- **An opt-out**, because a browser-only preview behind a login has no other way to show a document that was never published. With a Public
+  token the Visual Editor still sends the current draft of a published one.
+- **One check, `localessTokenProblem()`**, which finds out where it runs. `@localess/angular`'s `provideLocalessClient()` calls it with its
+  options, so it throws where the token is written; a build script passes `browser: true` for a token it bundles.
+- **A test in jsdom or happy-dom has a `window`** and counts as a browser: it needs a Public token, or the option.
+- **In 5.0.0**, as adding it later would be a breaking change.

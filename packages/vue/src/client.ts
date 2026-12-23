@@ -23,7 +23,7 @@ function componentName(component: Component): string {
  *
  * Call it once, in a file of its own: the cache belongs to the client. With a Preview token, which reads drafts, that
  * is a file only the server loads; in an app that fetches in the browser, give it a Public token. It throws for a token that
- * cannot work.
+ * cannot work, and for a Preview token in a browser.
  *
  * In development it prints how it is configured, once, as `defineLocaless` does: the token's type, never its value,
  * the version it reads and its cache. `debug: true` prints it in production too.

@@ -94,13 +94,13 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    Nuxt app that fetches in the browser creates its own `localessClient()`. `@localess/astro`'s `localess()` renders only and takes no token
    either; its app creates `localessClient({ token })` in a file only the server loads, with the token from `astro:env/server`.
    `@localess/cli` uses a **Management token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5
-   token names its type in its prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK
-   accepts a `pub_` and a `prv_` token on a server and in a browser: nothing stops a Preview token from reaching a browser, where every
-   visitor can read every draft with it, so docs and examples always put a Public token there and keep the Preview token on the server. A
-   check that refuses it is planned for later (`docs/roadmap/token-type-guard.md`): do not add one in a package before that.
-   `localessClient()` warns once for a Preview token in a browser, and throws only for a token that cannot work: a `mgt_` token, a value
-   without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`); `@localess/nuxt` and `@localess/angular`'s
-   `provideLocalessClient()` run that same check when they are configured. See `docs/decisions/001-server-side-only.md`.
+   token names its type in its prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). A `pub_`
+   token works on a server and in a browser, a `prv_` token on a server only: `localessClient()` throws for one in a browser, where every
+   visitor could read every draft with it. `dangerouslyAllowPreviewTokenInBrowser: true` turns that error into a warning, for a browser-only
+   site that only editors can open: docs and examples always use a Public token there, and name the option only to explain it.
+   `localessClient()` also throws for a token that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with
+   `version: 'draft'` (`localessTokenProblem`); `@localess/nuxt` and `@localess/angular`'s `provideLocalessClient()` run that same check
+   when they are configured. See `docs/decisions/001-server-side-only.md`.
 
 3. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

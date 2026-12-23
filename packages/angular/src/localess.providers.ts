@@ -226,7 +226,8 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
  * server, and the browser takes over what the server fetched. In a browser-only app, call it in `app.config.ts` with a Public
  * token: every visitor can read it there.
  *
- * It throws for a token that cannot work. In development it prints how the client is configured, once: the token's type,
+ * It throws for a token that cannot work, and for a Preview token in the browser, unless
+ * `dangerouslyAllowPreviewTokenInBrowser` is set. In development it prints how the client is configured, once: the token's type,
  * never its value; `debug: true` prints it in production too.
  *
  * @param options - The token, and how to fetch and cache.
@@ -244,7 +245,7 @@ export function provideLocalessClient(options: LocalessClientConfig): Environmen
   if (options.token === undefined || options.token === '') {
     throw new Error("Localess Token can't be empty");
   }
-  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
+  const tokenProblem = localessTokenProblem(options.token, options);
   if (tokenProblem) {
     throw new Error(`[Localess] provideLocalessClient() "token": ${tokenProblem}`);
   }

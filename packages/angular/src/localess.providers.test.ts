@@ -224,7 +224,24 @@ describe('provideLocalessClient', () => {
     expect(() => provideLocalessClient({ token: 'pub_publictoken', version: 'draft' })).toThrowError(
       /^\[Localess\] provideLocalessClient\(\) "token": `version: 'draft'` needs a Preview token/
     );
-    expect(() => provideLocalessClient({ token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+  });
+
+  it('throws for a Preview token in the browser, unless it is allowed there', () => {
+    expect(() => provideLocalessClient({ token: 'prv_previewtoken' })).toThrowError(
+      /^\[Localess\] provideLocalessClient\(\) "token": A Preview token \(`prv_…`\) can't be used in the browser/
+    );
+    expect(() =>
+      provideLocalessClient({ token: 'prv_previewtoken', version: 'draft', dangerouslyAllowPreviewTokenInBrowser: true })
+    ).not.toThrow();
+  });
+
+  it('takes a Preview token on a server', () => {
+    vi.stubGlobal('window', undefined);
+    try {
+      expect(() => provideLocalessClient({ token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('gives the services the client, in the space of provideLocaless()', async () => {
@@ -263,10 +280,10 @@ describe('provideLocalessClient', () => {
     const bodies = printed(
       provideLocaless({ ...space, debug: true }),
       provideLocalessClient({ token: 'pub_token123' }),
-      provideLocalessClient({ token: 'prv_token123', version: 'draft' })
+      provideLocalessClient({ token: 'prv_token123', version: 'draft', dangerouslyAllowPreviewTokenInBrowser: true })
     );
 
-    expect(TestBed.inject(LOCALESS_CLIENT_CONFIG)).toEqual({ token: 'prv_token123', version: 'draft' });
+    expect(TestBed.inject(LOCALESS_CLIENT_CONFIG)).toMatchObject({ token: 'prv_token123', version: 'draft' });
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toMatch(/ Token +Preview, can read drafts\n +Version +draft\n/);
   });

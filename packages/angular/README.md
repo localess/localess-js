@@ -16,7 +16,7 @@ One entry point for the browser and the server, for client-side rendered, server
 
 > **Security:** with server rendering, on request or at build time, the token stays in `app.config.server.ts`, which never reaches the
 > browser. Only a browser-only app has a token in `app.config.ts`, where every visitor can read it: use a **Public** (read-only) token
-> there.
+> there. A Preview token, which reads drafts, throws in the browser.
 
 ## Requirements
 

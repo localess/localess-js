@@ -333,6 +333,7 @@ CI the run starts its own.
 - **The next page in Angular and Analog**, whose browser reads its data from the page itself: a click requests the linked page once, for its
   content and its translations. When the site answers that request with `500`, or cannot be reached, the page is loaded in full; on a `404`
   it is empty, with no uncaught error.
+- **A Preview token in a browser-only app**: given one in place of its Public token, the app stops with the SDK's error and reads nothing.
 - **The browser-only apps** only: every page the harness checks for the other playgrounds, under each locale, passes the same checks
   ([`page-checks.mts`](page-checks.mts)) on the DOM the browser rendered, read with `pub_E2ePublicToken000000000000000000000000` alone, with
   no console error and no load of the sync script; `/` goes to `/en`; each path with no page (`/home`, `/blog/hello-world`, `/fields/plain`,

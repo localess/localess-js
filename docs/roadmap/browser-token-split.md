@@ -23,7 +23,7 @@ call does both, it asks for a token everywhere:
 - **`localessClient()` fetches:** it always takes a token. The app creates it where it fetches: in a server file, or in a browser-only app
   in the browser.
 - **A browser-only app does the same:** its `defineLocaless()` does not take the client either.
-- **Public and Preview tokens are both accepted**; the check comes later ([token-type-guard.md](token-type-guard.md)).
+- **Public and Preview tokens are both accepted**; the check came after the split ([token-type-guard.md](token-type-guard.md)).
 
 ```ts
 // a server file: fetches

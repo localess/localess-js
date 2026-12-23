@@ -26,10 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/client`: `localessClient()` refuses a token that cannot work** (every framework package creates its clients through it).
   Localess 5 tokens name their type in a prefix: `pub_` Public, `prv_` Preview, `mgt_` Management. When the client is created, before any
   request, it throws an `Error` naming the fix for a Management token, for a value without a `pub_` or `prv_` prefix (tokens from before
-  Localess 5.0.0 no longer work), and for `version: 'draft'` with a Public token, which failed on the first request with a `403` before. A
-  Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
-  Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
-  New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
+  Localess 5.0.0 no longer work), and for `version: 'draft'` with a Public token, which failed on the first request with a `403` before. It
+  also throws for a Preview token in a browser, where every visitor could read every draft of the space with it: use a Public token there.
+  For a browser-only site that only editors can open, such as a preview behind a login, `dangerouslyAllowPreviewTokenInBrowser: true` turns
+  that error into a warning in the console. New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
   - `@localess/nuxt` runs the same check at build time, and `@localess/angular`'s `provideLocalessClient()` at startup.
   - `@localess/vue`, `@localess/react` (every entry point but `/vite`), `@localess/svelte` and `@localess/astro` re-export both functions
     and the type, for `@localess/nuxt` and for app builds.
