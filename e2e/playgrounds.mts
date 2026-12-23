@@ -253,6 +253,13 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'hand' },
     lint: ['lint'],
   },
+  {
+    name: 'angular-spa',
+    public: ['dist/angular-spa/browser'],
+    spa: { dir: 'dist/angular-spa/browser', fallback: 'index.html' },
+    blocks: { registry: 'hand' },
+    typesCheckedByBuild: true,
+  },
 ];
 
 /**

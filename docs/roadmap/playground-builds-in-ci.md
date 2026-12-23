@@ -19,12 +19,12 @@ Linting has the same gap: `npm run lint` covers `packages/*/src` only. The lint 
 ## Done: building the playgrounds
 
 `npm run test:playgrounds` ([`e2e/build-playgrounds.mts`](../../e2e/README.md#building-the-playgrounds)) starts the mock Localess API and
-builds all nineteen playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes to
+builds all twenty playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes to
 `main` and `dev`), so a broken playground also stops a release:
 
 `next-ssr`, `next-ssg`, `react-router-ssr`, `react-router-ssg`, `tanstack-start-ssr`, `tanstack-start-ssg`, `nuxt-ssr`, `nuxt-ssg`,
 `astro-ssr`, `astro-ssg`, `svelte-kit-ssr`, `svelte-kit-ssg`, `analog-ssr`, `analog-ssg`, `angular-ssr`, `angular-ssg`, and the browser-only
-`vue-spa`, `svelte-kit-spa`, `react-spa`, whose builds must read nothing from Localess
+`vue-spa`, `svelte-kit-spa`, `react-spa`, `angular-spa`, whose builds must read nothing from Localess
 
 Every playground's config points at the mock (`http://127.0.0.1:4400`, space `e2e-space`), so no build needs a real space, a token or
 network access. It checks the output, not only the exit code:
@@ -53,7 +53,7 @@ network access. It checks the output, not only the exit code:
 - while Localess fails (the mock's faults): each SSR server answers a `5xx` for a page Localess cannot serve, after the client's retries,
   and `200` once it is back, and retries a single `503`; each static build fails during an outage (`--faults`, which CI passes).
 
-All nineteen take about 90 seconds locally with warm caches, faults and type checks included.
+All twenty take about 90 seconds locally with warm caches, faults and type checks included.
 
 Serving them found four bugs no build showed: `angular-ssr` answered `400` to every request (no `allowedHosts`), then `404` to every page
 (its server routes prerendered, and nothing was prerendered); `angular-ssr` and `analog-ssr` answered `200` for a missing page; and
@@ -64,13 +64,13 @@ logs a page it cannot prerender unless `prerender.failOnError` is set).
 
 ## Done: the playgrounds in a browser
 
-`npm run test:browser` ([`e2e/browser/`](../../e2e/README.md#in-a-browser)) opens all nineteen in Chromium with Playwright, after
+`npm run test:browser` ([`e2e/browser/`](../../e2e/README.md#in-a-browser)) opens all twenty in Chromium with Playwright, after
 `test:playgrounds` in the same three CI jobs, each served the way it is deployed. It checks hydration without a second read of Localess,
 images, client-side navigation through each framework's router, switching locale from the header, Localess failing in the browser, and the
 Visual Editor in an iframe, running the platform's own sync script against an editor stand-in that answers its handshake (the outlines,
 hover and click selection, the editor's highlights, the block toolbar, live edits, edits sent before a client-side navigation, save and
 publish), with no request carrying the Preview token. The browser-only apps are checked page by page there, as the harness checks the
-others' HTML, with their missing page and their message for an outage. All nineteen take about 20 seconds locally. CI installs Chromium's
+others' HTML, with their missing page and their message for an outage. All twenty take about 20 seconds locally. CI installs Chromium's
 headless shell on each run, as Playwright advises over caching it, and uploads the traces of a failed run.
 
 It found these bugs and gaps:

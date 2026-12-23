@@ -343,8 +343,8 @@ localess-js/
 │   └── cli/             # @localess/cli
 ├── playgrounds/         # Example apps per framework, <framework>-ssr and <framework>-ssg
 │                        # (next, react-router, tanstack-start, nuxt, svelte-kit, astro,
-│                        # angular, analog), browser-only react-spa, vue-spa and
-│                        # svelte-kit-spa, and schema
+│                        # angular, analog), browser-only react-spa, vue-spa,
+│                        # svelte-kit-spa and angular-spa, and schema
 ├── e2e/                 # The built packages against a mock Localess API (no real space or token)
 ├── docs/                # Project reference and architectural decision records (ADRs)
 ├── package.json         # Workspace root (npm workspaces)
@@ -429,6 +429,7 @@ npm run start:angular-ssr
 
 # Angular SSG / static-prerender playground (requires build:angular first)
 npm run start:angular-ssg
+npm run start:angular-spa
 
 # AnalogJS playgrounds — SSR and static (require build:angular first)
 npm run start:analog-ssr

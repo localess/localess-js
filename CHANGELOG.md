@@ -553,10 +553,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   types: `LocalessRichTextAttributes`, `LocalessReactRichTextAttributes`, `LocalessVueRichTextAttributes`; new `resolveAttributes()`,
   `mergeAttributes()`, `resolveOverride()`, `buildRichTextTree()` and `richTextAttributesFixtures` in `@localess/richtext` for renderers of
   other frameworks.
-- **`playgrounds/vue-spa`, `playgrounds/svelte-kit-spa` and `playgrounds/react-spa`:** browser-only apps that read Localess with a Public
-  token, with Vite and vue-router, SvelteKit's SPA mode, and Vite and React Router. `vue-spa` registers its components with
-  `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their builds read nothing from Localess, and
-  `npm run test:browser` checks every page they render, their missing page and their message when Localess is down.
+- **`playgrounds/vue-spa`, `playgrounds/svelte-kit-spa`, `playgrounds/react-spa` and `playgrounds/angular-spa`:** browser-only apps that
+  read Localess with a Public token, with Vite and vue-router, SvelteKit's SPA mode, Vite and React Router, and the Angular CLI without
+  `zone.js`. `vue-spa` registers its components with `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their
+  builds read nothing from Localess, and `npm run test:browser` checks every page they render, their missing page and their message when
+  Localess is down.
 
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.

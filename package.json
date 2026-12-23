@@ -19,6 +19,7 @@
     "build:vue": "npm run build --workspace=@localess/vue",
     "build:svelte": "npm run build --workspace=@localess/svelte",
     "start:angular-ssr": "npm run start --workspace=playgrounds/angular-ssr",
+    "start:angular-spa": "npm run start --workspace=playgrounds/angular-spa",
     "start:angular-ssg": "npm run start --workspace=playgrounds/angular-ssg",
     "start:analog-ssr": "npm run dev --workspace=playgrounds/analog-ssr",
     "start:analog-ssg": "npm run dev --workspace=playgrounds/analog-ssg",

@@ -54,6 +54,7 @@ npm run build:nuxt      # requires build:vue first
 # Run Angular playgrounds (requires build:angular first). Every playground reads the mock Localess API: start it first with npm run e2e:mock
 npm run start:angular-ssr   # Angular CLI, SSR
 npm run start:angular-ssg   # Angular CLI, prerendered
+npm run start:angular-spa   # Angular CLI, browser-only, without zone.js
 npm run start:analog-ssr    # AnalogJS (Vite + Nitro), SSR
 npm run start:analog-ssg    # AnalogJS, prerendered
 

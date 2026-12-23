@@ -87,6 +87,7 @@ npm run build:nuxt      # requires build:vue first
 # Run Angular / AnalogJS playgrounds (every playground reads the mock Localess API: npm run e2e:mock first)
 npm run start:angular-ssr
 npm run start:angular-ssg
+npm run start:angular-spa
 npm run start:analog-ssr
 npm run start:analog-ssg
 

@@ -9,7 +9,7 @@ what the e2e mock covers.
   decided by a committed bundle of the platform's own rules, so there is no second copy of them to keep right by hand.
 - The schema fixtures are in `e2e/mock-server/fixtures/schema-exports.mts`, and a test checks every content fixture against them.
 - `e2e/cli.test.mts` runs the built command, in `npm run test:e2e` and so in CI.
-- `npm run playgrounds:types` (`e2e/playground-types.mts`) writes the `localess.d.ts` of the nineteen playgrounds in `e2e/playgrounds.mts`,
+- `npm run playgrounds:types` (`e2e/playground-types.mts`) writes the `localess.d.ts` of the twenty playgrounds in `e2e/playgrounds.mts`,
   and `npm run test:playgrounds` fails when a committed one differs. Writing is a script of its own, so a test run never changes a file.
 - `Page.blocks` lists the schemas it allows. The hand-written types said `{ _id: string; _schema: string }[]`, as for a field that allows
   none, but Localess 5 refuses a push of such a field, and its editor could add no block to it.
