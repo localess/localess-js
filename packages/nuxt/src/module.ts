@@ -16,6 +16,8 @@ import {
   updateTemplates,
   useLogger,
 } from '@nuxt/kit';
+import type { Nuxt } from '@nuxt/schema';
+import { watch } from 'chokidar';
 import { defineEventHandler } from 'h3';
 
 import { buildDevtoolsPayload, renderDevtoolsPage } from './devtools';
@@ -163,6 +165,27 @@ export function generateComponentsTemplate(
 }
 
 /**
+ * Regenerates the registry when a `.vue` file is added to `componentsDir` or removed from it. Nuxt's own
+ * `builder:watch` hook reports the `app`, `server` and `shared` folders only, while `componentsDir` may be anywhere.
+ */
+function watchComponentsDir(componentsDir: string, nuxt: Nuxt): void {
+  const regenerate = async (path: string) => {
+    if (path.endsWith('.vue')) await updateTemplates({ filter: template => template.filename === COMPONENTS_TEMPLATE });
+  };
+  const watcher = watch(componentsDir, {
+    ...nuxt.options.watchers.chokidar,
+    ignoreInitial: true,
+    ignored: [path => isIgnored(path, undefined, nuxt), /[\\/]node_modules[\\/]/],
+  });
+  watcher.on('add', regenerate);
+  watcher.on('unlink', regenerate);
+  watcher.on('error', error =>
+    useLogger().warn(`[@localess/nuxt] Cannot watch componentsDir, so restart after adding or removing a component: ${error}`)
+  );
+  nuxt.hook('close', () => watcher.close());
+}
+
+/**
  * Fails on a configuration that cannot work. Not called for `nuxt prepare`, which only writes types: projects run it
  * as their `postinstall` script, where a fresh clone or a CI job may not have its environment variables yet.
  */
@@ -273,10 +296,7 @@ export default defineNuxtModule<ModuleOptions>({
           if (isWithin(componentsDir, components[index].filePath)) components.splice(index, 1);
         }
       });
-      nuxt.hook('builder:watch', async (_event, path) => {
-        if (!path.endsWith('.vue') || !isWithin(componentsDir, resolve(nuxt.options.srcDir, path))) return;
-        await updateTemplates({ filter: template => template.filename === COMPONENTS_TEMPLATE });
-      });
+      if (nuxt.options.dev && !nuxt.options._prepare) watchComponentsDir(componentsDir, nuxt);
     }
 
     addPlugin(resolver.resolve('./runtime/plugin'));

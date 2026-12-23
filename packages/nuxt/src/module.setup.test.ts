@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { FSWatcher } from 'chokidar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loggerLog = vi.fn();
@@ -22,6 +23,24 @@ const kit = {
 
 vi.mock('@nuxt/kit', () => kit);
 
+const watchers: FSWatcher[] = [];
+
+vi.mock('chokidar', async importOriginal => {
+  const chokidar = await importOriginal<typeof import('chokidar')>();
+  return {
+    ...chokidar,
+    watch: (...args: Parameters<typeof chokidar.watch>) => {
+      const watcher = chokidar.watch(...args);
+      watchers.push(watcher);
+      return watcher;
+    },
+  };
+});
+
+afterEach(async () => {
+  await Promise.all(watchers.splice(0).map(watcher => watcher.close()));
+});
+
 const moduleDefinition = (await import('./module')).default as any;
 
 function createNuxt() {
@@ -34,6 +53,7 @@ function createNuxt() {
       srcDir: '/app',
       runtimeConfig: { public: {} } as Record<string, any>,
       vite: {} as Record<string, any>,
+      watchers: { chokidar: {} },
     },
     hook: vi.fn(),
   };
@@ -392,17 +412,57 @@ describe('module setup — component registry', () => {
     expect(components.map(c => c.pascalName)).toEqual(['AppHeader', 'LocalessDocument']);
   });
 
-  it('regenerates the registry when a .vue file in the folder changes, for absolute and relative paths', async () => {
-    const nuxt = createNuxt();
-    nuxt.options.srcDir = dir;
-    await registryContents({}, nuxt);
-    const watch = hook(nuxt, 'builder:watch');
+  describe('watching the folder in `nuxt dev`', () => {
+    async function watched(nuxtOptions: Record<string, unknown> = {}, componentsDir = dir) {
+      const nuxt = createNuxt();
+      Object.assign(nuxt.options, nuxtOptions);
+      await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions, componentsDir }, nuxt);
+      await Promise.all(watchers.map(watcher => new Promise<void>(resolve => watcher.on('ready', () => resolve()))));
+      return nuxt;
+    }
 
-    await watch('add', join(dir, 'blocks', 'Teaser.vue'));
-    await watch('add', join('blocks', 'Teaser.vue'));
-    await watch('change', '/elsewhere/Teaser.vue');
-    await watch('change', join(dir, 'blocks', 'teaser.ts'));
+    it('regenerates the registry when a .vue file is added or removed, wherever the folder is', async () => {
+      await watched();
 
-    expect(kit.updateTemplates).toHaveBeenCalledTimes(2);
+      await writeFile(join(dir, 'blocks', 'Teaser.vue'), '');
+      await vi.waitFor(() => expect(kit.updateTemplates).toHaveBeenCalledTimes(1), 3000);
+      await rm(join(dir, 'blocks', 'Teaser.vue'));
+      await vi.waitFor(() => expect(kit.updateTemplates).toHaveBeenCalledTimes(2), 3000);
+    });
+
+    it('sees a folder that is created later', async () => {
+      await watched({}, join(dir, 'later'));
+
+      await mkdir(join(dir, 'later'));
+      await writeFile(join(dir, 'later', 'Teaser.vue'), '');
+
+      await vi.waitFor(() => expect(kit.updateTemplates).toHaveBeenCalled(), 3000);
+    });
+
+    it('leaves the registry alone for an edit, another file type and an ignored file', async () => {
+      await watched();
+
+      await writeFile(join(dir, 'blocks', 'Hero.vue'), '<template><p /></template>');
+      await writeFile(join(dir, 'blocks', 'teaser.ts'), '');
+      await writeFile(join(dir, 'blocks', '-Draft.vue'), '');
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      expect(kit.updateTemplates).not.toHaveBeenCalled();
+    });
+
+    it('watches nothing in a build or `nuxt prepare`', async () => {
+      await watched({ dev: false });
+      await watched({ _prepare: true });
+
+      expect(watchers).toHaveLength(0);
+    });
+
+    it('stops watching when Nuxt closes', async () => {
+      const nuxt = await watched();
+
+      await hook(nuxt, 'close')();
+
+      expect(watchers[0].closed).toBe(true);
+    });
   });
 });

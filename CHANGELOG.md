@@ -110,8 +110,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - Files Nuxt ignores (`ignore`, `-` prefixed names) and Histoire stories (`*.story.vue`) are skipped.
   - `components` and `fallbackComponent` paths are relative to `componentsDir`, or to the project root without one; a `components` path that
     does not exist now fails the build, naming the entry.
-  - In `nuxt dev`, adding or removing a file in the folder regenerates the registry again: Nuxt 4 passes the watcher absolute paths, which
-    the module read as relative to the project root, so it never matched.
+  - In `nuxt dev`, adding or removing a file in the folder regenerates the registry again, wherever the folder is. The module now watches it
+    itself: Nuxt reports its `app`, `server` and `shared` folders only, so a folder such as `~~/blocks` needed a restart.
 - **`@localess/astro`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)), as in `@localess/react/vite` and `@localess/vue/vite`.
   - `componentsDir` has no default: it read all of `src`, so pages and layouts were registered and two `index.astro` files collided. Set it
