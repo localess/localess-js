@@ -13,7 +13,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 
 import { type MockServer, startMockServer } from './mock-server/server.mts';
@@ -24,8 +24,11 @@ const PNPM = 'pnpm@12.16.1';
 const APPS_DIR = join(import.meta.dirname, 'installed');
 const STEP_TIMEOUT_MS = 5 * 60_000;
 
-/** What the home page must hold: the title of the mock's `home` document, rendered by the app's own component. */
-const PAGE_TEXT = '>Hello World</h1>';
+/**
+ * What the home page must hold, comments left out: the title and the rich text of the mock's `home` document, rendered by
+ * the app's own component. Rich text matters: a bundler drops what a page does not use, and with it a missing package.
+ */
+const PAGE_TEXTS = ['>Hello World</h1>', '<strong>Bold</strong>'];
 
 /**
  * The first line of the configuration message a build prints, which Astro and a CI log put a prefix before: the only line
@@ -46,7 +49,7 @@ const { values } = parseArgs({
 /** The environment without what this shell sets for Localess, Nuxt or npm: a fresh clone or a CI job has none of it. */
 function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   const inherited = Object.entries(process.env).filter(([name]) => !/^(LOCALESS_|NUXT_|NITRO_|npm_)/i.test(name));
-  return { ...Object.fromEntries(inherited), NUXT_TELEMETRY_DISABLED: '1', ...extra };
+  return { ...Object.fromEntries(inherited), NEXT_TELEMETRY_DISABLED: '1', NUXT_TELEMETRY_DISABLED: '1', ...extra };
 }
 
 /** Runs a command and returns what it printed. Throws with the end of it when the command fails. */
@@ -110,9 +113,12 @@ function useTarballs(dir: string, tarballs: Record<string, string>): void {
   writeFileSync(join(dir, 'pnpm-workspace.yaml'), JSON.stringify(settings, null, 2));
 }
 
-/** The lines of a build's output that name one of our packages, or the configuration message's `⚠`: a user would see each. */
+/** A setting of the configuration message marked as a likely mistake, such as `  Components      ⚠ none found`. */
+const CONFIG_MISTAKE = /^\s*[A-Z][A-Za-z ]+ {2,}.*⚠/;
+
+/** The lines of a build's output that warn a user about our packages: any that names one, and the configuration message's `⚠`. */
 function localessWarnings(output: string): string[] {
-  return output.split('\n').filter(line => (line.includes('@localess/') && !CONFIG_MESSAGE.test(line)) || line.includes('⚠'));
+  return output.split('\n').filter(line => (line.includes('@localess/') && !CONFIG_MESSAGE.test(line)) || CONFIG_MISTAKE.test(line));
 }
 
 function freePort(): Promise<number> {
@@ -126,13 +132,22 @@ function freePort(): Promise<number> {
   });
 }
 
-/** Starts the built app, asks for its home page, and stops it. */
+/** Starts the built app, with its binaries on the `PATH` as `npm start` has them, asks for its home page, and stops it. */
 async function checkPage(dir: string, start: string, env: Record<string, string>): Promise<void> {
   const port = await freePort();
   const [program, ...args] = start.split(' ');
-  const child = spawn(program, args, { cwd: dir, env: cleanEnv({ ...env, PORT: String(port) }), stdio: ['ignore', 'pipe', 'pipe'] });
+  const path = [join(dir, 'node_modules/.bin'), process.env.PATH].join(delimiter);
+  const child = spawn(program, args, {
+    cwd: dir,
+    env: cleanEnv({ ...env, PATH: path, PORT: String(port) }),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   const output = collect(child);
-  const exited = new Promise<void>(resolve => child.once('close', () => resolve()));
+  const exited = new Promise<void>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', () => resolve());
+  });
+  exited.catch(() => undefined);
   try {
     const deadline = Date.now() + 30_000;
     let response: Response | undefined;
@@ -140,9 +155,12 @@ async function checkPage(dir: string, start: string, env: Record<string, string>
       response = await fetch(`http://localhost:${port}/`).catch(() => undefined);
       if (!response) await new Promise(resolve => setTimeout(resolve, 200));
     }
-    const html = await response?.text();
-    if (response?.status !== 200 || !html?.includes(PAGE_TEXT)) {
-      throw new Error(`the built app answered ${response?.status ?? 'nothing'} without \`${PAGE_TEXT}\`:\n${output().slice(-2000)}`);
+    const html = (await response?.text())?.replace(/<!--.*?-->/gs, '') ?? '';
+    const missing = PAGE_TEXTS.filter(text => !html.includes(text));
+    if (response?.status !== 200 || missing.length > 0) {
+      throw new Error(
+        `the built app answered ${response?.status ?? 'nothing'} without \`${missing.join('`, `')}\`:\n${output().slice(-2000)}`
+      );
     }
   } finally {
     child.kill();
@@ -168,7 +186,7 @@ async function checkApp(name: string, mock: MockServer): Promise<string[]> {
     const { scripts } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8')) as { scripts: Record<string, string> };
     useTarballs(dir, await step('pack', () => packFor(readManifest(dir), work)));
     await step('install without configuration', () => run(dir, ['npx', '--yes', PNPM, 'install', '--no-frozen-lockfile']));
-    await step('typecheck', () => run(dir, ['npm', 'run', 'typecheck'], cleanEnv(env)));
+    if (scripts.typecheck) await step('typecheck', () => run(dir, ['npm', 'run', 'typecheck'], cleanEnv(env)));
     await step('build', async () => {
       const warnings = localessWarnings(await run(dir, ['npm', 'run', 'build'], cleanEnv(env)));
       if (warnings.length > 0) throw new Error(`it warns about our packages:\n${warnings.join('\n')}`);
