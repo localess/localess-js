@@ -1,5 +1,8 @@
 # ADR 001: @localess/client Is Server-Side Only (Secret Tokens), With a Public-Token Exception
 
+_The names here are older than Localess 5.0.0, whose tokens are Public (`pub_…`), Preview (`prv_…`) and Management (`mgt_…`): read “secret
+token” as a Preview or Management token, and “public token” as a Public one._
+
 ## Context
 
 `@localess/client` authenticates every API request with an API token (`token` option). Historically, every token granted read/write access

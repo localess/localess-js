@@ -23,11 +23,11 @@ request. Browser code reads Localess through a framework package's client-side A
 
 Create tokens in the space's settings in Localess, under Tokens.
 
-| Token      | Starts with | Reads                                                             | Use it                                                             |
-| ---------- | ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Public     | `pub_`      | published content and translations                                | on the server; a framework package may also send it to the browser |
-| Preview    | `prv_`      | drafts as well (`version: 'draft'`), and powers the Visual Editor | on the server; in the browser it lets every visitor read drafts    |
-| Management | `mgt_`      | nothing through this SDK: it is for the Management API            | with `@localess/cli`                                               |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
 **Which one to use.** Every visitor can read a token that is in browser code, and use it. With a Public token they can read what the site
 publishes anyway; with a Preview token they can read every draft of the space. So on a public site keep a Preview token on the server, and
@@ -52,8 +52,11 @@ Keep the values in environment variables:
 ```bash
 LOCALESS_ORIGIN=https://my-localess.web.app
 LOCALESS_SPACE_ID=your-space-id
-LOCALESS_TOKEN=your-api-token
+LOCALESS_API_TOKEN=your-api-token
 ```
+
+Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
+Management token, so a job or shell that runs both would hand one token to the wrong consumer.
 
 ## Create the client
 
@@ -63,7 +66,7 @@ import { localessClient } from '@localess/client';
 export const client = localessClient({
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_TOKEN!,
+  token: process.env.LOCALESS_API_TOKEN!,
 });
 ```
 
@@ -103,7 +106,7 @@ const isPreview = process.env.LOCALESS_PREVIEW === 'true';
 export const client = localessClient({
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_TOKEN!, // a Preview token on the preview deployment
+  token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment
   version: isPreview ? 'draft' : undefined,
   cacheTTL: isPreview ? false : 300,
 });

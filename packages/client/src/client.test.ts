@@ -785,7 +785,7 @@ describe('localessClient', () => {
     expect(box).toMatch(/Details\s+: This document has no published version/);
   });
 
-  // A browser bundle (a public token, client-side) has no `process`: printing the error box read it and threw a
+  // A browser bundle (a Public token, client-side) has no `process`: printing the error box read it and threw a
   // ReferenceError in place of the typed error callers check with `instanceof`.
   describe('without a `process` global, as in a browser bundle', () => {
     async function withoutProcess<T>(run: () => Promise<T>): Promise<T> {

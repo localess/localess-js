@@ -28,9 +28,9 @@ tier with no dependencies outside it. `@localess/live-preview` also depends only
 
 ## Hard Rules — Never Violate
 
-1. **`@localess/client` is server-side only, with one exception.** It requires an API token; a _secret_ token must never reach browser
-   bundles, React Client Components, Angular browser code, or any client-side code. The exception is Localess's _public_ tokens (read-only,
-   published content and translations only), which are safe client-side and are used by `@localess/react`'s client-side `LocalessDocument`
+1. **`@localess/client` is server-side only, with one exception.** It requires an API token; a Preview or Management token must never reach
+   browser bundles, React Client Components, Angular browser code, or any client-side code. The exception is a Public token (read-only,
+   published content and translations only), which is safe client-side and is used by `@localess/react`'s client-side `LocalessDocument`
    fallback for static export, `@localess/angular`'s `provideLocalessClient` in `app.config.ts`, `@localess/vue` and `@localess/svelte`.
    `@localess/cli`, `@localess/nuxt` (`token`) and the client an `@localess/astro` app creates take a token for the server only. →
    [ADR 001](decisions/001-server-side-only.md)

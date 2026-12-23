@@ -2,7 +2,7 @@
 
 The browser-only counterpart to the `svelte-kit-ssr` and `svelte-kit-ssg` playgrounds: SvelteKit's
 [SPA mode](https://svelte.dev/docs/kit/single-page-apps), with the same `@localess/svelte` components. Nothing is rendered on a server or at
-build time: every page reads Localess in the browser, with a **public** token. TailwindCSS for styling.
+build time: every page reads Localess in the browser, with a **Public** token. TailwindCSS for styling.
 
 ## What this demonstrates
 
@@ -11,7 +11,7 @@ build time: every page reads Localess in the browser, with a **public** token. T
   against naming it `index.html`
 - `defineLocaless()` called once in the root `src/routes/+layout.svelte`, registering the schema components; with `enableSync`,
   `<LocalessDocument>` applies the Visual Editor's live edits
-- Fetching in the browser in `src/routes/[...slug]/+page.svelte`, with the client of `src/lib/localess.ts` and its **public** token, which
+- Fetching in the browser in `src/routes/[...slug]/+page.svelte`, with the client of `src/lib/localess.ts` and its **Public** token, which
   is in the bundle every visitor downloads. `{#await}` renders the document, the missing page for a `LocalessApiError` with `status === 404`
   (`data-e2e="not-found"`), or a message that Localess is down for anything else (`data-e2e="error"`)
 - `src/routes/[...slug]/+page.ts`, a universal `load` that runs in the browser: `/` redirects to `SPACE_DEFAULT_LOCALE`, and a path outside

@@ -12,12 +12,11 @@ The `@localess/client` package is the core JavaScript/TypeScript SDK for the [Lo
 provides a type-safe API client for fetching content, links, translations, and asset URLs, with a response cache, retries, and errors that
 say what went wrong.
 
-> **⚠️ Security Notice:** This SDK is designed for **server-side use only**. Never import this package in browser/client-side code. A
-> **secret** API token must never be exposed client-side. Localess also issues **public tokens** (read-only, published content and
-> translations only) that are safe to use in the browser — but only through a framework package's client-side primitives (currently
-> `@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, and `@localess/nuxt`), never by importing `@localess/client`
-> directly in the browser. See [ADR 001](../../docs/decisions/001-server-side-only.md). In React applications, always fetch data server-side
-> (e.g., Next.js Server Components, API routes, or server-side rendering).
+> **⚠️ Security Notice:** This SDK is designed for **server-side use only**. Never import this package in browser/client-side code. Keep a
+> **Preview token** (`prv_…`), which reads drafts, on the server: every visitor can read a token that is in the browser. A **Public token**
+> (`pub_…`) reads published content and translations only, so it is safe there, but only through a framework package, never by importing
+> `@localess/client` directly in the browser. See [ADR 001](../../docs/decisions/001-server-side-only.md). In React applications, always
+> fetch data server-side (e.g., Next.js Server Components, API routes, or server-side rendering).
 
 Using a framework? [`@localess/react`](../react), [`@localess/vue`](../vue), [`@localess/nuxt`](../nuxt), [`@localess/angular`](../angular),
 [`@localess/svelte`](../svelte) and [`@localess/astro`](../astro) build on this client and render the content too.
@@ -49,7 +48,7 @@ import { localessClient } from '@localess/client';
 const client = localessClient({
   origin: 'https://my-localess.web.app', // Fully qualified domain with protocol
   spaceId: 'YOUR_SPACE_ID', // Found in Localess Space settings
-  token: process.env.LOCALESS_TOKEN!, // Found in Localess Space settings (keep secret!)
+  token: process.env.LOCALESS_API_TOKEN!, // A Public or a Preview token, from the Localess Space settings
 });
 ```
 

@@ -2,11 +2,11 @@
 
 A browser-only React app: [Vite](https://vite.dev), scaffolded with `create-vite`'s `react-ts` template, and
 [React Router](https://reactrouter.com) in data mode (`createBrowserRouter`). Nothing is rendered on a server or at build time: every page
-reads Localess in the browser, with a **public** token, through `@localess/react`. TailwindCSS for styling.
+reads Localess in the browser, with a **Public** token, through `@localess/react`. TailwindCSS for styling.
 
 ## What this demonstrates
 
-- `src/localess.ts` creates the client with `localessClient()` and a **public** token, which is in the bundle every visitor downloads
+- `src/localess.ts` creates the client with `localessClient()` and a **Public** token, which is in the bundle every visitor downloads
 - `defineLocaless()` called once in `src/main.tsx`, before the app renders, with a hand-written component map and `enableSync` for the
   Visual Editor's live edits. It takes no token
 - Fetching in the browser with a route's `loader` in `src/pages/content-page.tsx`. The router shows the page once its document is there,
@@ -46,7 +46,7 @@ Replace `origin`, `spaceId` and `token` in `src/localess.ts` with your own, and 
 
 | File                              | Shows                                                                                                                                                                                                                                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/localess.ts`                 | The space, and `localessClient()` with a public token                                                                                                                                                                                                                                          |
+| `src/localess.ts`                 | The space, and `localessClient()` with a Public token                                                                                                                                                                                                                                          |
 | `src/main.tsx`                    | `defineLocaless()` with the component map                                                                                                                                                                                                                                                      |
 | `src/router.tsx`                  | The routes with their loaders, `/` to the default locale, and when the translations load again                                                                                                                                                                                                 |
 | `src/pages/content-page.tsx`      | `contentLoader`, the document, and the missing page and error message in `ContentError`                                                                                                                                                                                                        |

@@ -3,11 +3,11 @@
 Core JavaScript/TypeScript SDK for the Localess headless CMS: the client factory, caching, errors, and asset URLs. Built with Vite in
 library mode, one entry, ESM-only ([ADR 015](decisions/015-esm-only-packages.md)).
 
-**Server-side only** — never import it in browser code; a **secret** token must never reach the browser. **Public tokens** (read-only,
-published content and translations) are safe client-side only through a framework package's client-side primitives (currently
-`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, and `@localess/nuxt`), never by importing `@localess/client` in
-the browser. The token's prefix decides where it may go (`pub_` anywhere, `prv_` on a server, `mgt_` never here), and `localessClient()`
-enforces it when it is created. → [ADR 001](decisions/001-server-side-only.md)
+**Server-side only** — never import it in browser code; a Preview token must never reach the browser. A Public token (published content and
+translations only) is safe there, through a framework package's `localessClient()` (or Angular's `provideLocalessClient()`), never by
+importing `@localess/client` in the browser. The token's prefix names its type: `pub_` may go anywhere, `prv_` on a server, `mgt_` never
+here. `localessClient()` throws for an `mgt_` token, and only warns for a `prv_` one in a browser. →
+[ADR 001](decisions/001-server-side-only.md)
 
 **The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/client/docs/`](../packages/client/docs),
 indexed by [`packages/client/AGENTS.md`](../packages/client/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is

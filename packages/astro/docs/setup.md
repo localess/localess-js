@@ -104,11 +104,11 @@ Create it once: its response cache belongs to it, and is shared between requests
 
 Create tokens in the space's settings in Localess, under Tokens.
 
-| Token                | Reads                               | Use it for                                       |
-| -------------------- | ----------------------------------- | ------------------------------------------------ |
-| Public (`pub_…`)     | published content and translations  | a production site                                |
-| Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | the deployment editors open in the Visual Editor |
-| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                             |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
 `localessClient()` throws for a Management token, a token without a prefix, and `version: 'draft'` with a Public token.
 

@@ -274,7 +274,7 @@ describe('mock server', () => {
       server.reset();
     });
 
-    it('takes the management token in the Authorization header only, and is never cached', async () => {
+    it('takes the Management token in the Authorization header only, and is never cached', async () => {
       const space = await management();
       assert.equal(space.status, 200);
       assert.equal(space.headers.get('cache-control'), 'no-store');

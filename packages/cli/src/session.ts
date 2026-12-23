@@ -45,13 +45,13 @@ function announce(message: string, print: (message: string) => void): void {
 }
 
 /**
- * Why `token` will not work with the CLI, or `undefined` when it looks like a management token. Since Localess 5.0.0 the
- * CLI talks to the Management API, which accepts management tokens only: public and preview tokens are for websites, and
+ * Why `token` will not work with the CLI, or `undefined` when it looks like a Management token. Since Localess 5.0.0 the
+ * CLI talks to the Management API, which accepts Management tokens only: Public and Preview tokens are for websites, and
  * tokens created before 5.0.0 no longer exist.
  */
 export function managementTokenWarning(token: string): string | undefined {
   if (token.startsWith(MANAGEMENT_TOKEN_PREFIX)) return undefined;
-  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: public and preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Space Settings → Tokens.`;
+  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: Public and Preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Space Settings → Tokens.`;
 }
 
 function warnIfNotManagementToken(token: string, source: string): void {

@@ -12,7 +12,7 @@ is `localess` (`bin` in `package.json`).
 `@localess/client` (a class, but consumed in type position via `catch`/`instanceof`, so it lives with the CLI's own models).
 `@localess/model`'s types are outside that rule: any file imports `SchemaExport`, `SchemaField`, `Space`, `Translations`, and every other
 domain type straight from `@localess/model`. `client.ts` (`localessCliClient`) does not use `localessClient(...)`: the CLI talks only to the
-Management API (`/api/management/v1`, `Authorization: Bearer` with a management token), which the CDN client doesn't cover, so it calls
+Management API (`/api/management/v1`, `Authorization: Bearer` with a Management token), which the CDN client doesn't cover, so it calls
 `fetch` itself with retry and error formatting, and exposes
 `getSpace`/`getSchemas`/`pushSchemas`/`getTranslationKeys`/`getTranslationValues`/`createTranslationKeys`/`updateTranslationValues`/`deleteTranslationKeys`.
 Every other file in this package imports what it needs from `./models` (or the correct relative path) instead. When a new file needs

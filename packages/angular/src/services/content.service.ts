@@ -15,7 +15,7 @@ export class LocalessContentService {
   /**
    * Fetches content by slug, hydrating from `TransferState` on the browser when the server fetched
    * the same slug with the same params, and falling back to a direct client call otherwise (pure
-   * client-side-rendered apps using a public token, or any client-side navigation after the
+   * client-side-rendered apps using a Public token, or any client-side navigation after the
    * first hydration).
    */
   contentBySlug<T extends ContentData = ContentData>(slug: string, params?: ContentFetchParams): Promise<Content<T>> {

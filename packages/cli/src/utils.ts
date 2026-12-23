@@ -1,4 +1,4 @@
-/** Prefix of a management token: the only token type the Management API, and so the CLI, accepts. */
+/** Prefix of a Management token: the only token type the Management API, and so the CLI, accepts. */
 export const MANAGEMENT_TOKEN_PREFIX = 'mgt_';
 
 /** A count with its noun: `1 schema`, `2 schemas`. */

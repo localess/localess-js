@@ -1,14 +1,14 @@
 # Localess + Vue (SPA)
 
 A browser-only Vue app: [Vite](https://vite.dev) and [Vue Router](https://router.vuejs.org), scaffolded with `create-vue`. Nothing is
-rendered on a server or at build time: every page reads Localess in the browser, with a **public** token, through `@localess/vue`.
+rendered on a server or at build time: every page reads Localess in the browser, with a **Public** token, through `@localess/vue`.
 TailwindCSS for styling.
 
 ## What this demonstrates
 
 - `defineLocaless()` called once in `src/main.ts`: it sets up rendering, with the components and `enableSync` for the Visual Editor's live
   edits, and takes no token
-- The client that fetches, in `src/localess.ts`, with a **public** token, which is in the bundle every visitor downloads
+- The client that fetches, in `src/localess.ts`, with a **Public** token, which is in the bundle every visitor downloads
 - Components registered from a folder by `@localess/vue/vite`'s `localess({ componentsDir })` in `vite.config.ts`: `Page.vue` serves the
   schema `Page`, and `components` maps the schemas that share a file (`fieldsplain` and `fieldsi18n` to `Fields.vue`, …). The registry
   reaches `main.ts` as `virtual:localess-vue-components`, typed by `@localess/vue/vite/virtual-modules` in `tsconfig.app.json`

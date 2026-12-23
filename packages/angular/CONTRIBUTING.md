@@ -118,9 +118,8 @@ and `LocalessComponentDirective` sets the `data`/`links`/`references`/`assets` i
 
 Content-fetching methods belong on `LocalessContentService`, which wraps each call in `TransferState` hydration (`loadAndHydrate` and
 `stateKey`, in `src/services/transfer-state.ts`; `LocalessTranslationService` uses them too): on the server the result is written to
-`TransferState`; in the browser a present key is read and removed instead of re-fetching. This is what keeps the server token's responses
-from being re-requested from the browser in SSR apps — new fetch methods must go through it rather than calling `LocalessClientService`
-directly.
+`TransferState`; in the browser a present key is read and removed instead of re-fetching. This is what keeps the browser from requesting
+again what the server fetched in SSR apps — new fetch methods must go through it rather than calling `LocalessClientService` directly.
 
 Every fetching method of `LocalessClientService` goes through its private `run()`: the call runs outside the Angular zone, inside a
 `PendingTasks` task that is removed in a `setTimeout` after the call settles. A new fetching method must do the same. Outside the zone, the

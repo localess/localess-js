@@ -34,7 +34,7 @@ one version number (lockstep semver).
 | Package                                           | Description                                                                                                                                                                                         |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@localess/model`](packages/model)               | Shared domain-model types (content, assets, links, references, rich text, locales, spaces, translations, schemas), and the `findLink`, `findReference` and `findAsset` helpers. Zero dependencies.  |
-| [`@localess/client`](packages/client)             | Core JavaScript/TypeScript SDK. Fetch content, translations, and assets from the Localess API. **Server-side only**: in the browser, use a framework package with a public token.                   |
+| [`@localess/client`](packages/client)             | Core JavaScript/TypeScript SDK. Fetch content, translations, and assets from the Localess API. **Server-side only**: in the browser, use a framework package with a Public token.                   |
 | [`@localess/richtext`](packages/richtext)         | Framework-neutral rich text model and HTML renderer for Localess's TipTap JSON content, and HTML and Markdown parsers that turn existing content into it. No dependencies beyond `@localess/model`. |
 | [`@localess/live-preview`](packages/live-preview) | Framework-neutral Visual Editor bridge: sync script loading, `data-ll-*` editable attributes, editor events, sync controller. Used by every framework package.                                      |
 | [`@localess/schema`](packages/schema)             | Programmatic schema definitions (`defineSchema`, `defineEnum`, `defineField`, `defineConfig`) with TypeScript content type inference, and validation. No dependencies beyond `@localess/model`.     |
@@ -87,7 +87,7 @@ import { localessClient } from '@localess/client';
 const client = localessClient({
   origin: 'https://my-localess.web.app',
   spaceId: 'YOUR_SPACE_ID',
-  token: 'YOUR_API_TOKEN', // Keep secret — server-side only (public read-only tokens are safe client-side)
+  token: process.env.LOCALESS_API_TOKEN!, // On the server: a Public token (published content) or a Preview token (drafts too)
 });
 
 const content = await client.getContentBySlug('home');

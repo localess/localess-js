@@ -24,7 +24,7 @@ describe('useLocalessServerClient', () => {
     vi.unstubAllGlobals();
   });
 
-  it('builds a client from the secret token', () => {
+  it('builds a client from the server-only token', () => {
     useLocalessServerClient();
 
     expect(localessClient).toHaveBeenCalledWith(

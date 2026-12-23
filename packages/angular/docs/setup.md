@@ -13,11 +13,14 @@ dependencies). One entry point, `@localess/angular`, for the browser and the ser
 
 Create tokens in the space's settings in Localess, under Tokens.
 
-| Token                | Reads                               | Where it may go                                              |
-| -------------------- | ----------------------------------- | ------------------------------------------------------------ |
-| Public               | published content and translations  | `app.config.ts`, which is bundled into the browser           |
-| Preview              | drafts as well (`version: 'draft'`) | `app.config.server.ts` only, which never reaches the browser |
-| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                                         |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
+
+`app.config.ts` is bundled into the browser, so only a Public token goes there. A Preview token goes in `app.config.server.ts`, which never
+reaches the browser.
 
 The browser fetches on every client-side navigation, so an app usually needs a token there: a Public one. In an SSR app the server may hold
 a Preview token besides, or the only token (see [Fetch on the server only](#fetch-on-the-server-only)).

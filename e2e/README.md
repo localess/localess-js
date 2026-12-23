@@ -42,9 +42,9 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 
 - **Checks, in the platform's order.** An id that is not 1-128 letters, digits, `-` or `_` is a `400` (`Invalid 'spaceId'.`); then a
   `version` other than `published` or `draft` (`400`); then the token's shape, as the platform checks it before any lookup
-  (`^(pub|prv|mgt)_[A-Za-z0-9]{38}$`, without its checksum): a value of another shape, or none, is a `401`, and a management token (`mgt_…`)
+  (`^(pub|prv|mgt)_[A-Za-z0-9]{38}$`, without its checksum): a value of another shape, or none, is a `401`, and a Management token (`mgt_…`)
   a `401` with a hint naming the Management API; then the token itself: one the mock does not know is a `401`; then its type:
-  `version=draft` with the public token is a `403` whose `details.requiredTypes` is `['preview']`.
+  `version=draft` with the Public token is a `403` whose `details.requiredTypes` is `['preview']`.
 - **Tokens.** `pub_E2ePublicToken000000000000000000000000` reads published content and translations;
   `prv_E2ePreviewToken00000000000000000000000` reads drafts as well.
 - **Query flags.** `resolveLink`, `resolveReference`, `resolveAsset` and `excludeChildren` are off when absent or `false`, on when bare or

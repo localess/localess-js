@@ -35,4 +35,5 @@ import { localessEditable, loadLocalessSync } from '@localess/live-preview';
 ```
 
 They hold no token, so they are the only exports of `@localess/client` that are safe in the browser. Still, import them from
-`@localess/live-preview`: a browser file that imports `@localess/client` is one edit away from calling `localessClient` with a secret token.
+`@localess/live-preview`: a browser file that imports `@localess/client` is one edit away from calling `localessClient` with a Preview
+token.

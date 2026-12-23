@@ -143,7 +143,7 @@ function hintForResponse(response: Response, body: unknown, tokensUrl: string): 
   if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
   switch (response.status) {
     case 401:
-      return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Space Settings → Tokens and shown only once; public and preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
+      return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Space Settings → Tokens and shown only once; Public and Preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
     case 403:
       return `The token doesn't have access to this resource. Check the token in your Localess Space settings: ${tokensUrl}`;
     case 404:
@@ -273,7 +273,7 @@ async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel:
 }
 
 /**
- * Client for the Localess Management API (`/api/management/v1`), authenticated with a management token in
+ * Client for the Localess Management API (`/api/management/v1`), authenticated with a Management token in
  * `Authorization: Bearer`. The token never goes in a URL, and verbose output never prints it.
  */
 export function localessCliClient(options: LocalessCliClientOptions) {
