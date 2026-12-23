@@ -8,7 +8,6 @@ import type {LocalessContentData} from "~/shared/models/localess";
 import type { Route } from "./+types/catch-all";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  console.log('loader', params)
   if (!params["*"]) {
     throw redirect(`/${SPACE_DEFAULT_LOCALE}`);
   }

@@ -40,7 +40,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run build` to prod
 ## Point it at your own Localess space
 
 Replace `origin` and `spaceId` in `src/shared/utils/localess-options.ts`, and `token` in `src/shared/utils/localess.ts` (pre-filled with the
-mock Localess API's values), with your own. The token is only read at build time, never shipped to the browser.
+mock Localess API's values), with your own. The token is only read at build time, never shipped to the browser: `localess.ts` imports
+`server-only`, so the build fails if a Client Component imports it.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

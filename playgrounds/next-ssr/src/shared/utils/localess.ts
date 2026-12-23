@@ -1,3 +1,4 @@
+import "server-only";
 import {defineLocaless, localessClient} from "@localess/react/rsc";
 import {PageLocaless} from "@/components/localess/page";
 import {ButtonLocaless} from "@/components/localess/button";
@@ -14,7 +15,7 @@ const spaceId = "e2e-space"; // Replace it for your spaceId
 // The deployment editors open in the Visual Editor: start its server with LOCALESS_PREVIEW=true, and it shows drafts.
 const preview = process.env.LOCALESS_PREVIEW === "true";
 
-/** Fetches the content. Only Server Components import this file, so the token stays on the server. */
+/** Fetches the content. `server-only` fails the build if a Client Component imports this file, so the token stays on the server. */
 export const client = localessClient({
   origin,
   spaceId,

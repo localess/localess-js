@@ -52,7 +52,8 @@ token. This playground uses one for both; a real public site can use a Public to
 ## Point it at your own Localess space
 
 `src/shared/utils/localess.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`, and `token` there with your
-own space's values to use your own content. Only Server Components import the file, so the token stays on the server.
+own space's values to use your own content. The file imports `server-only`, so the build fails if a Client Component imports it, and the
+token stays on the server.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

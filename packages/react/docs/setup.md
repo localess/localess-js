@@ -24,6 +24,7 @@ Editor sends the edits to the page.
 
 ```typescript
 // lib/localess.ts (Next.js App Router; other entry points export both functions too)
+import 'server-only'; // the build fails if a Client Component imports this file
 import { defineLocaless, localessClient } from '@localess/react/rsc';
 import { Footer, HeroSection, Page, UnknownBlock } from '@/components/localess';
 
@@ -57,8 +58,8 @@ Where the rendering side comes from, by framework:
 If a schema component fetches with the client, give the client a file of its own: in one file with `defineLocaless()`, the component would
 import the file that imports the component.
 
-To make a wrong import fail the build instead of shipping the token, add `import 'server-only';` to the client's file in Next.js, or name it
-`*.server.ts` in React Router v7 and TanStack Start.
+Guard the client's file, so that importing it in browser code fails the build. Without a guard the build passes and ships the token. In
+Next.js, start the file with `import 'server-only';`, which needs no install; in React Router v7 and TanStack Start, name it `*.server.ts`.
 
 ## `defineLocaless()`
 
@@ -386,6 +387,7 @@ A `tags` array of your own replaces the generated tags rather than adding to the
 
 ```tsx
 // lib/localess.ts: imported by the layout, and by whatever fetches
+import 'server-only'; // the build fails if a Client Component imports this file
 import { defineLocaless, localessClient } from '@localess/react/rsc';
 import { Footer, HeroSection, Page } from '@/components/localess';
 

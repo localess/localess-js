@@ -62,6 +62,7 @@ your own; `NODE_ENV` is `production` on both.
 
 ```tsx
 // lib/localess.ts: imported by the layout, and by whatever fetches
+import 'server-only'; // the build fails if a Client Component imports this file
 import { defineLocaless, localessClient } from '@localess/react/rsc';
 import { Footer, HeroSection, Page } from '@/components/localess';
 

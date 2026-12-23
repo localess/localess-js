@@ -50,11 +50,12 @@ export default function PageClient({ content }: { content: Content }) {
 }
 ```
 
-The page that renders it is a Server Component that fetches at build time and passes the content down. The client is in a file only Server
-Components import, so its token is in no file of the site:
+The page that renders it is a Server Component that fetches at build time and passes the content down. The client is in a file that imports
+`server-only`, so its token is in no file of the site:
 
 ```ts
 // lib/localess.ts
+import 'server-only'; // the build fails if a Client Component imports this file
 import { localessClient } from '@localess/react/ssr';
 
 export const client = localessClient({
