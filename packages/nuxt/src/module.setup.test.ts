@@ -77,6 +77,21 @@ describe('module setup — token placement', () => {
     await expect(setup({ spaceId: 'space-1' })).rejects.toThrow(/origin/);
     await expect(setup({ origin: 'https://cms.example.com' })).rejects.toThrow(/spaceId/);
   });
+
+  it('does not fail `nuxt prepare`, which runs after every install, on a configuration that is not there yet', async () => {
+    const prepare = async (options: Record<string, unknown>) => {
+      const nuxt = createNuxt();
+      Object.assign(nuxt.options, { _prepare: true, dev: false });
+      await moduleDefinition.setup({ ...moduleDefinition.defaults, ...options }, nuxt);
+      return nuxt;
+    };
+
+    const nuxt = await prepare({});
+    expect(nuxt.options.runtimeConfig.public.localess).toMatchObject({ origin: '', spaceId: '' });
+    expect(kit.addTemplate).toHaveBeenCalled();
+    await expect(prepare({ ...baseOptions, token: 'mgt_token' })).resolves.toBeDefined();
+    await expect(setup({ ...baseOptions, token: 'mgt_token' })).rejects.toThrow(/Management token/);
+  });
 });
 
 describe('module setup — configuration message', () => {

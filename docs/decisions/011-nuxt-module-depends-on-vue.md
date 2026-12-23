@@ -40,8 +40,8 @@ This is the same shape Storyblok uses: `@storyblok/nuxt` has exactly one depende
 ## Consequences
 
 - **The zero-dependency roots are untouched.** ADR 002 constrains `@localess/model`, `@localess/client`, `@localess/richtext`, and
-  `@localess/schema` only. `@localess/nuxt` is a framework integration and may take external dependencies; it takes `@nuxt/kit` and
-  `@localess/vue`.
+  `@localess/schema` only. `@localess/nuxt` is a framework integration and may take external dependencies; it takes `@nuxt/kit`, `h3` (the
+  DevTools tab's route) and `@localess/vue`.
 - **`@localess/nuxt` inherits `@localess/vue`'s public API.** A breaking change in the Vue package is a breaking change here. Rule 5
   (upstream check) now has a second hop: a change to `@localess/client`'s surface may reach `@localess/nuxt` through `@localess/vue`.
 - **Build tooling differs again.** `@nuxt/module-builder`, not Vite library mode — a third exception alongside `@localess/svelte`

@@ -53,6 +53,9 @@ Under the `localess` key.
 The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. A missing `token` does not fail it, because the
 token can arrive at run time (below): `useLocalessServerClient()` throws if it is still missing when called.
 
+`nuxt prepare`, which projects run after every install to write their types, checks none of this: a fresh clone installs before it has its
+environment variables.
+
 ## Check the configuration
 
 When `nuxt dev` or a build starts, the module prints how it is configured in the terminal, so a build log shows which type of token and

@@ -162,6 +162,20 @@ export function generateComponentsTemplate(
   ].join('\n');
 }
 
+/**
+ * Fails on a configuration that cannot work. Not called for `nuxt prepare`, which only writes types: projects run it
+ * as their `postinstall` script, where a fresh clone or a CI job may not have its environment variables yet.
+ */
+function assertConfigured(options: ModuleOptions): void {
+  if (!options.origin || !options.spaceId) {
+    throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
+  }
+  if (options.token) {
+    const problem = localessTokenProblem(options.token, { version: options.version });
+    if (problem) throw new Error(`[@localess/nuxt] \`token\`: ${problem}`);
+  }
+}
+
 export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: '@localess/nuxt',
@@ -176,13 +190,7 @@ export default defineNuxtModule<ModuleOptions>({
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url);
 
-    if (!options.origin || !options.spaceId) {
-      throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
-    }
-    if (options.token) {
-      const problem = localessTokenProblem(options.token, { version: options.version });
-      if (problem) throw new Error(`[@localess/nuxt] \`token\`: ${problem}`);
-    }
+    if (!nuxt.options._prepare) assertConfigured(options);
 
     const publicOptions: PublicModuleOptions = {
       origin: options.origin,

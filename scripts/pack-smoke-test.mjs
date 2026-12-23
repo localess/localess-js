@@ -15,13 +15,17 @@
  * looks at the tarball, so nothing caught it. Run it after the build, before publishing.
  *
  * It also requires the agent docs (ADR 014) and `LICENSE`, which npm adds only from the package's
- * own folder, not from the monorepo root, and rejects a tarball that ships a bundled copy of a dependency.
+ * own folder, not from the monorepo root, and rejects a tarball that ships a bundled copy of a dependency, or imports a
+ * package its manifest does not declare.
  */
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import ts from 'typescript';
 
 import { resolvePublishDir } from './verify-publish-manifests.mjs';
 
@@ -162,6 +166,31 @@ export function bundledDependencyFiles(files) {
 }
 
 /**
+ * Lists the packages a tarball's JavaScript imports that its manifest declares neither as a dependency nor as a peer.
+ * npm usually hoists such a package within reach, which hides the mistake here: `@localess/nuxt` imported `h3` that
+ * way, and failed to load under pnpm with `hoist: false`. Relative, `#` and `scheme:` specifiers name no package.
+ *
+ * @param {Record<string, unknown>} manifest Parsed package.json.
+ * @param {Iterable<{ path: string, code: string }>} sources The tarball's `.js` and `.mjs` files.
+ * @returns {{ name: string, path: string }[]} Each undeclared package once, with the first file that imports it.
+ */
+export function undeclaredImports(manifest, sources) {
+  const declared = new Set([manifest.name, ...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})]);
+  const undeclared = new Map();
+  for (const { path, code } of sources) {
+    for (const { fileName: specifier } of ts.preProcessFile(code, true, true).importedFiles) {
+      if (/^[./#]/.test(specifier) || specifier.includes(':') || isBuiltin(specifier)) continue;
+      const name = specifier
+        .split('/')
+        .slice(0, specifier.startsWith('@') ? 2 : 1)
+        .join('/');
+      if (!declared.has(name) && !undeclared.has(name)) undeclared.set(name, path);
+    }
+  }
+  return [...undeclared].map(([name, path]) => ({ name, path }));
+}
+
+/**
  * Collects every way a package's tarball would fail a consumer.
  *
  * @param {string} root Absolute path to the monorepo root.
@@ -225,6 +254,13 @@ export function packSmokeTest(root) {
         `${name} — ships a bundled copy of a dependency (${bundled.slice(0, 3).join(', ')}${bundled.length > 3 ? ', …' : ''}). ` +
           `Add it to the build's external list.`,
       );
+    }
+
+    const sources = [...files]
+      .filter(path => /\.m?js$/.test(path))
+      .map(path => ({ path, code: readFileSync(resolve(publishDir, path), 'utf-8') }));
+    for (const undeclared of undeclaredImports(manifest, sources)) {
+      problems.push(`${name} — ${undeclared.path} imports "${undeclared.name}", which is in neither dependencies nor peerDependencies.`);
     }
 
     summary.push({ name, files: files.size, runtime: runtime.length, types: types.length });

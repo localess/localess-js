@@ -781,6 +781,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `components: { HeroSection: 'sections/Hero' }` failed type-checking in an `astro.config.mjs` with `// @ts-check` (as Astro's templates
   have) or an `astro.config.ts`. It is now `Record<string, string>`. An imported component never worked there: a config file cannot import
   an `.astro` file.
+- **`@localess/nuxt`: installing a project failed without its environment variables.** Nuxt projects run `nuxt prepare` as `postinstall`,
+  and the module stopped it when `origin` or `spaceId` was missing, so `npm install` failed in a fresh clone or a CI job without a `.env`.
+  `nuxt prepare` no longer checks the configuration; `nuxt dev` and `nuxt build` still do.
+- **`@localess/nuxt`: `h3` was missing from its `dependencies`.** The module imports it for the DevTools tab, so it failed to load with
+  `Cannot find package 'h3'` where a package manager lets a package reach only what it declares (pnpm with `hoist: false`). The check of the
+  packed packages now fails when a package imports one it does not declare.
 - **`@localess/nuxt`: an invalid `cacheTTL` was dropped silently.** A value that is neither seconds nor `false` (such as
   `NUXT_LOCALESS_CACHE_TTL=off`, or a negative number) left the server client caching for the default 300 seconds without a word. It now
   warns, naming the value. The docs said a `NUXT_` variable cannot set `cacheTTL` to `false`; it can, because Nuxt parses
