@@ -86,6 +86,7 @@ const content: Content<Page> = await client.getContentBySlug<Page>(slug, { local
   `resolveAsset: true` option fills the metadata map; the `resolveAsset()` function builds a URL. They share a name only.
 - **`getContentById(id, params)`** fetches by the document's ID, with the same parameters.
 - **A missing document** throws `LocalessApiError` with `status === 404`; `error.status` tells it apart from other failures.
+  `LocalessNetworkError` means the API could not be reached.
 
 ## Translations
 

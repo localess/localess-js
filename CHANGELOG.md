@@ -614,9 +614,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/schema`: `validate()` refuses a `previewField` of a kind Localess can't preview** (`schema/preview-field-kind`): only `text`,
   `textarea`, `number`, `color`, `date`, `datetime`, `boolean`, `option` and `options` fields can be one. `schema validate` now reports it
   offline; before, only `schema push` and `schema diff` did.
-- **`@localess/svelte` and `@localess/astro`: the client's types are exported**, as in React: `ContentFetchParams`, `LinksFetchParams`,
-  `TranslationFetchParams`, `ICache`, `LocalessRetryOptions` and `LocalessFetchInit`. A cache or retry options of your own, or a function
-  that wraps the client, no longer needs an import from `@localess/client`.
+- **`@localess/react`, `@localess/vue`, `@localess/svelte` and `@localess/astro` export `LocalessNetworkError`**, the error of a request
+  that never reached Localess or that your `signal` cancelled (`aborted`), next to `LocalessApiError`. In React, every entry point but
+  `/vite` has it. Nuxt apps import it from `@localess/vue`.
+- **`@localess/vue`, `@localess/svelte` and `@localess/astro`: the client's types are exported**, as in React: `ContentFetchParams`,
+  `LinksFetchParams`, `TranslationFetchParams`, `ICache`, `LocalessRetryOptions` and `LocalessFetchInit`. A cache or retry options of your
+  own, or a function that wraps the client, no longer needs an import from `@localess/client`.
 - **`@localess/react`: `localessCacheTags`, `LocalessFetchInit`, `LocalessCacheTarget`, `ICache` and `LocalessRetryOptions` are exported**
   from every entry point, so a Next.js route that calls `revalidateTag` builds the same tags the client gave the request
   (`fetchInit: { next: { revalidate } }`). The React docs now cover Next.js caching, every client option, 404 pages, catch-all routing, a

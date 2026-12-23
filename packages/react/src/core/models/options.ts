@@ -1,7 +1,7 @@
 import { LocalessSchemaProps } from './localess-schema-props.js';
 
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
-export { LocalessApiError } from '@localess/client';
+export { LocalessApiError, LocalessNetworkError } from '@localess/client';
 
 /**
  * A React component accepting {@link LocalessSchemaProps} for *some* schema-specific

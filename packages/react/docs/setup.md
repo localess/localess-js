@@ -240,12 +240,13 @@ shows a saved change at once. In Next.js, prefer its data cache: [Caching in Nex
 Fetch on the server where there is one: in Server Components, route handlers, loaders and server functions. A browser-only app fetches in
 the browser, with a Public token: [browser-fetching.md](browser-fetching.md).
 
-`getContentBySlug` and `getContentById` throw `LocalessApiError` on a non-2xx response; check its `status`.
+`getContentBySlug` and `getContentById` throw `LocalessApiError` on a non-2xx response; check its `status`. When Localess cannot be reached,
+or your `signal` cancelled the call, they throw `LocalessNetworkError`.
 
 ## Missing content: a 404 page
 
 A slug with no document throws `LocalessApiError` with `status === 404`. Turn that into the framework's 404, and rethrow every other error:
-a `401`/`403` is a token problem and an unreachable origin is a different error, and neither should look like a missing page.
+a `401`/`403` is a token problem and an unreachable origin a `LocalessNetworkError`, and neither should look like a missing page.
 
 Next.js App Router:
 

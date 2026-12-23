@@ -22,7 +22,7 @@
 export * from './core/client.js';
 export * from './core/components/index.js';
 export type * from './core/models/index.js';
-export { LocalessApiError } from './core/models/index.js';
+export { LocalessApiError, LocalessNetworkError } from './core/models/index.js';
 export * from './core/richtext.js';
 export * from './core/utils/index.js';
 export type * from '@localess/model';

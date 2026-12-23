@@ -8,7 +8,10 @@ export { defineLocaless }; // (LocalessOptions) => void: sets up rendering, in m
 export type { LocalessOptions }; // { origin, spaceId, components?, fallbackComponent?, enableSync?, debug? }
 export { localessClient }; // (LocalessClientOptions) => LocalessClient: fetches; prints its configuration in development
 export type { LocalessClient, LocalessClientOptions };
+export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams }; // the params of the client's methods
+export type { ICache, LocalessRetryOptions, LocalessFetchInit }; // its `cache`, `retry` and `fetchInit` options
 export { LocalessApiError }; // thrown for an HTTP error; status === 404 for a missing page
+export { LocalessNetworkError }; // Localess could not be reached, or your `signal` cancelled the call: url, hint, cause, attempts, aborted
 
 // Rendering (docs/components.md)
 export { LocalessDocument }; // <LocalessDocument :document="content" />: a page, with live edits

@@ -38,7 +38,7 @@ export {
 } from '../core/client.js';
 export { LocalessRichText, type LocalessRichTextProps } from '../core/components/localess-rich-text.js';
 export type * from '../core/models/index.js';
-export { LocalessApiError } from '../core/models/index.js';
+export { LocalessApiError, LocalessNetworkError } from '../core/models/index.js';
 export {
   type LocalessReactRichTextAttributes,
   type LocalessReactRichTextComponentProps,

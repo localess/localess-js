@@ -22,7 +22,7 @@ export type {
   LocalessTokenType,
   TranslationFetchParams,
 } from '@localess/client';
-export { LocalessApiError } from '@localess/client';
+export { LocalessApiError, LocalessNetworkError } from '@localess/client';
 export type { EventToAppOf, EventToAppType, LiveEdit } from '@localess/live-preview';
 export type {
   LocalessRichTextAssetLink,

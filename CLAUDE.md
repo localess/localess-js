@@ -133,16 +133,16 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    `docs/decisions/014-agent-docs-in-packages.md`.
 
 7. **Internal-reference-only imports.** Within a package's `src/`, only three roles may import from `@localess/client` directly — a
-   **models** module (every client type the package needs, plus `LocalessApiError`), a **utils** module (every plain client function the
-   package needs — not `localessClient`), and a **client** file (the one place that calls `localessClient(...)` and wraps it in the
-   framework's idiom — an injectable `services/client.service.ts` for angular; react's `src/core/client.ts`, svelte's `src/lib/client.ts`,
-   vue's `src/client.ts` and astro's `src/client.ts` create none and only wrap `localessClient` so it prints how it is configured, since the
-   app creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal file —
-   including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`,
-   `from '../utils'`, `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary at a small, fixed
-   set of files per package, so it can be audited or changed in one place. A package's public entry point may itself be a sanctioned
-   exception when it deliberately re-exports client surface to consumers (e.g. `@localess/angular`'s `public-api.ts` re-exporting all of
-   `@localess/client`) — that's a documented pass-through, not a bypass. Currently enforced in `@localess/svelte`, `@localess/react`,
+   **models** module (every client type the package needs, plus `LocalessApiError` and `LocalessNetworkError`), a **utils** module (every
+   plain client function the package needs — not `localessClient`), and a **client** file (the one place that calls `localessClient(...)`
+   and wraps it in the framework's idiom — an injectable `services/client.service.ts` for angular; react's `src/core/client.ts`, svelte's
+   `src/lib/client.ts`, vue's `src/client.ts` and astro's `src/client.ts` create none and only wrap `localessClient` so it prints how it is
+   configured, since the app creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every
+   other internal file — including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g.
+   `from '../models'`, `from '../utils'`, `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary
+   at a small, fixed set of files per package, so it can be audited or changed in one place. A package's public entry point may itself be a
+   sanctioned exception when it deliberately re-exports client surface to consumers (e.g. `@localess/angular`'s `public-api.ts` re-exporting
+   all of `@localess/client`) — that's a documented pass-through, not a bypass. Currently enforced in `@localess/svelte`, `@localess/react`,
    `@localess/angular`, `@localess/vue`, `@localess/cli` (models only), and `@localess/astro` (`@localess/nuxt` never imports
    `@localess/client` at all — it goes through `@localess/vue`); each package's `CONTRIBUTING.md` names its exact sanctioned files.
    `@localess/astro` additionally has a guard test (`src/import-boundary.test.ts`) that fails if a new direct import appears, or if model

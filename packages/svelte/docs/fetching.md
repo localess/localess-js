@@ -126,7 +126,7 @@ Fetch in the component and render the promise with `{#await}`:
 - **The locale:** pass `locale`; `content.locale` is the locale actually served, after any fallback. `LocalessDocument` passes it to every
   block.
 - **A missing page** throws `LocalessApiError` with `status === 404`. Call SvelteKit's `error(404)` for it, and rethrow every other error: a
-  `401` or `403` is a token problem, and an error with no `status` means the API could not be reached.
+  `401` or `403` is a token problem, and a `LocalessNetworkError` means the API could not be reached.
 
 | Parameter of `getContentBySlug` / `getContentById` | What it does                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------ |

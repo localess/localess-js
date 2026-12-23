@@ -12,6 +12,7 @@ import {
   LocalessApiError,
   localessEditable,
   localessIntegration,
+  LocalessNetworkError,
   localessTokenProblem,
   localessTokenType,
   sanitizeUrl,
@@ -44,8 +45,9 @@ describe('index barrel', () => {
     expect(schemaTypeName('hero-banner')).toBe('HeroBanner');
   });
 
-  it('re-exports LocalessApiError as a constructible class, not erased as a type-only export', () => {
+  it('re-exports the error classes as constructible classes, not erased as type-only exports', () => {
     expect(typeof LocalessApiError).toBe('function');
+    expect(typeof LocalessNetworkError).toBe('function');
     expect(new LocalessApiError(404, 'Not Found', 'https://example.com', undefined, 'hint')).toBeInstanceOf(Error);
   });
 

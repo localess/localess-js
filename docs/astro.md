@@ -24,21 +24,21 @@ never named.
 
 ## Source layout
 
-| Path                              | What it is                                                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `LocalessApiError` and the `@localess/live-preview` utilities                    |
-| `src/client.ts`                   | `localessClient()`: the client's own, printing how it is configured                                                                                    |
-| `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: registers the Vite plugins, defines where assets are, injects scripts, adds the middleware and the toolbar app |
-| `src/lib/print-config.ts`         | Prints the configuration in the terminal for `astro dev` and a build, without a `node:` import: Vite reads the package for the browser too             |
-| `src/lib/helpers.ts`              | `getLivePayload`, `resolveAsset*`                                                                                                                      |
-| `src/vite-plugins/`               | `virtual:localess-options` (the `spaceId`, for the middleware), `virtual:import-localess-components` (the registry)                                    |
-| `src/components/`                 | The four `.astro` components                                                                                                                           |
-| `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                           |
-| `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                           |
-| `src/utils/`                      | `index.ts`, the client functions this package's own files need, and the path helpers                                                                   |
-| `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                       |
-| `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                               |
-| `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                           |
+| Path                              | What it is                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `LocalessApiError`, `LocalessNetworkError` and the `@localess/live-preview` utilities |
+| `src/client.ts`                   | `localessClient()`: the client's own, printing how it is configured                                                                                         |
+| `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: registers the Vite plugins, defines where assets are, injects scripts, adds the middleware and the toolbar app      |
+| `src/lib/print-config.ts`         | Prints the configuration in the terminal for `astro dev` and a build, without a `node:` import: Vite reads the package for the browser too                  |
+| `src/lib/helpers.ts`              | `getLivePayload`, `resolveAsset*`                                                                                                                           |
+| `src/vite-plugins/`               | `virtual:localess-options` (the `spaceId`, for the middleware), `virtual:import-localess-components` (the registry)                                         |
+| `src/components/`                 | The four `.astro` components                                                                                                                                |
+| `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                                |
+| `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                                |
+| `src/utils/`                      | `index.ts`, the client functions this package's own files need, and the path helpers                                                                        |
+| `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                            |
+| `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                                    |
+| `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                                |
 
 Import boundaries and the step-by-step for adding a component, an integration option or an entry point are in
 [`packages/astro/CONTRIBUTING.md`](../packages/astro/CONTRIBUTING.md).

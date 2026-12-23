@@ -15,6 +15,7 @@ describe('@localess/svelte public API', () => {
     expect(pkg.localessSync).toBeDefined();
     expect(pkg.LocalessRichText).toBeDefined();
     expect(pkg.LocalessApiError).toBeDefined();
+    expect(pkg.LocalessNetworkError).toBeDefined();
     expect(pkg.findLink({ a: { fullSlug: 'about' } as any }, { kind: 'link', type: 'content', target: '_self', uri: 'a' })).toBe('/about');
     expect(pkg.findReference({ r: { id: 'r' } as any }, { kind: 'reference', uri: 'r' })?.id).toBe('r');
     expect(pkg.findAsset({ i: { id: 'i' } as any }, { kind: 'asset', uri: 'i' })?.id).toBe('i');

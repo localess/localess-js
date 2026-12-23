@@ -13,9 +13,9 @@ it to `src/index.ts`'s re-exports rather than telling consumers to import `@loca
 **The client-import boundary.** This package follows `CLAUDE.md` rule 7. Exactly four locations import `@localess/client` directly, and
 `src/import-boundary.test.ts` fails the build if a fifth appears:
 
-- `src/index.ts` — the public re-exports (`LocalessApiError` from `@localess/client`; `loadLocalessSync`, `applyLiveEdit`,
-  `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from `@localess/live-preview`). This is the
-  sanctioned pass-through to consumers.
+- `src/index.ts` — the public re-exports (`LocalessApiError` and `LocalessNetworkError` from `@localess/client`; `loadLocalessSync`,
+  `applyLiveEdit`, `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from
+  `@localess/live-preview`). This is the sanctioned pass-through to consumers.
 - `src/client.ts` — the client file: `localessClient`, which wraps the one of `@localess/client` so it prints how it is configured. The app
   creates its own client with it; this package creates none.
 - `src/models/**` — the models module. `src/models/index.ts` re-exports the client's types that the package or its users need

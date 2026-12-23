@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LocalessApiError, LocalessDocument, type Content } from '@localess/vue';
 import { ref, watch } from 'vue';
-import { client } from './localess';
+import { getPage } from './localess';
 
 const props = defineProps<{ slug: string; locale: string }>();
 const content = ref<Content>();
@@ -13,7 +13,7 @@ watch(
     let current = true;
     onCleanup(() => (current = false)); // a slow answer must not replace the page the visitor is on now
     try {
-      const loaded = await client.getContentBySlug(slug, { locale, resolveLink: true });
+      const loaded = await getPage(slug, { locale });
       if (!current) return;
       content.value = loaded;
       failure.value = undefined;

@@ -13,14 +13,15 @@ telling consumers to import `@localess/client` themselves.
 **`src/core/models/`, `src/core/utils/`, and `src/core/client.ts` are the only places allowed to import from `@localess/client` directly.**
 Each has one job:
 
-- `core/models/` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position via
-  `catch`/`instanceof`, so it lives with the domain model). `core/models/sync.ts` re-exports the sync event types from
-  `@localess/live-preview`, never from the client, whose re-exports of them are deprecated. `core/models/index.ts` also re-exports the rich
-  text model types from `@localess/richtext`. `@localess/model` types never pass through here: it holds types only, so every file imports
-  them straight from `@localess/model`, and each public entry point (`src/index.ts`, `src/ssr/index.ts`) re-exports them all with
-  `export type * from '@localess/model'`. `core/models/options.ts` additionally defines the React-specific `LocalessOptions` type (the
-  space, `components`, `fallbackComponent`, `enableSync`, `debug`; no token, which belongs to the client) and `AnyLocalessComponent`;
-  `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema components.
+- `core/models/` — every `@localess/client` **type** the package needs, plus the error classes `LocalessApiError` and `LocalessNetworkError`
+  (classes, but consumed in type position via `catch`/`instanceof`, so they live with the domain model). `core/models/sync.ts` re-exports
+  the sync event types from `@localess/live-preview`, never from the client, whose re-exports of them are deprecated. `core/models/index.ts`
+  also re-exports the rich text model types from `@localess/richtext`. `@localess/model` types never pass through here: it holds types only,
+  so every file imports them straight from `@localess/model`, and each public entry point (`src/index.ts`, `src/ssr/index.ts`) re-exports
+  them all with `export type * from '@localess/model'`. `core/models/options.ts` additionally defines the React-specific `LocalessOptions`
+  type (the space, `components`, `fallbackComponent`, `enableSync`, `debug`; no token, which belongs to the client) and
+  `AnyLocalessComponent`; `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema
+  components.
 - `core/utils/` — every `@localess/client` plain **function** the package needs (`buildAssetQueryString`, `localessCacheTags`). Not
   `localessClient` — see below. It is also the only boundary to the **functions** of `@localess/live-preview` (ADR 013): `isBrowser`,
   `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, `applyLiveEdit`, and to

@@ -10,9 +10,10 @@ from `@localess/vue` — never `@localess/client` directly. If something from `@
 **`src/models/index.ts`, `src/utils/index.ts`, and `src/client.ts` are the only files allowed to import from `@localess/client` directly.**
 Each has one job:
 
-- `models/index.ts` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position
-  via `catch`/`instanceof`, so it lives with the domain model). It also re-exports the richtext model types, and it takes the sync event
-  types (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from `@localess/live-preview`, never from the client, whose re-exports of them are
+- `models/index.ts` — every `@localess/client` **type** the package or its users need (the client's options and its methods' params
+  included), plus the error classes `LocalessApiError` and `LocalessNetworkError` (classes, but consumed in type position via
+  `catch`/`instanceof`, so they live with the domain model). It also re-exports the richtext model types, and it takes the sync event types
+  (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from `@localess/live-preview`, never from the client, whose re-exports of them are
   deprecated. Sibling `models/components.ts` holds the package-specific prop types (`LocalessComponentProps`, `LocalessDocumentProps`,
   `LocalessSchemaProps`) built from `@localess/model` types, and `models/options.ts` the options of `defineLocaless()`. `@localess/model`
   types never pass through here: it holds types only, so every file imports them straight from `@localess/model`, and `index.ts` re-exports

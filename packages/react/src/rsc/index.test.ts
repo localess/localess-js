@@ -23,4 +23,11 @@ describe('@localess/react/rsc index', () => {
       expect(Object.keys(entry)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(use|getLocalessClient)/)]));
     }
   });
+
+  it('every entry point exports the two errors a fetch can throw, as classes', () => {
+    for (const entry of [root, ssr, rsc]) {
+      expect(entry.LocalessApiError).toBeTypeOf('function');
+      expect(entry.LocalessNetworkError).toBeTypeOf('function');
+    }
+  });
 });
