@@ -4,7 +4,7 @@ Everything comes from the one entry point, `@localess/svelte`.
 
 ```typescript
 // Setup and fetching (docs/setup.md, docs/fetching.md)
-export { localessInit }; // (options: LocalessSvelteInitOptions) => LocalessClient; in the root layout's <script>
+export { defineLocaless }; // (options: LocalessSvelteInitOptions) => LocalessClient; in the root layout's <script>
 export { getLocaless }; // () => LocalessClient: from context, while a component initializes
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: a client of your own, for server code
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
@@ -45,6 +45,6 @@ It also exports every type of `@localess/model`, unchanged: `Content`, `ContentD
 `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
 `AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
 
-The client `localessInit()`, `getLocaless()` and `localessClient()` return has `getContentBySlug`, `getContentById`, `getLinks`,
+The client `defineLocaless()`, `getLocaless()` and `localessClient()` return has `getContentBySlug`, `getContentById`, `getLinks`,
 `getTranslations`, `assetLink`, `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are
 those of `@localess/client`, whose own docs ship in its package.

@@ -2,7 +2,7 @@ import type { Plugin } from 'vite';
 
 import { VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID } from './vite-plugin-localess-components.js';
 
-const VIRTUAL_MODULE_ID = 'virtual:localess-init';
+const VIRTUAL_MODULE_ID = 'virtual:localess';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
 
 export interface LocalessInitOptions {
@@ -17,7 +17,7 @@ export interface LocalessInitOptions {
 }
 
 /**
- * Builds `virtual:localess-init`, calling `localessInit()` with the component
+ * Builds `virtual:localess`, calling `defineLocaless()` with the component
  * registry and fallback component from `virtual:localess-components`, identically on
  * every Vite build graph (SSR and client alike).
  *
@@ -40,9 +40,9 @@ export function vitePluginLocalessInit({ origin, spaceId, debug, enableSync }: L
 
       return {
         code: `
-          import { localessInit } from "@localess/react";
+          import { defineLocaless } from "@localess/react";
           import { localessComponents, localessFallbackComponent } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
-          localessInit({ ...${options}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
+          defineLocaless({ ...${options}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
         `,
         moduleType: 'js',
       };

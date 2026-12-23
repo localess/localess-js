@@ -106,7 +106,7 @@ npm install @localess/react
 
 ```tsx
 // lib/localess.ts: imported by the root layout, runs on the server
-import { localessClient, localessInit } from '@localess/react';
+import { defineLocaless, localessClient } from '@localess/react';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
 const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
@@ -115,7 +115,7 @@ const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCAL
 export const client = localessClient({ ...space, token: process.env.LOCALESS_API_TOKEN! });
 
 // Sets up rendering; it takes no token
-localessInit({
+defineLocaless({
   ...space,
   enableSync: process.env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
   components: { Page, HeroSection, Footer }, // keys are schema ids
@@ -184,9 +184,9 @@ npm install @localess/svelte
 
 ```svelte
 <script lang="ts">
-  import { localessInit } from "@localess/svelte";
+  import { defineLocaless } from "@localess/svelte";
 
-  localessInit({
+  defineLocaless({
     origin: import.meta.env.VITE_LOCALESS_ORIGIN,
     spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
     token: import.meta.env.VITE_LOCALESS_TOKEN, // public token only

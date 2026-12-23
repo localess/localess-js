@@ -24,7 +24,7 @@
     content: LocalessRichTextInput;
     components?: LocalessSvelteRichTextComponents;
     attributes?: LocalessSvelteRichTextAttributes;
-    /** Builds the `src` of the images that show an asset, by default their address in the space `localessInit` set up. */
+    /** Builds the `src` of the images that show an asset, by default their address in the space `defineLocaless` set up. */
     assetLink?: LocalessRichTextAssetLink;
   } = $props();
 

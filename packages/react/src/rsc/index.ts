@@ -26,7 +26,7 @@
  * @example
  * ```ts
  * // Server Component (Next.js App Router)
- * import { localessClient, localessInit, LocalessDocument } from '@localess/react/rsc';
+ * import { localessClient, defineLocaless, LocalessDocument } from '@localess/react/rsc';
  *
  * // Client Component ('use client')
  * import { localessEditable, localessSyncOn } from '@localess/react/rsc';

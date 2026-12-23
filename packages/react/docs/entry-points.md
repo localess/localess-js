@@ -2,19 +2,19 @@
 
 `@localess/react` has three runtime entry points and two build-time ones. Choosing the wrong one is the most common mistake.
 
-| Import path                            | Use it for                                                                                         | Live editing                                         | Runs in a Server Component                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
-| `@localess/react`                      | A client-rendered app (Vite SPA, CRA), or a `'use client'` file outside App Router                 | Yes                                                  | Its helpers do; `LocalessDocument` is a Client Component |
-| `@localess/react/rsc`                  | Next.js App Router: Server Components, and `'use client'` files (it re-exports the sync functions) | Yes, through a Server Action                         | Yes                                                      |
-| `@localess/react/ssr`                  | Server rendering or Next.js `output: 'export'` when you want no live-editing code at all           | No                                                   | Yes                                                      |
-| `@localess/react/vite`                 | `vite.config.ts` of TanStack Start, React Router v7 (framework mode) or Remix Vite                 | Through the generated `localessInit({ enableSync })` | Build time only                                          |
-| `@localess/react/vite/virtual-modules` | `compilerOptions.types` in `tsconfig.json`, so `import 'virtual:localess-init'` type-checks        | —                                                    | Ambient types only                                       |
+| Import path                            | Use it for                                                                                         | Live editing                                           | Runs in a Server Component                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- |
+| `@localess/react`                      | A client-rendered app (Vite SPA, CRA), or a `'use client'` file outside App Router                 | Yes                                                    | Its helpers do; `LocalessDocument` is a Client Component |
+| `@localess/react/rsc`                  | Next.js App Router: Server Components, and `'use client'` files (it re-exports the sync functions) | Yes, through a Server Action                           | Yes                                                      |
+| `@localess/react/ssr`                  | Server rendering or Next.js `output: 'export'` when you want no live-editing code at all           | No                                                     | Yes                                                      |
+| `@localess/react/vite`                 | `vite.config.ts` of TanStack Start, React Router v7 (framework mode) or Remix Vite                 | Through the generated `defineLocaless({ enableSync })` | Build time only                                          |
+| `@localess/react/vite/virtual-modules` | `compilerOptions.types` in `tsconfig.json`, so `import 'virtual:localess'` type-checks             | —                                                      | Ambient types only                                       |
 
 The default export's `LocalessDocument` and `/rsc`'s internal listener ship `'use client'`, so a Server Component can import from
 `@localess/react` or `/rsc` under either Next.js bundler, webpack included. Render the client-side `LocalessDocument` from the
 `'use client'` file that registers your components.
 
-All three runtime entry points export `localessInit` and `localessClient`; [setup.md](setup.md) says what each is for.
+All three runtime entry points export `defineLocaless` and `localessClient`; [setup.md](setup.md) says what each is for.
 
 ## Next.js App Router
 
@@ -25,8 +25,8 @@ registration is needed in the browser. It needs a live server at request time: i
 For `output: 'export'`:
 
 - Without live editing, use `@localess/react/ssr` (`LocalessServerComponent`, `LocalessServerDocument`).
-- With live editing, render the default export's client-side `LocalessDocument` in a `'use client'` file that calls `localessInit()` itself.
-  See [prerendering.md](prerendering.md#live-editing-on-a-static-export).
+- With live editing, render the default export's client-side `LocalessDocument` in a `'use client'` file that calls `defineLocaless()`
+  itself. See [prerendering.md](prerendering.md#live-editing-on-a-static-export).
 
 ## What `/ssr` leaves out
 
@@ -56,7 +56,7 @@ For `output: 'export'`:
 - Rendering the default export's `LocalessDocument` in a Server Component without registering components in the browser. In App Router,
   import it from `/rsc`.
 - Using `/ssr` and expecting live editing. It has none; use `/rsc`.
-- Using the default export's `LocalessDocument` in Next.js without a client-side `localessInit()`, so no component is found. A static export
-  needs that call; `/rsc`'s `LocalessDocument` does not.
+- Using the default export's `LocalessDocument` in Next.js without a client-side `defineLocaless()`, so no component is found. A static
+  export needs that call; `/rsc`'s `LocalessDocument` does not.
 
 The full export list of each entry point is in [api-reference.md](api-reference.md).

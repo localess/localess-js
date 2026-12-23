@@ -9,7 +9,7 @@ build time: every page reads Localess in the browser, with a **public** token. T
 - `export const ssr = false` in `src/routes/+layout.ts`, and `@sveltejs/adapter-static` with `fallback: '200.html'` in the `sveltekit()`
   plugin options in `vite.config.ts`: the build has no page, only `200.html`, which the host answers every path with. SvelteKit advises
   against naming it `index.html`
-- `localessInit()` called once in the root `src/routes/+layout.svelte`, with a **public** token, which is in the bundle every visitor
+- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, with a **public** token, which is in the bundle every visitor
   downloads, registering the schema components; with `enableSync`, `<LocalessDocument>` applies the Visual Editor's live edits
 - Fetching in the browser in `src/routes/[...slug]/+page.svelte`: `getLocaless()` returns the layout's client, and `{#await}` renders the
   document, the missing page for a `LocalessApiError` with `status === 404` (`data-e2e="not-found"`), or a message that Localess is down for
@@ -35,7 +35,7 @@ Run `npm run build` to build the app into `build/`, and `npm run preview` to ser
 
 ## Point it at your own Localess space
 
-Edit the `localessInit({...})` options in `src/routes/+layout.svelte`: replace `origin`, `spaceId` and `token` with your own, and keep the
+Edit the `defineLocaless({...})` options in `src/routes/+layout.svelte`: replace `origin`, `spaceId` and `token` with your own, and keep the
 token a **Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys
 the nav reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
@@ -45,7 +45,7 @@ the nav reads, `locale.<id>` for each locale in `LOCALES`; without them it shows
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vite.config.ts`                    | `adapter-static` with the `200.html` fallback                                                                                                                                                                                                                                                  |
 | `src/routes/+layout.ts`             | `ssr = false` for every page                                                                                                                                                                                                                                                                   |
-| `src/routes/+layout.svelte`         | `localessInit()` with a public token, the components, translations read in the browser                                                                                                                                                                                                         |
+| `src/routes/+layout.svelte`         | `defineLocaless()` with a public token, the components, translations read in the browser                                                                                                                                                                                                       |
 | `src/routes/[...slug]/+page.ts`     | The redirect to the default locale, and the `404` for a path outside every locale                                                                                                                                                                                                              |
 | `src/routes/[...slug]/+page.svelte` | Fetching in the browser with `getLocaless()`, the missing page and the error message                                                                                                                                                                                                           |
 | `src/routes/+error.svelte`          | The `404` page                                                                                                                                                                                                                                                                                 |

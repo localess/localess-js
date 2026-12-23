@@ -23,7 +23,7 @@ const SETUP = ['# Setup', '', '## `init()` options', '', 'See [the API](api.md#e
 
 describe('slug and anchors', () => {
   it('follows GitHub: lower case, punctuation dropped, spaces to hyphens, repeats numbered', () => {
-    assert.equal(slug('`localessInit()`'), 'localessinit');
+    assert.equal(slug('`defineLocaless()`'), 'definelocaless');
     assert.equal(slug('Live editing on a static export'), 'live-editing-on-a-static-export');
     assert.equal(slug('Prerendering pages: two clients are expected'), 'prerendering-pages-two-clients-are-expected');
     assert.deepEqual([...anchors('# A\n## A\n```\n# not\n```\n## B')], ['a', 'a-1', 'b']);

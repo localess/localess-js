@@ -5,7 +5,7 @@ iframe.
 
 ## Turning it on
 
-Pass `enableSync: true` to `localessInit()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart),
+Pass `enableSync: true` to `defineLocaless()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart),
 it loads the Localess sync script into `<head>`, and `LocalessDocument`, `localessSync` and `localessSyncOnDocument` start receiving editor
 events. Outside an iframe, or on the server, nothing loads and they do nothing.
 

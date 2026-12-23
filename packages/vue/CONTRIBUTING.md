@@ -22,7 +22,7 @@ Each has one job:
   `schemaTypeName` from `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not `localessClient` — see
   below.
 - `client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry + Visual
-  Editor sync state) that the rest of the package reads through `localessInit()`/`getLocalessClient()`. `localessClient` is a callable
+  Editor sync state) that the rest of the package reads through `defineLocaless()`/`getLocalessClient()`. `localessClient` is a callable
   factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`. `client.ts`
   also re-exports `localessClient` itself (raw, unwrapped) — `index.ts` re-exports that in turn, so SSR consumer code (e.g. a Nuxt server
   route) can build its own client instance with a secret token, outside the `Localess` plugin's singleton lifecycle, without ever importing
@@ -101,8 +101,8 @@ Rules:
 - The virtual module is generated as a **string**, not a live JS value — a `vite.config.ts` option can't become a live cross-graph
   reference. Manual `components` overrides must stay file paths, resolved via `this.resolve`, never direct component references.
 - Unlike `@localess/react/vite`, this plugin is **single-graph, public-token-only by design** — it never sees or emits a secret token, and
-  there is no `virtual:localess-init` equivalent. Don't add SSR/ssr-graph branching here; SSR data-fetching goes through the app's own
-  server files calling `localessClient` (re-exported from `@localess/vue`, never `@localess/client` directly) with a secret token (see
+  there is no `virtual:localess` equivalent. Don't add SSR/ssr-graph branching here; SSR data-fetching goes through the app's own server
+  files calling `localessClient` (re-exported from `@localess/vue`, never `@localess/client` directly) with a secret token (see
   `packages/vue/docs/ssr.md`).
 - Add new tests to the matching `*.test.ts` file, following the existing string-content-assertion style (assert generated code contains
   expected substrings) rather than evaluating the generated code.
@@ -113,9 +113,9 @@ Rules:
   `links`, `references`, or the full `document`) as props only.
 - **No dependency on `@localess/react`, `@localess/angular`, `@localess/svelte`, or `@localess/cli`.** ADR 005 — depend only on
   `@localess/client`, `@localess/model`, `@localess/richtext`, and `@localess/live-preview`.
-- **No secret token anywhere in this package.** Only a public (read-only) token flows through `Localess` (and the internal `localessInit` it
-  calls) or `localess()` (the Vite plugin).
-- **`localessInit`, `getLocalessClient`, and `LocalessVueInitOptions` are internal.** Only the `Localess` plugin, `useLocaless()`, and
+- **No secret token anywhere in this package.** Only a public (read-only) token flows through `Localess` (and the internal `defineLocaless`
+  it calls) or `localess()` (the Vite plugin).
+- **`defineLocaless`, `getLocalessClient`, and `LocalessVueInitOptions` are internal.** Only the `Localess` plugin, `useLocaless()`, and
   `LOCALESS_INJECTION_KEY` are public — `src/index.ts` re-exports just `localessClient` from `client.ts`.
 
 ## Build

@@ -13,7 +13,7 @@ styling.
   pair from `client.getLinks({ kind: 'document' })`, the root of each locale included
 - `prerender: { crawl: false }` in the `sveltekit()` plugin options in `vite.config.ts`: only the pages `entries()` lists are built. The
   mock's edge-case documents link to pages that do not exist, which the crawler would fail on
-- `localessInit()` called once in the root `src/routes/+layout.svelte`, with a **public** token, registering the schema components; with
+- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, with a **public** token, registering the schema components; with
   `enableSync`, `<LocalessDocument>` picks up the Visual Editor's live `input`/`change` events after the page hydrates
 - An active-locale nav link indicator and light/dark theme toggle (`src/lib/ThemeToggle.svelte`) in the root layout — UX patterns built on
   the SDK, not part of its API
@@ -41,7 +41,7 @@ Run `npm run build` to prerender the site into `build/`, and `npm run preview` t
 
 ## Point it at your own Localess space
 
-Edit the `localessClient({...})` options in `src/lib/server/localess.ts` (secret token) and the `localessInit({...})` options in
+Edit the `localessClient({...})` options in `src/lib/server/localess.ts` (secret token) and the `defineLocaless({...})` options in
 `src/routes/+layout.svelte` (public token) — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values) with
 your own.
 
@@ -57,7 +57,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default 
 | `src/routes/[...slug]/+page.server.ts` | Build-time fetch with a secret token, `entries()` listing every page, locale/slug resolution, 404 handling                                                                                                                                                                                     |
 | `src/routes/+layout.ts`                | `prerender = true` for every page                                                                                                                                                                                                                                                              |
 | `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                        |
-| `src/routes/+layout.svelte`            | `localessInit()` with a public token, component registration, active-locale nav + theme toggle                                                                                                                                                                                                 |
+| `src/routes/+layout.svelte`            | `defineLocaless()` with a public token, component registration, active-locale nav + theme toggle                                                                                                                                                                                               |
 | `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                 |
 | `vite.config.ts`                       | `sveltekit()` with `adapter-static` writing to `build/`, `strict`, no crawling                                                                                                                                                                                                                 |
 | `src/lib/components/localess/`         | The same schema components as `svelte-kit-ssr`, registered for their schemas in `+layout.svelte`                                                                                                                                                                                               |

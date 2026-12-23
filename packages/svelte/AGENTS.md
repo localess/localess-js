@@ -17,15 +17,15 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Rules
 
-- **Call `localessInit()` at the top of the root `+layout.svelte`'s `<script>`**, never in `onMount`
+- **Call `defineLocaless()` at the top of the root `+layout.svelte`'s `<script>`**, never in `onMount`
   or a `+layout.ts`: it sets Svelte context, which works only while a component initializes.
-- **The layout reaches the browser: `localessInit()` gets a Public token** (published content
+- **The layout reaches the browser: `defineLocaless()` gets a Public token** (published content
   only). Fetch on the server in `+page.server.ts` with `localessClient()` and its own token; a
   Preview token stays there. Management tokens (`mgt_…`) are for `@localess/cli` only.
 - **Import from `@localess/svelte`, never `@localess/client`:** it re-exports `localessClient`,
   `findLink`, `findReference`, `findAsset`, `LocalessApiError` and the content types.
 - **Components are matched on `data._schema`.** `components` keys equal the schema ids in Localess.
-  There is no Vite plugin: list them in `localessInit()`.
+  There is no Vite plugin: list them in `defineLocaless()`.
 - **Type schema components with `LocalessSchemaProps<T>`, spread `{...localessEditable(data)}` on their
   root element, and pass `links`, `references`, `assets` and `locale` to every nested
   `LocalessComponent`.** Fetch with `resolveLink: true` (and `resolveReference`, `resolveAsset` as
@@ -49,7 +49,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | pick a token; `localessInit()` and its options; register components; generated types |
+| `docs/setup.md` | pick a token; `defineLocaless()` and its options; register components; generated types |
 | `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser with `getLocaless()`; locales; a missing page |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |

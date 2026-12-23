@@ -43,7 +43,7 @@ export interface LocalessOptions extends LocalessInitOptions {
 /**
  * The `localess()` Vite plugin for React SSR frameworks (TanStack Start,
  * React Router v7 framework mode, Remix Vite). Add it to `vite.config.ts`'s
- * `plugins` array to replace hand-written, duplicated `localessInit()` calls
+ * `plugins` array to replace hand-written, duplicated `defineLocaless()` calls
  * across your server and client module graphs.
  *
  * It takes no token: its options reach the browser bundle. Fetch with a `localessClient()` of your own, in a file only

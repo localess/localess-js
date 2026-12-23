@@ -15,7 +15,7 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
 
 /**
  * Props every schema component registered in the Localess component registry must accept
- * (via `localessInit`'s `components` map).
+ * (via `defineLocaless`'s `components` map).
  *
  * Deliberately independent from {@link LocalessComponentProps} (the built-in renderer's own
  * props) so the schema-component contract can be restricted or extended without affecting
@@ -35,7 +35,7 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
 export type LocalessSchemaProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**
@@ -64,7 +64,7 @@ export type LocalessSchemaProps<T extends ContentData = ContentData> = {
  * Props for the built-in {@link LocalessComponent} renderer.
  *
  * Kept independent from {@link LocalessSchemaProps} (the contract schema components registered
- * via `localessInit` must accept) so the renderer's props can evolve without changing the
+ * via `defineLocaless` must accept) so the renderer's props can evolve without changing the
  * schema-component contract. Type your own registered components with `LocalessSchemaProps<T>`.
  *
  * @template T - The content data shape. Defaults to the base {@link ContentData} type.
@@ -72,7 +72,7 @@ export type LocalessSchemaProps<T extends ContentData = ContentData> = {
 export type LocalessComponentProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**

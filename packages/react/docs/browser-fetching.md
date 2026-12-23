@@ -29,7 +29,7 @@ export const client = localessClient({
 });
 ```
 
-`main.tsx` calls `localessInit({ ...space, enableSync, components })`, without a token, before it renders the app.
+`main.tsx` calls `defineLocaless({ ...space, enableSync, components })`, without a token, before it renders the app.
 
 A Public token reads published content only. In the Visual Editor the page therefore starts from the published content, and shows the draft
 once the editor sends an edit.

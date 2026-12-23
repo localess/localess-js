@@ -10,7 +10,7 @@ import { MissingComponent } from './missing-component.js';
  * Props for the built-in {@link LocalessComponent} renderer.
  *
  * Kept independent from `LocalessSchemaProps` (the contract schema components registered
- * via `localessInit` must accept) so the renderer's props can evolve without changing the
+ * via `defineLocaless` must accept) so the renderer's props can evolve without changing the
  * schema-component contract. Type your own registered components with `LocalessSchemaProps<T>`.
  *
  * @template T - The content data shape. Defaults to the base {@link ContentData} type.
@@ -18,7 +18,7 @@ import { MissingComponent } from './missing-component.js';
 export type LocalessComponentProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**
@@ -46,7 +46,7 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
 /**
  * Dynamic schema-to-component renderer for use in SPA and client-side contexts.
  *
- * Looks up `data._schema` in the component registry (set via `localessInit`),
+ * Looks up `data._schema` in the component registry (set via `defineLocaless`),
  * renders the matched component, and always spreads `localessEditable` attributes on the root
  * element (`data-ll-id` / `data-ll-schema`) so the Visual Editor can target it for live editing.
  *

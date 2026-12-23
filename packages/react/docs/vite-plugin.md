@@ -1,8 +1,8 @@
 # Vite plugin: `@localess/react/vite`
 
 For Vite-based server-rendering frameworks: TanStack Start, React Router v7 (framework mode) and Remix Vite. The plugin builds the component
-registry from your files and generates one `localessInit()` call that runs the same way in the server and the browser module graphs. Next.js
-is not Vite-based; use `localessInit()` directly there.
+registry from your files and generates one `defineLocaless()` call that runs the same way in the server and the browser module graphs.
+Next.js is not Vite-based; use `defineLocaless()` directly there.
 
 The plugin sets up rendering, not fetching, so it takes no token: what it generates is also in the browser bundle, where every visitor can
 read it. Fetch with a client of your own, in a file only the server loads ([below](#fetch-in-a-server-only-file)).
@@ -38,7 +38,7 @@ Import the generated init module once, in a module both the server and the brows
 
 ```ts
 // src/routes/__root.tsx or app/root.tsx
-import 'virtual:localess-init';
+import 'virtual:localess';
 ```
 
 For that import to type-check, add the plugin's ambient types to `tsconfig.json`:
@@ -69,7 +69,7 @@ export const client = localessClient({
 
 The token stays on the server, so on the preview deployment this can be a Preview token, and editors see drafts. All options:
 [setup.md](setup.md#localessclient). Importing the file starts nothing in the Vite plugin: a file that only fetches does not need
-`virtual:localess-init`.
+`virtual:localess`.
 
 ## A complete page route
 
@@ -140,15 +140,15 @@ export default function CatchAllPage({ loaderData }: Route.ComponentProps) {
 }
 ```
 
-Both need `'virtual:localess-init'` in the root route (above): `LocalessDocument` finds the components through it, on the server and in the
+Both need `'virtual:localess'` in the root route (above): `LocalessDocument` finds the components through it, on the server and in the
 browser.
 
 ## Options (`LocalessOptions`)
 
 | Option                | Default  | Meaning                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`, `spaceId`   | required | Passed to `localessInit()`. `localess()` throws if one is missing.                                                                                                                                                                                                                                                                                                                                 |
-| `debug`, `enableSync` | `false`  | Passed to `localessInit()` unchanged: see [setup.md](setup.md#localessinit).                                                                                                                                                                                                                                                                                                                       |
+| `origin`, `spaceId`   | required | Passed to `defineLocaless()`. `localess()` throws if one is missing.                                                                                                                                                                                                                                                                                                                               |
+| `debug`, `enableSync` | `false`  | Passed to `defineLocaless()` unchanged: see [setup.md](setup.md#definelocaless).                                                                                                                                                                                                                                                                                                                   |
 | `componentsDir`       | none     | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                                                                                                                                                            |
 | `components`          | none     | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |
 | `fallbackComponent`   | none     | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`. `false` renders nothing for such a block, and logs no warning: to keep the message for the people who edit the site, set it in the public build only. |
@@ -173,7 +173,7 @@ A `⚠` marks a likely mistake, such as a `componentsDir` that does not exist. V
 
 - `virtual:localess-components`: the `components` entries, then every `.tsx` / `.jsx` file under `componentsDir`, in subfolders too, without
   `*.test.*`, `*.spec.*` and `*.stories.*` files; and the fallback component.
-- `virtual:localess-init`: imports `localessInit` from `@localess/react` and calls it with your options, that registry and the fallback
+- `virtual:localess`: imports `defineLocaless` from `@localess/react` and calls it with your options, that registry and the fallback
   component.
 
 ## Which schema a file serves

@@ -2,7 +2,7 @@ import type { Assets, ContentData, Links, References } from '@localess/model';
 
 /**
  * Props every schema component registered in the Localess component registry must accept
- * (via `localessInit`'s `components` map or `fallbackComponent`).
+ * (via `defineLocaless`'s `components` map or `fallbackComponent`).
  *
  * Deliberately independent from {@link LocalessComponentProps} (the built-in renderer's own
  * props) so the schema-component contract can be restricted or extended without affecting
@@ -22,7 +22,7 @@ import type { Assets, ContentData, Links, References } from '@localess/model';
 export type LocalessSchemaProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**

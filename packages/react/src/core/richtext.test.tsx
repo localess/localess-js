@@ -3,7 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from './client.js';
+import { defineLocaless } from './client.js';
 import { LocalessRichText } from './components/localess-rich-text.js';
 import {
   type LocalessReactRichTextAttributes,
@@ -218,12 +218,12 @@ describe('renderRichText images of an asset', () => {
     });
   }
 
-  it('render as their alt text until localessInit has run, then with their address in its space', () => {
+  it('render as their alt text until defineLocaless has run, then with their address in its space', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(html(renderRichText(input))).toBe('<p>One</p>');
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
-    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1' });
+    defineLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1' });
     const expected = '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">';
     expect(html(renderRichText(input))).toBe(expected);
     expect(html(<LocalessRichText content={input} />)).toBe(expected);

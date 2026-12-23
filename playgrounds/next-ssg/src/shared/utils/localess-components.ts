@@ -7,7 +7,7 @@ import {LevelLocaless} from "@/components/localess/level";
 import {RichTextPageLocaless} from "@/components/localess/rich-text-page";
 import {TargetLocaless} from "@/components/localess/target";
 
-/** The schema components, registered by `localessInit()` in `page-client.tsx`. */
+/** The schema components, registered by `defineLocaless()` in `page-client.tsx`. */
 export const components = {
   'Page': PageLocaless,
   'Button': ButtonLocaless,

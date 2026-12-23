@@ -47,7 +47,7 @@ function componentName(component: Component): string {
   return displayName || name || __name || 'your component';
 }
 
-export function localessInit(options: LocalessVueInitOptions): LocalessClient | undefined {
+export function defineLocaless(options: LocalessVueInitOptions): LocalessClient | undefined {
   const { components, fallbackComponent, enableSync, token, __configPrinted, ...restOptions } = options as LocalessVueInitOptions &
     WrapperOptions;
   _initialized = true;

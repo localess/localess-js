@@ -13,7 +13,7 @@ import { MissingComponent } from '../core/components/missing-component.js';
 export type LocalessServerComponentProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**

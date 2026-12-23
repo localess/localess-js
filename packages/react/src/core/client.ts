@@ -34,10 +34,10 @@ let _assetPathPrefix = '';
  *
  * @example
  * ```ts
- * import { localessClient, localessInit } from '@localess/react';
+ * import { defineLocaless, localessClient } from '@localess/react';
  * import { Page, Header, Teaser } from '@/components';
  *
- * localessInit({
+ * defineLocaless({
  *   origin: 'https://my-localess.web.app',
  *   spaceId: 'YOUR_SPACE_ID',
  *   components: { page: Page, header: Header, teaser: Teaser },
@@ -47,7 +47,7 @@ let _assetPathPrefix = '';
  * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
-export function localessInit(options: LocalessOptions): void {
+export function defineLocaless(options: LocalessOptions): void {
   const { origin, spaceId, debug, enableSync, components, fallbackComponent, __configPrinted } = options as LocalessOptions &
     GeneratedOptions;
   _origin = origin;
@@ -85,7 +85,7 @@ export function getComponent(key: string): React.ElementType | undefined {
 }
 
 /**
- * Returns the `fallbackComponent` given to {@link localessInit}: the component, `false` when such a block renders
+ * Returns the `fallbackComponent` given to {@link defineLocaless}: the component, `false` when such a block renders
  * nothing, or `undefined` if none is set.
  *
  * Called internally by {@link LocalessComponent} and {@link LocalessServerComponent}
@@ -99,7 +99,7 @@ export function getFallbackComponent(): React.ElementType | false | undefined {
 
 /**
  * Returns `true` when Visual Editor sync is enabled and actually usable in the current context:
- * `enableSync: true` was passed to `localessInit`, code is running in the browser, and the page
+ * `enableSync: true` was passed to `defineLocaless`, code is running in the browser, and the page
  * is loaded inside the Visual Editor iframe.
  *
  * Self-sufficient: callers don't need to separately check {@link isBrowser} or {@link isIframe}.
@@ -114,16 +114,16 @@ export function isSyncEnabled(): boolean {
 }
 
 /**
- * Returns the raw `enableSync` flag passed to {@link localessInit}, without the
+ * Returns the raw `enableSync` flag passed to {@link defineLocaless}, without the
  * {@link isBrowser} / {@link isIframe} gating that {@link isSyncEnabled} applies.
  *
- * Module-scope state set by `localessInit()` in a Server Component is not visible to code
+ * Module-scope state set by `defineLocaless()` in a Server Component is not visible to code
  * bundled into a separate Client Component module graph (Next.js App Router bundles Server
  * and Client Components separately). Use this to read the configured flag server-side and
  * pass it down as a prop — e.g. to {@link LocalessSync} — instead of calling `isSyncEnabled()`
  * (or this function) from within a Client Component, where the module-scope value was never set.
  *
- * @returns The `enableSync` value passed to `localessInit`, defaulting to `false`.
+ * @returns The `enableSync` value passed to `defineLocaless`, defaulting to `false`.
  */
 export function isSyncConfigured(): boolean {
   return _sync.isConfigured();
@@ -135,7 +135,7 @@ export function isSyncConfigured(): boolean {
  * Like {@link isSyncConfigured}, readable on the server, so `/rsc`'s `LocalessDocument` can
  * pass it down to its client-only listener.
  *
- * @returns The `debug` value passed to `localessInit` when sync is enabled, defaulting to `false`.
+ * @returns The `debug` value passed to `defineLocaless` when sync is enabled, defaulting to `false`.
  */
 export function isSyncDebug(): boolean {
   return _sync.isDebug();
@@ -144,7 +144,7 @@ export function isSyncDebug(): boolean {
 /**
  * Resolves once the Visual Editor sync script has loaded and `window.localess` is available.
  *
- * Resolves immediately if sync was not enabled via `localessInit`, or if the script has already
+ * Resolves immediately if sync was not enabled via `defineLocaless`, or if the script has already
  * loaded. Never rejects — a failed script load is logged via {@link loadLocalessSync} and resolves
  * anyway, since the rest of the app functions without live editing.
  *
@@ -240,7 +240,7 @@ export function localessSyncOnDocument<T extends ContentData = ContentData>(
 
 export function getOrigin() {
   if (!_origin) {
-    console.error('[Localess] No origin found. Please check if the Localess is initialized. Use localessInit function.');
+    console.error('[Localess] No origin found. Please check if the Localess is initialized. Use defineLocaless function.');
     throw new Error('[Localess] No origin found.');
   }
   return _origin;
@@ -254,7 +254,7 @@ function assetPath(asset: ContentAsset | undefined, suffix: string): string {
 /**
  * Resolves a {@link ContentAsset} to its full URL string.
  *
- * Constructs the URL using the `origin` and `spaceId` from `localessInit`:
+ * Constructs the URL using the `origin` and `spaceId` from `defineLocaless`:
  * `{origin}/api/cdn/v1/spaces/{spaceId}/assets/{asset.uri}`
  *
  * @param asset - The asset an `asset` field holds; `undefined` for an empty field.

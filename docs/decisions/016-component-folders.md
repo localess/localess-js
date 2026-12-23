@@ -31,7 +31,7 @@ identifies a schema in its space. The CLI names generated types with it.
 3. **A file and a schema match by schema type name.** `schemaTypeName` in `@localess/model` gives it; the registry keys files and
    `components` entries by it, and looks `data._schema` up through it. Any file naming convention works without configuration:
    `hero-banner.tsx` and `HeroBanner.tsx` both serve `hero-banner` and `HeroBanner`. **`componentNaming` is removed** from the
-   folder-scanning integrations. A hand-written registry passed to `localessInit()` keeps exact keys, as before.
+   folder-scanning integrations. A hand-written registry passed to `defineLocaless()` keeps exact keys, as before.
 4. **Each framework's conventions decide which files count and which export is the component:**
 
    | Package                | Files            | Skipped                                                   | Export                                                      |
@@ -51,9 +51,9 @@ identifies a schema in its space. The CLI names generated types with it.
    reach it. Astro's `enableFallbackComponent` and `customFallbackComponent` become `fallbackComponent: true | '<path>'`. _Update
    (2026-12-22):_ `true` and the package's `FallbackComponent.astro` are removed before 5.0.0: it showed the default message in a box, and
    no other package has one. The option is a path where the setup is a config file (`@localess/react/vite`, `@localess/nuxt`,
-   `@localess/astro`) and the component itself where it is app code (`localessInit()`, Vue's plugin, Angular's `withLocalessComponents()`),
-   as `components` is. Everywhere `false` renders nothing for such a block and logs no warning: a site chooses to hide it, so nothing
-   overrides the choice, not even the Visual Editor.
+   `@localess/astro`) and the component itself where it is app code (`defineLocaless()`, Vue's plugin, Angular's
+   `withLocalessComponents()`), as `components` is. Everywhere `false` renders nothing for such a block and logs no warning: a site chooses
+   to hide it, so nothing overrides the choice, not even the Visual Editor.
 
 ## Consequences
 

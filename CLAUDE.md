@@ -84,10 +84,10 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 2. **`@localess/client` is server-side only, with one exception.** Never suggest using it in browser/client-side code, and a secret token
    must never be exposed client-side. The one exception: Localess now also issues **public tokens** (read-only, published content and
    translations only) that are safe to use client-side — currently supported in `@localess/react` (a browser-only app, such as a Vite SPA,
-   that creates its `localessClient({ token })` from `@localess/react` in the browser; `localessInit()` and the Vite plugin render only and
-   take no token: never give them one), `@localess/angular` (its unified `provideLocaless({ token, ... })`, where the token's type is
+   that creates its `localessClient({ token })` from `@localess/react` in the browser; `defineLocaless()` and the Vite plugin render only
+   and take no token: never give them one), `@localess/angular` (its unified `provideLocaless({ token, ... })`, where the token's type is
    determined by the app's rendering mode), `@localess/vue` (the `Localess` plugin's `token` in CSR apps), `@localess/svelte`
-   (`localessInit({ token })` in CSR apps), and `@localess/nuxt` (its `token` option is public and goes to `runtimeConfig.public`; the
+   (`defineLocaless({ token })` in CSR apps), and `@localess/nuxt` (its `token` option is public and goes to `runtimeConfig.public`; the
    secret goes in `serverToken` — see ADR 011). `@localess/astro` has not been reworked for this yet — treat its token as secret-only until
    it is. `@localess/cli` uses a **management token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess
    5 token names its type in its prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK

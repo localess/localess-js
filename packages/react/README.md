@@ -25,7 +25,7 @@ Localess issues three kinds of token, in the space settings. Which one goes wher
 | Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
 | Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
-Only `localessClient()`, which fetches, takes a token. `localessInit()`, which registers your components and turns on live editing, takes
+Only `localessClient()`, which fetches, takes a token. `defineLocaless()`, which registers your components and turns on live editing, takes
 none, and neither does the Vite plugin. So an app that fetches on the server (Server Components, loaders, server functions) ships no token
 to the browser. A browser-only app fetches there, with a Public token. The deployment editors open in the Visual Editor needs a Preview
 token with `version: 'draft'` to show unpublished changes. Details: [docs/setup.md](./docs/setup.md#the-token).
@@ -62,7 +62,7 @@ your own; `NODE_ENV` is `production` on both.
 
 ```tsx
 // lib/localess.ts: imported by the layout, and by whatever fetches
-import { localessClient, localessInit } from '@localess/react/rsc';
+import { defineLocaless, localessClient } from '@localess/react/rsc';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
 const preview = process.env.LOCALESS_PREVIEW === 'true';
@@ -77,7 +77,7 @@ export const client = localessClient({
 });
 
 // Sets up rendering. It takes no token.
-localessInit({
+defineLocaless({
   ...space,
   enableSync: preview,
   components: { Page, HeroSection, Footer }, // keys = schema ids
@@ -124,7 +124,7 @@ registered in the browser. It needs a running server. For `output: 'export'`, se
 
 ## Quick start: TanStack Start, React Router v7, Remix Vite
 
-The Vite plugin registers the components in a folder and generates one `localessInit()` call for the server and the browser. It takes no
+The Vite plugin registers the components in a folder and generates one `defineLocaless()` call for the server and the browser. It takes no
 token.
 
 ```ts
@@ -148,7 +148,7 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
-Import `'virtual:localess-init'` once in the root route (`src/routes/__root.tsx` in TanStack Start, `app/root.tsx` in React Router v7).
+Import `'virtual:localess'` once in the root route (`src/routes/__root.tsx` in TanStack Start, `app/root.tsx` in React Router v7).
 
 Fetch with a client in a server-only file; both frameworks keep a `*.server.ts` file out of the browser:
 
@@ -182,10 +182,10 @@ export const client = localessClient({ ...space, token: import.meta.env.VITE_LOC
 
 ```tsx
 // main.tsx
-import { localessInit } from '@localess/react';
+import { defineLocaless } from '@localess/react';
 import { space } from './localess';
 
-localessInit({
+defineLocaless({
   ...space,
   enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true',
   components: { Page, HeroSection, Footer },
@@ -258,17 +258,17 @@ Each schema becomes a type named after its id (`HeroSection`). Import the schema
 
 ## Documentation
 
-| File                                              | Covers                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                     |
-| [setup.md](./docs/setup.md)                       | `localessInit()` and `localessClient()`, tokens, the component registry, generated types, fetch options |
-| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, TanStack Query or SWR, `useEffect`                     |
-| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                           |
-| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events          |
-| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                   |
-| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                   |
-| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                |
-| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                       |
+| File                                              | Covers                                                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                       |
+| [setup.md](./docs/setup.md)                       | `defineLocaless()` and `localessClient()`, tokens, the component registry, generated types, fetch options |
+| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, TanStack Query or SWR, `useEffect`                       |
+| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                             |
+| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events            |
+| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                     |
+| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                     |
+| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                  |
+| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                         |
 
 Guides on the Localess website: [Next.js](https://localess.app/docs/frameworks/next),
 [React Router](https://localess.app/docs/frameworks/react-router), [TanStack Start](https://localess.app/docs/frameworks/tanstack-start).

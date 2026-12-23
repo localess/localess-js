@@ -16,17 +16,17 @@ describe('client', () => {
     spaceId: 'space-1',
   };
 
-  it('throws when getOrigin is called before localessInit', async () => {
+  it('throws when getOrigin is called before defineLocaless', async () => {
     const state = await import('./client.js');
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() => state.getOrigin()).toThrow('[Localess] No origin found.');
   });
 
-  it('localessInit returns nothing, and sets the origin', async () => {
+  it('defineLocaless returns nothing, and sets the origin', async () => {
     const state = await import('./client.js');
 
-    expect(state.localessInit(baseOptions)).toBeUndefined();
+    expect(state.defineLocaless(baseOptions)).toBeUndefined();
     expect(state.getOrigin()).toBe(baseOptions.origin);
   });
 
@@ -38,15 +38,15 @@ describe('client', () => {
 
     afterEach(() => vi.unstubAllEnvs());
 
-    it('localessInit prints the configuration once, without the rows of the client', async () => {
+    it('defineLocaless prints the configuration once, without the rows of the client', async () => {
       const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
       const log = vi.spyOn(console, 'log').mockImplementation(() => {});
       const state = await import('./client.js');
       const UnknownBlock = () => null;
       const options = { ...baseOptions, components: { page: () => null }, fallbackComponent: UnknownBlock, enableSync: true };
 
-      state.localessInit(options);
-      state.localessInit(options);
+      state.defineLocaless(options);
+      state.defineLocaless(options);
 
       expect(group).toHaveBeenCalledTimes(1);
       expect(group.mock.calls[0][0]).toMatch(/^\[Localess\] @localess\/react \S+ configuration$/);
@@ -57,24 +57,24 @@ describe('client', () => {
       expect(message).not.toMatch(/ (Token|Version|Cache) /);
     });
 
-    it('localessInit prints nothing when the Vite plugin printed it', async () => {
+    it('defineLocaless prints nothing when the Vite plugin printed it', async () => {
       const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
       const state = await import('./client.js');
 
-      state.localessInit({ ...baseOptions, __configPrinted: true } as any);
+      state.defineLocaless({ ...baseOptions, __configPrinted: true } as any);
 
       expect(group).not.toHaveBeenCalled();
     });
   });
 
-  it('resolveAsset returns no URL before localessInit', async () => {
+  it('resolveAsset returns no URL before defineLocaless', async () => {
     const state = await import('./client.js');
     expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' })).toBe('');
   });
 
   it('resolveAsset builds the asset URL from the initialized origin and spaceId', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1'
@@ -83,7 +83,7 @@ describe('client', () => {
 
   it('resolveAsset appends transform params as a query string', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     expect(state.resolveAsset({ kind: 'asset', uri: 'asset-1' } as any, { w: 800 })).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1?w=800'
@@ -92,7 +92,7 @@ describe('client', () => {
 
   it('resolveAssetOriginal builds the passthrough URL with no query string', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     expect(state.resolveAssetOriginal({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/original'
@@ -101,7 +101,7 @@ describe('client', () => {
 
   it('asset URLs match @localess/client: trailing slashes stripped, the asset id encoded', async () => {
     const state = await import('./client.js');
-    state.localessInit({ ...baseOptions, origin: 'https://cms.example.com/' });
+    state.defineLocaless({ ...baseOptions, origin: 'https://cms.example.com/' });
     const asset = { kind: 'asset', uri: 'a/b' } as any;
 
     expect(state.resolveAsset(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb');
@@ -114,7 +114,7 @@ describe('client', () => {
 
   it('asset URLs are empty for an empty asset field, as @localess/client builds them', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
     const client = state.localessClient({ ...baseOptions, token: 'pub_token123' });
 
     for (const asset of [undefined, { kind: 'asset', uri: null }, { kind: 'asset' }, { kind: 'asset', uri: '' }] as any[]) {
@@ -129,34 +129,34 @@ describe('client', () => {
 
   it('resolveAssetDownload builds the attachment URL with no query string', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     expect(state.resolveAssetDownload({ kind: 'asset', uri: 'asset-1' } as any)).toBe(
       'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1/download'
     );
   });
 
-  it('localessInit populates the component registry, and a later call replaces it entirely', async () => {
+  it('defineLocaless populates the component registry, and a later call replaces it entirely', async () => {
     const state = await import('./client.js');
     const ComponentA = () => null;
     const ComponentB = () => null;
 
-    state.localessInit({ ...baseOptions, components: { a: ComponentA } });
+    state.defineLocaless({ ...baseOptions, components: { a: ComponentA } });
     expect(state.getComponent('a')).toBe(ComponentA);
 
-    state.localessInit({ ...baseOptions, components: { b: ComponentB } });
+    state.defineLocaless({ ...baseOptions, components: { b: ComponentB } });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(state.getComponent('a')).toBeUndefined();
     expect(state.getComponent('b')).toBe(ComponentB);
   });
 
-  it('localessInit sets the fallback component', async () => {
+  it('defineLocaless sets the fallback component', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
     expect(state.getFallbackComponent()).toBeUndefined();
 
     const Fallback = () => null;
-    state.localessInit({ ...baseOptions, fallbackComponent: Fallback });
+    state.defineLocaless({ ...baseOptions, fallbackComponent: Fallback });
     expect(state.getFallbackComponent()).toBe(Fallback);
   });
 
@@ -168,16 +168,16 @@ describe('client', () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
-  it('isSyncEnabled is false when enableSync was not passed to localessInit', async () => {
+  it('isSyncEnabled is false when enableSync was not passed to defineLocaless', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     expect(state.isSyncEnabled()).toBe(false);
   });
 
   it('isSyncEnabled is false when enableSync is true but not running inside an iframe', async () => {
     const state = await import('./client.js');
-    state.localessInit({ ...baseOptions, enableSync: true });
+    state.defineLocaless({ ...baseOptions, enableSync: true });
 
     // jsdom's default window is not embedded in an iframe (window.top === window.self).
     expect(state.isSyncEnabled()).toBe(false);
@@ -185,28 +185,28 @@ describe('client', () => {
 
   it('isSyncDebug reflects the debug option when sync is enabled', async () => {
     const state = await import('./client.js');
-    state.localessInit({ ...baseOptions, enableSync: true, debug: true });
+    state.defineLocaless({ ...baseOptions, enableSync: true, debug: true });
 
     expect(state.isSyncDebug()).toBe(true);
   });
 
   it('isSyncDebug is false by default', async () => {
     const state = await import('./client.js');
-    state.localessInit({ ...baseOptions, enableSync: true });
+    state.defineLocaless({ ...baseOptions, enableSync: true });
 
     expect(state.isSyncDebug()).toBe(false);
   });
 
   it('localessSyncReady resolves even when sync was never enabled', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
 
     await expect(state.localessSyncReady()).resolves.toBeUndefined();
   });
 
   it('localessSyncOn is a no-op when sync is disabled', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
     const callback = vi.fn();
 
     state.localessSyncOn('change', callback);
@@ -216,7 +216,7 @@ describe('client', () => {
 
   it('localessSyncOnChange is a no-op when sync is disabled', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
     const callback = vi.fn();
 
     state.localessSyncOnChange(callback);
@@ -224,12 +224,12 @@ describe('client', () => {
     expect(callback).not.toHaveBeenCalled();
   });
 
-  it('a second localessInit call replaces the settings, such as enableSync', async () => {
+  it('a second defineLocaless call replaces the settings, such as enableSync', async () => {
     const state = await import('./client.js');
-    state.localessInit(baseOptions);
+    state.defineLocaless(baseOptions);
     expect(state.isSyncConfigured()).toBe(false);
 
-    state.localessInit({ ...baseOptions, enableSync: true });
+    state.defineLocaless({ ...baseOptions, enableSync: true });
 
     expect(state.getOrigin()).toBe(baseOptions.origin);
     expect(state.isSyncConfigured()).toBe(true);

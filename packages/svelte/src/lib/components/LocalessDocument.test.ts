@@ -6,7 +6,7 @@ import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import MapsProbe from '../__fixtures__/maps-probe.svelte';
 import TitleProbe from '../__fixtures__/title-probe.svelte';
 import * as state from '../client.js';
-import { localessInit } from '../client.js';
+import { defineLocaless } from '../client.js';
 import LocalessDocument from './LocalessDocument.svelte';
 
 const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
@@ -24,7 +24,7 @@ describe('LocalessDocument', () => {
   });
 
   it('renders the registered component using document.data', () => {
-    localessInit({ ...baseOptions, components: { page: TitleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: TitleProbe as any } });
 
     render(LocalessDocument, { document: { id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any });
 
@@ -32,7 +32,7 @@ describe('LocalessDocument', () => {
   });
 
   it('passes document.locale to the component', () => {
-    localessInit({ ...baseOptions, components: { page: LocaleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: LocaleProbe as any } });
 
     render(LocalessDocument, { document: { id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any });
 
@@ -40,7 +40,7 @@ describe('LocalessDocument', () => {
   });
 
   it('re-renders with the edits of its own document', async () => {
-    localessInit({ ...baseOptions, components: { page: TitleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: TitleProbe as any } });
     const spy = vi.spyOn(state, 'localessSyncOnDocument');
 
     render(LocalessDocument, { document: { id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any });
@@ -57,7 +57,7 @@ describe('LocalessDocument', () => {
   });
 
   it('renders the links, references and assets sent with an edit, and keeps them for an edit without them', async () => {
-    localessInit({ ...baseOptions, components: { page: MapsProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: MapsProbe as any } });
     const spy = vi.spyOn(state, 'localessSyncOnDocument');
     const { rerender } = render(LocalessDocument, {
       document: { id: 'c1', data: { _schema: 'page', title: 'Hello' }, ...maps('old') } as any,
@@ -81,7 +81,7 @@ describe('LocalessDocument', () => {
   });
 
   it('removes its sync subscription on unmount', () => {
-    localessInit({ ...baseOptions, components: { page: TitleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: TitleProbe as any } });
     const unsubscribe = vi.fn();
     vi.spyOn(state, 'localessSyncOnDocument').mockReturnValue(unsubscribe);
 
@@ -94,7 +94,7 @@ describe('LocalessDocument', () => {
   });
 
   it('re-renders with the new content when the document prop changes (e.g. client-side navigation to a new slug)', async () => {
-    localessInit({ ...baseOptions, components: { page: TitleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: TitleProbe as any } });
 
     const { rerender } = render(LocalessDocument, {
       document: { _id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Home' } } as any,

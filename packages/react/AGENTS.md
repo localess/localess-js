@@ -23,13 +23,13 @@ Details: `docs/entry-points.md`.
 
 ## Rules
 
-- **`localessInit()` renders, `localessClient()` fetches.** Only the client takes a token;
-  `localessInit()` (components, live editing) returns nothing. Keep the client in a server-only
+- **`defineLocaless()` renders, `localessClient()` fetches.** Only the client takes a token;
+  `defineLocaless()` (components, live editing) returns nothing. Keep the client in a server-only
   file (`import 'server-only'` in Next.js, `*.server.ts` in React Router and TanStack Start).
 - **Tokens: keep a Preview token on the server.** A browser that fetches gets a Public
   one. The SDK accepts both, so nothing stops a leak. `mgt_…` tokens are for `@localess/cli`.
 - **A `'use client'` file rendering `@localess/react`'s `LocalessDocument` needs its own
-  `localessInit()`**: the server's call does not reach the browser. `/rsc`'s needs none.
+  `defineLocaless()`**: the server's call does not reach the browser. `/rsc`'s needs none.
 - **No fetching hook:** a browser-only app uses a router loader, TanStack Query or SWR.
 - **Import from an `@localess/react` entry point, never `@localess/client`.**
 - **Components are matched on `data._schema`** (with the underscore). The Vite plugin's
@@ -56,7 +56,7 @@ Open only the file the task needs.
 | File | Read it to |
 |---|---|
 | `docs/entry-points.md` | choose an import path; what `/ssr` and `/rsc` include and leave out |
-| `docs/setup.md` | set up `localessInit()` and `localessClient()`; pick a token; register components; use generated types; fetch in a locale; route CMS pages; cache and revalidate in Next.js |
+| `docs/setup.md` | set up `defineLocaless()` and `localessClient()`; pick a token; register components; use generated types; fetch in a locale; route CMS pages; cache and revalidate in Next.js |
 | `docs/browser-fetching.md` | fetch in a browser-only app: a router loader, TanStack Query, SWR, `useEffect` |
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |

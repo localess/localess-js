@@ -4,7 +4,7 @@
 
 ## What this demonstrates
 
-- `localess()` from `@localess/react/vite` in `vite.config.ts`, alongside `tanstackStart()` — automates `localessInit()` and component registration for this Vite-based SSR framework
+- `localess()` from `@localess/react/vite` in `vite.config.ts`, alongside `tanstackStart()` — automates `defineLocaless()` and component registration for this Vite-based SSR framework
 - A server function (`getPageContent` in `src/shared/server/`) fetching CMS content with the client of `src/shared/server/localess.server.ts`, the one file with a token, called from the catch-all route
 - Active-locale detection via `useLocation()` + `resolveLocaleAndSlug()` in `src/routes/__root.tsx`, driving both an active-locale nav link and a light/dark theme toggle (`src/components/theme-toggle.tsx`) — UX patterns on top of the SDK, not part of its API
 - **Translations** for interface text: the root route's `loader` calls the `getTranslations` server function (`src/shared/server/get-translations.ts`) for the URL's locale, and the nav names each locale from the `locale.<id>` keys (`localeName()` in `src/shared/utils/locales.ts`).

@@ -38,19 +38,19 @@ pnpm add @localess/svelte svelte
 
 ## Setup
 
-Call `localessInit()` once in your root layout, registering the components that render your schemas. From the
+Call `defineLocaless()` once in your root layout, registering the components that render your schemas. From the
 [SvelteKit playground](../../playgrounds/svelte-kit-ssr):
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
-  import { localessInit } from '@localess/svelte';
+  import { defineLocaless } from '@localess/svelte';
   import Button from '#lib/components/localess/Button.svelte';
   import Page from '#lib/components/localess/Page.svelte';
 
   let { children } = $props();
 
-  localessInit({
+  defineLocaless({
     origin: 'https://demo.localess.org',
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
     token: 'Y4rvboPnyzVeC7LddEK5', // public token — safe for the client bundle
@@ -62,11 +62,11 @@ Call `localessInit()` once in your root layout, registering the components that 
 {@render children()}
 ```
 
-> **Security:** the layout reaches the browser, so only ever pass a **public** (read-only) token to `localessInit`. Secret tokens belong in
-> `+page.server.ts` — see below.
+> **Security:** the layout reaches the browser, so only ever pass a **public** (read-only) token to `defineLocaless`. Secret tokens belong
+> in `+page.server.ts` — see below.
 
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of the "No component for schema …"
-message; `false` renders nothing. Call `localessInit()` in server-rendered apps too: it holds the component registry. Every option:
+message; `false` renders nothing. Call `defineLocaless()` in server-rendered apps too: it holds the component registry. Every option:
 [setup.md](./docs/setup.md).
 
 ---
@@ -193,14 +193,14 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 
 ## Documentation
 
-| File                                            | Covers                                                                                             |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | Tokens, `localessInit()` and its options, registering components, `getLocaless()`, generated types |
-| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages      |
-| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes             |
-| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument` |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                 |
-| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                       |
+| File                                            | Covers                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | Tokens, `defineLocaless()` and its options, registering components, `getLocaless()`, generated types |
+| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages        |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes               |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument`   |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                   |
+| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                         |
 
 Guide on the Localess website: [SvelteKit](https://localess.app/docs/frameworks/sveltekit).
 

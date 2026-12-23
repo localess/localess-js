@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ params }) => {
 ```
 
 SvelteKit serializes `data` into the page, so the browser renders the same content without fetching. The root layout still calls
-`localessInit()` (`docs/setup.md`): it holds the component registry.
+`defineLocaless()` (`docs/setup.md`): it holds the component registry.
 
 ### Prerendering
 
@@ -77,7 +77,7 @@ The HTML holds what the build fetched: use a Public token, or drafts end up in a
 
 ## In the browser: `getLocaless()`
 
-In an app with no server, fetch with the client `localessInit()` created. `getLocaless()` reads it from context, so call it while the
+In an app with no server, fetch with the client `defineLocaless()` created. `getLocaless()` reads it from context, so call it while the
 component initializes, and render the promise with `{#await}`:
 
 ```svelte

@@ -9,9 +9,9 @@ The static-prerendering counterpart to the `react-router-ssr` playground: `ssr: 
   every locale × slug path, and the loaders to fetch the pages. The `.server` in its name keeps it, and its token, out of the browser bundle
 - The same `localess()` setup as `react-router-ssr` for the actual page rendering at build time
 - **Live editing in the Visual Editor** on the static build: `enableSync: true` in `localess()`, and `catch-all.tsx` renders the default
-  export's `LocalessDocument`, which applies the editor's edits in the browser. `virtual:localess-init`, imported in `app/root.tsx`, sets up
-  the browser's registry as well as the build's. Sync does nothing outside an iframe, so one build serves visitors and the editor here; for
-  a real site, build twice instead: the public site with sync off, and a preview build for the editor with it on
+  export's `LocalessDocument`, which applies the editor's edits in the browser. `virtual:localess`, imported in `app/root.tsx`, sets up the
+  browser's registry as well as the build's. Sync does nothing outside an iframe, so one build serves visitors and the editor here; for a
+  real site, build twice instead: the public site with sync off, and a preview build for the editor with it on
 - Same active-locale nav link + theme toggle UX as the SSR variant, now baked into static HTML
 - **Translations** for interface text: a `loader` on the root route (`app/root.tsx`) fetches `getTranslations()` for the URL's locale, read
   from the route's `params["*"]` (the URL of a data request ends in `.data`, so `/fr` loads `/fr.data`) at build time, and `Layout` reads it

@@ -14,7 +14,7 @@ export { LocalessApiError } from '@localess/client';
  * pattern) is never assignable to a registry slot typed with a concrete `ContentData` — only
  * `any` keeps every schema-specific component assignable here.
  *
- * Only used at the **registration** surface (`localessInit`'s `components`/`fallbackComponent`).
+ * Only used at the **registration** surface (`defineLocaless`'s `components`/`fallbackComponent`).
  * The registry's internal storage
  * and lookup (`getComponent`/`getFallbackComponent`) intentionally stay typed as the looser
  * `React.ElementType` — the render call sites pass a `ref` through, which only
@@ -24,7 +24,7 @@ export { LocalessApiError } from '@localess/client';
 export type AnyLocalessComponent = React.ComponentType<LocalessSchemaProps<any>>;
 
 /**
- * Options of {@link localessInit}: the space, the components and Visual Editor sync. The token, the content version and the
+ * Options of {@link defineLocaless}: the space, the components and Visual Editor sync. The token, the content version and the
  * cache belong to the client that fetches, `localessClient()`.
  */
 export type LocalessOptions = {

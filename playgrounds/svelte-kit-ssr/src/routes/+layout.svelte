@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { localessInit } from '@localess/svelte';
+  import { defineLocaless } from '@localess/svelte';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -21,7 +21,7 @@
 
   let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
-  localessInit({
+  defineLocaless({
     origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
     spaceId: 'e2e-space', // Replace it for your spaceId
     token: 'pub_E2ePublicToken000000000000000000000000', // Replace it for your token — public, safe for the client bundle

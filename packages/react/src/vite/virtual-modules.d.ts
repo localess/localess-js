@@ -11,11 +11,11 @@
  * { "compilerOptions": { "types": ["vite/client", "@localess/react/vite/virtual-modules"] } }
  * ```
  *
- * Without this, a bare `import 'virtual:localess-init'` (the documented usage — see
+ * Without this, a bare `import 'virtual:localess'` (the documented usage — see
  * the package's `docs/vite-plugin.md`) fails to resolve under `tsc`, surfacing as a hard error on any tsconfig with
  * `noUncheckedSideEffectImports: true`.
  */
-declare module 'virtual:localess-init' {}
+declare module 'virtual:localess' {}
 
 /**
  * Internal-only — generated code inside `vitePluginLocalessComponents` imports this module, but

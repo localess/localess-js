@@ -27,7 +27,7 @@ function componentName(component: Component<any>): string {
   return file || component.name || 'your component';
 }
 
-export function localessInit(options: LocalessSvelteInitOptions): LocalessClient {
+export function defineLocaless(options: LocalessSvelteInitOptions): LocalessClient {
   const { components, fallbackComponent, enableSync, ...restOptions } = options;
   _client = localessClient(restOptions);
   _components = components || {};
@@ -45,7 +45,7 @@ export function localessInit(options: LocalessSvelteInitOptions): LocalessClient
 
 export function getLocalessClient(): LocalessClient {
   if (!_client) {
-    throw new Error('[Localess] No client found. Please check if the Localess is initialized. Use localessInit.');
+    throw new Error('[Localess] No client found. Please check if the Localess is initialized. Use defineLocaless.');
   }
   return _client;
 }

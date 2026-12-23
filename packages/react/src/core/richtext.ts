@@ -79,7 +79,7 @@ export interface LocalessReactRichTextOptions {
   components?: LocalessReactRichTextComponents;
   /** Attributes to add to the default elements, per type. */
   attributes?: LocalessReactRichTextAttributes;
-  /** Builds the `src` of the images that show an asset. By default the asset's address in the space `localessInit` set up. */
+  /** Builds the `src` of the images that show an asset. By default the asset's address in the space `defineLocaless` set up. */
   assetLink?: LocalessRichTextAssetLink;
 }
 

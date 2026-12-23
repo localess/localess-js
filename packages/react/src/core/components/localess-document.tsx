@@ -33,7 +33,7 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
  * activates on top — no loading state needed.
  *
  * Sync only activates when {@link isSyncEnabled} returns `true` — `enableSync: true` was passed
- * to `localessInit`, the code is running in the browser, and the page is inside the Visual Editor
+ * to `defineLocaless`, the code is running in the browser, and the page is inside the Visual Editor
  * iframe.
  *
  * **Requires `'use client'`** — must be used inside a Client Component boundary in Next.js

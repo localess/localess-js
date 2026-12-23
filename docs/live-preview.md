@@ -37,7 +37,7 @@ The layout and the rules for extending the event union are in
   too early. It is shared only while its tag is in the page: a removed tag (a test's cleanup, a router that replaces `<head>`) means the
   next call loads again. That replaced the `@internal` `resetSyncForTest()`, as `init(origin, false)` replaced the controller's `reset()`,
   so no test-only member is in the public types.
-- **The last `init` wins.** A falsy flag turns sync off rather than being ignored, as the framework packages' `localessInit` promises for
+- **The last `init` wins.** A falsy flag turns sync off rather than being ignored, as the framework packages' `defineLocaless` promises for
   the rest of their state ("calling it again overwrites"). Turning off removes the controller's subscriptions (each registers its
   unsubscribe in a set) and its edit tracking. A counter of `init` calls keeps a load that finishes after a newer `init` from tracking edits
   twice, or at all once sync is off.

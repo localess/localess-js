@@ -21,7 +21,7 @@ function countComponentFiles(root: string, componentsDir: string, fallbackCompon
 }
 
 /**
- * Prints the configuration in the terminal when the dev server or a build starts. The generated `localessInit()` call then
+ * Prints the configuration in the terminal when the dev server or a build starts. The generated `defineLocaless()` call then
  * prints none. A Vitest run, which loads the app's Vite config too, prints nothing.
  */
 export function vitePluginLocalessConfigMessage(options: LocalessOptions): Plugin {

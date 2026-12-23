@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../core/client.js';
+import { defineLocaless } from '../core/client.js';
 import { LocalessServerDocument } from './localess-document.js';
 
 const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
@@ -20,7 +20,7 @@ describe('LocalessServerDocument', () => {
   });
 
   it('renders the registered component using document.data', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     render(<LocalessServerDocument document={{ _id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
@@ -28,7 +28,7 @@ describe('LocalessServerDocument', () => {
   });
 
   it('passes document.locale to the component', () => {
-    localessInit({ ...baseOptions, components: { page: DatedPage } });
+    defineLocaless({ ...baseOptions, components: { page: DatedPage } });
 
     render(<LocalessServerDocument document={{ id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any} />);
 

@@ -1,6 +1,6 @@
 # Rendering content: `LocalessDocument`, `LocalessComponent`
 
-A document's `data` is a tree of blocks; each block's `_schema` names the schema it was written with. The registry of `localessInit()`
+A document's `data` is a tree of blocks; each block's `_schema` names the schema it was written with. The registry of `defineLocaless()`
 (`docs/setup.md`) maps each schema to a component, and two components render the tree with it:
 
 |                                   | `LocalessDocument`                        | `LocalessComponent`                      |

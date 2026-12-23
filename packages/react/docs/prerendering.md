@@ -7,7 +7,7 @@ lookup and fallback as `LocalessComponent` and `LocalessDocument`, with no edito
 
 ```tsx
 import { LocalessServerDocument } from '@localess/react/ssr';
-import { client } from '@/lib/localess'; // calls localessInit() too: setup.md
+import { client } from '@/lib/localess'; // calls defineLocaless() too: setup.md
 import type { Page } from '../../.localess/localess';
 
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
@@ -27,18 +27,18 @@ Under Next.js `output: 'export'` there is no server at request time, so `/rsc`'s
 client-side `LocalessDocument` (`import { LocalessDocument } from "@localess/react"`) instead. It keeps the document in state and applies
 editor events in the browser.
 
-Next.js bundles Server and Client Components into separate module graphs, and `localessInit()` stores the components and the sync flag in
-module state. The blocks render in the Client Component here, so call `localessInit()` in the `'use client'` file that renders
+Next.js bundles Server and Client Components into separate module graphs, and `defineLocaless()` stores the components and the sync flag in
+module state. The blocks render in the Client Component here, so call `defineLocaless()` in the `'use client'` file that renders
 `LocalessDocument`, not in a server file. It takes no token: the page already holds its content, and the editor sends the edits.
 
 ```tsx
 // app/[locale]/page-client.tsx
 'use client';
-import { localessInit, LocalessDocument } from '@localess/react';
+import { defineLocaless, LocalessDocument } from '@localess/react';
 import type { Content } from '@localess/react';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
-localessInit({
+defineLocaless({
   origin: process.env.NEXT_PUBLIC_LOCALESS_ORIGIN!,
   spaceId: process.env.NEXT_PUBLIC_LOCALESS_SPACE_ID!,
   enableSync: process.env.NEXT_PUBLIC_LOCALESS_PREVIEW === 'true',
@@ -90,16 +90,15 @@ with a Preview token and `version: 'draft'`, and rebuild the preview on publish.
 For `default` and `standalone` builds, prefer `/rsc`'s `LocalessDocument`, which needs none of this.
 
 **React Router v7 (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no call of yours: the `localess()` Vite plugin's
-`virtual:localess-init` sets up the build and the browser alike. Set `enableSync: true` in `localess()`, import `virtual:localess-init` in a
-module the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s.
+`virtual:localess` sets up the build and the browser alike. Set `enableSync: true` in `localess()`, import `virtual:localess` in a module
+the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s.
 
 ## Prerendering pages
 
 To prerender CMS pages, the build needs the list of paths before it renders any page. Read it with the client the pages use.
 
 **React Router v7 and TanStack Start** compute the list in their config file, which runs before any Vite plugin or virtual module exists.
-Import the client's file there by a relative path. It works because that file imports only `@localess/react/ssr`, not
-`virtual:localess-init`:
+Import the client's file there by a relative path. It works because that file imports only `@localess/react/ssr`, not `virtual:localess`:
 
 ```ts
 // react-router.config.ts

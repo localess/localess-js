@@ -24,7 +24,7 @@ import { LocalessComponent } from '@localess/react';
 1. It reads `data._schema` and looks up the registered component.
 2. Found: it renders that component with `data`, `links`, `references`, `assets`, `locale`, any extra props you pass, and the `data-ll-id` /
    `data-ll-schema` attributes the Visual Editor uses.
-3. Not found: it renders `fallbackComponent` with the same props, minus the `data-ll-*` attributes. `localessInit()` takes the component,
+3. Not found: it renders `fallbackComponent` with the same props, minus the `data-ll-*` attributes. `defineLocaless()` takes the component,
    the Vite plugin the path of its file.
 4. Not found, and `fallbackComponent: false`: it renders nothing and logs nothing. An element you put around each block, such as an `<li>`,
    stays.
@@ -95,7 +95,7 @@ There are two implementations:
   server, not `output: 'export'`. See [visual-editor.md](visual-editor.md#how-rsc-live-editing-works).
 - **`@localess/react`**: a client component that renders `document.data` and applies `input` and `change` events for its own `document.id`,
   until it is given another document, as a router does when a link leads to another page of the same route. Render it in a `'use client'`
-  file. It reads the registry and the sync flag of the browser's module graph, so it needs a client-side `localessInit()` (see
+  file. It reads the registry and the sync flag of the browser's module graph, so it needs a client-side `defineLocaless()` (see
   [prerendering.md](prerendering.md#live-editing-on-a-static-export)).
 
 ```tsx

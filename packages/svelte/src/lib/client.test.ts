@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getComponent, getFallbackComponent, isSyncEnabled, localessInit, localessSyncOn, localessSyncOnChange } from './client.js';
+import { defineLocaless, getComponent, getFallbackComponent, isSyncEnabled, localessSyncOn, localessSyncOnChange } from './client.js';
 
 class FakeComponent {}
 
@@ -30,8 +30,8 @@ describe('client', () => {
     delete (window as any).localess;
   });
 
-  it('localessInit registers components and returns a client', () => {
-    const client = localessInit({
+  it('defineLocaless registers components and returns a client', () => {
+    const client = defineLocaless({
       origin: 'https://example.com',
       spaceId: 'space-1',
       token: 'pub_publictoken',
@@ -42,8 +42,8 @@ describe('client', () => {
     expect(getComponent('missing')).toBeUndefined();
   });
 
-  it('localessInit registers a fallback component', () => {
-    localessInit({
+  it('defineLocaless registers a fallback component', () => {
+    defineLocaless({
       origin: 'https://example.com',
       spaceId: 'space-1',
       token: 'pub_publictoken',
@@ -53,42 +53,42 @@ describe('client', () => {
   });
 
   it('isSyncEnabled is false when enableSync was not passed', () => {
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
     expect(isSyncEnabled()).toBe(false);
   });
 
   it('localessSyncOn is a no-op when sync is disabled', () => {
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
     const callback = vi.fn();
     localessSyncOn('input', callback);
     expect(callback).not.toHaveBeenCalled();
   });
 
   it('localessSyncOnChange is a no-op when sync is disabled', () => {
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken' });
     const callback = vi.fn();
     localessSyncOnChange(callback);
     expect(callback).not.toHaveBeenCalled();
   });
 
-  it('localessInit with enableSync injects the script and enables sync inside the editor frame', () => {
+  it('defineLocaless with enableSync injects the script and enables sync inside the editor frame', () => {
     enterEditorFrame();
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
 
     expect(syncScript()).not.toBeNull();
     expect(isSyncEnabled()).toBe(true);
   });
 
-  it('localessInit passes debug through to the sync script', () => {
+  it('defineLocaless passes debug through to the sync script', () => {
     enterEditorFrame();
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true, debug: true });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true, debug: true });
 
     expect(syncScript()!.getAttribute('data-debug')).toBe('true');
   });
 
   it('localessSyncOn subscribes via window.localess once sync is ready', async () => {
     enterEditorFrame();
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
     const on = vi.fn();
     (window as any).localess = { on, onChange: vi.fn() };
     syncScript()?.dispatchEvent(new Event('load'));
@@ -101,7 +101,7 @@ describe('client', () => {
 
   it('localessSyncOnChange subscribes via window.localess.onChange once sync is ready', async () => {
     enterEditorFrame();
-    localessInit({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
+    defineLocaless({ origin: 'https://example.com', spaceId: 'space-1', token: 'pub_publictoken', enableSync: true });
     const onChange = vi.fn();
     (window as any).localess = { on: vi.fn(), onChange };
     syncScript()?.dispatchEvent(new Event('load'));
@@ -127,10 +127,10 @@ describe('configuration message', () => {
     vi.restoreAllMocks();
   });
 
-  it('localessInit prints it once in development, however often the layout runs', () => {
+  it('defineLocaless prints it once in development, however often the layout runs', () => {
     vi.stubEnv('NODE_ENV', 'development');
-    localessInit({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
-    localessInit({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
+    defineLocaless({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
+    defineLocaless({ ...options, components: { hero: FakeComponent as any }, fallbackComponent: FakeComponent as any });
 
     expect(console.groupCollapsed).toHaveBeenCalledExactlyOnceWith(
       expect.stringMatching(/^\[Localess\] @localess\/svelte \S+ configuration$/)
@@ -145,21 +145,21 @@ describe('configuration message', () => {
   it("names the fallback by its file where Svelte's hot reload wraps it", () => {
     vi.stubEnv('NODE_ENV', 'development');
     const wrapper = Object.assign(() => undefined, { [Symbol('filename')]: 'src/lib/components/Unknown.svelte' });
-    localessInit({ ...options, fallbackComponent: wrapper as any });
+    defineLocaless({ ...options, fallbackComponent: wrapper as any });
 
     expect(vi.mocked(console.log).mock.calls[0][0]).toMatch(/ Fallback +Unknown\n/);
   });
 
-  it('localessInit prints nothing in production', () => {
+  it('defineLocaless prints nothing in production', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    localessInit(options);
+    defineLocaless(options);
 
     expect(console.groupCollapsed).not.toHaveBeenCalled();
   });
 });
 
 describe('getLocalessClient before init', () => {
-  it('throws when called on a fresh module before localessInit', async () => {
+  it('throws when called on a fresh module before defineLocaless', async () => {
     vi.resetModules();
     const state = await import('./client.js');
     expect(() => state.getLocalessClient()).toThrow('[Localess] No client found.');

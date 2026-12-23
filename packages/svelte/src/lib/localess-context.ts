@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
 
-import { localessInit as coreLocalessInit } from './client.js';
+import { defineLocaless as coreDefineLocaless } from './client.js';
 import { LOCALESS_CONTEXT_KEY } from './context-key.js';
 import type { LocalessClient, LocalessSvelteInitOptions } from './models/index.js';
 
@@ -11,8 +11,8 @@ import type { LocalessClient, LocalessSvelteInitOptions } from './models/index.j
  * the top of a root `+layout.svelte`'s `<script>` block — since Svelte's
  * `setContext` only works during that phase.
  */
-export function localessInit(options: LocalessSvelteInitOptions): LocalessClient {
-  const client = coreLocalessInit(options);
+export function defineLocaless(options: LocalessSvelteInitOptions): LocalessClient {
+  const client = coreDefineLocaless(options);
   setContext(LOCALESS_CONTEXT_KEY, client);
   return client;
 }
@@ -20,7 +20,7 @@ export function localessInit(options: LocalessSvelteInitOptions): LocalessClient
 export function getLocaless(): LocalessClient {
   const client = getContext<LocalessClient | undefined>(LOCALESS_CONTEXT_KEY);
   if (!client) {
-    throw new Error('[Localess] getLocaless() called outside a component tree where localessInit() ran.');
+    throw new Error('[Localess] getLocaless() called outside a component tree where defineLocaless() ran.');
   }
   return client;
 }

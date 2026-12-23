@@ -16,7 +16,7 @@ import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from "~/shared/utils/locale
 import { resolveLocaleAndSlug } from "~/shared/utils/route";
 import { ThemeToggle } from "~/components/theme-toggle";
 import "./app.css";
-import "virtual:localess-init";
+import "virtual:localess";
 
 export const links: Route.LinksFunction = () => [];
 

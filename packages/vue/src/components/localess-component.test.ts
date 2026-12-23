@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import { localessInit, setComponentsForTest } from '../client.js';
+import { defineLocaless, setComponentsForTest } from '../client.js';
 import LocalessComponent from './localess-component.vue';
 
 const Hero = defineComponent({
@@ -65,13 +65,13 @@ describe('LocalessComponent', () => {
   it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const options = { origin: 'https://cms.example.com', spaceId: 'space-1' };
-    localessInit({ ...options, components: { probe: PropsProbe }, fallbackComponent: false });
+    defineLocaless({ ...options, components: { probe: PropsProbe }, fallbackComponent: false });
     const missing = mount(LocalessComponent, { props: { data: { _id: 'a', _schema: 'teaser-card' } } });
     const registered = mount(LocalessComponent, { props: { data: { _id: 'b', _schema: 'probe' } } });
     expect(missing.html()).toBe('<!--v-if-->');
     expect(registered.find('.assets-keys').exists()).toBe(true);
     expect(warnSpy).not.toHaveBeenCalled();
-    localessInit(options);
+    defineLocaless(options);
     warnSpy.mockRestore();
   });
 

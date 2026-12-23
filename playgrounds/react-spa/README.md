@@ -7,8 +7,8 @@ reads Localess in the browser, with a **public** token, through `@localess/react
 ## What this demonstrates
 
 - `src/localess.ts` creates the client with `localessClient()` and a **public** token, which is in the bundle every visitor downloads
-- `localessInit()` called once in `src/main.tsx`, before the app renders, with a hand-written component map and `enableSync` for the Visual
-  Editor's live edits. It takes no token
+- `defineLocaless()` called once in `src/main.tsx`, before the app renders, with a hand-written component map and `enableSync` for the
+  Visual Editor's live edits. It takes no token
 - Fetching in the browser with a route's `loader` in `src/pages/content-page.tsx`. The router shows the page once its document is there,
   rendered with `<LocalessDocument>`, and `ContentError` when the loader threw: a missing page (`data-e2e="not-found"`) or Localess being
   down (`data-e2e="error"`), which a browser-only app has no server to answer for. Other ways, such as TanStack Query, SWR or `useEffect`,
@@ -47,7 +47,7 @@ Replace `origin`, `spaceId` and `token` in `src/localess.ts` with your own, and 
 | File                              | Shows                                                                                                                                                                                                                                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/localess.ts`                 | The space, and `localessClient()` with a public token                                                                                                                                                                                                                                          |
-| `src/main.tsx`                    | `localessInit()` with the component map                                                                                                                                                                                                                                                        |
+| `src/main.tsx`                    | `defineLocaless()` with the component map                                                                                                                                                                                                                                                      |
 | `src/router.tsx`                  | The routes with their loaders, `/` to the default locale, and when the translations load again                                                                                                                                                                                                 |
 | `src/pages/content-page.tsx`      | `contentLoader`, the document, and the missing page and error message in `ContentError`                                                                                                                                                                                                        |
 | `src/layout.tsx`                  | `layoutLoader`: translations for the header, read in the browser; and the active-locale nav                                                                                                                                                                                                    |

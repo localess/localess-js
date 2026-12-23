@@ -6,7 +6,7 @@
 
   let { data }: { data: PageData } = $props();
 
-  // The client localessInit() created in +layout.svelte, with its public token.
+  // The client defineLocaless() created in +layout.svelte, with its public token.
   const client = getLocaless();
   const content = $derived(
     client.getContentBySlug<LocalessContentData>(data.slug, { locale: data.locale, resolveLink: true, resolveReference: true, resolveAsset: true })

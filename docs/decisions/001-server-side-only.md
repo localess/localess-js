@@ -146,9 +146,9 @@ One `localessInit()` registered the components and created the client. The brows
 only where it fetches, so every such app shipped a token nothing there used. This replaces what is said above about `@localess/react` and
 its Vite plugin.
 
-**Rule.** `localessInit()` and `@localess/react/vite`'s `localess()` set up rendering: the space, the components, live editing. They take no
-token and no client, and return nothing. `localessClient()` fetches and always takes a token; the app creates it, in a server-only file, or
-in the browser when the app has no server.
+**Rule.** `defineLocaless()`, the new name of `localessInit()`, and `@localess/react/vite`'s `localess()` set up rendering: the space, the
+components, live editing. They take no token and no client, and return nothing. `localessClient()` fetches and always takes a token; the app
+creates it, in a server-only file, or in the browser when the app has no server.
 
 **Consequences.**
 

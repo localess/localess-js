@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../client.js';
+import { defineLocaless } from '../client.js';
 import { LocalessComponent } from './localess-component.js';
 
 const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
@@ -20,7 +20,7 @@ describe('LocalessComponent', () => {
   });
 
   it('renders the registered component for a matching schema key', () => {
-    localessInit({ ...baseOptions, components: { hero: Hero } });
+    defineLocaless({ ...baseOptions, components: { hero: Hero } });
 
     render(<LocalessComponent data={{ _schema: 'hero', title: 'Welcome' } as any} />);
 
@@ -28,7 +28,7 @@ describe('LocalessComponent', () => {
   });
 
   it('passes the locale to the registered component', () => {
-    localessInit({ ...baseOptions, components: { page: DatedPage } });
+    defineLocaless({ ...baseOptions, components: { page: DatedPage } });
 
     render(<LocalessComponent data={{ _schema: 'page', title: 'Welcome' } as any} locale="de" />);
 
@@ -36,7 +36,7 @@ describe('LocalessComponent', () => {
   });
 
   it('spreads localessEditable data-ll-* attributes onto the rendered component', () => {
-    localessInit({ ...baseOptions, components: { hero: Hero } });
+    defineLocaless({ ...baseOptions, components: { hero: Hero } });
 
     const { container } = render(<LocalessComponent data={{ _schema: 'hero', _id: 'block-1', title: 'Welcome' } as any} />);
 
@@ -49,7 +49,7 @@ describe('LocalessComponent', () => {
     function Fallback({ data }: any) {
       return <div>Unknown: {data._schema}</div>;
     }
-    localessInit({ ...baseOptions, fallbackComponent: Fallback });
+    defineLocaless({ ...baseOptions, fallbackComponent: Fallback });
 
     render(<LocalessComponent data={{ _schema: 'missing-schema' } as any} />);
 
@@ -59,7 +59,7 @@ describe('LocalessComponent', () => {
 
   it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    localessInit({ ...baseOptions, components: { hero: () => <h1>Hero</h1> }, fallbackComponent: false });
+    defineLocaless({ ...baseOptions, components: { hero: () => <h1>Hero</h1> }, fallbackComponent: false });
 
     const { container } = render(
       <>
@@ -74,7 +74,7 @@ describe('LocalessComponent', () => {
 
   it('names the missing component, and warns once per schema, when neither a match nor a fallback is registered', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    localessInit(baseOptions);
+    defineLocaless(baseOptions);
 
     const { container } = render(
       <>
@@ -94,7 +94,7 @@ describe('LocalessComponent', () => {
 
   it('renders an inline error when data is missing', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    localessInit(baseOptions);
+    defineLocaless(baseOptions);
 
     render(<LocalessComponent data={undefined as any} />);
 

@@ -15,10 +15,10 @@
  *
  * @example
  * ```ts
- * import { localessClient, localessInit, LocalessServerDocument } from '@localess/react/ssr';
+ * import { localessClient, defineLocaless, LocalessServerDocument } from '@localess/react/ssr';
  * ```
  *
- * `localessClient()` creates the client that fetches. It needs no `localessInit()`, so a build script, such as a
+ * `localessClient()` creates the client that fetches. It needs no `defineLocaless()`, so a build script, such as a
  * `vite.config.ts` or `react-router.config.ts` that lists the paths to prerender, uses it as well. Import it from
  * `@localess/react`, never from `@localess/client`.
  *
@@ -28,10 +28,10 @@
  */
 
 export {
+  defineLocaless,
   getComponent,
   getFallbackComponent,
   localessClient,
-  localessInit,
   resolveAsset,
   resolveAssetDownload,
   resolveAssetOriginal,

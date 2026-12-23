@@ -15,7 +15,7 @@
  *
  * @example
  * ```ts
- * import { localessClient, localessInit, LocalessDocument, localessEditable } from '@localess/react';
+ * import { localessClient, defineLocaless, LocalessDocument, localessEditable } from '@localess/react';
  * ```
  */
 

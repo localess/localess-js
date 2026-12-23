@@ -30,7 +30,7 @@ the one case that works and leaks: `prv_` in a browser.
 
 ## Why it was taken out
 
-The first version threw for `prv_` in a browser. In several setups one `localessInit()` served the server and the browser (React Router,
+The first version threw for `prv_` in a browser. In several setups one `defineLocaless()` served the server and the browser (React Router,
 TanStack Start, SvelteKit), so a token that was right on the server failed because of the browser, for an app that never fetches there. The
 error was correct and hard to act on. Decided on 2026-12-23: accept both types in a browser, simplify the setup first, add the check back
 after. The error for `pub_` with `version: 'draft'` stayed: it can never work, wherever it runs.

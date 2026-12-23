@@ -16,9 +16,9 @@ describe('@localess/react/rsc index', () => {
     expect(RscLocalessDocument).not.toBe(CoreLocalessDocument);
   });
 
-  it('every entry point exports localessInit and localessClient, and no hook that fetches', () => {
+  it('every entry point exports defineLocaless and localessClient, and no hook that fetches', () => {
     for (const entry of [root, ssr, rsc]) {
-      expect(entry.localessInit).toBeTypeOf('function');
+      expect(entry.defineLocaless).toBeTypeOf('function');
       expect(entry.localessClient).toBeTypeOf('function');
       expect(Object.keys(entry)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(use|getLocalessClient)/)]));
     }

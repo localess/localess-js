@@ -8,7 +8,7 @@ playground exercises.
 ## What this demonstrates
 
 - Server/Client component split with `@localess/react/rsc` — `src/shared/utils/localess.ts` creates the client that fetches
-  (`localessClient()`, with the token) and sets up rendering (`localessInit()`, without one); content fetched in a Server Component, live
+  (`localessClient()`, with the token) and sets up rendering (`defineLocaless()`, without one); content fetched in a Server Component, live
   sync handled by `LocalessDocument`
 - A `[[...path]]` catch-all page (`src/app/[[...path]]/page.tsx`) resolving any CMS slug, including the root `/` as `home`
 - Locale routing with an active-locale nav link indicator and a light/dark theme toggle (`src/components/theme-toggle.tsx`) — these two are
@@ -47,7 +47,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 
 | File                                     | Shows                                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/utils/localess.ts`           | `localessClient()`, with the token, and `localessInit()`, with the components                                                                                                                                                                                                                                   |
+| `src/shared/utils/localess.ts`           | `localessClient()`, with the token, and `defineLocaless()`, with the components                                                                                                                                                                                                                                 |
 | `src/shared/utils/locales.ts`            | Supported locale list, and each locale's name for the nav                                                                                                                                                                                                                                                       |
 | `src/app/[[...path]]/page.tsx`           | Catch-all routing + slug resolution                                                                                                                                                                                                                                                                             |
 | `src/shared/utils/route.ts`              | `resolveLocaleAndSlug` — splitting a path into locale + CMS slug; and `localeHref()`, which gives content links the page's locale                                                                                                                                                                               |

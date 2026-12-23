@@ -26,14 +26,14 @@ Each has one job:
   `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, `applyLiveEdit`, and to
   the helpers of `@localess/model`: `findLink`, `findReference`, `findAsset`, `schemaTypeName`.
 - `core/utils/config-message.ts` — `logLocalessConfig`, apart from `core/utils/index.ts`, whose exports are public.
-- `core/client.ts` — the module-level state `localessInit()` sets (component registry, Visual Editor sync, asset address), and the
+- `core/client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and the
   pass-through of `localessClient` to every entry point. The package itself never creates a client: the app does, in a file of its own, so a
   token never comes near the code that renders. Keep the two apart (`docs/decisions/001-server-side-only.md`).
 
 Every other file in this package — including the public entry points (`index.ts`, `src/ssr/index.ts`, `src/rsc/index.ts`) — imports the
 types/values it needs from `./core/models`, `./core/utils`, or `./core/client` (relative path per file depth) instead. When a new file needs
 something from `@localess/client` that none of the three re-exports yet, add it to whichever matches. (`src/vite/` imports nothing from
-`@localess/client` directly — the generated `virtual:localess-init` code imports `localessInit` from `@localess/react` as a string.)
+`@localess/client` directly — the generated `virtual:localess` code imports `defineLocaless` from `@localess/react` as a string.)
 
 The same discipline applies to `@localess/richtext` (ADR 007): **`src/core/richtext.ts` is the only file allowed to import
 `@localess/richtext` values** — it hosts the ReactNode walker; `src/core/models/index.ts` re-exports the richtext model **types**
@@ -50,7 +50,7 @@ The same discipline applies to `@localess/richtext` (ADR 007): **`src/core/richt
 | `@localess/react/ssr`                  | `src/ssr/index.ts`              | `LocalessServerComponent` / `LocalessServerDocument` (no `data-ll-*` attrs, no sync), the non-sync subset of `core/client`, rich text, utils, types |
 | `@localess/react/rsc`                  | `src/rsc/index.ts`              | Everything from `/ssr`, plus `LocalessComponent`, the sync functions, and its own `LocalessDocument`                                                |
 | `@localess/react/vite`                 | `src/vite/index.ts`             | `localess()` Vite plugin and its option types                                                                                                       |
-| `@localess/react/vite/virtual-modules` | `src/vite/virtual-modules.d.ts` | Ambient `declare module` for `virtual:localess-init` / `virtual:localess-components`. Types only: its `exports` entry has no `default`              |
+| `@localess/react/vite/virtual-modules` | `src/vite/virtual-modules.d.ts` | Ambient `declare module` for `virtual:localess` / `virtual:localess-components`. Types only: its `exports` entry has no `default`                   |
 
 `src/rsc/` is the Server-Action-driven live-edit pipeline: `localess-document.tsx` (a Server Component — reads any pending edit from
 `live-edit-cache.ts` via `consumeLiveEdit(document.id)`, applies it with `applyLiveEdit`, renders `LocalessComponent`, and mounts
@@ -127,15 +127,15 @@ The Vite plugin lives in `src/vite/`:
   (`generateComponentsModuleCode` builds the module source; `components` and `fallbackComponent` paths are resolved with `this.resolve` and
   throw if missing). Files and `_schema` match by `schemaTypeName`, imported in the generated code from `@localess/react` (ADR 016); its
   tests run the generated module with its imports stubbed.
-- `vite-plugin-localess-init.ts` — `virtual:localess-init`, the generated `localessInit()` call (identical on SSR and client graphs), and
-  the `LocalessInitOptions` type.
+- `vite-plugin-localess-init.ts` — `virtual:localess`, the generated `defineLocaless()` call (identical on SSR and client graphs), and the
+  `LocalessInitOptions` type.
 - `vite-plugin-localess-config-message.ts` — prints the configuration in the terminal (`logLocalessConfig` with Vite's logger). The
-  generated `localessInit()` call passes the internal `__configPrinted`, so it does not print again.
+  generated `defineLocaless()` call passes the internal `__configPrinted`, so it does not print again.
 - `localess.ts` — `localess()`, the public entry point combining the three plugins; validates `origin`/`spaceId`; `componentsDir` has no
   default (ADR 016).
 - `index.ts` — the `@localess/react/vite` entry (`localess`, `LocalessOptions`, `LocalessInitOptions`).
 - `virtual-modules.d.ts` — the `@localess/react/vite/virtual-modules` entry: ambient `declare module` declarations so
-  `import 'virtual:localess-init'` type-checks in consumers (added to their tsconfig `types`). A hand-written declaration file, not a build
+  `import 'virtual:localess'` type-checks in consumers (added to their tsconfig `types`). A hand-written declaration file, not a build
   entry: the dts plugin copies it to `dist/vite/` (`copyDtsFiles: true`), and there is no JavaScript to load.
 - `utils/normalize-path.ts` — path normalisation shared by the two plugins.
 

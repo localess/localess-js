@@ -162,7 +162,7 @@ a warning in development, unless you give a component for it.
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. Its
-address is `resolveAsset(asset)`, so `localessInit` must have run where the rich text renders. To change the address, pass `assetLink`:
+address is `resolveAsset(asset)`, so `defineLocaless` must have run where the rich text renders. To change the address, pass `assetLink`:
 
 ```tsx
 import { LocalessRichText, resolveAsset } from '@localess/react';
@@ -170,7 +170,7 @@ import { LocalessRichText, resolveAsset } from '@localess/react';
 <LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />;
 ```
 
-**In a Next.js Client Component** the server's `localessInit` does not count, and a function cannot be passed to it as a prop: render the
+**In a Next.js Client Component** the server's `defineLocaless` does not count, and a function cannot be passed to it as a prop: render the
 rich text in a Server Component, or give `LocalessRichText` an `assetLink` written in the client file. An image without an address renders
 as its `alt` text, with a warning in development.
 
@@ -196,7 +196,7 @@ image without a usable URL renders as its `alt` text. Raw HTML in the source, ot
 ## Assets: `resolveAsset`, `resolveAssetOriginal`, `resolveAssetDownload`
 
 Build asset URLs with these functions, never by hand: the URL format belongs to the SDK. They use the `origin` and `spaceId` from
-`localessInit()`.
+`defineLocaless()`.
 
 ```typescript
 import { resolveAsset, resolveAssetDownload, resolveAssetOriginal } from '@localess/react';

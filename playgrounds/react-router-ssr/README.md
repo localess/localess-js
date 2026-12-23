@@ -5,8 +5,8 @@ content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
 
 ## What this demonstrates
 
-- `localess()` from `@localess/react/vite` in `vite.config.ts` — replaces a hand-written `localessInit()` call with a Vite plugin that wires
-  up initialization and component auto-registration for both the SSR and client module graphs
+- `localess()` from `@localess/react/vite` in `vite.config.ts` — replaces a hand-written `defineLocaless()` call with a Vite plugin that
+  wires up initialization and component auto-registration for both the SSR and client module graphs
 - Fetching on the server only: the loaders use the client of `app/shared/server/localess.server.ts`, the one file with a token
 - A catch-all route (`app/routes/catch-all.tsx`) resolving any CMS slug through a loader
 - An active-locale nav link indicator and light/dark theme toggle (`app/components/theme-toggle.tsx`) in `app/root.tsx` — UX patterns built

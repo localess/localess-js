@@ -164,12 +164,12 @@ describe('LocalessRichText images of an asset', () => {
     });
   }
 
-  it('get their address in the space of localessInit', () => {
+  it('get their address in the space of defineLocaless', () => {
     const { container } = render(RichTextHarness, { props: { content } });
     expect(contentHtml(container)).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
   });
 
-  it('render as their alt text without localessInit', () => {
+  it('render as their alt text without defineLocaless', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { container } = render(LocalessRichText, { props: { content } });
     expect(contentHtml(container)).toBe('<p>One</p>');

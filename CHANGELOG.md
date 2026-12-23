@@ -35,10 +35,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     `NUXT_PUBLIC_LOCALESS_TOKEN`.
   - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
     for app builds.
+- **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
+  `@localess/react/vite`, `import 'virtual:localess-init'` is now `import 'virtual:localess'`.
 - **`@localess/react`: setting up rendering and fetching are two calls, and only the one that fetches takes a token.** `localessInit()` did
   both, so every app that hydrates shipped its token to the browser, where nothing used it.
-  - `localessInit()` takes `origin`, `spaceId`, `components`, `fallbackComponent`, `enableSync` and `debug`. It has no `token`, `version`,
-    `cacheTTL`, `cache`, `fetch`, `fetchInit`, `retry` or `timeoutMs`, and returns nothing.
+  - `defineLocaless()`, the new name of `localessInit()`, takes `origin`, `spaceId`, `components`, `fallbackComponent`, `enableSync` and
+    `debug`. It has no `token`, `version`, `cacheTTL`, `cache`, `fetch`, `fetchInit`, `retry` or `timeoutMs`, and returns nothing.
   - Fetch with a client you create: `export const client = localessClient({ origin, spaceId, token })`, now exported by `@localess/react`
     too, in a server-only file, or in the browser when the app has no server. `getLocalessClient()` is removed: import your `client`.
   - `@localess/react/vite`'s `localess()` has no `token`, `version` or `cacheTTL`. Fetch in loaders and server functions with a client in a
@@ -108,7 +110,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   and the `ComponentNaming`, `ComponentNamingStrategy`, `ComponentIndex` and `ComponentKeyCollision` types. Every framework package now
   matches a component to a schema by `schemaTypeName` from `@localess/model`, so nothing used them; matching components is not the API
   client's concern. `@localess/angular`, which re-exports all of `@localess/client`, no longer exports them either.
-- **`@localess/react/vite/virtual-modules` is types only.** It declares `virtual:localess-init` and `virtual:localess-components` for
+- **`@localess/react/vite/virtual-modules` is types only.** It declares `virtual:localess` and `virtual:localess-components` for
   `compilerOptions.types`, as documented, and its JavaScript file was empty; the package no longer ships it, so the subpath's `exports`
   entry has `types` alone and an `import` of it fails to resolve. Keep it in `compilerOptions.types` and remove any `import` of it.
 - **`@localess/angular` requires Angular 22** (peer range `>=22.0.0 <23.0.0`, was `>=21.0.0 <23.0.0`). It is built with Angular 22, which
@@ -424,7 +426,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   still escape what they interpolate.
 - **`@localess/react/rsc`: the live-edit Server Action accepted calls from anyone.** Any client could POST to `localessLiveEditAction` to
   overwrite what the next visitor saw for a document and trigger `revalidatePath`, and grow the in-process cache with arbitrary ids. The
-  action now rejects calls unless the server-side `localessInit()` set `enableSync: true`, the `id` was rendered by `/rsc`'s
+  action now rejects calls unless the server-side `defineLocaless()` set `enableSync: true`, the `id` was rendered by `/rsc`'s
   `LocalessDocument` with sync enabled, `type` is a known event, `path` is a same-site absolute path, and `data` is an object.
   `LocalessDocument` no longer reads the live-edit cache when sync is off.
 
@@ -462,7 +464,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Every framework package prints how it is configured**: origin, space, the token's type (never its value), version, components, fallback,
   Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a likely mistake such as no component
-  registered. `localessInit()` of React and Svelte, the Vue plugin and Angular's `provideLocaless()` print it once in development, in the
+  registered. `defineLocaless()` of React and Svelte, the Vue plugin and Angular's `provideLocaless()` print it once in development, in the
   terminal on a server and collapsed in the browser's console, and in production with `debug: true` only. `@localess/react/vite`, the Nuxt
   module and the Astro integration print it in the terminal when the dev server or a build starts.
 - **`@localess/client`: `logLocalessConfig()`** and its type `LocalessConfigMessage`, the message above, for framework packages.

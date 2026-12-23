@@ -61,8 +61,8 @@ The module map, and the step-by-step for adding an API method, are in
 - **Logging the token.** Every URL that reaches a `console` method or an error goes through `redactToken()`.
 - **A new place that creates a client or ships a token to the browser without the token check.** Go through `localessClient()`, or call
   `localessTokenProblem(token, { version })` and throw what it returns, as `@localess/nuxt`, `@localess/astro` and `@localess/angular` do
-  when they are configured. `@localess/react`'s `localessInit()` and Vite plugin take no token. It refuses only a token that cannot work: a
-  Management token, one without a prefix, or a Public one with `version: 'draft'`. Refusing a Preview token in the browser is planned for
+  when they are configured. `@localess/react`'s `defineLocaless()` and Vite plugin take no token. It refuses only a token that cannot work:
+  a Management token, one without a prefix, or a Public one with `version: 'draft'`. Refusing a Preview token in the browser is planned for
   later ([roadmap/token-type-guard.md](roadmap/token-type-guard.md)): do not add it in one package.
 - **Printing a framework's configuration in its own words.** Every framework package goes through `logLocalessConfig()`
   (`src/config-message.ts`), so the rows, their order and wording stay the same. It prints a token's type only, once per process or page

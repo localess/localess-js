@@ -1,4 +1,4 @@
-import {localessClient, localessInit} from "@localess/react/rsc";
+import {defineLocaless, localessClient} from "@localess/react/rsc";
 import {PageLocaless} from "@/components/localess/page";
 import {ButtonLocaless} from "@/components/localess/button";
 import {CardLocaless} from "@/components/localess/card";
@@ -20,7 +20,7 @@ export const client = localessClient({
 });
 
 /** Sets up rendering: the components, and live editing in the Visual Editor. It takes no token. */
-localessInit({
+defineLocaless({
   origin,
   spaceId,
   enableSync: true,

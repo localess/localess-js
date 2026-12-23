@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
-import { localessInit } from "@localess/react";
+import { defineLocaless } from "@localess/react";
 
 import Button from "./components/localess/button";
 import Card from "./components/localess/card";
@@ -15,7 +15,7 @@ import { localessOptions } from "./localess";
 import { router } from "./router";
 import "./app.css";
 
-localessInit({
+defineLocaless({
   ...localessOptions,
   // Live editing in the Visual Editor: the browser applies the edits. It does nothing outside an iframe. For a real site, turn it
   // on only in the deployment editors use.

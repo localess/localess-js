@@ -5,7 +5,7 @@ iframe.
 
 ## Turning it on
 
-Pass `enableSync: true` to `localessInit()`. It then:
+Pass `enableSync: true` to `defineLocaless()`. It then:
 
 1. loads the Localess sync script into `<head>` (in the browser, inside an iframe: any iframe, the check cannot tell the Visual Editor
    apart), and
@@ -71,12 +71,12 @@ Server Action that ships with the SDK:
 The listeners on a page share one sync script and keep each document's latest edit, so a page reached by client-side navigation runs the
 action with an edit the editor sent before it at once, instead of showing published content until the next edit.
 
-So the server-side `localessInit({ components, enableSync })` is all the setup needed; nothing is registered in the browser.
+So the server-side `defineLocaless({ components, enableSync })` is all the setup needed; nothing is registered in the browser.
 
-**Security.** A Server Action is a public endpoint. The action drops a call unless the server-side `localessInit()` set `enableSync: true`,
-the `id` is a document this server rendered through `/rsc`'s `LocalessDocument` with sync on, the event type is known, the `path` is a
-same-site absolute path, and for `input` / `change`, `data` is an object and so are `links`, `references` and `assets` when sent. With sync
-off, `LocalessDocument` ignores the cache.
+**Security.** A Server Action is a public endpoint. The action drops a call unless the server-side `defineLocaless()` set
+`enableSync: true`, the `id` is a document this server rendered through `/rsc`'s `LocalessDocument` with sync on, the event type is known,
+the `path` is a same-site absolute path, and for `input` / `change`, `data` is an object and so are `links`, `references` and `assets` when
+sent. With sync off, `LocalessDocument` ignores the cache.
 
 **Limits.**
 
@@ -173,7 +173,7 @@ export function PageClient({ initialContent }: { initialContent: Content<Page> }
 
 Pattern B is a `'use client'` file. It imports from `/rsc`, which re-exports `LocalessComponent` and the sync functions, so one App Router
 project imports from one entry point; `@localess/react` works the same in it. It renders in the browser, so its components and sync flag
-come from the browser's module graph: it needs the client-side `localessInit()` described in
+come from the browser's module graph: it needs the client-side `defineLocaless()` described in
 [prerendering.md](prerendering.md#live-editing-on-a-static-export). Pattern A needs none of this, which is why it is the one to use in App
 Router.
 
@@ -189,7 +189,7 @@ return from `useEffect`.
 - `localessSyncReady()`: resolves when the sync script has loaded, at once when sync is off. Never rejects.
 - `isSyncEnabled()`: `enableSync` was set, the code runs in the browser, and the page is inside an iframe (any iframe: the check cannot tell
   the Visual Editor apart).
-- `isSyncDebug()` (default export only; it has no hooks, so a Server Component may import it from `@localess/react`): `localessInit()`'s
+- `isSyncDebug()` (default export only; it has no hooks, so a Server Component may import it from `@localess/react`): `defineLocaless()`'s
   `debug` flag when sync is on, for the sync script's logging. Like `isSyncConfigured()`, readable on the server.
 - `isSyncConfigured()` (default export only; a Server Component imports it from `@localess/react`): the `enableSync` flag alone. Read it on
   the server and pass it to a Client Component as a prop when the browser graph needs to know.

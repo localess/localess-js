@@ -27,12 +27,12 @@ export type LocalessLiveEditActionInput = Partial<LiveEdit> & {
  * component registry.
  *
  * A Server Action is a public endpoint, so every call is checked server-side and dropped
- * unless the server's `localessInit()` set `enableSync: true`, the `id` belongs to a
+ * unless the server's `defineLocaless()` set `enableSync: true`, the `id` belongs to a
  * document this server rendered, and `type`, `path`, `data` and the maps are well-formed.
  */
 export async function localessLiveEditAction(input: LocalessLiveEditActionInput): Promise<void> {
   if (!isSyncConfigured()) {
-    console.error('[Localess] localessLiveEditAction: rejected, enableSync is not set in the server-side localessInit()');
+    console.error('[Localess] localessLiveEditAction: rejected, enableSync is not set in the server-side defineLocaless()');
     return;
   }
   if (typeof input?.id !== 'string' || typeof input.path !== 'string' || !input.id || !input.path) {

@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import Hero from '../__fixtures__/hero.svelte';
 import LocaleProbe from '../__fixtures__/locale-probe.svelte';
 import PropsProbe from '../__fixtures__/props-probe.svelte';
-import { localessInit } from '../client.js';
+import { defineLocaless } from '../client.js';
 import LocalessComponent from './LocalessComponent.svelte';
 
 const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
 
 describe('LocalessComponent', () => {
   it('renders the registered component and applies editable attrs', () => {
-    localessInit({ ...baseOptions, components: { hero: Hero as any } });
+    defineLocaless({ ...baseOptions, components: { hero: Hero as any } });
     render(LocalessComponent, { data: { _id: 'abc', _schema: 'hero' } });
     const el = screen.getByTestId('hero');
     expect(el).toHaveAttribute('data-ll-id', 'abc');
@@ -20,7 +20,7 @@ describe('LocalessComponent', () => {
 
   it('names the missing component, and warns once per schema, when unregistered and no fallback', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    localessInit(baseOptions);
+    defineLocaless(baseOptions);
     const { container } = render(LocalessComponent, { data: { _id: 'abc', _schema: 'teaser-card' } });
     render(LocalessComponent, { data: { _id: 'def', _schema: 'teaser-card' } });
     expect(container.querySelector('p')?.innerHTML).toBe(
@@ -33,7 +33,7 @@ describe('LocalessComponent', () => {
 
   it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    localessInit({ ...baseOptions, components: { hero: Hero as any }, fallbackComponent: false });
+    defineLocaless({ ...baseOptions, components: { hero: Hero as any }, fallbackComponent: false });
     const { container } = render(LocalessComponent, { data: { _id: 'abc', _schema: 'teaser-card' } });
     expect(container.querySelector('*:not(div)')).toBeNull();
     expect(container.textContent).toBe('');
@@ -44,14 +44,14 @@ describe('LocalessComponent', () => {
   });
 
   it('passes the locale to the registered component', () => {
-    localessInit({ ...baseOptions, components: { page: LocaleProbe as any } });
+    defineLocaless({ ...baseOptions, components: { page: LocaleProbe as any } });
     const page = { _id: 'abc', _schema: 'page', title: 'Hello' };
     render(LocalessComponent, { data: page, locale: 'de' });
     expect(screen.getByText('Hello (de)')).toBeInTheDocument();
   });
 
   it('forwards assets, links, and references to the registered component', () => {
-    localessInit({ ...baseOptions, components: { probe: PropsProbe as any } });
+    defineLocaless({ ...baseOptions, components: { probe: PropsProbe as any } });
     render(LocalessComponent, {
       data: { _id: 'abc', _schema: 'probe' },
       assets: { a1: { uri: 'x' } as any },
@@ -64,7 +64,7 @@ describe('LocalessComponent', () => {
   });
 
   it('defaults assets, links, and references to empty objects when omitted', () => {
-    localessInit({ ...baseOptions, components: { probe: PropsProbe as any } });
+    defineLocaless({ ...baseOptions, components: { probe: PropsProbe as any } });
     render(LocalessComponent, { data: { _id: 'abc', _schema: 'probe' } });
     expect(screen.getByTestId('assets-keys')).toHaveTextContent('');
     expect(screen.getByTestId('links-keys')).toHaveTextContent('');
@@ -72,7 +72,7 @@ describe('LocalessComponent', () => {
   });
 
   it('forwards assets, links, and references to the fallback component', () => {
-    localessInit({ ...baseOptions, fallbackComponent: PropsProbe as any });
+    defineLocaless({ ...baseOptions, fallbackComponent: PropsProbe as any });
     render(LocalessComponent, {
       data: { _id: 'abc', _schema: 'missing' },
       assets: { a1: { uri: 'x' } as any },

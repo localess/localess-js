@@ -4,10 +4,10 @@
 // @localess/react — client-rendered apps and 'use client' files
 
 // Setup and client
-export { localessInit }; // sets the components, live editing and the space assets come from; no token; returns nothing
+export { defineLocaless }; // sets the components, live editing and the space assets come from; no token; returns nothing
 export { localessClient }; // ({ origin, spaceId, token, version?, … }) => LocalessClient: fetches content, links and translations
-export { getComponent, getFallbackComponent }; // the registry localessInit() set
-export { getOrigin }; // the origin given to localessInit(); throws before it runs
+export { getComponent, getFallbackComponent }; // the registry defineLocaless() set
+export { getOrigin }; // the origin given to defineLocaless(); throws before it runs
 
 // Rendering
 export { LocalessComponent }; // renders one block by data._schema; adds data-ll-* attributes; forwards ref
@@ -23,7 +23,7 @@ export { localessSyncReady, localessSyncOn, localessSyncOnChange, localessSyncOn
 export { applyLiveEdit }; // (content, event) => content with the edit's data, links, references and assets
 export { localessEditable, localessEditableField }; // data-ll-* attributes for a block / one of its fields
 export { loadLocalessSync }; // (origin, options?): adds the sync script; no-op outside a browser iframe
-export { createSyncController }; // a SyncController of its own, apart from the shared one localessInit() set up
+export { createSyncController }; // a SyncController of its own, apart from the shared one defineLocaless() set up
 export { isBrowser }; // typeof window !== 'undefined'
 export { isServer }; // !isBrowser()
 export { isIframe }; // in a browser, inside any iframe (not only the Visual Editor's)
@@ -39,7 +39,7 @@ export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' 
 export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined (setup.md)
 
 // Types
-export type { LocalessOptions, AnyLocalessComponent }; // localessInit()'s options; a component in `components`
+export type { LocalessOptions, AnyLocalessComponent }; // defineLocaless()'s options; a component in `components`
 export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes
 export type { LocalessSchemaProps, LocalessComponentProps, LocalessDocumentProps, LocalessRichTextProps };
 export type { LocalessReactRichTextComponents, LocalessReactRichTextOptions }; // the `components` map; { components?, attributes?, assetLink? }
@@ -60,7 +60,7 @@ export type { LiveEdit }; // what an input or change event carries: { data, link
 
 ```typescript
 // @localess/react/ssr — server rendering, no live editing, smallest bundle
-export { localessInit, localessClient, getComponent, getFallbackComponent };
+export { defineLocaless, localessClient, getComponent, getFallbackComponent };
 export { LocalessServerComponent }; // like LocalessComponent, without data-ll-* attributes
 export { LocalessServerDocument }; // like LocalessDocument, without live editing
 export { LocalessRichText, renderRichText, sanitizeUrl };
@@ -101,7 +101,7 @@ export { localess }; // (options: LocalessOptions) => Plugin[]
 export type { LocalessOptions, LocalessInitOptions }; // plugin options (componentsDir?, components?, fallbackComponent?, and the init options); not the main entry's LocalessOptions
 
 // @localess/react/vite/virtual-modules — add to tsconfig compilerOptions.types
-declare module 'virtual:localess-init' {}
+declare module 'virtual:localess' {}
 declare module 'virtual:localess-components' {}
 ```
 

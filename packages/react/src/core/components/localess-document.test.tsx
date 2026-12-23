@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import type { Mock } from 'vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../client.js';
+import { defineLocaless } from '../client.js';
 import { LocalessDocument } from './localess-document.js';
 
 vi.mock('../client.js', async importOriginal => {
@@ -42,7 +42,7 @@ describe('LocalessDocument', () => {
   });
 
   it('renders the registered component using document.data', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     render(<LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
@@ -50,7 +50,7 @@ describe('LocalessDocument', () => {
   });
 
   it('passes document.locale to the component', () => {
-    localessInit({ ...baseOptions, components: { page: DatedPage } });
+    defineLocaless({ ...baseOptions, components: { page: DatedPage } });
 
     render(<LocalessDocument document={{ id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
@@ -58,7 +58,7 @@ describe('LocalessDocument', () => {
   });
 
   it('re-renders with the edits of its own document', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     render(<LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
     expect(screen.getByText('Hello')).toBeDefined();
@@ -74,7 +74,7 @@ describe('LocalessDocument', () => {
   });
 
   it('renders the links, references and assets sent with an edit, and keeps them for an edit without them', () => {
-    localessInit({ ...baseOptions, components: { page: LinkedPage } });
+    defineLocaless({ ...baseOptions, components: { page: LinkedPage } });
 
     render(<LocalessDocument document={{ id: 'c1', data: { _schema: 'page', title: 'Hello' }, ...maps('old') } as any} />);
     expect(screen.getByText('Hello | old-link | old-reference | old-asset')).toBeDefined();
@@ -88,7 +88,7 @@ describe('LocalessDocument', () => {
   });
 
   it('renders the new document when it is given another one, as a router does on navigation', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     const { rerender } = render(
       <LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'First' } } as any} />
@@ -100,7 +100,7 @@ describe('LocalessDocument', () => {
   });
 
   it('drops the edits of a document it is no longer given, and applies those of the new one', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     const { rerender } = render(
       <LocalessDocument document={{ id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'First' } } as any} />
@@ -123,7 +123,7 @@ describe('LocalessDocument', () => {
   });
 
   it('removes its sync subscription on unmount', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
     const unsubscribe = vi.fn();
     (localessSyncOnDocument as Mock).mockReturnValueOnce(unsubscribe);
 

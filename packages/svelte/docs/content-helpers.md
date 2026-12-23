@@ -157,7 +157,7 @@ shows them next to the default elements.
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
-gets its address from the client `localessInit()` put in the context. To change the address, pass `assetLink`:
+gets its address from the client `defineLocaless()` put in the context. To change the address, pass `assetLink`:
 
 ```svelte
 <script lang="ts">

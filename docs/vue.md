@@ -27,16 +27,16 @@ A change to the components, composables or rich text here usually needs a matchi
 
 ## Source layout
 
-| Path                        | What it is                                                                                                                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`              | The `@localess/vue` entry point                                                                                                                                                                      |
-| `src/client.ts`             | Module-level state: the client, the component registry, the fallback component and the sync controller; `localessInit` (called by the plugin), `localessSyncOn*`, and the `localessClient` re-export |
-| `src/plugin/`               | The `Localess` plugin and `LOCALESS_INJECTION_KEY`                                                                                                                                                   |
-| `src/components/`           | `LocalessComponent`, `LocalessDocument` (`.vue` SFCs) and `LocalessRichText`                                                                                                                         |
-| `src/composables/`          | `useLocaless`, `useLocalessSync`, `useLocalessRichText`, `useLocalessRichTextHtml`                                                                                                                   |
-| `src/richtext.ts`           | The VNode renderer over `@localess/richtext` (the package's one richtext import)                                                                                                                     |
-| `src/models/`, `src/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                                             |
-| `src/vite/`                 | `@localess/vue/vite`: the plugin and the `virtual:localess-vue-components` code generator                                                                                                            |
+| Path                        | What it is                                                                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`              | The `@localess/vue` entry point                                                                                                                                                                        |
+| `src/client.ts`             | Module-level state: the client, the component registry, the fallback component and the sync controller; `defineLocaless` (called by the plugin), `localessSyncOn*`, and the `localessClient` re-export |
+| `src/plugin/`               | The `Localess` plugin and `LOCALESS_INJECTION_KEY`                                                                                                                                                     |
+| `src/components/`           | `LocalessComponent`, `LocalessDocument` (`.vue` SFCs) and `LocalessRichText`                                                                                                                           |
+| `src/composables/`          | `useLocaless`, `useLocalessSync`, `useLocalessRichText`, `useLocalessRichTextHtml`                                                                                                                     |
+| `src/richtext.ts`           | The VNode renderer over `@localess/richtext` (the package's one richtext import)                                                                                                                       |
+| `src/models/`, `src/utils/` | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                                                                                                               |
+| `src/vite/`                 | `@localess/vue/vite`: the plugin and the `virtual:localess-vue-components` code generator                                                                                                              |
 
 Import boundaries and the step-by-step for adding a composable are in [`packages/vue/CONTRIBUTING.md`](../packages/vue/CONTRIBUTING.md).
 

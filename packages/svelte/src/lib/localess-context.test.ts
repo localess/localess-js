@@ -21,7 +21,7 @@ describe('localess-context', () => {
     unmount(instance);
   });
 
-  it('getLocaless() throws when called outside a component tree where localessInit() ran', () => {
+  it('getLocaless() throws when called outside a component tree where defineLocaless() ran', () => {
     let capturedError: unknown;
     const target = document.createElement('div');
     const instance = mount(GetLocalessOutsideContextHarness, {
