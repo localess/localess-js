@@ -24,13 +24,15 @@ describe('LocalessComponent', () => {
     const { container } = render(LocalessComponent, { data: { _id: 'abc', _schema: 'teaser-card' } });
     render(LocalessComponent, { data: { _id: 'def', _schema: 'teaser-card' } });
     expect(container.querySelector('p')?.innerHTML).toBe(
-      'No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.'
+      'No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.'
     );
     const message = container.querySelector('p');
     expect(message).toHaveAttribute('data-ll-id', 'abc');
     expect(message).toHaveAttribute('data-ll-schema', 'teaser-card');
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy).toHaveBeenCalledWith('[Localess] No component for schema "teaser-card". Register a component for "teaser-card".');
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Localess] No component for schema "teaser-card". Add a TeaserCard component to componentsDir, or register one for "teaser-card" in components.'
+    );
     warnSpy.mockRestore();
   });
 

@@ -318,8 +318,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   the browser each app keeps its own. In the `angular-ssr` playground, 84 requests made 324 API requests before and 170 after.
 - **One message for a block whose schema has no component, in every framework package.** Without a fallback component, `LocalessComponent`
   (and `LocalessServerComponent` in `@localess/react/ssr`) renders "No component for schema **teaser-card**. Add a **TeaserCard** component
-  to `componentsDir`, or register one for **teaser-card** in `components`." in `@localess/react`, `@localess/vue` (so `@localess/nuxt`) and
-  `@localess/astro`; `@localess/svelte` and `@localess/angular`, which have no `componentsDir`, render "No component for schema
+  to `componentsDir`, or register one for **teaser-card** in `components`." in `@localess/react`, `@localess/vue` (so `@localess/nuxt`),
+  `@localess/svelte` and `@localess/astro`; `@localess/angular`, which has no `componentsDir`, renders "No component for schema
   **teaser-card**. Register a component for **teaser-card**.". It replaces "LocalessComponent could not find component with key …" (React's
   read "could not found"). The same text is logged with `console.warn`, once per schema, and only when no fallback renders: React and
   Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing.
