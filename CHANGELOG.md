@@ -784,6 +784,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/nuxt`: installing a project failed without its environment variables.** Nuxt projects run `nuxt prepare` as `postinstall`,
   and the module stopped it when `origin` or `spaceId` was missing, so `npm install` failed in a fresh clone or a CI job without a `.env`.
   `nuxt prepare` no longer checks the configuration; `nuxt dev` and `nuxt build` still do.
+- **`@localess/nuxt`: every build printed warnings about our packages**, such as
+  `"findAsset", "findLink" and "findReference" are imported from external module "@localess/model" but never used`. They were harmless.
+  Nitro now bundles every `@localess/*` package, not `@localess/vue` alone.
 - **`@localess/nuxt`: `h3` was missing from its `dependencies`.** The module imports it for the DevTools tab, so it failed to load with
   `Cannot find package 'h3'` where a package manager lets a package reach only what it declares (pnpm with `hoist: false`). The check of the
   packed packages now fails when a package imports one it does not declare.

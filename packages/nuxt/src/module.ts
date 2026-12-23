@@ -30,6 +30,9 @@ export type { ModuleOptions, PrivateModuleOptions, PublicModuleOptions } from '.
 const COMPONENTS_TEMPLATE = 'localess-components.mjs';
 const DEVTOOLS_ROUTE = '/__localess';
 
+/** The part of Nitro's config this module sets: nitropack is Nuxt's dependency, not this package's. */
+type NitroConfig = { alias?: Record<string, string>; externals?: { inline?: unknown[] } };
+
 /** Composables and helpers re-exported from `@localess/vue` so Nuxt auto-imports them. */
 const AUTO_IMPORTED_COMPOSABLES = [
   'findAsset',
@@ -321,6 +324,9 @@ export default defineNuxtModule<ModuleOptions>({
       addComponent({ name, export: name, filePath: '@localess/vue' });
     }
 
+    // `@localess/vue` is transpiled, so Nitro bundles it. Its `@localess/*` dependencies are bundled with it: left
+    // external, each function `@localess/vue` re-exports and the server does not call is a warning in every build.
+    //
     // The alias has to be registered in both graphs: `nuxt.options.alias` covers
     // the app build, the `nitro:config` hook covers the server build. Nitro's
     // hooks are not in `NuxtHooks` unless nitropack's augmentation is loaded,
@@ -328,13 +334,15 @@ export default defineNuxtModule<ModuleOptions>({
     const serverPath = resolver.resolve('./runtime/server/index');
     // Neither `nitro:config` nor `devtools:customTabs` is in `NuxtHooks` unless
     // nitropack's / devtools' augmentation is loaded, hence the narrowed casts.
-    const nitroHook = nuxt.hook as (name: string, callback: (config: { alias?: Record<string, string> }) => void) => void;
+    const nitroHook = nuxt.hook as (name: string, callback: (config: NitroConfig) => void) => void;
     const devtoolsHook = nuxt.hook as (name: string, callback: (tabs: unknown[]) => void) => void;
 
     nuxt.options.alias['#localess/server'] = serverPath;
     nitroHook('nitro:config', nitroConfig => {
       nitroConfig.alias ||= {};
       nitroConfig.alias['#localess/server'] = serverPath;
+      nitroConfig.externals ||= {};
+      nitroConfig.externals.inline = [...(nitroConfig.externals.inline ?? []), '@localess/'];
     });
 
     if (nuxt.options.dev && options.devtools !== false) {

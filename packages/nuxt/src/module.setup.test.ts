@@ -248,6 +248,18 @@ describe('module setup — wiring', () => {
     expect(nuxt.hook).toHaveBeenCalledWith('nitro:config', expect.any(Function));
   });
 
+  it('has Nitro bundle the Localess packages, next to what the app has it bundle', async () => {
+    const nuxt = await setup({ ...baseOptions });
+    const configure = nuxt.hook.mock.calls.find((call: unknown[]) => call[0] === 'nitro:config')![1] as (config: any) => void;
+    const [empty, own]: any[] = [{}, { externals: { inline: ['uuid'], external: ['sharp'] } }];
+
+    configure(empty);
+    configure(own);
+
+    expect(empty.externals.inline).toEqual(['@localess/']);
+    expect(own.externals).toEqual({ inline: ['uuid', '@localess/'], external: ['sharp'] });
+  });
+
   it('auto-imports the composables and helpers, and auto-registers LocalessDocument', async () => {
     await setup({ ...baseOptions });
 

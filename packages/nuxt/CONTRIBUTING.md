@@ -83,7 +83,8 @@ npm run build --workspace=@localess/nuxt
 
 The end-to-end checks are `playgrounds/nuxt-ssr` (server rendering) and `playgrounds/nuxt-ssg` (`nuxt generate`), which use the module with
 no hand-written plugin. `npm run test:playgrounds -- --only nuxt-ssr,nuxt-ssg` builds both against the mock Localess API and fails if the
-server token reaches the client output (see `e2e/README.md`). To verify it by hand:
+server token reaches the client output (see `e2e/README.md`). `npm run test:installed` installs the packed module in a small app outside the
+repository, which the playgrounds, linked to the workspace, cannot stand in for. To verify the token by hand:
 
 ```bash
 cd playgrounds/nuxt-ssr
