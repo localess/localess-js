@@ -134,13 +134,18 @@ export default defineConfig(async () => {
     plugins: [
       localess({ origin: '...', spaceId: '...', componentsDir: 'src/components/localess' }),
       tanstackStart({
-        prerender: { enabled: true },
+        prerender: { enabled: true, crawlLinks: false },
         pages: [{ path: '/' }, ...Object.values(links).map(link => ({ path: `/${link.fullSlug}` }))],
       }),
     ],
   };
 });
 ```
+
+`crawlLinks: false` matters: by default TanStack Start also follows every link on the pages, and one that answers `404` fails the build.
+Editors can cause that: `findLink` returns `/not-found` for a document that was deleted or is not published, and a folder has a path but no
+page. The list holds every document already, and TanStack Start adds the routes without parameters itself. React Router and Next.js follow
+no links.
 
 The config file and the pages run in different module graphs, so each has its own instance of the client and its own cache.
 

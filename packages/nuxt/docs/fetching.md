@@ -103,6 +103,7 @@ const LOCALESS = {
 export default defineNuxtConfig({
   modules: ['@localess/nuxt'],
   localess: { ...LOCALESS, enableSync: preview, componentsDir: '~/components/localess' },
+  nitro: { prerender: { crawlLinks: false } },
   hooks: {
     async 'prerender:routes'({ routes }) {
       const links = await localessClient(LOCALESS).getLinks({ kind: 'document' });
@@ -116,6 +117,10 @@ export default defineNuxtConfig({
 `/` is added by hand because `getLinks()` returns documents: it has `/home`, which `findLink` returns for a link to the home document, but
 not `/`. With the locale in the URL, add every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
 client does not list a space's locales: keep that list in your app.
+
+`crawlLinks: false` matters: by default Nuxt also follows every link on the pages, and one that answers `404` fails the build. Editors can
+cause that: `findLink` returns `/not-found` for a document that was deleted or is not published, and a folder has a path but no page. With
+it off, Nuxt builds only the routes you add, so add your app's own pages too, such as `routes.add('/contact')`.
 
 **Live editing works on a static site too:** the browser applies the edits, with no server. Generate the site twice:
 

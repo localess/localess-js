@@ -78,6 +78,15 @@ Keep `/home` in the list, next to `/`: `findLink` returns it for a link to the h
 once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client does not list a space's locales: keep that list
 in your app.
 
+**Turn link crawling off.** By default SvelteKit also follows every link on the pages, and one that answers `404` fails the build. Editors
+can cause that: `findLink` returns `/not-found` for a document that was deleted or is not published, and a folder has a path but no page.
+`entries` lists every document already, and SvelteKit adds the routes without parameters itself:
+
+```typescript
+// vite.config.ts; on SvelteKit 2, `kit.prerender.crawl` in svelte.config.js
+sveltekit({ adapter: adapter(), prerender: { crawl: false } });
+```
+
 The token is read by the build only, and is in no file of the site.
 
 **Live editing works on a static site too:** the browser applies the edits, with no server. Build the site twice, with the variables of
