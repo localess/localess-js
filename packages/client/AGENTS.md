@@ -1,6 +1,6 @@
 # `@localess/client`: guide for coding agents
 
-The core SDK of the Localess headless CMS, for server code: it fetches content, links and translations
+The core SDK of the Localess headless CMS: it fetches content, links and translations
 from the Localess API, builds asset URLs, and caches responses. This guide and the `docs/` folder next
 to it ship with the package, so they describe the installed version. Prefer them to what you
 remember: earlier majors had different APIs. Paths in this file, such as `docs/setup.md`, are relative
@@ -15,17 +15,17 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 |---|---|
 | A React, Vue, Svelte, Angular, Nuxt or Astro app | that framework package: it wraps this one, re-exports `localessClient`, and has its own rules |
 | A server route, a build script, a webhook handler, or a framework with no Localess package | `localessClient` from `@localess/client` |
-| Browser code | never this package: a framework package's client-side API, with a Public token |
+| A browser-only app (SPA) in a framework with no Localess package | `localessClient` from `@localess/client`, with a Public token |
 | Editable attributes, the Visual Editor sync script, editor events | `@localess/live-preview` (re-exported here only for older code) |
 
 ## Rules
 
-- **Server-side only.** Never import `@localess/client` in a file that reaches the browser bundle.
+- **Fetch on the server or in the build.** Only a browser-only app has the client in its browser code,
+  with a Public token. In any other app no file that reaches the browser imports this package.
 - **Tokens:** a Public token (`pub_`) reads published content and translations; a Preview token
-  (`prv_`) also reads drafts and is needed for `version: 'draft'`. Every visitor can
-  read a token in browser code, so keep a Preview token on the server: `localessClient()` throws for
-  one in a browser. Do not silence it with `dangerouslyAllowPreviewTokenInBrowser`, which is for a site
-  only editors can open: use a Public token. Management tokens (`mgt_…`) are for `@localess/cli`: it
+  (`prv_`) also reads drafts and is needed for `version: 'draft'`. Every visitor can read a token in
+  browser code, so `localessClient()` throws for a Preview token there. Do not silence it with
+  `dangerouslyAllowPreviewTokenInBrowser`, which is for a site only editors can open. Management tokens (`mgt_…`) are for `@localess/cli`: it
   throws for one, for a value without a prefix, and for `version: 'draft'` with a Public token. Read
   tokens from environment variables.
 - **Create one client per token and reuse it:** its cache belongs to the instance.
@@ -55,7 +55,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | install; pick a token; every `localessClient` option; a preview deployment; type content |
+| `docs/setup.md` | install; where the client may run; pick a token; every `localessClient` option; a preview deployment; type content |
 | `docs/fetching.md` | fetch a document, links or translations; what `resolveReference`, `resolveLink`, `resolveAsset` return; `findLink`, `findReference` |
 | `docs/assets.md` | build asset URLs; every transform parameter and `fit` mode; original and download links; `findAsset` |
 | `docs/caching.md` | tune or replace the cache; framework caching with `fetchInit`; cache tags and webhook revalidation |

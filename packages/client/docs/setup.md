@@ -13,11 +13,18 @@ If your app uses a Localess framework package (`@localess/react`, `@localess/vue
 `@localess/angular`, `@localess/astro`), install and import that instead: each re-exports `localessClient` and the types below, and adds the
 framework's rendering and Visual Editor support.
 
-## Server-side only
+## Where it runs
 
-Import `@localess/client` only in code that runs on a server or at build time: API routes, server loaders, Server Components,
-static-generation scripts, webhook handlers. A file that reaches the browser bundle must not import it, because the token travels with every
-request. Browser code reads Localess through a framework package's client-side API, with a Public token.
+The token travels with every request, so whoever runs the client can read it. The kind of app decides where that is:
+
+| App                          | Create the client in                                                                                                        | Token             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Rendered on a server (SSR)   | code only the server loads: API routes, server loaders, webhook handlers                                                    | Public or Preview |
+| Prerendered by a build (SSG) | code only the build runs                                                                                                    | Public or Preview |
+| Browser-only (SPA)           | the browser, [as below](#a-browser-only-app). With React, Vue, Svelte or Angular, take the client from its Localess package | Public only       |
+
+In the first two, no file that reaches the browser imports `@localess/client`, not even with a Public token: the page arrives with its
+content, so the browser has nothing to fetch.
 
 ## Tokens
 
@@ -80,6 +87,40 @@ export const client = localessClient({
 
 Create it once per token, in a module of its own, and import it where you fetch: the cache belongs to the instance, so a client created per
 request never hits it.
+
+## A browser-only app
+
+An app without a server, such as a Vite SPA, fetches in the browser. If its framework has no Localess package (Solid, Lit, or no framework
+at all), create the client there, with a Public token:
+
+```typescript
+// src/localess.ts
+import { LocalessApiError, localessClient } from '@localess/client';
+import type { Page } from '../.localess/localess';
+
+const client = localessClient({
+  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
+  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
+  token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN, // a Public token: it is in the JavaScript every visitor downloads
+});
+
+export async function loadPage(slug: string) {
+  try {
+    return await client.getContentBySlug<Page>(slug, { resolveLink: true, resolveReference: true, resolveAsset: true });
+  } catch (error) {
+    if (error instanceof LocalessApiError && error.status === 404) return undefined; // show your not-found page
+    throw error; // an outage: show an error, not a missing page
+  }
+}
+```
+
+Vite gives the browser only variables that start with `VITE_`; other bundlers have a prefix of their own. Never put a Preview token in such
+a variable.
+
+If the site sends a `Content-Security-Policy`, it needs your Localess origin in `connect-src`, and in `img-src` and `media-src` for assets.
+
+To edit such a page in the Visual Editor, add `@localess/live-preview`; to render rich text, `@localess/richtext`. Both work with any
+framework. The page keeps its Public token there: the editor sends it the current draft.
 
 ## Options
 

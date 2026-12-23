@@ -43,7 +43,7 @@ the client are two calls now ([browser-token-split.md](browser-token-split.md)),
 | **Always an error, with an opt-out**             | **Chosen:** seen on the first run, the same in every framework                                                |
 | A warning in development, an error in production | No: found out after deploying, and a library in a browser cannot tell reliably whether it runs in development |
 
-The reasons are in [ADR 001](../decisions/001-server-side-only.md), the last amendment.
+The reasons are in [ADR 001](../decisions/001-server-side-only.md).
 
 ## Tested by
 

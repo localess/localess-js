@@ -223,7 +223,7 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 ## Related
 
 - [`@localess/nuxt`](../nuxt) — the Nuxt module wrapping this package
-- [`@localess/client`](../client) — the underlying server-side SDK
+- [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
 - [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
 

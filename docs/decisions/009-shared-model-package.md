@@ -65,10 +65,10 @@ lookups such as `references?.[uri]?.data` instead). The package is no longer typ
 with no I/O, no state and no dependencies. Anything else with runtime behavior (`LocalessApiError`, the client, caches) still belongs
 elsewhere.
 
-Why here rather than in `@localess/client`: the helpers run in schema components, in the browser, while `@localess/client` is the
-server-side package (ADR 001), and the root packages (`@localess/richtext`, `@localess/schema`, `@localess/live-preview`) cannot depend on
-the client but can depend on this one. A new package for three functions was rejected (ADR 005). `@localess/client` re-exports all three, so
-`findLink` imports from it keep working; each framework package re-exports them through its utils module.
+Why here rather than in `@localess/client`: the helpers run in schema components, in the browser of every app, while `@localess/client` is
+there only in a browser-only app (ADR 001), and the root packages (`@localess/richtext`, `@localess/schema`, `@localess/live-preview`)
+cannot depend on the client but can depend on this one. A new package for three functions was rejected (ADR 005). `@localess/client`
+re-exports all three, so `findLink` imports from it keep working; each framework package re-exports them through its utils module.
 
 ## Future models
 

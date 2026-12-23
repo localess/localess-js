@@ -184,7 +184,7 @@ the preview and land on the right field.
 ## Related
 
 - [`@localess/vue`](../vue) — the components, composables and helpers this module registers
-- [`@localess/client`](../client) — the underlying server-side SDK
+- [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
 - [Nuxt static playground](../../playgrounds/nuxt-ssg) — the same app prerendered with `nuxt generate`
 

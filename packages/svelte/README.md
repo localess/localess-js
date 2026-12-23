@@ -231,7 +231,7 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 
 ## Related
 
-- [`@localess/client`](../client) — the underlying server-side SDK
+- [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
 - [SvelteKit playground](../../playgrounds/svelte-kit-ssr) — the source of the examples above
 

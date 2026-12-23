@@ -6,7 +6,8 @@ This is a monorepo containing the official JavaScript/TypeScript SDKs for the Lo
 
 - `@localess/model` — Shared domain-model types (Content, ContentAsset, ContentLink, ContentReference, ContentRichText, Locale, Space,
   Translations, and related shapes), and the pure helpers that read them (`findLink`, `findReference`, `findAsset`). Zero dependencies.
-- `@localess/client` — Core server-side-only SDK. Zero external dependencies (depends on `@localess/model`).
+- `@localess/client` — Core SDK, for servers and builds (see rule 2 for the browser). Zero external dependencies (depends on
+  `@localess/model`).
 - `@localess/richtext` — Framework-neutral rich text model, renderer, and HTML/Markdown parsers. Zero dependencies (not even
   `@localess/client`) beyond `@localess/model`.
 - `@localess/live-preview` — Framework-neutral Visual Editor bridge (sync script loading, `data-ll-*` attributes, editor events, shared sync
@@ -84,24 +85,26 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 1. **Never commit.** Never run `git commit` or any command that creates a commit. Make file changes and stop — the developer reviews all
    changes and commits themselves when ready.
 
-2. **`@localess/client` is server-side only, with one exception.** Never suggest using it in browser/client-side code, and a Preview or
-   Management token must never be exposed client-side. The one exception: a **Public token** (read-only, published content and translations
-   only) is safe to use client-side — currently supported in `@localess/react`, `@localess/svelte` and `@localess/vue` (a browser-only app,
-   such as a Vite SPA, that creates its `localessClient({ token })` from that package in the browser; `defineLocaless()` and the Vite
-   plugins render only and take no token: never give them one), and `@localess/angular` (`provideLocalessClient({ token })` in the
-   `app.config.ts` of a browser-only app; with server rendering or prerendering it goes in `app.config.server.ts` only, and the browser
-   reads the next page's content from that page; its `provideLocaless()` renders only and takes no token). **In every framework: SSR and SSG
-   never have a token in the browser, only an SPA does.** `@localess/nuxt` takes one token, `token`, which stays on the server (ADR 011); a
-   Nuxt app that fetches in the browser creates its own `localessClient()`. `@localess/astro`'s `localess()` renders only and takes no token
-   either; its app creates `localessClient({ token })` in a file only the server loads, with the token from `astro:env/server`.
-   `@localess/cli` uses a **Management token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5
-   token names its type in its prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). A `pub_`
-   token works on a server and in a browser, a `prv_` token on a server only: `localessClient()` throws for one in a browser, where every
-   visitor could read every draft with it. `dangerouslyAllowPreviewTokenInBrowser: true` turns that error into a warning, for a browser-only
-   site that only editors can open: docs and examples always use a Public token there, and name the option only to explain it.
-   `localessClient()` also throws for a token that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with
-   `version: 'draft'` (`localessTokenProblem`); `@localess/nuxt` and `@localess/angular`'s `provideLocalessClient()` run that same check
-   when they are configured. See `docs/decisions/001-server-side-only.md`.
+2. **`@localess/client` is for servers and builds, with one exception.** Never suggest it in the browser code of an app that is rendered on
+   a server or prerendered, and a Preview or Management token must never be exposed client-side. The one exception: a **Public token**
+   (read-only, published content and translations only) is safe to use client-side, in a browser-only app. Such an app creates its client
+   from `@localess/client` itself only when its framework has no Localess package (e.g. Solid); otherwise from its framework's package —
+   currently supported in `@localess/react`, `@localess/svelte` and `@localess/vue` (a browser-only app, such as a Vite SPA, that creates
+   its `localessClient({ token })` from that package in the browser; `defineLocaless()` and the Vite plugins render only and take no token:
+   never give them one), and `@localess/angular` (`provideLocalessClient({ token })` in the `app.config.ts` of a browser-only app; with
+   server rendering or prerendering it goes in `app.config.server.ts` only, and the browser reads the next page's content from that page;
+   its `provideLocaless()` renders only and takes no token). **In every framework: SSR and SSG never have a token in the browser, only an
+   SPA does.** `@localess/nuxt` takes one token, `token`, which stays on the server (ADR 011); a Nuxt app that fetches in the browser
+   creates its own `localessClient()`. `@localess/astro`'s `localess()` renders only and takes no token either; its app creates
+   `localessClient({ token })` in a file only the server loads, with the token from `astro:env/server`. `@localess/cli` uses a **Management
+   token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix:
+   `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). A `pub_` token works on a server and in a
+   browser, a `prv_` token on a server only: `localessClient()` throws for one in a browser, where every visitor could read every draft with
+   it. `dangerouslyAllowPreviewTokenInBrowser: true` turns that error into a warning, for a browser-only site that only editors can open:
+   docs and examples always use a Public token there, and name the option only to explain it. `localessClient()` also throws for a token
+   that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`);
+   `@localess/nuxt` and `@localess/angular`'s `provideLocalessClient()` run that same check when they are configured. See
+   `docs/decisions/001-server-side-only.md`.
 
 3. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

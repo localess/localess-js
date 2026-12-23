@@ -24,9 +24,8 @@ DOM patching. `localessInit()`, `registerComponent()`, `unregisterComponent()`, 
 - **Token secrecy (ADR 001).** `@localess/client`'s token is treated as a secret here, unlike Storyblok's public CDN access token.
   `virtual:localess-init` is injected only via Astro's `page-ssr` script stage, never `page` — `page-ssr` scripts run server-side only and
   are never bundled into client-shipped JS. (ADR 001 now also documents a public-token exception, but `@localess/astro` hasn't been reworked
-  to use it yet — this package's token stays secret-only until it is.) _Superseded (2026-12-23) by [ADR 001](./001-server-side-only.md)'s
-  last amendment:_ `localess()` takes no token, `virtual:localess-init` and `getLocalessClient()` are removed, and the app creates its own
-  client.
+  to use it yet — this package's token stays secret-only until it is.) _Superseded (2026-12-23) by [ADR 001](./001-server-side-only.md):_
+  `localess()` takes no token, `virtual:localess-init` and `getLocalessClient()` are removed, and the app creates its own client.
 - **No URL-based editor-request signal.** Storyblok's `isEditorRequest` checks `_storyblok*` query parameters the Storyblok editor appends
   to its preview iframe URL. The Localess editor's preview iframe URL carries none (confirmed against
   `localess/src/app/features/spaces/contents/content-preview/content-preview.component.ts`). `live-preview/middleware.ts` instead validates

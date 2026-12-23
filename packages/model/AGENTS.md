@@ -15,7 +15,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | You are writing | Import the types and helpers from |
 |---|---|
 | An app with a framework package (React, Vue, Nuxt, Svelte, Angular, Astro) | that package: it re-exports every type here and the three helpers |
-| Server code with `@localess/client` | `@localess/client`, which re-exports them too, or here |
+| Code with `@localess/client` | `@localess/client`, which re-exports them too, or here |
 | Code that needs the types without the SDK: a shared types package, fixtures, DTOs | `@localess/model` |
 
 ## Rules

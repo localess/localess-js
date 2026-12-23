@@ -1,9 +1,8 @@
 # Contributing to @localess/client
 
-Core SDK. Server-side only (ADR 001 — a Preview or Management token never reaches the browser; client-side use of a Public token is
-implemented in the framework packages, never by importing this package in the browser). Zero external dependencies (depends only on the
-in-monorepo `@localess/model` package for data-model types, and on `@localess/live-preview` solely for deprecated Visual Editor re-exports —
-ADR 013). Node.js >= 24.0.0.
+Core SDK, for servers and builds, and for the browser in a browser-only app with a Public token (ADR 001 — a Preview or Management token
+never reaches the browser). Zero external dependencies (depends only on the in-monorepo `@localess/model` package for data-model types, and
+on `@localess/live-preview` solely for deprecated Visual Editor re-exports — ADR 013). Node.js >= 24.0.0.
 
 ## Module map
 
@@ -95,9 +94,9 @@ through its `models` / `utils` / client files — see their `CONTRIBUTING.md`) a
 - **No CLI logic.** No `commander`, `inquirer`, or filesystem imports.
 - **No `dependencies` beyond `@localess/model` and `@localess/live-preview`.** Never add anything else to `dependencies` in `package.json`.
   Use `devDependencies` for build tools only.
-- **Server-side only.** Never use `window`, `document`, or browser globals (ADR 001). Browser-only Visual Editor code lives in
-  `@localess/live-preview`, not here (ADR 013). The code still runs in browsers, though: framework packages bundle it for Public tokens. So
-  check for a Node global first (`typeof process !== 'undefined'`), and never let logging stand between a request and the error it throws.
+- **The code runs on servers and in browsers** (ADR 001): browser-only apps use it, directly or through a framework package. No `node:`
+  import, no Node global without a check (`typeof process !== 'undefined'`), and never let logging stand between a request and the error it
+  throws. No `document` or other browser global either: Visual Editor code lives in `@localess/live-preview` (ADR 013).
 - **Never log the token**, `debug` output included. Every URL that reaches any `console` method or an error object goes through
   `redactToken()` first, and the options are logged with `token: '***'`.
 

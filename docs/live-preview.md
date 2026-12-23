@@ -1,8 +1,8 @@
 # @localess/live-preview — contributor notes
 
 The browser side of the Visual Editor: the `data-ll-*` attribute helpers, the sync script loader, the sync controller every framework
-package builds on, and the editor event types. Extracted from `@localess/client`, which is server-side only. **Exactly one dependency,
-`@localess/model`**; runs in browsers, Node and edge runtimes. Built with Vite in library mode, one entry, ESM-only
+package builds on, and the editor event types. Extracted from `@localess/client`, which holds no browser-only code. **Exactly one
+dependency, `@localess/model`**; runs in browsers, Node and edge runtimes. Built with Vite in library mode, one entry, ESM-only
 ([ADR 015](decisions/015-esm-only-packages.md)). See [ADR 013](decisions/013-live-preview-package.md) for the why.
 
 **The user-facing reference is not here.** It ships inside the npm package and lives in

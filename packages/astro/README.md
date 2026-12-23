@@ -231,7 +231,7 @@ shipped: remove an `@node_modules/@localess/astro/SKILL.md` line from your agent
 
 ## Related
 
-- [`@localess/client`](../client) — the underlying server-side SDK
+- [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
 - [Astro playground](../../playgrounds/astro-ssr) — the source of the examples above
 

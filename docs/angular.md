@@ -61,9 +61,9 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
 
 ## Design decisions
 
-- **Rendering and fetching are two providers** (ADR 001's last amendment). `provideLocaless()` takes no token, `provideLocalessClient()`
-  does, and reads the space from `LOCALESS_CONFIG`. With server rendering, the client is in `app.config.server.ts` alone, so the browser has
-  none: `LocalessClientService` injects without one and rejects each fetch, since the services must still inject there.
+- **Rendering and fetching are two providers** (ADR 001). `provideLocaless()` takes no token, `provideLocalessClient()` does, and reads the
+  space from `LOCALESS_CONFIG`. With server rendering, the client is in `app.config.server.ts` alone, so the browser has none:
+  `LocalessClientService` injects without one and rejects each fetch, since the services must still inject there.
 - **Without a client, the browser reads the next page's content from the next page** (`LocalessPageState`). Angular runs resolvers in the
   browser on a `routerLink` navigation and has no data request of its own, as Next.js, Nuxt and SvelteKit do. But each page it renders
   carries the server's `TransferState` in `<script id="ng-state">`, so the browser requests that page from the site and reads the value

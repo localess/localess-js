@@ -10,7 +10,7 @@ This monorepo contains the official JavaScript/TypeScript SDKs for the Localess 
 | `@localess/richtext`     | Framework-neutral rich text model, HTML renderer, and HTML and Markdown parsers, zero external dependencies                                      | `@localess/model`                                                                     |
 | `@localess/schema`       | Programmatic schema definitions with TypeScript content type inference, zero external dependencies                                               | `@localess/model`                                                                     |
 | `@localess/live-preview` | Framework-neutral Visual Editor bridge (sync script loading, `data-ll-*` attributes, editor events, sync controller), zero external dependencies | `@localess/model`                                                                     |
-| `@localess/client`       | Core server-side SDK                                                                                                                             | `@localess/model`, `@localess/live-preview` (deprecated re-exports only — ADR 013)    |
+| `@localess/client`       | Core SDK                                                                                                                                         | `@localess/model`, `@localess/live-preview` (deprecated re-exports only — ADR 013)    |
 | `@localess/react`        | React integration: components, rich text, Visual Editor sync, Vite plugin                                                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/angular`      | Angular integration: components, directives, pipes, Visual Editor sync                                                                           | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/astro`        | Astro integration: native components, Visual Editor sync via reload or in-place live preview, dev toolbar                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
@@ -28,13 +28,13 @@ tier with no dependencies outside it. `@localess/live-preview` also depends only
 
 ## Hard Rules — Never Violate
 
-1. **`@localess/client` is server-side only, with one exception.** It requires an API token; a Preview or Management token must never reach
-   browser bundles, React Client Components, Angular browser code, or any client-side code. The exception is a Public token (read-only,
-   published content and translations only), which is safe client-side, for a browser-only app (SPA): one that creates the
+1. **`@localess/client` is for servers and builds, with one exception.** It requires an API token; a Preview or Management token must never
+   reach browser bundles, React Client Components, Angular browser code, or any client-side code. The exception is a Public token
+   (read-only, published content and translations only), which is safe client-side, for a browser-only app (SPA): one that creates the
    `localessClient()` of `@localess/react`, `@localess/vue` or `@localess/svelte` in the browser, or calls `@localess/angular`'s
-   `provideLocalessClient()` in `app.config.ts`. An app with server rendering or prerendering has no token in the browser, in any framework.
-   `@localess/cli`, `@localess/nuxt` (`token`) and the client an `@localess/astro` app creates take a token for the server only. →
-   [ADR 001](decisions/001-server-side-only.md)
+   `provideLocalessClient()` in `app.config.ts`, or, when its framework has no Localess package, imports `@localess/client` itself. An app
+   with server rendering or prerendering has no token in the browser, in any framework. `@localess/cli`, `@localess/nuxt` (`token`) and the
+   client an `@localess/astro` app creates take a token for the server only. → [ADR 001](decisions/001-server-side-only.md)
 
 2. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

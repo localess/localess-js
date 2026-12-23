@@ -18,4 +18,9 @@ describe('@localess/client build', () => {
     expect(code).toMatch(/from\s*["']@localess\/live-preview["']/);
     expect(code).not.toMatch(/live-preview\/dist|data-ll-id/);
   });
+
+  it('imports no Node.js module: browser-only apps bundle it too (ADR 001)', () => {
+    const imports = [...built('index.js').matchAll(/(?:from|import)\s*\(?["']([^"']+)["']/g)].map(match => match[1]);
+    expect(new Set(imports)).toEqual(new Set(['@localess/model', '@localess/live-preview']));
+  });
 });
