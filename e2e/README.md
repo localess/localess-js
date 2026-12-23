@@ -19,8 +19,9 @@ The playgrounds use the packages through workspace links, next to a root `node_m
 once a package is installed: `@localess/nuxt` did not declare `h3`, its check stopped `npm install` in a fresh clone, and Nitro printed
 warnings about our packages in every build.
 
-`npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/`: `angular`, `astro`, `next`, `nuxt` and
-`svelte-kit`. Each is server-rendered, and set up as its package's `docs/setup.md` says. `@localess/vue` is installed with the Nuxt app:
+`npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/`: `angular`, `astro`, `next`, `nuxt`,
+`svelte-kit` and `tanstack-start`. Each is server-rendered, and set up as its package's `docs/setup.md` says. `@localess/vue` is installed
+with the Nuxt app, and `tanstack-start` covers `@localess/react/vite`, which React Router uses too:
 
 1. packs the packages the app needs with `npm pack`, and copies the app to a temporary folder outside the repository;
 2. installs it with pnpm, with `hoist: false` (a package reaches only what it declares) and no `LOCALESS_*` variable set, which also runs
