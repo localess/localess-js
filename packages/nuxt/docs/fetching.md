@@ -122,6 +122,19 @@ export default defineNuxtConfig({
 A static site is fixed at build time: outside the editor, the preview shows the drafts of its last build, and a document created since then
 has no page. Rebuild it when content changes, or run the preview deployment on a server instead (`docs/visual-editor.md`).
 
+### Without server rendering: `ssr: false`
+
+With `ssr: false`, Nuxt renders every page in the browser. Whether the token stays private depends on what you deploy:
+
+| Deployed as                           | Where to fetch                                                                                                                                                                              | Token in the browser |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `nuxt build`, with its server running | in a server route with `useLocalessServerClient()`, as above: the browser asks your server, never Localess                                                                                  | none                 |
+| `nuxt generate`, as plain files       | in the browser, with a client of its own ([below](#in-the-browser)): no server is deployed, so there are no server routes, and a static host answers them with its fallback page or a `404` | a Public token       |
+
+As plain files, leave `token` out of `localess`, drop the `prerender:routes` hook, and have the host answer every unknown path with
+`200.html`. A Public token reads published content only, so in the Visual Editor a page starts from the published content and shows the
+draft once the editor sends an edit. For drafts from the start, deploy the preview with its server.
+
 ## In the browser
 
 The module gives the browser no client and no token. An app that has to fetch there, such as a search as you type, creates its own client

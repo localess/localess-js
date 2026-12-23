@@ -155,38 +155,50 @@ Each schema becomes a type named after its id (`HeroBanner`). Import schema type
 
 ## Fetch content in the browser
 
-In an app with no server, import the client of `src/localess.ts` where you fetch:
+In an app with no server, import the client of `src/localess.ts` where you fetch, and fetch again when the slug or the locale changes: Vue
+Router keeps the component when only the route's parameters change.
 
 ```vue
 <script setup lang="ts">
 import { LocalessApiError, LocalessDocument, type Content } from '@localess/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import type { Page } from '../.localess/localess';
 import { client } from './localess';
 
 const props = defineProps<{ slug: string; locale: string }>();
 const content = ref<Content<Page>>();
-const notFound = ref(false);
+const failure = ref<'missing' | 'down'>();
 
-try {
-  content.value = await client.getContentBySlug<Page>(props.slug, { locale: props.locale, resolveLink: true });
-} catch (error) {
-  if (error instanceof LocalessApiError && error.status === 404) notFound.value = true;
-  else throw error;
-}
+watch(
+  () => [props.slug, props.locale] as const,
+  async ([slug, locale], _previous, onCleanup) => {
+    let current = true;
+    onCleanup(() => (current = false)); // a slow answer must not replace the page the visitor is on now
+    try {
+      const loaded = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true });
+      if (!current) return;
+      content.value = loaded;
+      failure.value = undefined;
+    } catch (error) {
+      if (current) failure.value = error instanceof LocalessApiError && error.status === 404 ? 'missing' : 'down';
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <NotFound v-if="notFound" />
+  <NotFound v-if="failure === 'missing'" />
+  <p v-else-if="failure" role="alert">The content could not be loaded. Try again later.</p>
   <LocalessDocument v-else-if="content" :document="content" />
 </template>
 ```
 
-A top-level `await` in `<script setup>` makes the component async: render it inside `<Suspense>`, or fetch in `onMounted` instead.
+The previous page stays until the next one is there.
 
 - **Slug:** the document's full slug with no leading or trailing `/` and no locale prefix. A router path `/blog/hello` becomes `blog/hello`;
   `/` is usually `home`, or whatever your space calls its start page. A slug with an empty segment throws a `404` without a request.
 - **Locale:** pass the locale code; `content.locale` is the locale actually served.
-- **Missing page:** `LocalessApiError` with `status === 404`. Rethrow anything else: `LocalessNetworkError` means the API could not be
-  reached.
+- **Missing page:** `LocalessApiError` with `status === 404`. Anything else is a failure, such as `LocalessNetworkError` when the API could
+  not be reached: a page that exists must not look missing because Localess is down.
 - **Translations:** `client.getTranslations(locale)` returns a flat key-to-text map.

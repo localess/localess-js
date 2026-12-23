@@ -39,7 +39,7 @@ SPA needs.
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `src/localess.ts` and `src/main.ts`, and `token` in the first, and keep it a **Public** one. Then set
+Replace `origin`, `spaceId` and `token` in `src/localess.ts` with your own, and keep the token a **Public** one. Then set
 `SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the header reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
@@ -48,7 +48,7 @@ Replace `origin` and `spaceId` in `src/localess.ts` and `src/main.ts`, and `toke
 | File                         | Shows                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/main.ts`                | `defineLocaless()`, which takes no token, with the folder's component registry                                                                                                                                                                                                                                         |
-| `src/localess.ts`            | The client that fetches, with a Public token                                                                                                                                                                                                                                                                           |
+| `src/localess.ts`            | The space, and the client that fetches, with a Public token                                                                                                                                                                                                                                                            |
 | `vite.config.ts`             | `localess({ componentsDir, components })` from `@localess/vue/vite`                                                                                                                                                                                                                                                    |
 | `src/router/index.ts`        | `/` to the default locale, and every other path to `ContentView`                                                                                                                                                                                                                                                       |
 | `src/views/ContentView.vue`  | Fetching in the browser, the missing page and the error message                                                                                                                                                                                                                                                        |
