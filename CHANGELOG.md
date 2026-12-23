@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+> **Upgrading from 4.x:** follow [UPGRADING.md](UPGRADING.md), which has the steps in order, per package, with the code before and after.
+
 ### Breaking
 
 - **ES modules only: `@localess/model`, `@localess/live-preview`, `@localess/richtext`, `@localess/client`, `@localess/schema`,
@@ -50,15 +52,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     your `client`.
   - `@localess/react/vite`'s `localess()` has no `token`, `version` or `cacheTTL`. Fetch in loaders and server functions with a client in a
     `*.server.ts` file, which may use a Preview token, so pages can show drafts. Prerendering imports the same file.
-  - `useLocaless` and `useLocalessContent`, with their option and result types, are removed. In a browser-only app, fetch with a router
-    loader, TanStack Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see
-    `docs/browser-fetching.md` in the package.
+  - `useLocaless` and `UseLocalessOptions` are removed from `@localess/react`. In a browser-only app, fetch with a router loader, TanStack
+    Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see `docs/browser-fetching.md` in
+    the package.
   - `@localess/svelte`: `getLocaless()` is removed. Import your `client`, and build asset URLs with the new `resolveAsset()`,
     `resolveAssetOriginal()` and `resolveAssetDownload()`, as in React. `LocalessSvelteInitOptions` is now `LocalessOptions`.
   - `@localess/vue`: replace `app.use(Localess, { … })` with `defineLocaless({ … })`, before the app mounts. The `Localess` plugin,
-    `useLocaless()`, `LOCALESS_INJECTION_KEY` and `LocalessVueInitOptions` (now `LocalessOptions`) are removed. Import your `client`, and
-    build asset URLs with the new `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()`. `renderRichText()` uses
-    `resolveAsset()` for the images of an asset by default, as in React.
+    `useLocaless()` and `LOCALESS_INJECTION_KEY` are removed. Import your `client`, and build asset URLs with the new `resolveAsset()`,
+    `resolveAssetOriginal()` and `resolveAssetDownload()`. `renderRichText()` uses `resolveAsset()` for the images of an asset by default,
+    as in React.
   - `@localess/nuxt`: one token, `token`, which stays on the server, where `useLocalessServerClient()` reads it. **Rename `serverToken` to
     `token`**, and `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`. If your config has both, delete the old `token` first: that was
     the public token of 4.x, which is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`. An app that fetches
@@ -252,8 +254,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   text), a value over 10,000 characters, new keys outside the key rule, a change over Localess's 5 MB request limit. A locale the space
   doesn't have is refused too, naming the space's locales, for every `--type` and with `--dry-run`. `translation pull` and `diff` read the
   values Localess stores for the locale: `--draft` and `--raw` are removed, and `pull` no longer fills gaps from the default locale — read
-  the CDN API (`@localess/client`) for the file your app is served. This supersedes the `--raw` / `--draft` / `delete-missing-value` entries
-  below.
+  the CDN API (`@localess/client`) for the file your app is served. This replaces `--raw` and `delete-missing-value`, which 4.0.3 added.
 - **`@localess/cli`: `schema push` creates and updates only; `--delete` and `--yes` are removed.** The push sends `{ schemas }` to
   `POST …/schemas` (Localess 5.0.0 refuses the old `type` / `dryRun` body) and keeps the schemas the code leaves out, with a warning that
   says how many: delete schemas in the app. `--dry-run` no longer asks the server; it prints the local plan and sends nothing. Before
@@ -281,7 +282,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   blocks the Visual Editor could not select until then, where every other framework package renders them. `localessEditable(block)` now
   returns the attributes, as `localessEditableField` and `@localess/react`'s `localessEditable` do, and they follow the block when it
   changes. Replace `use:localessEditable={data}` with `{...localessEditable(data)}`.
-
 - **`@localess/react` and `@localess/vue` (and `@localess/nuxt`): the rich text option `renderers` is now `components`, and a component gets
   flat, typed props.** Rename the prop of `LocalessRichText` and the option of `renderRichText` and `useLocalessRichText`; `renderers` stays
   for functions that return an HTML string (`renderRichTextToHtml`, `useLocalessRichTextHtml`, Angular's `llRichText` pipe), which keep
@@ -309,6 +309,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Rich text: a link without a usable URL renders as its text**, in every package. An empty, `javascript:` or `data:` `href` rendered
   `<a href="">`, which reloads the page when clicked. A custom `link` renderer is not called for it, so its `href` is never empty.
 
+### Security
+
+- **`@localess/cli`: `login` left an existing `.localess/credentials.json` readable by others.** The file was written with mode `0600`,
+  which Node applies only when it creates the file, minus the umask; a file that already existed (from an older CLI, or copied in) kept its
+  mode, `0644` say, through every later `login` and `logout`. Both now set `0600` on the file whether or not it existed. Windows has no such
+  mode bits: there the folder's permissions apply.
+- **`@localess/client`: `findLink` returned a link's URL as stored, `javascript:` included.** Anyone who could edit content could put
+  `javascript:alert(document.cookie)` into a `link` field, and `<a href={findLink(...)}>` ran it on your site. A `javascript:`, `data:` or
+  `vbscript:` URL (however its scheme is spaced or cased) now resolves to `'#'`, and so does a URL link without a `uri`. Localess refuses
+  such URLs in the editor too.
+- **`@localess/client`: `debug: true` logged the token in clear.** The `Client Options` line printed the whole options object and each
+  `fetch url` line the full URL with `?token=…`, so a Preview token reached server logs. Both now show `token: '***'` / `token=***`, as
+  error messages already did.
+
 ### Changed
 
 - **`@localess/angular` shares one client per server process.** Angular bootstraps a new application for every request and prerendered page,
@@ -322,8 +336,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `@localess/svelte` and `@localess/astro`; `@localess/angular`, which has no `componentsDir`, renders "No component for schema
   **teaser-card**. Register a component for **teaser-card**.". It replaces "LocalessComponent could not find component with key …" (React's
   read "could not found"). The same text is logged with `console.warn`, once per schema, and only when no fallback renders: React and
-  Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing.
-  **`@localess/angular` now renders the message** (`<ll-missing-component>`) where it rendered nothing.
+  Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing. `@localess/astro`
+  threw, so a block of a schema added in Localess after the site was built failed the whole page. **`@localess/angular` now renders the
+  message** (`<ll-missing-component>`) where it rendered nothing.
 - **Editors can select a block that has no component** in every framework package. The message and the fallback component get the block's
   `data-ll-id` and `data-ll-schema`, as a registered component does; the message had neither, and `@localess/vue`'s fallback did not either.
 - **The packages are built with TypeScript 6.0** (was 5.9). A project on TypeScript 5.9 still type-checks against their declarations.
@@ -350,10 +365,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   deleted, is not published, or was not resolved, while the type still says every lookup succeeds. Check the result
   (`references?.[uri]?.data`), or enable `noUncheckedIndexedAccess`, which types a lookup as `T | undefined` and keeps `Object.values`
   non-optional.
-
-- **`@localess/astro`: `LocalessComponent` no longer throws for a schema without a component**: without a fallback component it renders an
-  inline "could not find component with key …" message and logs a warning, as `@localess/vue` and `@localess/svelte` do. A block of a schema
-  added in Localess after the site was built failed the whole page before.
 - **`@localess/schema`: an app bundle leaves out schema files imported only for their types**, even without `import type`. `defineEnum`,
   `defineField`, `defineSchema` and `defineConfig` are marked free of side effects (`/* @__NO_SIDE_EFFECTS__ */`), so Rollup, Rolldown and
   Vite drop a definition the app never reads at run time. Before, a plain `import { Page }` kept by `verbatimModuleSyntax` bundled every
@@ -421,10 +432,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   sites that build navigation from it see unpublished documents again. `LinksFetchParams.version` overrides it per call. A published client
   asks for the published list, as before.
 - **Every package but `@localess/live-preview`: new npm descriptions.** Most said only "… for Localess's API", which says nothing about what
-  a package does. Each now names the Localess headless CMS and lists what the package gives you: `@localess/client` says it is server-side
-  only, the framework packages name their meta-frameworks (Next.js, React Router, TanStack Start, SvelteKit), `@localess/nuxt` says it wraps
-  `@localess/vue`, and richtext, schema, model and the CLI list their parsers, validation, helpers and commands. The package table of the
-  root README says the same.
+  a package does. Each now names the Localess headless CMS and lists what the package gives you: the framework packages name their
+  meta-frameworks (Next.js, React Router, TanStack Start, SvelteKit), `@localess/nuxt` says it wraps `@localess/vue`, and richtext, schema,
+  model and the CLI list their parsers, validation, helpers and commands. The package table of the root README says the same.
 - **Every README: "Localess" links to [localess.app](https://localess.app), not the platform's repository.** The first link a newcomer met
   was the CMS's source code. Each package's Documentation section also links its guide on the site (Next.js, React Router, TanStack Start,
   Angular, AnalogJS, Nuxt, SvelteKit, Astro, Node.js, Schema as Code, the CLI, the Visual Editor, the Rich Text field); the site has no
@@ -436,73 +446,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `sdk` stays on `@localess/client` only, and `javascript` is gone. `@localess/astro`'s `withastro` lists it in the Astro integrations
   directory. It has no `astro-integration`, which would offer `astro add @localess/astro`, and that fails: the integration is a named export
   and needs options.
-
-### Security
-
-- **`@localess/cli`: `login` left an existing `.localess/credentials.json` readable by others.** The file was written with mode `0600`,
-  which Node applies only when it creates the file, minus the umask; a file that already existed (from an older CLI, or copied in) kept its
-  mode, `0644` say, through every later `login` and `logout`. Both now set `0600` on the file whether or not it existed. Windows has no such
-  mode bits: there the folder's permissions apply.
-- **`@localess/client`: `findLink` returned a link's URL as stored, `javascript:` included.** Anyone who could edit content could put
-  `javascript:alert(document.cookie)` into a `link` field, and `<a href={findLink(...)}>` ran it on your site. A `javascript:`, `data:` or
-  `vbscript:` URL (however its scheme is spaced or cased) now resolves to `'#'`, and so does a URL link without a `uri`. Localess refuses
-  such URLs in the editor too.
-- **`@localess/client`: caller values were inserted into request URLs unencoded.** A slug passed straight from a visitor's URL — the common
-  catch-all route pattern — could reshape the request: `../../schemas`, `../../links` or `../..` resolved to other endpoints of the space
-  and sent the app's token there, returning their response (e.g. links to unpublished documents) as content; `?` or `#` in a slug cut the
-  token off. Slugs are now encoded segment by segment, `id`, `locale`, `parentSlug`, `kind` and asset ids are encoded, and a slug with an
-  empty, `.` or `..` segment is rejected as a `404` `LocalessApiError` without a request. `@localess/cli` encodes the locale of
-  `translation push` too.
-- **`@localess/client`: `debug: true` logged the token in clear.** The `Client Options` line printed the whole options object and each
-  `fetch url` line the full URL with `?token=…`, so a Preview token reached server logs. Both now show `token: '***'` / `token=***`, as
-  error messages already did.
-- **`@localess/richtext`: `sanitizeUrl` could be bypassed with obfuscated schemes (stored XSS).** `java\tscript:…`, `java&#x09;script:…`
-  (after HTML-parser entity decoding) and hrefs with leading control characters were treated as scheme-less and passed through, while
-  browsers strip those characters and run them as `javascript:`. The href is now normalized like the WHATWG URL parser (leading/trailing C0
-  control or space stripped, tab/newline removed) before the allowlist check, and the normalized URL is returned. Affects every rich text
-  HTML sink (Vue `v-html`, Svelte `{@html}`, Astro `set:html`, Angular `llRichText` / `<ll-rich-text>`, React 17/18) and both parsers.
-- **Rich text: custom `link` renderers received the raw, unsanitized `href`.** Every renderer (`@localess/richtext`'s `renderRichTextToHtml`
-  and the React and Vue walkers) spread the stored mark into the override's props, bypassing the `sanitizeUrl` allowlist that the built-in
-  `<a>` applies — so the documented `link: ({ attrs }) => <Link href={attrs.href}>` pattern emitted `javascript:` hrefs from content stored
-  as Tiptap JSON. Overrides now receive the mark with `attrs.href` already sanitized, via the new `sanitizeElement` helper in
-  `@localess/richtext`. `sanitizeUrl` is now re-exported from `@localess/react` (and `/ssr`, `/rsc`); `escapeHtml`, `escapeAttr` and
-  `sanitizeUrl` from `@localess/vue`, `@localess/svelte`, `@localess/astro` and `@localess/angular`, for custom string renderers, which must
-  still escape what they interpolate.
-- **`@localess/react/rsc`: the live-edit Server Action accepted calls from anyone.** Any client could POST to `localessLiveEditAction` to
-  overwrite what the next visitor saw for a document and trigger `revalidatePath`, and grow the in-process cache with arbitrary ids. The
-  action now rejects calls unless the server-side `defineLocaless()` set `enableSync: true`, the `id` was rendered by `/rsc`'s
-  `LocalessDocument` with sync enabled, `type` is a known event, `path` is a same-site absolute path, and `data` is an object.
-  `LocalessDocument` no longer reads the live-edit cache when sync is off.
-
-### Changed
-
-- **`@localess/cli`: every platform-facing command now requires platform `4.1.0`.** The translation commands use 4.1.0 APIs
-  (`delete-missing-key` / `delete-missing-value`, the `ids` array in push responses, the stored-values endpoint behind `--raw`); against a
-  4.0.x platform `translation push` was rejected or failed after writing. The CLI now blocks before any API call instead. Bypass with
-  `LOCALESS_SKIP_VERSION_CHECK=1`.
-- **`@localess/cli`: `translation diff` reports `Only in file` / `Different` / `Only in Localess`** instead of `Create` / `Update` /
-  `Stale`, which assumed a push; it refuses a locale the space doesn't have and `--raw` with `--draft`, like `pull`.
-  **`translation pull --format nested`** keeps child keys when a key is also a parent and warns about the dropped parent values, instead of
-  failing or losing a value depending on key order.
-- **Breaking — `@localess/cli`: `translation push --type delete-missing` is replaced by `delete-missing-key` and `delete-missing-value`.**
-  `delete-missing` deleted keys absent from the file **in every locale**, though the command is run per locale — so
-  `push de --type delete-missing` with a `de.json` that lagged behind the source deleted those keys' English text too. `delete-missing-key`
-  keeps that behaviour under a name that says so (and its preview, prompt and summary say "in every locale"); `delete-missing-value` removes
-  only the pushed locale's values. `delete-missing` is no longer accepted. Needs a platform release with the same change.
-- **Breaking — `@localess/model`: `translatable` moved off `SchemaFieldBase`.** It now lives on the new `SchemaFieldTranslatable`, mixed
-  into every field kind except `reference`/`references`/`schema`/`schemas`, which the Studio editor never translates. Reading
-  `field.translatable` on a `SchemaField` union now needs a `kind` narrowing or a `'translatable' in field` check. New
-  `TranslatableSchemaFieldKind` type.
-- **Breaking — `@localess/schema`: `translatable` is rejected on `reference`/`references`/`schema`/`schemas`**, at compile time and by
-  `validate()` (`field/translatable-unsupported`). `localess schema pull` drops a leftover flag the server may hold on those kinds.
-- **Breaking — `@localess/schema`: `schema`/`schemas` fields must list their allowed schemas.** `schemas` is required by
-  `defineField`/`defineSchema`, and `validate()` reports a missing or empty list (`field/missing-schemas`) and a `root` schema in it
-  (`field/schema-ref-is-root`) — the Studio editor offers exactly the listed `node` schemas, so such a field could hold no block. Type
-  inference no longer treats an omitted list as "every `node` schema". `localess schema pull` writes `schemas: []` for a field the server
-  holds without one, so the pulled file compiles and `validate()` flags it.
-- **`@localess/astro`: `enableSync` (without `livePreview`) now reloads after `save`/`publish`/`unpublish`** instead of on `change`. The
-  editor sends a `change` every time the preview connects, so the page reloaded in a loop for as long as it was open in the Visual Editor
-  (SSR and static output alike). A reload can't show unsaved edits anyway; use `livePreview` for those.
 
 ### Added
 
@@ -569,7 +512,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `zone.js`. `vue-spa` registers its components with `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their
   builds read nothing from Localess, and `npm run test:browser` checks every page they render, their missing page and their message when
   Localess is down.
-
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
 - **`@localess/svelte/vite`: components from a folder, as in React and Vue.** `localess({ origin, spaceId, componentsDir, … })` in
@@ -582,9 +524,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   import at run time.
 - **`@localess/vue` exports `LocalessRichTextInput`**, the type of `LocalessRichText`'s `content`, for a component of yours that wraps it.
   The other framework packages already did.
-- **`@localess/astro` exports `LocalessRichTextRenderers` and `LocalessRichTextHtmlOptions`.** The `renderers` prop of `LocalessRichText`
-  could only be typed with a hand-written shape; type it as `LocalessRichTextRenderers<string>`, and `renderRichTextToHtml`'s options as
-  `LocalessRichTextHtmlOptions`, both imported from `@localess/astro`.
+- **`@localess/astro` exports `LocalessRichTextRenderers` and `LocalessRichTextHtmlOptions`.** They type the `renderers` and the options of
+  `renderRichTextToHtml`.
 - **Asset URLs without a token: `localessAssets` in `@localess/client`.** Asset URLs carry no token, so
   `localessAssets({ origin, spaceId })` now returns `assetLink`, `assetOriginalLink` and `assetDownloadLink` with no client;
   `LocalessClient` extends its `LocalessAssets` type and builds the same URLs.
@@ -640,37 +581,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   from every entry point, so a Next.js route that calls `revalidateTag` builds the same tags the client gave the request
   (`fetchInit: { next: { revalidate } }`). The React docs now cover Next.js caching, every client option, 404 pages, catch-all routing, a
   complete TanStack Start and React Router route, and the headers the Visual Editor needs to frame a site.
-- **Agent docs: `AGENTS.md` and `docs/` in each package, wired into your project by `localess agents-md`.** `@localess/react` now ships
-  `AGENTS.md` (entry points, rules, and an index of its doc files) and `docs/` (one file per topic), replacing its 834-line `SKILL.md`,
-  which is no longer shipped (see Breaking). The new `npx @localess/cli agents-md` writes a managed block into your project's `AGENTS.md`
-  with the rules and doc index of every installed `@localess/*` package (a pointer to `SKILL.md` for packages that have not moved yet), and
-  creates `CLAUDE.md` with `@AGENTS.md` for Claude Code; `--check` fails CI when the block is stale after an upgrade. Replace
-  `@node_modules/@localess/<pkg>/SKILL.md` lines in your agent instructions with it. The React docs now also cover Preview tokens and
-  `version: 'draft'` for the Visual Editor, and `resolveLink: true` for `findLink`, and its README was rewritten to match. `@localess/cli`,
-  `@localess/schema`, `@localess/client`, `@localess/vue`, `@localess/nuxt`, `@localess/angular`, `@localess/svelte`, `@localess/astro`,
-  `@localess/richtext`, `@localess/live-preview` and `@localess/model` moved too: `AGENTS.md` and `docs/` replace their `SKILL.md`. The
-  client's docs add what its `SKILL.md` lacked: a slug with a leading or trailing `/` throws a `404` without a request, a page fetched by
-  slug is tagged by slug for revalidation, and Next.js 16's `revalidateTag` takes a second argument; its README is now an overview that
-  links to them, as the Vue and Nuxt READMEs are. The Vue docs now say that `defineLocaless()` is needed in server-rendered apps too (it
-  holds the component registry), and pass `links`, `references`, `assets` and `locale` to nested blocks in every example. The Nuxt docs say
-  which `NUXT_` variables override each option. The Angular docs add rendering modes (SSR, prerendering, AnalogJS), drafts, also after a
-  click, and the headers the Visual Editor needs, and fix two examples that failed: `onDocument` subscribed in a constructor, where a
-  required input has no value yet (it now subscribes in an `effect`), and custom rich text renderers had untyped parameters, which strict
-  mode rejects. Its README is now an overview. The Svelte docs add that a schema component marks its own root with
-  `{...localessEditable(data)}` (the editor attributes reach it as props), prerendering with `entries`, drafts, and the headers the Visual
-  Editor needs; their examples fetch with one server-only client in `$lib/server/` instead of a new client per `load`, which skipped the
-  response cache, and no longer `await` at a component's top level. See ADR 014.
+- **Agent docs: `AGENTS.md` and `docs/` in each package, wired into your project by `localess agents-md`**
+  ([ADR 014](docs/decisions/014-agent-docs-in-packages.md)). They replace the `SKILL.md` of 4.x (see Breaking).
+  `npx @localess/cli agents-md` writes a managed block into your project's `AGENTS.md` with the rules and doc index of every installed
+  `@localess/*` package, and creates `CLAUDE.md` with `@AGENTS.md` for Claude Code; `--check` fails CI when the block is stale after an
+  upgrade. The READMEs are now overviews that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404
+  pages, locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame a site.
 - **`@localess/vue`: `findLink` is exported**, as in `@localess/react`, so a schema component resolves a link field without importing
   `@localess/client`.
-- **`@localess/cli`: `translation diff --raw`** compares against the values stored for the locale, without fallback filling — exactly what
-  `translation push` acts on.
-- **`@localess/live-preview`: `LocalessSync` types `version` and `inEditor`**, which the sync script already exposes on `window.localess`.
-  `inEditor` turns `true` once the Visual Editor answers the handshake.
-- **`@localess/richtext`: `blockquote` and `horizontalRule` nodes**, matching the Studio editor, in the model, the HTML renderer and every
-  framework renderer, and in the HTML and Markdown parsers (`>` quotes, `---` / `***` / `___` rules). The Markdown parser now reports pipe
-  tables through the `unsupported` policy.
-- **`@localess/cli`: `translation pull --raw`** pulls only the values stored for the locale, without filling gaps from the fallback locale —
-  for files you edit and push back. Needs a platform newer than 4.0.0.
 - **`playgrounds/nuxt-ssg`:** the Nuxt playground prerendered with `nuxt generate`, listing every published document in the
   `prerender:routes` hook. `@localess/nuxt`'s `docs/fetching.md` shows the pattern.
 
@@ -840,13 +758,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   one. A missing `origin` or `spaceId` still fails the build.
 - **`@localess/nuxt`: without a public token, every `LocalessComponent` rendered "could not find component".** The runtime plugin skipped
   `@localess/vue`'s setup, which holds the component registry, without it. It now always runs, and needs none.
-- **Two components with one key: the SDKs disagreed on which one renders, and none warned.** Two files with one name in different folders
-  (`blocks/Hero.vue`, `sections/Hero.vue`), or two names that a non-`exact` `componentNaming` turns into one key (`HeroBanner`,
-  `hero-banner`), kept the first in `@localess/nuxt` and the last in the `@localess/react`, `@localess/vue` and `@localess/astro` Vite
-  plugins, while their docs, ADR 012 and the Nuxt DevTools panel each said something else. All four now keep the first in path order and
-  warn, naming the key, the file used and the file ignored: `@localess/nuxt` during the build, the Vite plugins when the registry loads. A
-  `components` entry still replaces any file with its key, now without being reported as a collision (the DevTools panel flagged it), and
-  the DevTools panel marks each file left out as "not registered".
+- **Two component files for one schema: the SDKs disagreed on which one renders, and none warned.** With `blocks/Hero.vue` and
+  `sections/Hero.vue`, `@localess/nuxt` kept the first and the `@localess/react`, `@localess/vue` and `@localess/astro` Vite plugins the
+  last. All of them now keep the first in path order and warn, naming the schema, the file used and the file ignored: `@localess/nuxt`
+  during the build, the Vite plugins when the registry loads. A `components` entry still replaces any file, without a warning. The Nuxt
+  DevTools panel marks each file left out as "not registered".
 - **`@localess/cli`: `translation diff -f nested` compared a number, `null` or a list as text.** It turned every leaf of a nested file into
   a string (`5` → `"5"`, `null` → `"null"`, `["a","b"]` → `"a,b"`), so the diff passed a file that `translation push` refuses, and a flat
   file with the same values already failed diff. Both commands now read a nested file the same way, and diff exits `2` with
@@ -903,8 +819,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli`: `schema pull` wrote files that could not load for ids JavaScript can not declare.** An id like `hero-banner` or
   `blog.post` became `export const hero-banner`, and `class` a reserved word. Every pulled const is now named by the schema's type name, as
   `type generate` names its type (`HeroBanner`, `BlogPost`, `Class`), and keeps its `id`. `type generate` turns `blog.post` into `BlogPost`
-  (it wrote `Blog.post`). Both give `2`, `3`, … to a later id, in id order, whose type name another id or a generated helper type takes,
-  which a space imported from Localess 4.x may hold (`HeroBanner2`, `ContentData2`): the generated types compile.
+  (it wrote `Blog.post`). Both give `2`, `3`, … to a later id, in id order, whose type name another id takes, which a space imported from
+  Localess 4.x may hold (`HeroBanner2`): the generated types compile.
 - **`@localess/cli`: `schema pull` lost a schema whose file name another schema took.** Ids that differ only in case or where their humps
   fall (`Button` and `button`, `HeroBanner` and `heroBanner`) were written to one file, and a schema named `Index` overwrote the config's
   `index.ts`. Each schema now gets a file of its own: the later ids, in id order, get `-2`, `-3`, … (`button-2.ts`, `index-2.ts`).
@@ -912,12 +828,85 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   listing `MenuItem`s): by-value references in a cycle read a definition before it existed
   (`Cannot access 'MenuItem' before initialization`). References within a cycle are now written as id strings, which `InferContent` resolves
   all the same.
+
+## [4.1.0] - 2026-10-05
+
+### Changed
+
+- **`@localess/cli`: every platform-facing command now requires platform `4.1.0`.** The translation commands use 4.1.0 APIs
+  (`delete-missing-key` / `delete-missing-value`, the `ids` array in push responses, the stored-values endpoint behind `--raw`); against a
+  4.0.x platform `translation push` was rejected or failed after writing. The CLI now blocks before any API call instead. Bypass with
+  `LOCALESS_SKIP_VERSION_CHECK=1`.
+
+## [4.0.3] - 2026-10-04
+
+### Breaking
+
+- **`@localess/cli`: `translation push --type delete-missing` is replaced by `delete-missing-key` and `delete-missing-value`.**
+  `delete-missing` deleted keys absent from the file **in every locale**, though the command is run per locale — so
+  `push de --type delete-missing` with a `de.json` that lagged behind the source deleted those keys' English text too. `delete-missing-key`
+  keeps that behaviour under a name that says so (and its preview, prompt and summary say "in every locale"); `delete-missing-value` removes
+  only the pushed locale's values. `delete-missing` is no longer accepted. Needs a platform release with the same change.
+- **`@localess/model`: `translatable` moved off `SchemaFieldBase`.** It now lives on the new `SchemaFieldTranslatable`, mixed into every
+  field kind except `REFERENCE`/`REFERENCES`/`SCHEMA`/`SCHEMAS`, which the Studio editor never translates. Reading `field.translatable` on a
+  `SchemaField` union now needs a `kind` narrowing or a `'translatable' in field` check. New `TranslatableSchemaFieldKind` type.
+- **`@localess/schema`: `translatable` is rejected on `REFERENCE`/`REFERENCES`/`SCHEMA`/`SCHEMAS`**, at compile time and by `validate()`
+  (`field/translatable-unsupported`). `localess schema pull` drops a leftover flag the server may hold on those kinds.
+- **`@localess/schema`: `SCHEMA`/`SCHEMAS` fields must list their allowed schemas.** `schemas` is required by `defineField`/`defineSchema`,
+  and `validate()` reports a missing or empty list (`field/missing-schemas`) and a ROOT schema in it (`field/schema-ref-is-root`) — the
+  Studio editor offers exactly the listed NODE schemas, so such a field could hold no block. Type inference no longer treats an omitted list
+  as "every NODE schema". `localess schema pull` writes `schemas: []` for a field the server holds without one, so the pulled file compiles
+  and `validate()` flags it.
+- **`@localess/astro`: `getLivePayload(Astro, documentId)` takes the id of the document it renders** (`content.id`), and returns the draft
+  only for that document.
+
+### Security
+
+- **`@localess/client`: caller values were inserted into request URLs unencoded.** A slug passed straight from a visitor's URL — the common
+  catch-all route pattern — could reshape the request: `../../schemas`, `../../links` or `../..` resolved to other endpoints of the space
+  and sent the app's token there, returning their response (e.g. links to unpublished documents) as content; `?` or `#` in a slug cut the
+  token off. Slugs are now encoded segment by segment, `id`, `locale`, `parentSlug`, `kind` and asset ids are encoded, and a slug with an
+  empty, `.` or `..` segment is rejected as a `404` `LocalessApiError` without a request. `@localess/cli` encodes the locale of
+  `translation push` too.
+
+### Changed
+
+- **`@localess/cli`: `translation diff` reports `Only in file` / `Different` / `Only in Localess`** instead of `Create` / `Update` /
+  `Stale`, which assumed a push; it refuses a locale the space doesn't have and `--raw` with `--draft`, like `pull`.
+  **`translation pull --format nested`** keeps child keys when a key is also a parent and warns about the dropped parent values, instead of
+  failing or losing a value depending on key order.
+- **`@localess/astro`: `enableSync` (without `livePreview`) now reloads after `save`/`publish`/`unpublish`** instead of on `change`. The
+  editor sends a `change` every time the preview connects, so the page reloaded in a loop for as long as it was open in the Visual Editor
+  (SSR and static output alike). A reload can't show unsaved edits anyway; use `livePreview` for those.
+- **`@localess/live-preview`: the sync script's snackbars and console messages are off** unless `debug` is on. Every framework package
+  passes its own `debug` option on.
+
+### Added
+
+- **`@localess/cli`: `translation diff --raw`** compares against the values stored for the locale, without fallback filling — exactly what
+  `translation push` acts on.
+- **`@localess/live-preview`: `LocalessSync` types `version` and `inEditor`**, which the sync script already exposes on `window.localess`.
+  `inEditor` turns `true` once the Visual Editor answers the handshake.
+- **`@localess/richtext`: `blockquote` and `horizontalRule` nodes**, matching the Studio editor, in the model, the HTML renderer and every
+  framework renderer, and in the HTML and Markdown parsers (`>` quotes, `---` / `***` / `___` rules). The Markdown parser now reports pipe
+  tables through the `unsupported` policy.
+- **`@localess/cli`: `translation pull --raw`** pulls only the values stored for the locale, without filling gaps from the fallback locale —
+  for files you edit and push back. Needs a platform newer than 4.0.0.
+- **Live edits of one document: `localessSyncOnDocument(documentId, callback)`** in `@localess/react`, `@localess/vue` and
+  `@localess/svelte`, and `LocalessSyncService.onDocument()` in `@localess/angular`. The `input`, `change`, `save`, `publish` and
+  `unpublish` events have the `documentId` they belong to, and `enterSchema` has `root`.
+- **`@localess/angular`: `localessSyncEvent()`**, the latest Visual Editor event of a type as a signal. `LocalessSyncService`'s `on()` and
+  `onChange()` return a function that removes the subscription, and remove it themselves when the component that made it is destroyed.
+- **`@localess/live-preview`: `loadLocalessSync()` takes `{ debug, sdk }`.** `sdk` is the package the page runs, which the editor can show.
+
+### Fixed
+
 - **`@localess/richtext`: blockquotes and horizontal rules were dropped** — quote text included — by every renderer.
 - **Visual Editor: a document subscribed to after the preview connected missed the editor's current state.** The editor sends it once, as a
-  `change`, right after connecting; a later subscriber — a lazily mounted `LocalessDocument`, a page reached by client-side navigation —
-  kept showing its fetched copy (e.g. published content instead of the draft, or without unsaved edits) until the next edit.
-  `@localess/live-preview`'s `onDocument` (and so `localessSyncOnDocument` in React, Vue and Svelte) and Angular's
-  `LocalessSyncService.onDocument` now replay the latest edit to a late subscriber.
+  `change`, right after connecting; a later subscriber — `useLocaless` (which subscribes once its fetch returns), a lazily mounted
+  `LocalessDocument`, a page reached by client-side navigation — kept showing its fetched copy (e.g. published content instead of the draft,
+  or without unsaved edits) until the next edit. `@localess/live-preview`'s `onDocument` (and so `localessSyncOnDocument` in React, Vue and
+  Svelte) and Angular's `LocalessSyncService.onDocument` now replay the latest edit to a late subscriber.
 - **A trailing `/` in `origin` was only stripped by `@localess/client`.** `@localess/angular`'s `IMAGE_LOADER` then no longer recognised
   asset URLs and silently dropped every transform — each `NgOptimizedImage` `srcset` entry pointed at the full-size original.
   `@localess/react`'s `resolveAsset` / `resolveAssetOriginal` / `resolveAssetDownload` and the sync script URL (`loadLocalessSync`, every
@@ -928,8 +917,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/cli`: `translation pull` of a locale the space doesn't have** silently saved the fallback locale's file; it now fails and
   lists the space's locales (when the token can read the space). `translation push --type update-existing` warns that a plain `pull` file
   holds fallback-locale text.
+- **Visual Editor: an edit of one document was applied to every document on the page**, such as a shared header next to the page. Each
+  `LocalessDocument` now applies its own document's edits only.
+- **`useLocalessSync` in `@localess/vue` and the sync store of `@localess/svelte` kept listening** after the component that used them was
+  gone.
+- **`@localess/react/rsc`: a sync script that failed to load was an unhandled promise rejection.** It is now logged.
 
-## [4.0.1] - 2026-09-15
+## [4.0.2] - 2026-09-30
+
+### Security
+
+- **Rich text: custom `link` renderers received the raw, unsanitized `href`.** Every renderer (`@localess/richtext`'s `renderRichTextToHtml`
+  and the React and Vue walkers) spread the stored mark into the override's props, bypassing the `sanitizeUrl` allowlist that the built-in
+  `<a>` applies — so the documented `link: ({ attrs }) => <Link href={attrs.href}>` pattern emitted `javascript:` hrefs from content stored
+  as Tiptap JSON. Overrides now receive the mark with `attrs.href` already sanitized, via the new `sanitizeElement` helper in
+  `@localess/richtext`. `sanitizeUrl` is now re-exported from `@localess/react` (and `/ssr`, `/rsc`); `escapeHtml`, `escapeAttr` and
+  `sanitizeUrl` from `@localess/vue`, `@localess/svelte`, `@localess/astro` and `@localess/angular`, for custom string renderers, which must
+  still escape what they interpolate.
+
+### Changed
+
+- **`@localess/cli`: `translation push` shows what Localess will change, not a local guess.** Before asking for confirmation,
+  `update-existing` and `delete-missing` now ask the server for the keys, list them and say how many; with none to change they stop there.
+  `--all`, which printed unchanged keys in the old preview, is removed.
+
+## [4.0.1] - 2026-09-29
 
 > **First complete v4 release.** `4.0.0` was published on 2026-09-05/06 for four packages only — `@localess/model`, `@localess/schema`,
 > `@localess/live-preview` and `@localess/nuxt` — by an out-of-band run that did not reflect the finished v4 work, while the remaining eight
@@ -962,6 +974,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
   **Requires a Localess deployment with v4 asset routes.** Against an older self-hosted Localess `assetDownloadLink` returns `404`, because
   that route does not exist yet. Upgrade the platform and the SDK together.
+
+### Security
+
+- **`@localess/richtext`: `sanitizeUrl` could be bypassed with obfuscated schemes (stored XSS).** `java\tscript:…`, `java&#x09;script:…`
+  (after HTML-parser entity decoding) and hrefs with leading control characters were treated as scheme-less and passed through, while
+  browsers strip those characters and run them as `javascript:`. The href is now normalized like the WHATWG URL parser (leading/trailing C0
+  control or space stripped, tab/newline removed) before the allowlist check, and the normalized URL is returned. Affects every rich text
+  HTML sink (Vue `v-html`, Svelte `{@html}`, Astro `set:html`, Angular `llRichText` / `<ll-rich-text>`, React 17/18) and both parsers.
+- **`@localess/react/rsc`: the live-edit Server Action accepted calls from anyone.** Any client could POST to `localessLiveEditAction` to
+  overwrite what the next visitor saw for a document and trigger `revalidatePath`, and grow the in-process cache with arbitrary ids. The
+  action now rejects calls unless the server-side `localessInit()` set `enableSync: true`, the `id` was rendered by `/rsc`'s
+  `LocalessDocument` with sync enabled, `type` is a known event, `path` is a same-site absolute path, and `data` is an object.
+  `LocalessDocument` no longer reads the live-edit cache when sync is off.
 
 ### Changed — asset delivery behaviour (action may be required)
 

@@ -37,6 +37,8 @@ deployment editors open in the Visual Editor needs a Preview token with `version
 - React 17, 18 or 19
 - Optional: Next.js 13 to 16 (for `@localess/react/rsc` live editing), Vite 5 to 8 (for `@localess/react/vite`)
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

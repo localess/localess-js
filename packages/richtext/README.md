@@ -25,6 +25,8 @@ parity test that proves this renderer agrees with the editor. Your bundle never 
 
 - Node.js >= 24.0.0
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

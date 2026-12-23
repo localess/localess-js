@@ -16,6 +16,8 @@ code-defined schemas with your space.
 
 - Node.js >= 24.15.0
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

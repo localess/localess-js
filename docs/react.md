@@ -42,8 +42,8 @@ Import boundaries (CLAUDE.md rule 7) and the step-by-step for adding a component
   no token and returns nothing. `localessClient()` returns the client that fetches, which the app keeps in a file of its own. The first runs
   wherever blocks render, the browser included; the second only where the app fetches, so an app that fetches on the server ships no token.
   Through 4.x one call did both, and its token reached the browser with the components.
-- **No fetching hook.** `useLocaless` and `useLocalessContent` were removed in 5.0.0: they needed the client in the rendering setup, and a
-  router loader, TanStack Query or SWR does the job better.
+- **No fetching hook.** `useLocaless` was removed in 5.0.0: it needed the client in the rendering setup, and a router loader, TanStack Query
+  or SWR does the job better.
 - **Every entry point shares one module-level state** (`src/core/client.ts`) within one module graph. Next.js bundles Server and Client
   Components into separate graphs, which is why a `'use client'` file that renders the client-side `LocalessDocument` or uses sync functions
   needs its own `defineLocaless()`.

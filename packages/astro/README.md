@@ -16,6 +16,8 @@ for your content schemas — with Visual Editor live preview on top.
 - Node.js >= 24.0.0
 - Astro ^6.0.0 || ^7.0.0 (peer dependency)
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

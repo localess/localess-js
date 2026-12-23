@@ -22,6 +22,8 @@ nested blocks and enum unions.
 
 - Node.js >= 24.0.0 (24.15.0 for `@localess/cli`)
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

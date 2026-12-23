@@ -22,6 +22,8 @@ clickable.
 - Svelte ^5.0.0 (peer dependency)
 - Vite 5, 6, 7, or 8, only for the `@localess/svelte/vite` plugin (optional peer dependency)
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

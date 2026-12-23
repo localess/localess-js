@@ -494,6 +494,7 @@ When you change a package's public API, options or behaviour, update the agent d
 - [`docs/index.md`](docs/index.md) — project reference: packages, hard rules, build & test, code style
 - [`docs/decisions/`](docs/decisions/) — architectural decision records (the WHY behind the hard constraints)
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes
+- [`UPGRADING.md`](UPGRADING.md) — from 4.x to 5.0, step by step
 - [`CLAUDE.md`](CLAUDE.md) — contributor guide for humans and AI agents working in this repo
 
 Contributions are welcome! Please open an issue or pull request on [GitHub](https://github.com/localess/localess-js/issues).

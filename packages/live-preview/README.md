@@ -22,6 +22,8 @@ it when you're integrating a framework we don't ship, or wiring the Visual Edito
 
 - Node.js >= 24.0.0
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

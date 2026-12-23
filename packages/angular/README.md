@@ -23,6 +23,8 @@ One entry point for the browser and the server, for client-side rendered, server
 - Node.js >= 24.0.0
 - Angular 22: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser`, `@angular/router` (peer dependencies)
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash

@@ -24,6 +24,8 @@ Using a framework? [`@localess/react`](../react), [`@localess/vue`](../vue), [`@
 
 - Node.js >= 24.0.0
 
+Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
+
 ## Installation
 
 ```bash
