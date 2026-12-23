@@ -8,19 +8,22 @@ resolver, an event handler, or Angular's `resource()` when a component should fe
 
 ```typescript
 // app.routes.ts
-import { inject } from '@angular/core';
+import { inject, RESPONSE_INIT } from '@angular/core';
 import { ResolveFn, Routes } from '@angular/router';
 import { Content, LocalessApiError, LocalessContentService } from '@localess/angular';
-import type { Page } from '../.localess/localess';
+import type { Page } from '../../.localess/localess';
 import { SlugComponent } from './slug/slug.component';
 
 const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
+  const contentService = inject(LocalessContentService);
+  const response = inject(RESPONSE_INIT); // before the first `await`; null in the browser and in a prerender
   const slug = route.url.map(segment => segment.path).join('/') || 'home';
   try {
-    return await inject(LocalessContentService).contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
+    return await contentService.contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
   } catch (error) {
-    if (error instanceof LocalessApiError && error.status === 404) return undefined; // render your 404
-    throw error;
+    if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
+    if (response) response.status = 404;
+    return undefined; // render your 404
   }
 };
 
@@ -82,8 +85,12 @@ segments, as above.
 
 A document that does not exist, or has no published version when you read published content, rejects with `LocalessApiError` and
 `status === 404`. Show your 404 page for it and rethrow every other error: a `401` or `403` is a token problem, and `LocalessNetworkError`
-means the API could not be reached. With server rendering, give the page the status `404` too:
-`const response = inject(RESPONSE_INIT); if (response) response.status = 404;` (`RESPONSE_INIT` from `@angular/core`).
+means the API could not be reached.
+
+With server rendering, the page has to answer `404` too, as the resolver above does: without it the page answers `200`, and a click on a
+`routerLink` to it fails, because the browser finds neither the content nor a `404`. Call `inject(RESPONSE_INIT)` before the first `await`:
+after one, as inside `catch`, `inject()` throws, and visitors get the server's bare "Cannot GET" text instead of your 404 page. AnalogJS has
+no `RESPONSE_INIT`: see [rendering-modes.md](rendering-modes.md#analogjs).
 
 ### `ContentFetchParams`
 

@@ -86,12 +86,15 @@ what it fetched, on the first page and after a click on a `routerLink`:
 
 ```ts
 const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
+  const contentService = inject(LocalessContentService);
+  const response = inject(RESPONSE_INIT); // from @angular/core, before the first `await`; null in the browser
   const slug = route.url.map(segment => segment.path).join('/') || 'home';
   try {
-    return await inject(LocalessContentService).contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
+    return await contentService.contentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
   } catch (error) {
-    if (error instanceof LocalessApiError && error.status === 404) return undefined;
-    throw error;
+    if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
+    if (response) response.status = 404;
+    return undefined; // render your 404
   }
 };
 ```

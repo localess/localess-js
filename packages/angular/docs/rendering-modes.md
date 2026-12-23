@@ -57,7 +57,7 @@ export const serverRoutes: ServerRoute[] = [
 
 ## AnalogJS
 
-`@localess/angular` works under AnalogJS, which builds with Vite and Nitro instead of the Angular CLI. Two things differ from a CLI app:
+`@localess/angular` works under AnalogJS, which builds with Vite and Nitro instead of the Angular CLI. Three things differ from a CLI app:
 
 - **Bundle the package for the server.** Add it to `ssr.noExternal` in `vite.config.ts`, so Vite bundles its FESM2022 build instead of
   loading it as an external module:
@@ -73,15 +73,30 @@ export const serverRoutes: ServerRoute[] = [
   and `params`; take the segments from the second argument, the `RouterStateSnapshot`:
 
   ```typescript
+  import { inject } from '@angular/core';
+  import type { ResolveFn } from '@angular/router';
+  import type { RouteMeta } from '@analogjs/router';
+  import { injectResponse } from '@analogjs/router/tokens';
+  import { Content, LocalessApiError, LocalessContentService } from '@localess/angular';
+
   const contentResolver: ResolveFn<Content | undefined> = async (_route, state) => {
+    const contentService = inject(LocalessContentService);
+    const response = injectResponse(); // before the first `await`; null in the browser
     const slug = state.url.split(/[?#]/)[0].split('/').filter(Boolean).join('/') || 'home';
-    return inject(LocalessContentService).contentBySlug(slug);
+    try {
+      return await contentService.contentBySlug(slug, { resolveLink: true });
+    } catch (error) {
+      if (!(error instanceof LocalessApiError && error.status === 404)) throw error;
+      if (response) response.statusCode = 404;
+      return undefined; // render your 404
+    }
   };
 
   export const routeMeta: RouteMeta = { resolve: { content: contentResolver } };
   ```
 
-  Handle a missing page as in `docs/fetching.md`.
+- **A missing page sets its status with `injectResponse()`**, as above: AnalogJS does not provide `RESPONSE_INIT`, so with that token the
+  page would answer `200`.
 
 ### Static AnalogJS
 
