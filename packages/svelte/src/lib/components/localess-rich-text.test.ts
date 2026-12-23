@@ -157,6 +157,14 @@ describe('LocalessRichText attributes', () => {
 describe('LocalessRichText images of an asset', () => {
   const content: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
 
+  it('render as their alt text without defineLocaless', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(LocalessRichText, { props: { content } });
+    expect(contentHtml(container)).toBe('<p>One</p>');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   for (const { title, input, expected } of richTextAssetFixtures) {
     it(title, () => {
       const { container } = render(LocalessRichText, { props: { content: input as any, assetLink: richTextAssetLink } });
@@ -167,13 +175,5 @@ describe('LocalessRichText images of an asset', () => {
   it('get their address in the space of defineLocaless', () => {
     const { container } = render(RichTextHarness, { props: { content } });
     expect(contentHtml(container)).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
-  });
-
-  it('render as their alt text without defineLocaless', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { container } = render(LocalessRichText, { props: { content } });
-    expect(contentHtml(container)).toBe('<p>One</p>');
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
   });
 });

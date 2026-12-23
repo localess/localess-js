@@ -9,7 +9,7 @@ import * as state from '../client.js';
 import { defineLocaless } from '../client.js';
 import LocalessDocument from './LocalessDocument.svelte';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 const maps = (name: string) => ({
   links: { x: { slug: `${name}-link` } },

@@ -47,8 +47,8 @@ network access. It checks the output, not only the exit code:
   with a redirect to the default locale, and a path without a locale, an unknown slug and an unpublished document with `404`, with no
   Preview token in any answer.
 
-- the three React SSR servers, started again as a preview deployment (`LOCALESS_PREVIEW=true`), show every page's draft, with no token in
-  any answer ([playground-drafts.md](playground-drafts.md)).
+- the three React SSR servers and SvelteKit's, started again as a preview deployment (`LOCALESS_PREVIEW=true`), show every page's draft,
+  with no token in any answer ([playground-drafts.md](playground-drafts.md)).
 
 - while Localess fails (the mock's faults): each SSR server answers a `5xx` for a page Localess cannot serve, after the client's retries,
   and `200` once it is back, and retries a single `503`; each static build fails during an outage (`--faults`, which CI passes).

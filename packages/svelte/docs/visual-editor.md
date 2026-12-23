@@ -9,19 +9,20 @@ Pass `enableSync: true` to `defineLocaless()`. In the browser, inside an iframe 
 it loads the Localess sync script into `<head>`, and `LocalessDocument`, `localessSync` and `localessSyncOnDocument` start receiving editor
 events. Outside an iframe, or on the server, nothing loads and they do nothing.
 
-Turn it on only on the deployment editors use, with a variable of your own: `enableSync: PUBLIC_LOCALESS_PREVIEW === 'true'`. Not `dev` from
-`$app/environment`: a deployed preview is a production build too.
+Turn it on only on the deployment editors use, with a variable of your own: `enableSync: LOCALESS_PREVIEW`, declared in `src/env.ts`
+([setup.md](setup.md#the-environment-variables)). Not `dev` from `$app/env`: a deployed preview is a production build too.
 
 ## Drafts
 
-The layout's token is a Public token, which reads published content only. What that means for the page the editor opens:
+The page the editor opens shows what your client fetched. Give the client of the preview deployment, in `src/lib/server/`, a Preview token,
+`version: 'draft'` and `cacheTTL: false` ([setup.md](setup.md#localessclient)): the page then shows drafts from the first byte, and a reload
+shows what was just saved. With published content instead:
 
 - **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
   connects, and `LocalessDocument` shows the draft.
-- **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
+- **A document that was never published returns `404`**, so the page cannot render until it is published once.
 
-To render drafts from the first byte, give the server's client in `src/lib/server/` a Preview token and `version: 'draft'`, on the preview
-deployment only (`docs/fetching.md`).
+A browser-only app is always in this second case: its token is public.
 
 ## Letting the editor load your site
 
@@ -32,7 +33,7 @@ The Visual Editor is the Localess app, at your Localess `origin`. It shows the p
 - **`Content-Security-Policy`**, if you send one (SvelteKit's `kit.csp` option, for instance), needs the Localess origin in:
   - `frame-ancestors`, so the editor may frame the site;
   - `script-src`, for the sync script;
-  - `connect-src`, for content the browser fetches through `getLocaless()`;
+  - `connect-src`, for content the browser fetches;
   - `img-src` (and `media-src` for video), if you render assets from it.
 
 Set these on the preview deployment only, merged into any policy you already send.

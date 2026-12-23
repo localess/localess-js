@@ -16,7 +16,7 @@ This is a monorepo containing the official JavaScript/TypeScript SDKs for the Lo
 - `@localess/react` — React integration (components, rich text, Visual Editor sync, Vite plugin).
 - `@localess/angular` — Angular integration (components, directives, pipes, Visual Editor sync).
 - `@localess/vue` — Vue integration (components, composables, Vite plugin).
-- `@localess/svelte` — Svelte integration (components, context, stores, Visual Editor sync).
+- `@localess/svelte` — Svelte integration (components, stores, Visual Editor sync).
 - `@localess/astro` — Astro integration (integration, components, live preview).
 - `@localess/nuxt` — Nuxt module wrapping `@localess/vue` (config-driven setup, component auto-registration, public/secret token split,
   server client).
@@ -83,20 +83,20 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 
 2. **`@localess/client` is server-side only, with one exception.** Never suggest using it in browser/client-side code, and a secret token
    must never be exposed client-side. The one exception: Localess now also issues **public tokens** (read-only, published content and
-   translations only) that are safe to use client-side — currently supported in `@localess/react` (a browser-only app, such as a Vite SPA,
-   that creates its `localessClient({ token })` from `@localess/react` in the browser; `defineLocaless()` and the Vite plugin render only
-   and take no token: never give them one), `@localess/angular` (its unified `provideLocaless({ token, ... })`, where the token's type is
-   determined by the app's rendering mode), `@localess/vue` (the `Localess` plugin's `token` in CSR apps), `@localess/svelte`
-   (`defineLocaless({ token })` in CSR apps), and `@localess/nuxt` (its `token` option is public and goes to `runtimeConfig.public`; the
-   secret goes in `serverToken` — see ADR 011). `@localess/astro` has not been reworked for this yet — treat its token as secret-only until
-   it is. `@localess/cli` uses a **management token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess
-   5 token names its type in its prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK
-   accepts a `pub_` and a `prv_` token on a server and in a browser: nothing stops a Preview token from reaching a browser, where every
-   visitor can read every draft with it, so docs and examples always put a Public token there and keep the Preview token on the server. A
-   check that refuses it is planned for later (`docs/roadmap/token-type-guard.md`): do not add one in a package before that.
-   `localessClient()` warns once for a Preview token in a browser, and throws only for a token that cannot work: a `mgt_` token, a value
-   without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`); `@localess/nuxt`, `@localess/astro`'s `localess()`
-   and `@localess/angular`'s `provideLocaless()` run that same check when they are configured. See `docs/decisions/001-server-side-only.md`.
+   translations only) that are safe to use client-side — currently supported in `@localess/react` and `@localess/svelte` (a browser-only
+   app, such as a Vite SPA, that creates its `localessClient({ token })` from that package in the browser; `defineLocaless()` and React's
+   Vite plugin render only and take no token: never give them one), `@localess/angular` (its unified `provideLocaless({ token, ... })`,
+   where the token's type is determined by the app's rendering mode), `@localess/vue` (the `Localess` plugin's `token` in CSR apps), and
+   `@localess/nuxt` (its `token` option is public and goes to `runtimeConfig.public`; the secret goes in `serverToken` — see ADR 011).
+   `@localess/astro` has not been reworked for this yet — treat its token as secret-only until it is. `@localess/cli` uses a **management
+   token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix:
+   `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK accepts a `pub_` and a `prv_` token on a
+   server and in a browser: nothing stops a Preview token from reaching a browser, where every visitor can read every draft with it, so docs
+   and examples always put a Public token there and keep the Preview token on the server. A check that refuses it is planned for later
+   (`docs/roadmap/token-type-guard.md`): do not add one in a package before that. `localessClient()` warns once for a Preview token in a
+   browser, and throws only for a token that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with
+   `version: 'draft'` (`localessTokenProblem`); `@localess/nuxt`, `@localess/astro`'s `localess()` and `@localess/angular`'s
+   `provideLocaless()` run that same check when they are configured. See `docs/decisions/001-server-side-only.md`.
 
 3. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`
@@ -131,10 +131,10 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 7. **Internal-reference-only imports.** Within a package's `src/`, only three roles may import from `@localess/client` directly — a
    **models** module (every client type the package needs, plus `LocalessApiError`), a **utils** module (every plain client function the
    package needs — not `localessClient`), and a **client** file (the one place that calls `localessClient(...)` and wraps it in the
-   framework's idiom — a singleton in `src/client.ts` for vue, `src/lib/client.ts` for svelte, an injectable `services/client.service.ts`
-   for angular; react's `src/core/client.ts` creates none and only wraps `localessClient` so it prints how it is configured, since the app
-   creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal file —
-   including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`,
+   framework's idiom — a singleton in `src/client.ts` for vue, an injectable `services/client.service.ts` for angular; react's
+   `src/core/client.ts` and svelte's `src/lib/client.ts` create none and only wrap `localessClient` so it prints how it is configured, since
+   the app creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal
+   file — including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`,
    `from '../utils'`, `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary at a small, fixed
    set of files per package, so it can be audited or changed in one place. A package's public entry point may itself be a sanctioned
    exception when it deliberately re-exports client surface to consumers (e.g. `@localess/angular`'s `public-api.ts` re-exporting all of

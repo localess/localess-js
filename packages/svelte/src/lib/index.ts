@@ -1,4 +1,11 @@
-export { localessClient, localessSyncOnDocument } from './client.js';
+export {
+  defineLocaless,
+  localessClient,
+  localessSyncOnDocument,
+  resolveAsset,
+  resolveAssetDownload,
+  resolveAssetOriginal,
+} from './client.js';
 export { default as LocalessComponent } from './components/LocalessComponent.svelte';
 export { default as LocalessDocument } from './components/LocalessDocument.svelte';
 export {
@@ -8,7 +15,6 @@ export {
   renderRichTextToHtml,
   sanitizeUrl,
 } from './components/LocalessRichText.svelte';
-export * from './localess-context.js';
 export * from './models/index.js';
 export * from './stores/localess-sync.js';
 export { applyLiveEdit, findAsset, findLink, findReference, localessEditable, localessEditableField } from './utils/index.js';

@@ -7,16 +7,13 @@
 
   let { data, assets, links, references, locale }: LocalessComponentProps<T> = $props();
 
-  let Comp = $derived(getComponent(data._schema));
-  let Fallback = $derived(getFallbackComponent());
+  let Comp = $derived(getComponent(data._schema) ?? getFallbackComponent());
   let attrs = $derived(localessEditable(data));
-  let missing = $derived(Comp || Fallback || Fallback === false ? undefined : warnMissingComponent(data._schema));
+  let missing = $derived(Comp === undefined ? warnMissingComponent(data._schema) : undefined);
 </script>
 
 {#if Comp}
   <Comp {data} {assets} {links} {references} {locale} {...attrs} />
-{:else if Fallback}
-  <Fallback {data} {assets} {links} {references} {locale} />
 {:else if missing}
-  <p>No component for schema <b>{missing}</b>. Register a component for <b>{missing}</b>.</p>
+  <p {...attrs}>No component for schema <b>{missing}</b>. Register a component for <b>{missing}</b>.</p>
 {/if}

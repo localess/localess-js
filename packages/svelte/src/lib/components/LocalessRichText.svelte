@@ -4,11 +4,10 @@
 
 <script lang="ts">
   import { buildRichTextTree, type RichTextTreeNode } from '@localess/richtext';
-  import { type Component, getContext } from 'svelte';
+  import type { Component } from 'svelte';
 
-  import { LOCALESS_CONTEXT_KEY } from '../context-key.js';
+  import { resolveAsset } from '../client.js';
   import type {
-    LocalessClient,
     LocalessRichTextAssetLink,
     LocalessRichTextInput,
     LocalessSvelteRichTextAttributes,
@@ -28,11 +27,7 @@
     assetLink?: LocalessRichTextAssetLink;
   } = $props();
 
-  const client = getContext<LocalessClient | undefined>(LOCALESS_CONTEXT_KEY);
-
-  let tree = $derived(
-    buildRichTextTree<Component<any>>(content, { components, attributes, assetLink: assetLink ?? client?.assetLink })
-  );
+  let tree = $derived(buildRichTextTree<Component<any>>(content, { components, attributes, assetLink: assetLink ?? resolveAsset }));
 </script>
 
 {#snippet render(nodes: RichTextTreeNode<Component<any>>[])}

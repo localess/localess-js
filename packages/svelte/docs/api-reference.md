@@ -4,12 +4,11 @@ Everything comes from the one entry point, `@localess/svelte`.
 
 ```typescript
 // Setup and fetching (docs/setup.md, docs/fetching.md)
-export { defineLocaless }; // (options: LocalessSvelteInitOptions) => LocalessClient; in the root layout's <script>
-export { getLocaless }; // () => LocalessClient: from context, while a component initializes
-export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: a client of your own, for server code
+export { defineLocaless }; // (options: LocalessOptions) => void: components, live editing, asset URLs; in the root layout's <script>
+export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: fetches; in a file of its own
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
-export type { LocalessSvelteInitOptions }; // the client options + components, fallbackComponent, enableSync
-export type { LocalessClient, LocalessClientOptions }; // from @localess/client
+export type { LocalessOptions }; // what defineLocaless() takes: origin, spaceId, components?, fallbackComponent?, enableSync?, debug?
+export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes
 
 // Rendering (docs/components.md)
 export { LocalessDocument }; // <LocalessDocument document={content} />: a page, with live edits
@@ -24,6 +23,9 @@ export type { LocalessDocumentProps }; // { document: Content<T> }
 export { findLink }; // (links, link) => string; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
+export { resolveAsset }; // (asset, params?: AssetTransformParams) => string: the URL of a re-encoded rendition, '' for an empty field
+export { resolveAssetOriginal }; // (asset) => string: the URL of the uploaded bytes
+export { resolveAssetDownload }; // (asset) => string: the URL that makes the browser save the file
 export { LocalessRichText }; // <LocalessRichText content components? attributes? assetLink? />
 export type { LocalessSvelteRichTextComponents }; // `components`: node or mark type => Svelte component
 export type { LocalessSvelteRichTextComponentProps }; // the props of each type's component: LocalessSvelteRichTextComponentProps['link']
@@ -45,6 +47,6 @@ It also exports every type of `@localess/model`, unchanged: `Content`, `ContentD
 `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
 `AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
 
-The client `defineLocaless()`, `getLocaless()` and `localessClient()` return has `getContentBySlug`, `getContentById`, `getLinks`,
-`getTranslations`, `assetLink`, `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are
-those of `@localess/client`, whose own docs ship in its package.
+The client `localessClient()` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
+`assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are those of `@localess/client`,
+whose own docs ship in its package.

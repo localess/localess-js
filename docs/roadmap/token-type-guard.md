@@ -37,7 +37,7 @@ after. The error for `pub_` with `version: 'draft'` stayed: it can never work, w
 
 ## Before adding it back
 
-1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)): done in React, next in Svelte and Vue. A token is
+1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)): done in React and Svelte, next in Vue. A token is
    then only where something fetches, so an error about it points at the line that is wrong.
 2. **Decide how loud it is**: an error, or an error in production builds and a warning in development.
 3. **Decide the way past it** for a preview site that is not public, such as one behind a login. The first version had

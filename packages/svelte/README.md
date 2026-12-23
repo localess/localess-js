@@ -53,7 +53,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
   defineLocaless({
     origin: 'https://demo.localess.org',
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
-    token: 'Y4rvboPnyzVeC7LddEK5', // public token — safe for the client bundle
+
     enableSync: true,
     components: { Page, Button },
   });
@@ -62,8 +62,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
 {@render children()}
 ```
 
-> **Security:** the layout reaches the browser, so only ever pass a **public** (read-only) token to `defineLocaless`. Secret tokens belong
-> in `+page.server.ts` — see below.
+> **It takes no token:** the layout runs in the browser too. The client that fetches has the token, in a server-only file — see below.
 
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of the "No component for schema …"
 message; `false` renders nothing. Call `defineLocaless()` in server-rendered apps too: it holds the component registry. Every option:
@@ -76,18 +75,25 @@ message; `false` renders nothing. Call `defineLocaless()` in server-rendered app
 Fetch server-side, where SvelteKit guarantees the token never reaches the client bundle:
 
 ```ts
+// src/lib/server/localess.ts
+import { localessClient } from '@localess/svelte';
+import { LOCALESS_API_TOKEN } from '$app/env/private';
+
+export const client = localessClient({
+  origin: 'https://demo.localess.org',
+  spaceId: 'MmaT4DL0kJ6nXIILUcQF',
+  token: LOCALESS_API_TOKEN, // a Public token, or a Preview token to read drafts
+});
+```
+
+```ts
 // src/routes/[...slug]/+page.server.ts
-import { LocalessApiError, localessClient } from '@localess/svelte';
+import { LocalessApiError } from '@localess/svelte';
 import { error } from '@sveltejs/kit';
+import { client } from '#lib/server/localess.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
-  const client = localessClient({
-    origin: 'https://demo.localess.org',
-    spaceId: 'MmaT4DL0kJ6nXIILUcQF',
-    token: 'Y4rvboPnyzVeC7LddEK5', // secret — never imported into a .svelte file
-  });
-
   try {
     const content = await client.getContentBySlug<Page>(params.slug, { locale: 'en' });
     return { content };
@@ -101,7 +107,7 @@ export const load: PageServerLoad = async ({ params }) => {
 ```
 
 `localessClient` is re-exported here so you never import `@localess/client` directly. `LocalessApiError` carries `status`, which is how you
-tell a missing slug from a real failure. Sharing one client between requests, prerendering, and fetching in the browser:
+tell a missing slug from a real failure. Declaring the variable: [setup.md](./docs/setup.md). Prerendering, and fetching in the browser:
 [fetching.md](./docs/fetching.md).
 
 ---
@@ -172,7 +178,8 @@ attribute the editor quietly ignores.
 
 `<LocalessRichText content={…} />` renders the Studio editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at
 runtime**. Add classes with `attributes={{ link: { class: 'link' } }}`, or replace an element with your own Svelte component:
-`components={{ link: RichLink }}`. Both, with links, references and asset URLs: [content-helpers.md](./docs/content-helpers.md).
+`components={{ link: RichLink }}`. Both, with links, references and asset URLs (`resolveAsset(data.image)`):
+[content-helpers.md](./docs/content-helpers.md).
 
 ---
 
@@ -193,14 +200,14 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 
 ## Documentation
 
-| File                                            | Covers                                                                                               |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | Tokens, `defineLocaless()` and its options, registering components, `getLocaless()`, generated types |
-| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages        |
-| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes               |
-| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument`   |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                   |
-| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                         |
+| File                                            | Covers                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | `defineLocaless()`, `localessClient()`, tokens, environment variables, registering components, generated types |
+| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages                  |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                         |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument`             |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                             |
+| [api-reference.md](./docs/api-reference.md)     | Every export                                                                                                   |
 
 Guide on the Localess website: [SvelteKit](https://localess.app/docs/frameworks/sveltekit).
 

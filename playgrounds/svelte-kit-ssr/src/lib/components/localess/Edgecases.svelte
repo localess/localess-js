@@ -3,10 +3,10 @@
     findAsset,
     findLink,
     findReference,
-    getLocaless,
     LocalessComponent,
     type LocalessSchemaProps,
     localessEditable,
+    resolveAsset,
   } from '@localess/svelte';
 
   import type { Edgecases, Target, Targetref } from '../../../shared/models/localess';
@@ -20,7 +20,6 @@
   const REFERENCES = ['emptyReference', 'unpublishedReference', 'deletedReference', 'nestedReference'] as const;
   const ASSETS = ['emptyAsset', 'deletedAsset'] as const;
 
-  const client = getLocaless();
   const nested = $derived(findReference<Targetref>(references, data.nestedReference));
 </script>
 
@@ -38,7 +37,7 @@
   </ul>
   <ul>
     {#each ASSETS as key (key)}
-      <li data-e2e={key} data-url={client.assetLink(data[key])}>{findAsset(assets, data[key])?.name ?? 'none'}</li>
+      <li data-e2e={key} data-url={resolveAsset(data[key])}>{findAsset(assets, data[key])?.name ?? 'none'}</li>
     {/each}
   </ul>
   {#if nested?.data}

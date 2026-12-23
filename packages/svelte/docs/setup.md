@@ -1,4 +1,4 @@
-# Setup
+# Setup: `defineLocaless()`, `localessClient()` and the component registry
 
 ## Install
 
@@ -8,36 +8,30 @@ npm install @localess/svelte svelte
 
 Node.js 24 or later, Svelte 5. ESM only. Works in SvelteKit and in a plain Svelte app.
 
-## Tokens
+## Two calls: one renders, one fetches
 
-Create tokens in the space's settings in Localess, under Tokens.
+|               | `defineLocaless()`                                                            | `localessClient()`                                            |
+| ------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Does          | sets which component renders which schema, live editing, and where assets are | returns a client that fetches content, links and translations |
+| Takes a token | no                                                                            | yes                                                           |
+| Call it       | at the top of the root layout's `<script>`                                    | once, in a file of its own, on the side that fetches          |
+| Returns       | nothing                                                                       | the `LocalessClient`                                          |
 
-| Token                | Reads                               | Where it may go                                                                                           |
-| -------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Public (`pub_…`)     | published content and translations  | the browser: `defineLocaless()`'s `token`                                                                 |
-| Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | server-only files (`+page.server.ts`, `+server.ts`, `src/lib/server/`), with their own `localessClient()` |
-| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                                                                                      |
+Neither needs the other. The root layout runs on the server and in the browser. With the client in `src/lib/server/`, no token is in the
+files a visitor downloads. Live editing needs no token either: the Visual Editor sends the edits to the page.
 
-`defineLocaless()` runs in the root layout, which is bundled into the browser, where every visitor can read its token, so on a public site
-use a Public token. A Preview token works too, and the client logs a warning once in the browser, but nothing stops it: every visitor can
-then read every draft of the space. In SvelteKit, read the layout's token from `$env/static/public` (a `PUBLIC_` variable) and the server's
-from `$env/static/private`; SvelteKit refuses to bundle a private variable into browser code.
-
-`localessClient()`, and so `defineLocaless()`, throws for a Management token, for one from before Localess 5.0.0, which has no prefix, and
-for `version: 'draft'` with a Public token.
-
-Keep the app's tokens out of the `LOCALESS_TOKEN` variable: `@localess/cli` reads it, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
-Management token. These docs use `PUBLIC_LOCALESS_TOKEN` for the browser and `LOCALESS_API_TOKEN` for the server.
+| App                                                 | `defineLocaless()`                                    | `localessClient()`                                                             |
+| --------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| SvelteKit, server-rendered or prerendered           | in `src/routes/+layout.svelte`                        | in `src/lib/server/localess.ts`, which SvelteKit never bundles for the browser |
+| Browser only (`ssr = false`, or a plain Svelte app) | in `src/routes/+layout.svelte`, or the root component | in `src/lib/localess.ts`, with a Public token                                  |
 
 ## `defineLocaless()`
-
-Call it once, at the top of the root layout's `<script>`, with the components that render your schemas:
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
   import { defineLocaless } from '@localess/svelte';
-  import { PUBLIC_LOCALESS_ORIGIN, PUBLIC_LOCALESS_SPACE_ID, PUBLIC_LOCALESS_TOKEN } from '$env/static/public';
+  import { LOCALESS_ORIGIN, LOCALESS_PREVIEW, LOCALESS_SPACE_ID } from '$app/env/public';
   import type { Snippet } from 'svelte';
   import Page from '#lib/components/localess/Page.svelte';
   import Hero from '#lib/components/localess/Hero.svelte';
@@ -45,11 +39,10 @@ Call it once, at the top of the root layout's `<script>`, with the components th
   let { children }: { children: Snippet } = $props();
 
   defineLocaless({
-    origin: PUBLIC_LOCALESS_ORIGIN,
-    spaceId: PUBLIC_LOCALESS_SPACE_ID,
-    token: PUBLIC_LOCALESS_TOKEN, // a Public token
+    origin: LOCALESS_ORIGIN,
+    spaceId: LOCALESS_SPACE_ID,
     components: { Page, Hero },
-    enableSync: false, // true on the deployment editors use: docs/visual-editor.md
+    enableSync: LOCALESS_PREVIEW, // only on the deployment editors use: docs/visual-editor.md
   });
 </script>
 
@@ -59,24 +52,83 @@ Call it once, at the top of the root layout's `<script>`, with the components th
 `#lib` is SvelteKit 3's alias for `src/lib`, declared in `package.json` (`"imports": { "#lib/*": "./src/lib/*" }`). On SvelteKit 2, write
 `$lib` instead.
 
-- **Where:** synchronously, while a component initializes. It sets Svelte context, which `setContext` allows only then: not in `onMount`, an
-  `$effect`, an event handler or a `+layout.ts`.
-- **Both sides:** the layout runs on the server and in the browser, and `LocalessComponent` needs the registry on both. A server-rendered
-  app calls it too, even when every fetch happens in `+page.server.ts`.
-- **Returns** the `LocalessClient` it creates, which `getLocaless()` also returns below it.
+- **Before anything renders:** the top of the root layout's `<script>` runs first. `onMount` and `$effect` are too late, and never run on
+  the server.
+- **Both sides:** `LocalessComponent` needs the registry on the server and in the browser, and the layout runs on both. A
+  `+layout.server.ts` runs on the server only.
+- Calling it again replaces the components and settings.
 
-### Options
+| Option (`LocalessOptions`) | Default  | What it does                                                                                                                             |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                   | required | The Localess origin, with protocol: `https://my-localess.web.app`                                                                        |
+| `spaceId`                  | required | The space ID, from the space settings                                                                                                    |
+| `components`               | none     | The registry: schema id to the component that renders it                                                                                 |
+| `fallbackComponent`        | none     | Rendered for a schema with no component, instead of the "No component for schema …" message; `false` renders nothing and logs no warning |
+| `enableSync`               | `false`  | Loads the Visual Editor sync script, in the browser inside an iframe (`docs/visual-editor.md`)                                           |
+| `debug`                    | `false`  | Turns on the sync script's messages, and prints the configuration in production too                                                      |
 
-Every `localessClient` option of `@localess/client` (`origin`, `spaceId`, `token`, `version`, `cacheTTL`, `fetchInit`, `timeoutMs`, `retry`,
-`fetch`, `debug`, `cache`), plus the ones below (`LocalessSvelteInitOptions`).
+## `localessClient()`
 
-| Option              | Type                        | What it does                                                                                                                             |
-| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                                                                 |
-| `fallbackComponent` | `Component \| false`        | Rendered for a schema with no component, instead of the "No component for schema …" message; `false` renders nothing and logs no warning |
-| `enableSync`        | `boolean`                   | Load the Visual Editor sync script, in the browser inside an iframe (`docs/visual-editor.md`)                                            |
+```typescript
+// src/lib/server/localess.ts
+import { localessClient } from '@localess/svelte';
+import { LOCALESS_API_TOKEN } from '$app/env/private';
+import { LOCALESS_ORIGIN, LOCALESS_PREVIEW, LOCALESS_SPACE_ID } from '$app/env/public';
 
-`debug: true` logs requests and turns on the sync script's own messages.
+export const client = localessClient({
+  origin: LOCALESS_ORIGIN,
+  spaceId: LOCALESS_SPACE_ID,
+  token: LOCALESS_API_TOKEN, // a Preview token on the preview deployment, a Public token on production
+  version: LOCALESS_PREVIEW ? 'draft' : undefined,
+  cacheTTL: LOCALESS_PREVIEW ? false : 300,
+});
+```
+
+Create one client and share it: each has its own cache. It fetches nothing until you call it (`docs/fetching.md`). It takes every option of
+`@localess/client` (`LocalessClientOptions`): `origin`, `spaceId`, `token`, `version`, `cacheTTL`, `cache`, `fetchInit`, `timeoutMs`,
+`retry`, `fetch` and `debug`, which logs each request.
+
+### The environment variables
+
+SvelteKit 3 reads the variables you declare in `src/env.ts`:
+
+```typescript
+// src/env.ts
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({
+  LOCALESS_ORIGIN: { public: true },
+  LOCALESS_SPACE_ID: { public: true },
+  LOCALESS_PREVIEW: { public: true, schema: value => value === 'true' },
+  LOCALESS_API_TOKEN: {}, // private: SvelteKit refuses to bundle it for the browser
+});
+```
+
+They are read when the server starts, so one build serves the public site and the preview deployment. On SvelteKit 2, use
+`$env/dynamic/private` and `$env/dynamic/public`, whose public names start with `PUBLIC_`.
+
+## The token
+
+Create tokens in the space's settings in Localess, under Tokens.
+
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
+
+Use a Preview token for the deployment editors open in the Visual Editor, with `version: 'draft'`, so the page shows unpublished changes. A
+site that shows only published content can use either on the server.
+
+The token is in the browser only when the browser fetches: it is then in the JavaScript every visitor downloads, so use a Public token. A
+Preview token works there too, and the client logs a warning once, but nothing stops it: every visitor can then read every draft of the
+space.
+
+`localessClient()` throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a
+Public token with `version: 'draft'`.
+
+Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
+Management token. These docs use `LOCALESS_API_TOKEN`.
 
 ## Check the configuration
 
@@ -88,29 +140,33 @@ as no component registered:
 
   Origin          https://my-localess.web.app
   Space           your-space-id
-  Token           Public, published content only
-  Version         published (default)
   Components      12 registered
   Fallback        message naming the schema (default)
   Visual Editor   enabled
-  Cache           5 minutes (default)
   Debug           disabled (default)
 ```
 
-It prints once where the layout runs: as a collapsed group in the browser's console, and in the terminal on a server. It shows the token's
-type, never its value. In production it prints with `debug: true` only.
+`localessClient()` prints its own part, with the token's type and never its value:
+
+```
+[Localess] @localess/svelte 5.0.0 client
+
+  Origin    https://my-localess.web.app
+  Space     your-space-id
+  Token     Preview, can read drafts
+  Version   draft
+  Cache     disabled
+  Debug     disabled (default)
+```
+
+Each prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. In production they print
+with `debug: true` only.
 
 ## Register components
 
 - **Keys** are the schema ids as written in Localess (`Hero`, `docArticle`), matched exactly.
 - **Values** are Svelte components typed with `LocalessSchemaProps<T>` (`docs/components.md`).
-- **There is no Vite plugin** that finds them in a folder, as `@localess/react` and `@localess/vue` have: a virtual module's code runs
-  before the layout initializes, so it could not call `defineLocaless()`, which needs that moment. List the components in the layout.
-
-## `getLocaless()`
-
-Returns the client `defineLocaless()` created, from Svelte context. Call it while a component initializes, anywhere below the layout; it
-throws elsewhere, and when `defineLocaless()` has not run. Fetching with it: `docs/fetching.md`.
+- **There is no Vite plugin** that finds them in a folder, as `@localess/react` and `@localess/vue` have. List them in the layout.
 
 ## Generated types
 

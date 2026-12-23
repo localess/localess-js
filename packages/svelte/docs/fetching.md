@@ -7,17 +7,18 @@
 Fetch in a `load` function of `+page.server.ts`. It runs on the server for the first request and for every client-side navigation after it
 (SvelteKit fetches its result), so the token never reaches the browser and may be a Preview token.
 
-Create the client once, in a server-only module, so its response cache is shared between requests:
+Create the client once, in a server-only module, so its response cache is shared between requests ([setup.md](setup.md) declares the
+variables, and shows the options of a preview deployment):
 
 ```typescript
 // src/lib/server/localess.ts
 import { localessClient } from '@localess/svelte';
-import { LOCALESS_API_TOKEN } from '$env/static/private';
-import { PUBLIC_LOCALESS_ORIGIN, PUBLIC_LOCALESS_SPACE_ID } from '$env/static/public';
+import { LOCALESS_API_TOKEN } from '$app/env/private';
+import { LOCALESS_ORIGIN, LOCALESS_SPACE_ID } from '$app/env/public';
 
-export const localess = localessClient({
-  origin: PUBLIC_LOCALESS_ORIGIN,
-  spaceId: PUBLIC_LOCALESS_SPACE_ID,
+export const client = localessClient({
+  origin: LOCALESS_ORIGIN,
+  spaceId: LOCALESS_SPACE_ID,
   token: LOCALESS_API_TOKEN,
 });
 ```
@@ -26,14 +27,14 @@ export const localess = localessClient({
 // src/routes/[...slug]/+page.server.ts
 import { LocalessApiError } from '@localess/svelte';
 import { error } from '@sveltejs/kit';
-import { localess } from '#lib/server/localess.js';
+import { client } from '#lib/server/localess.js';
 import type { Page } from '../../../.localess/localess';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
   const slug = params.slug || 'home';
   try {
-    return { content: await localess.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true }) };
+    return { content: await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true }) };
   } catch (err) {
     if (err instanceof LocalessApiError && err.status === 404) error(404, `No content for "${slug}"`);
     throw err;
@@ -68,36 +69,43 @@ import type { EntryGenerator } from './$types';
 export const prerender = true;
 
 export const entries: EntryGenerator = async () => {
-  const links = await localess.getLinks({ kind: 'document' });
+  const links = await client.getLinks({ kind: 'document' });
   return Object.values(links).map(link => ({ slug: link.fullSlug }));
 };
 ```
 
 The HTML holds what the build fetched: use a Public token, or drafts end up in a public site.
 
-## In the browser: `getLocaless()`
+## In the browser
 
-In an app with no server, fetch with the client `defineLocaless()` created. `getLocaless()` reads it from context, so call it while the
-component initializes, and render the promise with `{#await}`:
+In an app with no server, create the client in the browser, with a Public token: it is in the JavaScript every visitor downloads.
+
+```typescript
+// src/lib/localess.ts
+import { localessClient } from '@localess/svelte';
+import { LOCALESS_ORIGIN, LOCALESS_PUBLIC_TOKEN, LOCALESS_SPACE_ID } from '$app/env/public';
+
+export const client = localessClient({ origin: LOCALESS_ORIGIN, spaceId: LOCALESS_SPACE_ID, token: LOCALESS_PUBLIC_TOKEN });
+```
+
+Fetch in the component and render the promise with `{#await}`:
 
 ```svelte
 <script lang="ts">
-  import { getLocaless, LocalessDocument } from '@localess/svelte';
+  import { LocalessApiError, LocalessDocument } from '@localess/svelte';
+  import { client } from '#lib/localess.js';
   import type { Page } from '../.localess/localess';
 
   let { slug }: { slug: string } = $props();
-  const client = getLocaless();
   const content = $derived(client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true }));
 </script>
 
 {#await content then content}
   <LocalessDocument document={content} />
 {:catch err}
-  <p>Not found</p>
+  <p>{err instanceof LocalessApiError && err.status === 404 ? 'Not found' : 'The content could not be loaded'}</p>
 {/await}
 ```
-
-This uses the Public token of the layout, which reads published content only.
 
 ## Slugs, locales and missing pages
 

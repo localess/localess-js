@@ -140,11 +140,11 @@ recommendation of this ADR is unchanged; only its enforcement is.
 
 Refusing a Preview token in the browser is planned again for later: [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
 
-## Amendment (2026-12-23): in `@localess/react`, the setup and the client are two calls
+## Amendment (2026-12-23): in `@localess/react` and `@localess/svelte`, the setup and the client are two calls
 
 One `localessInit()` registered the components and created the client. The browser needs the first in every app that hydrates and the second
-only where it fetches, so every such app shipped a token nothing there used. This replaces what is said above about `@localess/react` and
-its Vite plugin.
+only where it fetches, so every such app shipped a token nothing there used. This replaces what is said above about `@localess/react`, its
+Vite plugin and `@localess/svelte`.
 
 **Rule.** `defineLocaless()`, the new name of `localessInit()`, and `@localess/react/vite`'s `localess()` set up rendering: the space, the
 components, live editing. They take no token and no client, and return nothing. `localessClient()` fetches and always takes a token; the app
@@ -159,4 +159,6 @@ creates it, in a server-only file, or in the browser when the app has no server.
   app fetches with its router's loader or its data library (`packages/react/docs/browser-fetching.md`).
 - `npm run test:playgrounds` fails for any token, of any type, in a file a browser loads or a server answers, except in the playgrounds
   whose browser is given one.
-- `@localess/svelte` and `@localess/vue` follow ([`docs/roadmap/browser-token-split.md`](../roadmap/browser-token-split.md)).
+- In `@localess/svelte`, `getLocaless()` is removed too, with the Svelte context it read. Components build asset addresses with
+  `resolveAsset()`, as in React, which needs no token.
+- `@localess/vue` follows ([`docs/roadmap/browser-token-split.md`](../roadmap/browser-token-split.md)).

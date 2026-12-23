@@ -13,20 +13,18 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
 - `models/index.ts` — every `@localess/client` **type** the package needs, plus `LocalessApiError` (a class, but consumed in type position
   via `catch`/`instanceof`, so it lives with the domain model). It also re-exports the richtext model types, and it takes the sync event
   types (`EventToAppOf`, `EventToAppType`, `LiveEdit`) from `@localess/live-preview`, never from the client, whose re-exports of them are
-  deprecated. `models/options.ts` additionally defines `LocalessSvelteInitOptions` (extends `LocalessClientOptions` with
-  `components`/`fallbackComponent`/`enableSync`) — it imports `LocalessClientOptions` from `@localess/client` directly since it's part of
-  the `models/` boundary role, same as `@localess/react`'s `core/models/options.ts`. Other sibling files (e.g. `models/components.ts`) hold
-  package-specific derived types built from `@localess/model` types. `@localess/model` types never pass through here: it holds types only,
-  so every file imports them straight from `@localess/model`, and `index.ts` re-exports them all with
+  deprecated. `models/options.ts` defines `LocalessOptions`, what `defineLocaless()` takes, and other sibling files (e.g.
+  `models/components.ts`) hold package-specific derived types built from `@localess/model` types. `@localess/model` types never pass through
+  here: it holds types only, so every file imports them straight from `@localess/model`, and `index.ts` re-exports them all with
   `export type * from '@localess/model'`.
 - `utils/index.ts` — every plain **function** the package needs: `applyLiveEdit`, `createSyncController`, `isBrowser`, `isIframe`,
   `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
-  functions), `logLocalessConfig` from `@localess/client`, which `defineLocaless()` calls to print the configuration, and `findLink`,
-  `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not
-  `localessClient` — see below.
-- `client.ts` — the one place that calls `localessClient(...)` and wraps it in the singleton (client instance + component registry + Visual
-  Editor sync state) that the rest of the package reads through `defineLocaless()`/`getLocalessClient()`. `localessClient` is a callable
-  factory, not a type or a stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.
+  functions), `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`, for the asset URLs and the configuration
+  `defineLocaless()` and `localessClient()` print, and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file
+  importing its helpers; its types are imported anywhere). Not `localessClient` — see below.
+- `client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and
+  `localessClient`: the client's own, which also prints how it is configured. The package itself never creates a client: the app does, in a
+  file of its own, so a token never comes near the code that renders. Keep the two apart (`docs/decisions/001-server-side-only.md`).
 
 Every other file in this package — including `index.ts` — imports what it needs from `./models`/`../models`, `./utils`/`../utils`, or
 `./client`/`../client` instead (adjust relative depth as needed). When a new file needs something from `@localess/client` that none of the
@@ -41,24 +39,20 @@ everything else, and `src/lib/models/rich-text.ts` builds the types of the `comp
 walks its result with a recursive snippet. A void or empty element has a branch of its own, since `<svelte:element>` with children warns in
 development for a void tag. The tests run the shared fixtures in the browser build and in the server build.
 
-`@localess/svelte`'s `client.ts` (client/registry/sync state) is a hand-ported near-duplicate of `@localess/vue`'s equivalent module — same
-function names and behavior, Vue's `Component` type swapped for Svelte's. ADR 005 forbids extracting this into a shared package, so keep
-this a manual-sync discipline: when fixing a bug here, check `packages/vue/src/client.ts` for the same bug.
+`@localess/svelte`'s `client.ts` has the same functions, names and behavior as `@localess/react`'s `src/core/client.ts`, with Svelte's
+`Component` type. ADR 005 forbids extracting this into a shared package, so keep this a manual-sync discipline: when fixing a bug here,
+check `packages/react/src/core/client.ts` and `packages/vue/src/client.ts` for the same bug.
 
 ## Package Layout
 
-`@localess/svelte` has a single build root: `src/lib/**` — the library surface (components, stores, context), built by `svelte-package`
-(ESM-only, ships `.svelte` files as-is). `src/routes/+page.svelte` and `src/app.html` are only the SvelteKit dev shell for `npm run dev`
-(`vite dev`); they are not part of the library, not shipped, and excluded from coverage (`src/routes/**` in `vitest.config.ts`).
-`src/lib/__fixtures__/` holds test-only harness components, excluded from the published package via `package.json` `files`.
+`@localess/svelte` has a single build root: `src/lib/**` — the library surface (components, stores), built by `svelte-package` (ESM-only,
+ships `.svelte` files as-is). `src/routes/+page.svelte` and `src/app.html` are only the SvelteKit dev shell for `npm run dev` (`vite dev`);
+they are not part of the library, not shipped, and excluded from coverage (`src/routes/**` in `vitest.config.ts`). `src/lib/__fixtures__/`
+holds test-only harness components, excluded from the published package via `package.json` `files`.
 
-There is no Vite plugin in this package. Component registration and client initialization both go through `defineLocaless()` (see "Hard
-Constraints" below) — pass a `components` map directly rather than auto-discovering it via a Vite virtual module. This was tried (a
-`src/vite/`-based `localess()` plugin mirroring `@localess/react/vite`) and removed: `defineLocaless()`'s `setContext` call only works when
-invoked synchronously during a component's own initialization, and a Vite virtual module's top-level code always finishes evaluating
-_before_ the importing component's function body runs (per the ES module spec) — so a generated module can never safely call it. Don't
-reintroduce a Vite plugin here without solving that constraint first (e.g. dropping `setContext` in favor of the plain singleton `client.ts`
-already uses).
+There is no Vite plugin in this package: components are listed in `defineLocaless()`. A `localess()` plugin mirroring `@localess/react/vite`
+was tried and removed, because `defineLocaless()` called `setContext`, which works only while a component initializes, and a generated
+module runs before that. Since 5.0.0 it sets module-level state only, so that reason is gone.
 
 `svelte-package` also has no way to exclude `*.test.*` files from `dist/` — they get shipped as `.test.js`/`.test.d.ts` alongside real
 source. This is handled at the `package.json` `files` field level instead, via negation patterns (`"!dist/**/*.test.*"`,
@@ -101,15 +95,15 @@ Rules:
   `links`, `references`, or the full `document`) as props only.
 - **No dependency on `@localess/react`, `@localess/angular`, `@localess/vue`, or `@localess/cli`.** ADR 005 — depend only on
   `@localess/client`, `@localess/model`, `@localess/richtext`, and `@localess/live-preview`.
-- **No secret token anywhere in this package.** Only a public (read-only) token flows through `defineLocaless`.
+- **No token in `defineLocaless()`.** It runs in the browser. Only `localessClient()` takes one.
 - **Relative imports are fully specified**: `'./client.js'`, `'../models/index.js'`, as SvelteKit's packaging docs require. The tsconfig
   uses `NodeNext`, so `svelte-check` rejects one without an extension. Don't add a `#lib` alias (SvelteKit 3's replacement for `$lib`) for
   `src/lib`: under `NodeNext` it would need an extension too, and a relative path says the same.
 - **Attributes for the Visual Editor are spread, not set by an action.** An action runs only in the browser, after hydration, so the
   server-rendered HTML would lack them: `localessEditable` was an action until 5.0.0, and its blocks had no `data-ll-id` until the page
   hydrated. A helper that gives attributes returns an object for `{...helper()}`, as `localessEditable` and `localessEditableField` do.
-- **`defineLocaless()` must be called during component initialization**, not inside `onMount`, an event handler, or a `+layout.ts` —
-  Svelte's `setContext` requires it.
+- **`defineLocaless()` sets module-level state only**, no Svelte context, so it can run anywhere before the first render. The docs put it in
+  the root layout, which runs on the server and in the browser.
 
 ## Build
 

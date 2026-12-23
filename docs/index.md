@@ -16,7 +16,7 @@ This monorepo contains the official JavaScript/TypeScript SDKs for the Localess 
 | `@localess/astro`        | Astro integration: native components, Visual Editor sync via reload or in-place live preview, dev toolbar                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/vue`          | Vue integration: plugin, components, composables, Vite plugin, Visual Editor sync                                                                | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/nuxt`         | Nuxt module wrapping `@localess/vue`: config-driven setup, public/secret token split, component auto-registration, server client                 | `@localess/vue` (ADR 011)                                                             |
-| `@localess/svelte`       | Svelte integration: context init, components, stores, Visual Editor sync                                                                         | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
+| `@localess/svelte`       | Svelte integration: components, stores, Visual Editor sync                                                                                       | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/cli`          | CLI for translations, type generation, and schema pull/push                                                                                      | `@localess/client`, `@localess/model`, `@localess/schema`                             |
 
 `@localess/client`, `@localess/react`, `@localess/angular`, `@localess/astro`, `@localess/vue`, `@localess/svelte`, and `@localess/cli`
@@ -153,7 +153,7 @@ Tests use **vitest** everywhere, including `@localess/angular` (via the Angular 
 | [docs/angular.md](angular.md)           | `@localess/angular` — providers, components, directives, pipes, services, sync                           |
 | [docs/vue.md](vue.md)                   | `@localess/vue` — contributor notes; the user-facing reference is `packages/vue/docs/`                   |
 | [docs/nuxt.md](nuxt.md)                 | `@localess/nuxt` — contributor notes; the user-facing reference is `packages/nuxt/docs/`                 |
-| [docs/svelte.md](svelte.md)             | `@localess/svelte` — context init, components, stores, SSR                                               |
+| [docs/svelte.md](svelte.md)             | `@localess/svelte` — setup, components, stores, SSR                                                      |
 | [docs/astro.md](astro.md)               | `@localess/astro` — contributor notes; the user-facing reference is `packages/astro/docs/`               |
 | [docs/cli.md](cli.md)                   | `@localess/cli` — contributor notes; the user-facing reference ships in `packages/cli/docs/`             |
 | [docs/decisions/](decisions/)           | ADRs — the WHY behind hard constraints                                                                   |

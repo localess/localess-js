@@ -1,14 +1,14 @@
 # Check drafts (`version: 'draft'`) in the SSR playgrounds
 
-**Status:** In progress: React is done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, from the
-review of what the e2e mock covers.
+**Status:** In progress: React and Svelte are done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:**
+2026-12-21, from the review of what the e2e mock covers.
 
 ## Problem
 
 The mock serves drafts to a Preview token (`version=draft`), and `e2e/client.test.mts` reads them with `@localess/client`. Before this, no
 playground read them: every one built and served published content, and `npm run test:playgrounds` only checked that no draft text appeared.
-So no framework package's draft path ran end to end, which is still so for Vue (Nuxt), Svelte, Astro and Angular: a framework's option that
-forwards `version`, a Preview token on its server, or the token staying out of the browser while drafts are read.
+So no framework package's draft path ran end to end, which is still so for Vue (Nuxt), Astro and Angular: a framework's option that forwards
+`version`, a Preview token on its server, or the token staying out of the browser while drafts are read.
 
 ## How the packages show drafts
 
@@ -19,17 +19,17 @@ Static sites never show drafts, which would end up in public HTML.
 
 ## Proposal
 
-The same SSR playground, started a second time in preview mode. The React playgrounds read their settings when the server starts, so one
-build serves both. Where a framework writes its settings into the build (Nuxt, Astro), it needs a second build.
+The same SSR playground, started a second time in preview mode. The React and SvelteKit playgrounds read their settings when the server
+starts, so one build serves both. Where a framework writes its settings into the build (Nuxt, Astro), it needs a second build.
 
-| Playground                                           | Server token today        | Preview mode                                                                                                                                                                                 |
-| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only      | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                                        |
-| `nuxt-ssr`                                           | Preview (`serverToken`)   | The same, through the module options                                                                                                                                                         |
-| `svelte-kit-ssr`                                     | Preview, in `$lib/server` | The same, on its server client                                                                                                                                                               |
-| `astro-ssr`                                          | Preview, server-only      | The same, in the integration options                                                                                                                                                         |
-| `angular-ssr`                                        | Public                    | A second `provideLocaless()` in `app.config.server.ts` with the Preview token and `version: 'draft'` (`packages/angular/docs/rendering-modes.md`); the browser config keeps the Public token |
-| `analog-ssr`                                         | Public                    | The same, in its server config                                                                                                                                                               |
+| Playground                                           | Server token today           | Preview mode                                                                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                                        |
+| `nuxt-ssr`                                           | Preview (`serverToken`)      | The same, through the module options                                                                                                                                                         |
+| `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                                                                          |
+| `astro-ssr`                                          | Preview, server-only         | The same, in the integration options                                                                                                                                                         |
+| `angular-ssr`                                        | Public                       | A second `provideLocaless()` in `app.config.server.ts` with the Preview token and `version: 'draft'` (`packages/angular/docs/rendering-modes.md`); the browser config keeps the Public token |
+| `analog-ssr`                                         | Public                       | The same, in its server config                                                                                                                                                               |
 
 1. **The switch.** The playgrounds read `LOCALESS_PREVIEW === 'true'` and set `version: 'draft'`, `cacheTTL: false` and `enableSync: true`.
    The harness strips every `LOCALESS_*` variable on purpose, and passes this one alone, to the preview run alone.
@@ -48,7 +48,7 @@ build serves both. Where a framework writes its settings into the build (Nuxt, A
      token is in use.
 4. **Docs:** a "Preview deployment" section in each README, `e2e/README.md`, and [playground-builds-in-ci.md](playground-builds-in-ci.md).
 
-The three React servers take about a second each.
+Each of these four servers takes about a second.
 
 ## Decided
 
@@ -59,7 +59,7 @@ The three React servers take about a second each.
 
 ## Left
 
-`nuxt-ssr`, `svelte-kit-ssr`, `astro-ssr`, `angular-ssr` and `analog-ssr`, each when its package is reviewed.
+`nuxt-ssr`, `astro-ssr`, `angular-ssr` and `analog-ssr`, each when its package is reviewed.
 
 ## Out of scope
 

@@ -3,12 +3,12 @@
     findAsset,
     findLink,
     findReference,
-    getLocaless,
     LocalessComponent,
     LocalessRichText,
     type LocalessSchemaProps,
     localessEditable,
     localessEditableField,
+    resolveAsset,
   } from '@localess/svelte';
   import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 
@@ -18,7 +18,6 @@
 
   /** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
   let { data, links, references, assets, locale }: LocalessSchemaProps<Fieldsplain | Fieldsi18n> = $props();
-  const client = getLocaless();
   const title = (reference: Fieldsplain['reference']) => findReference<Target>(references, reference)?.data?.title ?? 'none';
   const asset = $derived(findAsset(assets, data.asset));
   const markdown = $derived(parseMarkdownToRichText(data.markdown).doc);
@@ -51,7 +50,7 @@
   </ul>
   {#if data.asset}
     <figure>
-      <img data-e2e="asset" src={client.assetLink(data.asset)} alt={asset?.alt ?? ''} width={asset?.width} height={asset?.height} />
+      <img data-e2e="asset" src={resolveAsset(data.asset)} alt={asset?.alt ?? ''} width={asset?.width} height={asset?.height} />
       <figcaption data-e2e="asset-name">{asset?.name ?? 'none'}</figcaption>
     </figure>
   {/if}

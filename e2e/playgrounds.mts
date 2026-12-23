@@ -157,18 +157,17 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'svelte-kit-ssr',
-    publicTokenInBrowser: true,
     public: ['.svelte-kit/output/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
-    blocks: { registry: 'hand' },
+    preview: true,
+    blocks: { registry: 'hand', selectableMessage: true },
   },
   {
     name: 'svelte-kit-ssg',
-    publicTokenInBrowser: true,
     public: ['build'],
     pages: 'build',
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', selectableMessage: true },
   },
   {
     name: 'astro-ssr',
@@ -235,7 +234,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build'],
     spa: { dir: 'build', fallback: '200.html' },
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand' },
+    blocks: { registry: 'hand', selectableMessage: true },
   },
   {
     name: 'react-spa',

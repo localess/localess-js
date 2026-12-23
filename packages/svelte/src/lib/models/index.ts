@@ -5,7 +5,7 @@
  * types are imported from it straight — see `packages/svelte/CONTRIBUTING.md`.
  */
 export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components.js';
-export type { LocalessSvelteInitOptions } from './options.js';
+export type { LocalessOptions } from './options.js';
 export type {
   LocalessSvelteRichTextAttributes,
   LocalessSvelteRichTextComponentProps,

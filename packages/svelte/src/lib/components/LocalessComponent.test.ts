@@ -7,7 +7,7 @@ import PropsProbe from '../__fixtures__/props-probe.svelte';
 import { defineLocaless } from '../client.js';
 import LocalessComponent from './LocalessComponent.svelte';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 describe('LocalessComponent', () => {
   it('renders the registered component and applies editable attrs', () => {
@@ -26,6 +26,9 @@ describe('LocalessComponent', () => {
     expect(container.querySelector('p')?.innerHTML).toBe(
       'No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.'
     );
+    const message = container.querySelector('p');
+    expect(message).toHaveAttribute('data-ll-id', 'abc');
+    expect(message).toHaveAttribute('data-ll-schema', 'teaser-card');
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledWith('[Localess] No component for schema "teaser-card". Register a component for "teaser-card".');
     warnSpy.mockRestore();
@@ -69,6 +72,14 @@ describe('LocalessComponent', () => {
     expect(screen.getByTestId('assets-keys')).toHaveTextContent('');
     expect(screen.getByTestId('links-keys')).toHaveTextContent('');
     expect(screen.getByTestId('references-keys')).toHaveTextContent('');
+  });
+
+  it('gives the fallback component the editable attrs, as a registered one', () => {
+    defineLocaless({ ...baseOptions, fallbackComponent: Hero as any });
+    render(LocalessComponent, { data: { _id: 'abc', _schema: 'missing' } });
+    const el = screen.getByTestId('hero');
+    expect(el).toHaveAttribute('data-ll-id', 'abc');
+    expect(el).toHaveAttribute('data-ll-schema', 'missing');
   });
 
   it('forwards assets, links, and references to the fallback component', () => {

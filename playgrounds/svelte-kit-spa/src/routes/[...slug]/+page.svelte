@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { getLocaless, LocalessApiError, LocalessDocument } from '@localess/svelte';
+  import { LocalessApiError, LocalessDocument } from '@localess/svelte';
 
+  import { client } from '#lib/localess.js';
   import type { LocalessContentData } from '../../shared/models/localess';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  // The client defineLocaless() created in +layout.svelte, with its public token.
-  const client = getLocaless();
   const content = $derived(
     client.getContentBySlug<LocalessContentData>(data.slug, { locale: data.locale, resolveLink: true, resolveReference: true, resolveAsset: true })
   );

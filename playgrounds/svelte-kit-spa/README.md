@@ -9,11 +9,11 @@ build time: every page reads Localess in the browser, with a **public** token. T
 - `export const ssr = false` in `src/routes/+layout.ts`, and `@sveltejs/adapter-static` with `fallback: '200.html'` in the `sveltekit()`
   plugin options in `vite.config.ts`: the build has no page, only `200.html`, which the host answers every path with. SvelteKit advises
   against naming it `index.html`
-- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, with a **public** token, which is in the bundle every visitor
-  downloads, registering the schema components; with `enableSync`, `<LocalessDocument>` applies the Visual Editor's live edits
-- Fetching in the browser in `src/routes/[...slug]/+page.svelte`: `getLocaless()` returns the layout's client, and `{#await}` renders the
-  document, the missing page for a `LocalessApiError` with `status === 404` (`data-e2e="not-found"`), or a message that Localess is down for
-  anything else (`data-e2e="error"`)
+- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, registering the schema components; with `enableSync`,
+  `<LocalessDocument>` applies the Visual Editor's live edits
+- Fetching in the browser in `src/routes/[...slug]/+page.svelte`, with the client of `src/lib/localess.ts` and its **public** token, which
+  is in the bundle every visitor downloads. `{#await}` renders the document, the missing page for a `LocalessApiError` with `status === 404`
+  (`data-e2e="not-found"`), or a message that Localess is down for anything else (`data-e2e="error"`)
 - `src/routes/[...slug]/+page.ts`, a universal `load` that runs in the browser: `/` redirects to `SPACE_DEFAULT_LOCALE`, and a path outside
   every locale is a `404`, which `src/routes/+error.svelte` shows
 - **Translations** for the nav: the layout reads `getTranslations()` for the URL's locale in the browser, and names each locale from the
@@ -35,19 +35,20 @@ Run `npm run build` to build the app into `build/`, and `npm run preview` to ser
 
 ## Point it at your own Localess space
 
-Edit the `defineLocaless({...})` options in `src/routes/+layout.svelte`: replace `origin`, `spaceId` and `token` with your own, and keep the
-token a **Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys
-the nav reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin` and `spaceId` in `src/lib/localess.ts` and `src/routes/+layout.svelte`, and `token` in the first, and keep it a **Public**
+one. Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
+`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                                | Shows                                                                                                                                                                                                                                                                                          |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vite.config.ts`                    | `adapter-static` with the `200.html` fallback                                                                                                                                                                                                                                                  |
+| `src/lib/localess.ts`               | The client that fetches, with a Public token                                                                                                                                                                                                                                                   |
 | `src/routes/+layout.ts`             | `ssr = false` for every page                                                                                                                                                                                                                                                                   |
-| `src/routes/+layout.svelte`         | `defineLocaless()` with a public token, the components, translations read in the browser                                                                                                                                                                                                       |
+| `src/routes/+layout.svelte`         | `defineLocaless()`, the components, translations read in the browser                                                                                                                                                                                                                           |
 | `src/routes/[...slug]/+page.ts`     | The redirect to the default locale, and the `404` for a path outside every locale                                                                                                                                                                                                              |
-| `src/routes/[...slug]/+page.svelte` | Fetching in the browser with `getLocaless()`, the missing page and the error message                                                                                                                                                                                                           |
+| `src/routes/[...slug]/+page.svelte` | Fetching in the browser, the missing page and the error message                                                                                                                                                                                                                                |
 | `src/routes/+error.svelte`          | The `404` page                                                                                                                                                                                                                                                                                 |
 | `package.json`                      | `imports` declares SvelteKit 3's `#lib` alias for `src/lib`                                                                                                                                                                                                                                    |
 | `src/lib/components/rich-text/`     | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |

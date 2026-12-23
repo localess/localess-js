@@ -42,7 +42,7 @@ one version number (lockstep semver).
 | [`@localess/angular`](packages/angular)           | Angular integration. Components, directives, pipes, services, rich text, and Visual Editor sync.                                                                                                    |
 | [`@localess/vue`](packages/vue)                   | Vue 3 integration. Plugin, components, composables, Vite plugin, rich text, and Visual Editor sync. For Nuxt, use `@localess/nuxt`.                                                                 |
 | [`@localess/nuxt`](packages/nuxt)                 | Nuxt module wrapping `@localess/vue`. Config-driven setup, public/secret token split, component auto-registration, server client.                                                                   |
-| [`@localess/svelte`](packages/svelte)             | Svelte 5 integration (incl. SvelteKit). Context init, components, stores, rich text, and Visual Editor sync.                                                                                        |
+| [`@localess/svelte`](packages/svelte)             | Svelte 5 integration (incl. SvelteKit). Components, stores, rich text, and Visual Editor sync.                                                                                                      |
 | [`@localess/astro`](packages/astro)               | Astro integration. Config-driven setup, native `.astro` components, rich text, and Visual Editor sync with live preview.                                                                            |
 | [`@localess/cli`](packages/cli)                   | Command-line interface. Manage translations, generate TypeScript types, pull/push/diff/validate schemas, and write the packages' agent docs into your project (`agents-md`).                        |
 
@@ -183,17 +183,29 @@ npm install @localess/svelte
 ```
 
 ```svelte
+<!-- src/routes/+layout.svelte: renders, no token -->
 <script lang="ts">
   import { defineLocaless } from "@localess/svelte";
 
   defineLocaless({
-    origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-    spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-    token: import.meta.env.VITE_LOCALESS_TOKEN, // public token only
+    origin: "https://my-localess.web.app",
+    spaceId: "your-space-id",
     components: { page: Page, button: Button },
     enableSync: true,
   });
 </script>
+```
+
+```ts
+// src/lib/server/localess.ts: fetches, on the server
+import { localessClient } from '@localess/svelte';
+import { LOCALESS_API_TOKEN } from '$app/env/private';
+
+export const client = localessClient({
+  origin: 'https://my-localess.web.app',
+  spaceId: 'your-space-id',
+  token: LOCALESS_API_TOKEN,
+});
 ```
 
 → See the full [`@localess/svelte` documentation](docs/svelte.md)

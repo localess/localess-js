@@ -49,29 +49,29 @@ schemas.
 
 ## Assets
 
-An asset field holds `{ kind: 'asset', uri }`, not a URL. Build the URL with the client's `assetLink`; it fetches nothing, so it is cheap to
-call while rendering. In a component, take the client from `getLocaless()`; in `+page.server.ts`, use the server's client.
+An asset field holds `{ kind: 'asset', uri }`, not a URL. Build the URL with `resolveAsset`, from the `origin` and `spaceId` of
+`defineLocaless()`. It needs no token and fetches nothing, so it is cheap to call while rendering. In a `+page.server.ts`, which runs before
+the layout, use the client's `assetLink`, `assetOriginalLink` and `assetDownloadLink`.
 
 ```svelte
 <script lang="ts">
-  import { findAsset, getLocaless, type LocalessSchemaProps } from '@localess/svelte';
+  import { findAsset, resolveAsset, type LocalessSchemaProps } from '@localess/svelte';
   import type { Hero } from '../../../../.localess/localess';
 
   let { data, assets }: LocalessSchemaProps<Hero> = $props();
-  const client = getLocaless();
   const meta = $derived(findAsset(assets, data.image)); // fetched with resolveAsset: true
 </script>
 
 {#if data.image?.uri}
-  <img src={client.assetLink(data.image, { w: 1200, f: 'webp' })} alt={meta?.alt ?? ''} width={meta?.width} height={meta?.height} />
+  <img src={resolveAsset(data.image, { w: 1200, f: 'webp' })} alt={meta?.alt ?? ''} width={meta?.width} height={meta?.height} />
 {/if}
 ```
 
-- `assetLink(asset, params?)` returns a re-encoded rendition. Parameters: `w`, `h` (whole pixels, 1-8192), `q` (1-100), `f`
+- `resolveAsset(asset, params?)` returns a re-encoded rendition. Parameters: `w`, `h` (whole pixels, 1-8192), `q` (1-100), `f`
   (`'webp' | 'jpeg' | 'png' | 'avif'`), `fit` (`'cover' | 'contain' | 'inside' | 'outside' | 'fill'`, when both `w` and `h` are set),
   `thumbnail`. A value that is not a whole number in range throws a `TypeError`.
-- `assetOriginalLink(asset)` returns the uploaded bytes; `assetDownloadLink(asset)` makes the browser save the file. Neither takes
-  parameters.
+- `resolveAssetOriginal(asset)` returns the URL of the uploaded bytes; `resolveAssetDownload(asset)` makes the browser save the file.
+  Neither takes parameters.
 - Each gives `''` for an empty field: one left out, and one stored with no `uri`, as Localess served an empty field until it began to leave
   it out. To render nothing for it, check `uri`, as above.
 - `findAsset(assets, asset)` returns the asset's `AssetMetadata` (`alt`, `width`, `height`, `size`, `type`, …), or `undefined` when the
@@ -157,17 +157,16 @@ shows them next to the default elements.
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
-gets its address from the client `defineLocaless()` put in the context. To change the address, pass `assetLink`:
+gets its address from `resolveAsset`. To change the address, pass `assetLink`:
 
 ```svelte
 <script lang="ts">
-  import { getLocaless, LocalessRichText } from '@localess/svelte';
+  import { LocalessRichText, resolveAsset } from '@localess/svelte';
 
   let { data } = $props();
-  const client = getLocaless();
 </script>
 
-<LocalessRichText content={data.body} assetLink={asset => client.assetLink(asset, { w: 1200, f: 'webp' })} />
+<LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />
 ```
 
 An image without an address renders as its `alt` text, with a warning in development. A component for `image` gets the address as `src`, and
@@ -196,7 +195,7 @@ image without a usable URL renders as its `alt` text. Raw HTML in the source, ot
 ### An HTML string
 
 For a feed or an email, `renderRichTextToHtml(content, options?)` returns the same HTML as a string. Its options
-(`LocalessRichTextHtmlOptions`) are `assetLink`, which has no default here (pass `client.assetLink`), `attributes`, with strings and numbers
-as values, and `renderers`: functions `({ children, attrs }) => string` instead of components, which must escape what they insert with
+(`LocalessRichTextHtmlOptions`) are `assetLink`, which has no default here (pass `resolveAsset`), `attributes`, with strings and numbers as
+values, and `renderers`: functions `({ children, attrs }) => string` instead of components, which must escape what they insert with
 `escapeHtml` for text, `escapeAttr` for attribute values and `sanitizeUrl` for a URL. In a component, use `LocalessRichText`, not `{@html}`
 with this string.

@@ -170,9 +170,10 @@ each playground with `npm run build`, one after another, and checks:
 - **No token leak.** No file a browser can load may contain a token: the client output of each playground, and the prerendered HTML and RSC
   payloads Next.js serves from `.next/server/app`, for a Public, Preview or Management token (`pub_`, `prv_` or `mgt_` followed by 38
   letters or digits), the fixture's or any other. The browser-only apps read Localess in the browser, and the playgrounds marked
-  `publicTokenInBrowser` in `playgrounds.mts` (SvelteKit, Angular, Analog) give their browser setup a token: these may hold a Public token,
+  `publicTokenInBrowser` in `playgrounds.mts` (Angular, Analog) give their browser setup a token: these may hold a Public token,
   `pub_E2ePublicToken000000000000000000000000`, and no other. Files only the server runs use `prv_E2ePreviewToken00000000000000000000000`,
-  such as the `localess.ts` or `localess.server.ts` of the React playgrounds, so a file that reaches the browser by mistake fails here.
+  such as the `localess.ts` or `localess.server.ts` of the React and SvelteKit playgrounds, so a file that reaches the browser by mistake
+  fails here.
 - **The pages.** The eight static playgrounds prerendered Home, `blog/hello-world` and `blog/archive/first-post` under each locale, with the
   locale's text (Home's title, its rich text, `data-ll-id`; the blog posts fall back to English where they have no translation). No draft
   text, and no page for `blog/upcoming`.
@@ -184,14 +185,14 @@ each playground with `npm run build`, one after another, and checks:
   in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
-  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React playgrounds
-  with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`,
-  it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and
-  `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg` also renders
-  `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's
-  `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those two, the two
-  Astro builds and the four builds with `@localess/react/vite` must print the configuration message with their components counted
-  (`10 set by hand`).
+  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React and SvelteKit
+  playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set
+  `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
+  `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg`
+  also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps
+  the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those
+  two, the two Astro builds and the four builds with `@localess/react/vite` must print the configuration message with their components
+  counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,
@@ -227,11 +228,11 @@ each playground with `npm run build`, one after another, and checks:
   `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
   the client retried. No error page may contain such a token.
-- **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`): the server of the same
-  build is started again with `LOCALESS_PREVIEW=true`, the only `LOCALESS_*` variable the harness passes on, and asked for every page. Each
-  must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which were never published, and a link
-  and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for again must be read again, since an
-  editor who reloads expects what was just saved, and no answer may contain a token the browser must not hold.
+- **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `svelte-kit-ssr`): the
+  server of the same build is started again with `LOCALESS_PREVIEW=true`, the only `LOCALESS_*` variable the harness passes on, and asked
+  for every page. Each must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which were never
+  published, and a link and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for again must be
+  read again, since an editor who reloads expects what was just saved, and no answer may contain a token the browser must not hold.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good

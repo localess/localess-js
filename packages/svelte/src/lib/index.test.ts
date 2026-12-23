@@ -5,7 +5,10 @@ import * as pkg from './index.js';
 describe('@localess/svelte public API', () => {
   it('exports the expected surface', () => {
     expect(pkg.defineLocaless).toBeDefined();
-    expect(pkg.getLocaless).toBeDefined();
+    expect(pkg.localessClient).toBeDefined();
+    expect(pkg.resolveAsset).toBeDefined();
+    expect(pkg.resolveAssetOriginal).toBeDefined();
+    expect(pkg.resolveAssetDownload).toBeDefined();
     expect(pkg.LocalessComponent).toBeDefined();
     expect(pkg.LocalessDocument).toBeDefined();
     expect(pkg.localessEditable).toBeDefined();

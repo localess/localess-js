@@ -6,10 +6,10 @@ TailwindCSS for styling.
 ## What this demonstrates
 
 - Server-side fetching with `localessClient` (re-exported from `@localess/svelte` — `@localess/client` is never imported directly) in a
-  `+page.server.ts` `load()` function (`src/routes/[...slug]/+page.server.ts`), using one server client with a **secret** token in
+  `+page.server.ts` `load()` function (`src/routes/[...slug]/+page.server.ts`), using one server client with a Preview token in
   `src/lib/server/localess.ts` — SvelteKit guarantees `.server.ts` files never reach the client bundle
-- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, with a **public** token, to enable Visual Editor live sync on top
-  of the server-fetched content
+- `defineLocaless()` called once in the root `src/routes/+layout.svelte`, with the schema components and Visual Editor live sync. It takes
+  no token, so none is in what the browser loads
 - `<LocalessDocument>` picking up live `input`/`change` events automatically once `enableSync` is on
 - A catch-all route (`src/routes/[...slug]/+page.server.ts`) resolving any CMS slug, returning SvelteKit's built-in 404
   (`src/routes/+error.svelte`) when the content doesn't exist
@@ -27,7 +27,7 @@ TailwindCSS for styling.
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
 and checks every page it answers.
 
@@ -38,29 +38,43 @@ npm run dev
 
 Open the local URL printed in the terminal (`https://localhost:5173` by default — self-signed cert, via `@vitejs/plugin-basic-ssl`).
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm run preview
+```
+
+`src/lib/server/localess.ts` then reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the
+mock, Home's title ends in "(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. Drafts need a Preview
+token. This playground uses one for both; a real public site can use a Public token. The variable is declared in `src/env.ts`, as SvelteKit
+3 asks.
+
 ## Point it at your own Localess space
 
-Edit the `localessClient({...})` options in `src/lib/server/localess.ts` (secret token) and the `defineLocaless({...})` options in
-`src/routes/+layout.svelte` (public token) — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values) with
-your own.
+Replace `origin` and `spaceId`, pre-filled with the mock Localess API's values, in `src/lib/server/localess.ts` and
+`src/routes/+layout.svelte`, and `token` in the first. The layout takes no token: it runs in the browser too.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
-| File                                   | Shows                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/server/localess.ts`           | The server's client, with the secret token                                                                                                                                                                                                                                                                                                         |
-| `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                                                                                                                                                                                                                                                                      |
-| `src/routes/[...slug]/+page.server.ts` | Server-side fetch with a secret token, locale/slug resolution, 404 handling                                                                                                                                                                                                                                                                        |
-| `src/routes/+layout.svelte`            | `defineLocaless()` with a public token, component registration, active-locale nav + theme toggle                                                                                                                                                                                                                                                   |
-| `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                                                                     |
-| `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                                                            |
-| `src/lib/components/localess/`         | The schema components: `Page` and `Button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `Fields`, `Card`, `Level`, `Target` and `Edgecases`, registered for their schemas in `+layout.svelte`. `Fields.svelte` builds the asset URL with `getLocaless().assetLink()` |
-| `vite.config.ts`                       | `sveltekit()` with `adapter-auto`: SvelteKit 3 reads its options there, not from `svelte.config.js`                                                                                                                                                                                                                                                |
-| `package.json`                         | `imports` declares SvelteKit 3's `#lib` alias                                                                                                                                                                                                                                                                                                      |
-| `src/lib/components/rich-text/`        | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each                                                     |
+| File                                   | Shows                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/server/localess.ts`           | The client that fetches, with the token                                                                                                                                                                                                                                                                                                 |
+| `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                                                                                                                                                                                                                                                           |
+| `src/routes/[...slug]/+page.server.ts` | Server-side fetch, locale/slug resolution, 404 handling                                                                                                                                                                                                                                                                                 |
+| `src/routes/+layout.svelte`            | `defineLocaless()`, which takes no token, component registration, active-locale nav + theme toggle                                                                                                                                                                                                                                      |
+| `src/routes/[...slug]/+page.svelte`    | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                                                          |
+| `src/lib/route.ts`                     | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                                                 |
+| `src/lib/components/localess/`         | The schema components: `Page` and `Button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `Fields`, `Card`, `Level`, `Target` and `Edgecases`, registered for their schemas in `+layout.svelte`. `Fields.svelte` builds the asset URL with `resolveAsset()` |
+| `vite.config.ts`                       | `sveltekit()` with `adapter-auto`: SvelteKit 3 reads its options there, not from `svelte.config.js`                                                                                                                                                                                                                                     |
+| `package.json`                         | `imports` declares SvelteKit 3's `#lib` alias                                                                                                                                                                                                                                                                                           |
+| `src/lib/components/rich-text/`        | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each                                          |
 
 ## Learn more
 

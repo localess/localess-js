@@ -17,11 +17,11 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Rules
 
-- **Call `defineLocaless()` at the top of the root `+layout.svelte`'s `<script>`**, never in `onMount`
-  or a `+layout.ts`: it sets Svelte context, which works only while a component initializes.
-- **The layout reaches the browser: `defineLocaless()` gets a Public token** (published content
-  only). Fetch on the server in `+page.server.ts` with `localessClient()` and its own token; a
-  Preview token stays there. Management tokens (`mgt_…`) are for `@localess/cli` only.
+- **Two calls: `defineLocaless()` renders, `localessClient()` fetches.** `defineLocaless()` goes at the
+  top of the root `+layout.svelte`'s `<script>`, never in `onMount`. It takes no token and returns nothing.
+- **Create the client in `src/lib/server/`** and fetch in `+page.server.ts`: a Preview token (drafts)
+  stays on the server. Only a browser-only app creates it in the browser, with a Public token.
+  Management tokens (`mgt_…`) are for `@localess/cli` only.
 - **Import from `@localess/svelte`, never `@localess/client`:** it re-exports `localessClient`,
   `findLink`, `findReference`, `findAsset`, `LocalessApiError` and the content types.
 - **Components are matched on `data._schema`.** `components` keys equal the schema ids in Localess.
@@ -40,6 +40,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `{...localessEditableField<T>('title')}` render on the server too. `use:localessEditable` was removed in 5.0.0.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
+- **Asset URLs:** `resolveAsset(data.image)`, for an `asset` field; it needs no token.
 - **Rich text:** `<LocalessRichText>`, not `{@html}` of your own HTML. `attributes` adds a class to its
   elements; `components` replaces one with your Svelte component.
 
@@ -49,8 +50,8 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | pick a token; `defineLocaless()` and its options; register components; generated types |
-| `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser with `getLocaless()`; locales; a missing page |
+| `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; environment variables; register components; generated types |
+| `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser; locales; a missing page |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |
 | `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |
