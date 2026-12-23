@@ -7,12 +7,12 @@ iframe.
 
 Give editors a deployment of their own, which the Visual Editor opens:
 
-|               | Preview deployment | Production                |
-| ------------- | ------------------ | ------------------------- |
-| `version`     | `'draft'`          | unset: published          |
-| `enableSync`  | `true`             | `false`                   |
-| `cacheTTL`    | `false`            | `300`, or your choice     |
-| `serverToken` | a Preview token    | a Preview or Public token |
+|              | Preview deployment | Production                |
+| ------------ | ------------------ | ------------------------- |
+| `version`    | `'draft'`          | unset: published          |
+| `enableSync` | `true`             | `false`                   |
+| `cacheTTL`   | `false`            | `300`, or your choice     |
+| `token`      | a Preview token    | a Preview or Public token |
 
 ```typescript
 // nuxt.config.ts
@@ -23,7 +23,7 @@ export default defineNuxtConfig({
   localess: {
     origin: process.env.LOCALESS_ORIGIN,
     spaceId: process.env.LOCALESS_SPACE_ID,
-    serverToken: process.env.LOCALESS_API_TOKEN,
+    token: process.env.LOCALESS_API_TOKEN,
     version: preview ? 'draft' : undefined,
     enableSync: preview,
     cacheTTL: preview ? false : 300,
@@ -55,8 +55,8 @@ page that forgot `resolveLink` shows the same `/not-found` link in the editor as
 
 ## Drafts
 
-Draft content comes from the server routes, with the Preview `serverToken` and the module's `version: 'draft'`. Live editing needs no token
-in the browser: the editor sends its edits to the page. A document that was never published returns `404` to anything but a Preview token.
+Draft content comes from the server routes, with the Preview `token` and the module's `version: 'draft'`. Live editing needs no token in the
+browser: the editor sends its edits to the page. A document that was never published returns `404` to anything but a Preview token.
 
 ## Letting the editor load your site
 

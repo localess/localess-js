@@ -87,7 +87,7 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    browser-only app, such as a Vite SPA, that creates its `localessClient({ token })` from that package in the browser; `defineLocaless()`
    and the Vite plugins render only and take no token: never give them one), and `@localess/angular` (its unified
    `provideLocaless({ token, ... })`, where the token's type is determined by the app's rendering mode). `@localess/nuxt` takes one token,
-   `serverToken`, which stays on the server (ADR 011); a Nuxt app that fetches in the browser creates its own `localessClient()`.
+   `token`, which stays on the server (ADR 011); a Nuxt app that fetches in the browser creates its own `localessClient()`.
    `@localess/astro` has not been reworked for this yet — treat its token as secret-only until it is. `@localess/cli` uses a **management
    token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix:
    `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK accepts a `pub_` and a `prv_` token on a

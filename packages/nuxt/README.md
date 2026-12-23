@@ -48,7 +48,7 @@ export default defineNuxtConfig({
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
 
     // Stays on the server, read only by useLocalessServerClient().
-    serverToken: process.env.LOCALESS_API_TOKEN,
+    token: process.env.LOCALESS_API_TOKEN,
 
     // Components are registered from this folder: Page.vue serves the schema Page.
     componentsDir: '~/components/localess',
@@ -59,23 +59,23 @@ export default defineNuxtConfig({
 });
 ```
 
-| Option          | Default   | Purpose                                                                                 |
-| --------------- | --------- | --------------------------------------------------------------------------------------- |
-| `origin`        | —         | Your Localess instance URL                                                              |
-| `spaceId`       | —         | The space to read from                                                                  |
-| `serverToken`   | —         | The token `useLocalessServerClient()` fetches with; stays on the server                 |
-| `version`       | published | `'draft'` makes `useLocalessServerClient()` read drafts (needs a Preview `serverToken`) |
-| `componentsDir` | none      | Folder of schema components; unset, no folder is read                                   |
-| `enableSync`    | `false`   | Visual Editor live sync                                                                 |
+| Option          | Default   | Purpose                                                                           |
+| --------------- | --------- | --------------------------------------------------------------------------------- |
+| `origin`        | —         | Your Localess instance URL                                                        |
+| `spaceId`       | —         | The space to read from                                                            |
+| `token`         | —         | The token `useLocalessServerClient()` fetches with; stays on the server           |
+| `version`       | published | `'draft'` makes `useLocalessServerClient()` read drafts (needs a Preview `token`) |
+| `componentsDir` | none      | Folder of schema components; unset, no folder is read                             |
+| `enableSync`    | `false`   | Visual Editor live sync                                                           |
 
 ---
 
 ## The token stays on the server
 
-`serverToken` is the module's only token. It goes to Nuxt's private runtime config, and only `useLocalessServerClient()` reads it, so it can
-be a **Preview** token, which reads drafts. Components, asset URLs and live editing need no token, so none is in what a visitor downloads.
+`token` is the module's only token. It goes to Nuxt's private runtime config, and only `useLocalessServerClient()` reads it, so it can be a
+**Preview** token, which reads drafts. Components, asset URLs and live editing need no token, so none is in what a visitor downloads.
 
-It can also arrive when the server starts, from `NUXT_LOCALESS_SERVER_TOKEN`, so the build never has to see it.
+It can also arrive when the server starts, from `NUXT_LOCALESS_TOKEN`, so the build never has to see it.
 
 An app that has to fetch in the browser creates a client of its own, with a **Public** token:
 [fetching.md](./docs/fetching.md#in-the-browser).

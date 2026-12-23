@@ -21,8 +21,8 @@ export interface DevtoolsComponent {
 export interface DevtoolsPayload {
   origin: string;
   spaceId: string;
-  /** Whether `serverToken` is configured — never the value. */
-  hasServerToken: boolean;
+  /** Whether `token` is configured — never the value. */
+  hasToken: boolean;
   /** The resolved folder, or `undefined` when `componentsDir` is not set. */
   componentsDir?: string;
   components: DevtoolsComponent[];
@@ -46,7 +46,7 @@ function escapeHtml(value: string): string {
 export function buildDevtoolsPayload(options: {
   origin: string;
   spaceId: string;
-  serverToken?: string;
+  token?: string;
   componentsDir?: string;
   files: string[];
   overrides: Record<string, string>;
@@ -73,7 +73,7 @@ export function buildDevtoolsPayload(options: {
   return {
     origin: options.origin,
     spaceId: options.spaceId,
-    hasServerToken: Boolean(options.serverToken),
+    hasToken: Boolean(options.token),
     componentsDir: options.componentsDir,
     components: [...discovered, ...overrides],
     collisions: resolved.collisions,
@@ -143,7 +143,7 @@ export function renderDevtoolsPage(payload: DevtoolsPayload): string {
   <table>
     <tr><th>Origin</th><td><code>${escapeHtml(payload.origin)}</code></td></tr>
     <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Studio</a></td></tr>
-    <tr><th>Server token</th><td>${payload.hasServerToken ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">server only; useLocalessServerClient() fetches with it</span></td></tr>
+    <tr><th>Token</th><td>${payload.hasToken ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">server only; useLocalessServerClient() fetches with it</span></td></tr>
     <tr><th>Components dir</th><td>${payload.componentsDir ? `<code>${escapeHtml(payload.componentsDir)}</code>` : '<span class="off">not set</span>'}</td></tr>
   </table>
 

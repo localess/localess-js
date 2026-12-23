@@ -7,7 +7,7 @@ wraps `@localess/vue`. TailwindCSS for styling.
 
 - Config-driven setup: the `localess` options in `nuxt.config.ts` set up rendering and the server's client, so there is no plugin file of
   your own
-- Server-side fetching with `useLocalessServerClient()` (from `#localess/server`) in `server/api/content.ts`, using `serverToken`, a Preview
+- Server-side fetching with `useLocalessServerClient()` (from `#localess/server`) in `server/api/content.ts`, using `token`, a Preview
   token. It stays in the server's runtime config, so no token is in what a visitor downloads
 - Components registered from `app/components/localess/` by `componentsDir`, with no registry to keep: `Page.vue` and `Button.vue` render the
   `Page` and `Button` schemas, and `TeaserCard.vue` the schema `teaser-card`, matched by its type name
@@ -35,9 +35,9 @@ wraps `@localess/vue`. TailwindCSS for styling.
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, server token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space,
-token or network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts
-its server and checks every page it answers.
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
+network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
+and checks every page it answers.
 
 ```bash
 npm install
@@ -63,8 +63,8 @@ one for both; a real public site can use a Public token, and would turn `enableS
 
 ## Point it at your own Localess space
 
-Edit the `localess` options in `nuxt.config.ts` — replace `origin`, `spaceId`, and `serverToken` (pre-filled with the mock Localess API's
-values) with your own. `serverToken` stays on the server; set it with the `LOCALESS_API_TOKEN` environment variable rather than in the file.
+Edit the `localess` options in `nuxt.config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values)
+with your own. `token` stays on the server; set it with the `LOCALESS_API_TOKEN` environment variable rather than in the file.
 
 Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -73,7 +73,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's def
 
 | File                          | Shows                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nuxt.config.ts`              | The `localess` module options: origin, space, `serverToken`, `componentsDir`, `fallbackComponent`, `enableSync`                                                                                                                                                                                                        |
+| `nuxt.config.ts`              | The `localess` module options: origin, space, `token`, `componentsDir`, `fallbackComponent`, `enableSync`                                                                                                                                                                                                              |
 | `server/api/content.ts`       | `useLocalessServerClient()` fetch, locale/slug resolution, 404 handling                                                                                                                                                                                                                                                |
 | `app/components/localess/`    | The schema components, registered by `componentsDir`; `localessEditable`, `LocalessComponent`, `LocalessRichText`                                                                                                                                                                                                      |
 | `app/pages/[...slug].vue`     | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                                         |

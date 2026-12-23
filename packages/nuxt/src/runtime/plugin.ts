@@ -10,7 +10,7 @@ import type { PublicModuleOptions } from '../types';
  * Sets up rendering with `@localess/vue`'s `defineLocaless()`, on the server and in the browser: the component
  * registry, asset URLs and Visual Editor sync.
  *
- * No token gets here: `serverToken` stays in `runtimeConfig.localess`, which Nuxt never sends to the browser, and
+ * No token gets here: `token` stays in `runtimeConfig.localess`, which Nuxt never sends to the browser, and
  * `useLocalessServerClient()` reads it.
  *
  * It prints no configuration (`__configPrinted`): the module printed it in the terminal.

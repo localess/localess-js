@@ -68,10 +68,10 @@ and the build fails when it does not exist.
 
 ### DevTools
 
-In `nuxt dev`, Nuxt DevTools has a **Localess** tab: the origin and space, whether `serverToken` is set (never its value), the
-`componentsDir`, and every file and `components` entry with the schema name it serves, with files left out by a collision, or as server
-components, marked "not registered". When a block renders "No component for schema …", that table shows why. Turn it off with
-`devtools: false`; it is never in a production build.
+In `nuxt dev`, Nuxt DevTools has a **Localess** tab: the origin and space, whether `token` is set (never its value), the `componentsDir`,
+and every file and `components` entry with the schema name it serves, with files left out by a collision, or as server components, marked
+"not registered". When a block renders "No component for schema …", that table shows why. Turn it off with `devtools: false`; it is never in
+a production build.
 
 ## Rendering a page: `LocalessDocument`
 

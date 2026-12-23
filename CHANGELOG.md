@@ -30,8 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
   Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
   New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
-  - `@localess/nuxt` (`serverToken`) and `@localess/astro`'s `localess()` run the same check at build time, and `@localess/angular`'s
-    `provideLocaless()` at startup.
+  - `@localess/nuxt` and `@localess/astro`'s `localess()` run the same check at build time, and `@localess/angular`'s `provideLocaless()` at
+    startup.
   - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
     for app builds.
 - **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
@@ -55,9 +55,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     `useLocaless()`, `LOCALESS_INJECTION_KEY` and `LocalessVueInitOptions` (now `LocalessOptions`) are removed. Import your `client`, and
     build asset URLs with the new `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()`. `renderRichText()` uses
     `resolveAsset()` for the images of an asset by default, as in React.
-  - `@localess/nuxt`: the public `token` option is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`.
-    `serverToken` and `useLocalessServerClient()` stay. An app that fetches in the browser creates its own `localessClient()` with a Public
-    token: see `docs/fetching.md` in the package. `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
+  - `@localess/nuxt`: one token, `token`, which stays on the server, where `useLocalessServerClient()` reads it. **Rename `serverToken` to
+    `token`**, and `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`. If your config has both, delete the old `token` first: that was
+    the public token of 4.x, which is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`. An app that fetches
+    in the browser creates its own `localessClient()` with a Public token: see `docs/fetching.md` in the package. `resolveAsset()`,
+    `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7
@@ -564,9 +566,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/nuxt`: `findLink` is auto-imported**, like `localessEditable`, so a schema component resolves a link field without importing
   it from `@localess/vue`.
 - **`@localess/nuxt`: a `version` option**, as the other framework packages have. `version: 'draft'` in `nuxt.config.ts` makes
-  `useLocalessServerClient()` read the latest drafts (with a Preview `serverToken`), so a preview deployment no longer passes
-  `version: 'draft'` on every call; a call's own `version` still overrides it. It goes to the private runtime config only, where
-  `NUXT_LOCALESS_VERSION=draft` sets it when the server starts, so one build serves the public site and the preview deployment.
+  `useLocalessServerClient()` read the latest drafts (with a Preview `token`), so a preview deployment no longer passes `version: 'draft'`
+  on every call; a call's own `version` still overrides it. It goes to the private runtime config only, where `NUXT_LOCALESS_VERSION=draft`
+  sets it when the server starts, so one build serves the public site and the preview deployment.
 - **Every package exports every `@localess/model` type.** `@localess/client`, `@localess/schema` and each framework package (React's `/ssr`
   and `/rsc` too) re-export the whole model unchanged, with `export type * from '@localess/model'`, where each used to pick a different
   subset: `AssetMetadata`, `Locale`, `Space` and the `Schema*` types were missing from some. Import them from the package you already use;
@@ -771,11 +773,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   warns, naming the value. The docs said a `NUXT_` variable cannot set `cacheTTL` to `false`; it can, because Nuxt parses
   `NUXT_LOCALESS_CACHE_TTL=false` as `false`, and the docs now say so.
 - **`@localess/nuxt`: a build without a token failed, though the docs said to set tokens at run time.** The module threw when no token was
-  in `nuxt.config.ts`, so one supplied only where the server runs, through `NUXT_LOCALESS_SERVER_TOKEN`, could not be used. The build's
+  in `nuxt.config.ts`, so one supplied only where the server runs, through `NUXT_LOCALESS_TOKEN`, could not be used. The build's
   configuration message now says so instead, and `useLocalessServerClient()` throws when called without a token, naming both ways to set
   one. A missing `origin` or `spaceId` still fails the build.
-- **`@localess/nuxt`: with only `serverToken`, every `LocalessComponent` rendered "could not find component".** The runtime plugin skipped
-  `@localess/vue`'s setup, which holds the component registry, without the public `token`. It now always runs, and needs none.
+- **`@localess/nuxt`: without a public token, every `LocalessComponent` rendered "could not find component".** The runtime plugin skipped
+  `@localess/vue`'s setup, which holds the component registry, without it. It now always runs, and needs none.
 - **Two components with one key: the SDKs disagreed on which one renders, and none warned.** Two files with one name in different folders
   (`blocks/Hero.vue`, `sections/Hero.vue`), or two names that a non-`exact` `componentNaming` turns into one key (`HeroBanner`,
   `hero-banner`), kept the first in `@localess/nuxt` and the last in the `@localess/react`, `@localess/vue` and `@localess/astro` Vite

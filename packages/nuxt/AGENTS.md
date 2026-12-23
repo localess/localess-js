@@ -21,7 +21,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Rules
 
-- **Set `serverToken` and fetch on the server.** Only `useLocalessServerClient()` reads it, so it can be
+- **Set `token` and fetch on the server.** Only `useLocalessServerClient()` reads it, so it can be
   a Preview token (`prv_…`), which reads drafts. The module gives the browser no token. Only an app
   that has to fetch there creates its own `localessClient()` with a Public token (`pub_…`). The build
   fails for a Management token (`mgt_…`, `@localess/cli` only) and for `version: 'draft'` with a Public

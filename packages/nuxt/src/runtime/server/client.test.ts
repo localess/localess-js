@@ -16,7 +16,7 @@ describe('useLocalessServerClient', () => {
   beforeEach(() => {
     resetServerClientForTest();
     localessClient.mockClear();
-    runtimeConfig.localess = { serverToken: 'prv_secrettoken' };
+    runtimeConfig.localess = { token: 'prv_secrettoken' };
     runtimeConfig.public.localess = { origin: 'https://cms.example.com', spaceId: 'space-1', debug: false };
   });
 
@@ -24,7 +24,7 @@ describe('useLocalessServerClient', () => {
     vi.unstubAllGlobals();
   });
 
-  it('builds a client from the secret serverToken', () => {
+  it('builds a client from the secret token', () => {
     useLocalessServerClient();
 
     expect(localessClient).toHaveBeenCalledWith(
@@ -100,10 +100,10 @@ describe('useLocalessServerClient', () => {
     expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: undefined }));
   });
 
-  it('throws a message naming serverToken when it is missing', () => {
+  it('throws a message naming token when it is missing', () => {
     runtimeConfig.localess = {};
 
-    expect(() => useLocalessServerClient()).toThrow(/serverToken/);
+    expect(() => useLocalessServerClient()).toThrow('No `token` configured');
   });
 
   it('throws when called in the browser, naming the cause', () => {
@@ -124,7 +124,7 @@ describe('runtimeConfig coercion', () => {
   beforeEach(() => {
     resetServerClientForTest();
     localessClient.mockClear();
-    runtimeConfig.localess = { serverToken: 'prv_secrettoken' };
+    runtimeConfig.localess = { token: 'prv_secrettoken' };
     runtimeConfig.public.localess = { origin: 'https://cms.example.com', spaceId: 'space-1' };
   });
 

@@ -11,14 +11,14 @@ export interface ModuleOptions {
    * Token `useLocalessServerClient()` fetches with: a Preview token (`prv_…`) to read drafts, a Public token (`pub_…`)
    * for published content only.
    *
-   * Placed in `runtimeConfig.localess`, which Nuxt never sends to the browser. `NUXT_LOCALESS_SERVER_TOKEN` sets it where
+   * Placed in `runtimeConfig.localess`, which Nuxt never sends to the browser. `NUXT_LOCALESS_TOKEN` sets it where
    * the server runs. An app that fetches in the browser leaves it out, and creates its own `localessClient()` with a
    * Public token.
    */
-  serverToken?: string;
+  token?: string;
   /**
    * Content version `useLocalessServerClient()` reads: leave empty for published content, or
-   * `'draft'` for the latest draft, which needs a Preview token as `serverToken`. A call's own
+   * `'draft'` for the latest draft, which needs a Preview token as `token`. A call's own
    * `version` overrides it. Applies to the server client only.
    */
   version?: 'draft';
@@ -100,7 +100,7 @@ export interface PublicModuleOptions {
 
 /** The subset of {@link ModuleOptions} written to `runtimeConfig.localess`. */
 export interface PrivateModuleOptions {
-  serverToken?: string;
+  token?: string;
   version?: 'draft';
   cacheTTL?: number | false;
 }

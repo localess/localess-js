@@ -179,9 +179,9 @@ export default defineNuxtModule<ModuleOptions>({
     if (!options.origin || !options.spaceId) {
       throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
     }
-    if (options.serverToken) {
-      const problem = localessTokenProblem(options.serverToken, { version: options.version });
-      if (problem) throw new Error(`[@localess/nuxt] \`serverToken\`: ${problem}`);
+    if (options.token) {
+      const problem = localessTokenProblem(options.token, { version: options.version });
+      if (problem) throw new Error(`[@localess/nuxt] \`token\`: ${problem}`);
     }
 
     const publicOptions: PublicModuleOptions = {
@@ -191,7 +191,7 @@ export default defineNuxtModule<ModuleOptions>({
       debug: options.debug ?? false,
     };
     const privateOptions: PrivateModuleOptions = {
-      serverToken: options.serverToken,
+      token: options.token,
       version: options.version,
       cacheTTL: options.cacheTTL,
     };
@@ -241,13 +241,12 @@ export default defineNuxtModule<ModuleOptions>({
       if (nuxt.options._prepare || process.env.VITEST) return;
       const files = await findComponentFiles();
       const { serverFiles } = resolveComponentRegistry(files, overrides);
-      const { serverToken, ...settings } = options;
       logLocalessConfig(
         {
-          ...settings,
+          ...options,
           sdk: '@localess/nuxt',
-          token: serverToken,
-          unsetToken: nuxt.options.dev ? undefined : 'not set at build time: `NUXT_LOCALESS_SERVER_TOKEN` sets it at run time',
+          token: options.token,
+          unsetToken: nuxt.options.dev ? undefined : 'not set at build time: `NUXT_LOCALESS_TOKEN` sets it at run time',
           components: {
             registered: overrides.length,
             ...(componentsDir && {
@@ -307,7 +306,7 @@ export default defineNuxtModule<ModuleOptions>({
             buildDevtoolsPayload({
               origin: options.origin,
               spaceId: options.spaceId,
-              serverToken: options.serverToken,
+              token: options.token,
               componentsDir,
               files: await findComponentFiles(),
               overrides: options.components ?? {},

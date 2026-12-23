@@ -12,14 +12,14 @@ const base = {
 
 describe('buildDevtoolsPayload', () => {
   it('reports token presence without ever carrying the value', () => {
-    const payload = buildDevtoolsPayload({ ...base, serverToken: 'server-secret-value' });
+    const payload = buildDevtoolsPayload({ ...base, token: 'server-secret-value' });
 
-    expect(payload.hasServerToken).toBe(true);
+    expect(payload.hasToken).toBe(true);
     expect(JSON.stringify(payload)).not.toContain('server-secret-value');
   });
 
   it('reports a missing token as absent', () => {
-    expect(buildDevtoolsPayload(base).hasServerToken).toBe(false);
+    expect(buildDevtoolsPayload(base).hasToken).toBe(false);
   });
 
   it('derives the schema name from the file name', () => {
@@ -76,7 +76,7 @@ describe('collisions in the payload', () => {
 describe('renderDevtoolsPage', () => {
   const payload = buildDevtoolsPayload({
     ...base,
-    serverToken: 'server-secret-value',
+    token: 'server-secret-value',
     files: ['/app/components/localess/page.vue', '/app/components/localess/button.vue'],
   });
 

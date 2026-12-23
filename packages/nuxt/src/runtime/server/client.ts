@@ -8,7 +8,7 @@ import type { PrivateModuleOptions, PublicModuleOptions } from '../../types';
 let client: LocalessClient | undefined = undefined;
 
 /**
- * Returns the Localess client that fetches with `serverToken`.
+ * Returns the Localess client that fetches with `token`.
  *
  * Only callable from server code — Nitro routes, server-side `useAsyncData`,
  * and `server/` utilities. The token lives in `runtimeConfig.localess`, which
@@ -18,31 +18,31 @@ let client: LocalessClient | undefined = undefined;
  * in-memory cache is shared across requests. That is safe because every caller
  * uses the same token and therefore has identical permissions.
  *
- * @throws If called in the browser, or if `serverToken` is not configured.
+ * @throws If called in the browser, or if `token` is not configured.
  */
 export function useLocalessServerClient(): LocalessClient {
   if (typeof window !== 'undefined') {
     throw new Error(
-      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads `serverToken`, which only the server has: move this call into a Nitro route, a `server/` utility, or a server-only branch. To fetch in the browser, create a client with a Public token: localessClient({ origin, spaceId, token }) from @localess/vue.'
+      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads `token`, which only the server has: move this call into a Nitro route, a `server/` utility, or a server-only branch. To fetch in the browser, create a client with a Public token: localessClient({ origin, spaceId, token }) from @localess/vue.'
     );
   }
 
   if (client) return client;
 
   const config = useRuntimeConfig();
-  const { serverToken, version, cacheTTL } = (config.localess ?? {}) as PrivateModuleOptions;
+  const { token, version, cacheTTL } = (config.localess ?? {}) as PrivateModuleOptions;
   const { origin, spaceId, debug } = (config.public.localess ?? {}) as PublicModuleOptions;
 
-  if (!serverToken) {
+  if (!token) {
     throw new Error(
-      '[@localess/nuxt] No `serverToken` configured. Set `localess.serverToken` in nuxt.config.ts (typically from process.env.LOCALESS_TOKEN), or `NUXT_LOCALESS_SERVER_TOKEN` where the server runs, to use useLocalessServerClient().'
+      '[@localess/nuxt] No `token` configured. Set `localess.token` in nuxt.config.ts (typically from process.env.LOCALESS_API_TOKEN), or `NUXT_LOCALESS_TOKEN` where the server runs, to use useLocalessServerClient().'
     );
   }
 
   const options = {
     origin,
     spaceId,
-    token: serverToken,
+    token,
     version: version === 'draft' ? version : undefined,
     debug,
     cacheTTL: resolveCacheTTL(cacheTTL),

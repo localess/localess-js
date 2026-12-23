@@ -163,5 +163,6 @@ creates it, in a server-only file, or in the browser when the app has no server.
   `resolveAsset()`, as in React, which needs no token.
 - `@localess/vue` has the same calls: `defineLocaless()` replaces the `Localess` plugin, and `useLocaless()`, `useLocalessAssets()` and the
   injection keys are removed.
-- `@localess/nuxt` calls `defineLocaless()` for the app. Its `serverToken` stays in the private runtime config, and its public `token`
-  option is removed: an app that fetches in the browser creates its own `localessClient()` with a Public token.
+- `@localess/nuxt` calls `defineLocaless()` for the app. Its one `token`, called `serverToken` before, stays in the private runtime config,
+  and the public token it had next to it is removed: an app that fetches in the browser creates its own `localessClient()` with a Public
+  token.

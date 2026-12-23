@@ -53,30 +53,24 @@ describe('module setup — token placement', () => {
     vi.clearAllMocks();
   });
 
-  it('keeps serverToken out of runtimeConfig.public entirely', async () => {
-    const nuxt = await setup({ ...baseOptions, serverToken: 'prv_secrettoken' });
+  it('keeps token out of runtimeConfig.public entirely', async () => {
+    const nuxt = await setup({ ...baseOptions, token: 'prv_secrettoken' });
 
-    expect(nuxt.options.runtimeConfig.localess.serverToken).toBe('prv_secrettoken');
+    expect(nuxt.options.runtimeConfig.localess.token).toBe('prv_secrettoken');
     expect(JSON.stringify(nuxt.options.runtimeConfig.public)).not.toContain('prv_secrettoken');
   });
 
-  it('puts no `token` a config still has in the runtime config', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'prv_secrettoken' });
-
-    expect(JSON.stringify(nuxt.options.runtimeConfig)).not.toContain('prv_secrettoken');
-  });
-
   it('puts version in the private runtime config only', async () => {
-    const nuxt = await setup({ ...baseOptions, serverToken: 'prv_secrettoken', version: 'draft' });
+    const nuxt = await setup({ ...baseOptions, token: 'prv_secrettoken', version: 'draft' });
 
     expect(nuxt.options.runtimeConfig.localess.version).toBe('draft');
     expect(nuxt.options.runtimeConfig.public.localess).not.toHaveProperty('version');
   });
 
-  it('keeps the key of an unset serverToken, so NUXT_LOCALESS_SERVER_TOKEN can fill it at run time', async () => {
+  it('keeps the key of an unset token, so NUXT_LOCALESS_TOKEN can fill it at run time', async () => {
     const nuxt = await setup(baseOptions);
 
-    expect(nuxt.options.runtimeConfig.localess).toHaveProperty('serverToken');
+    expect(nuxt.options.runtimeConfig.localess).toHaveProperty('token');
   });
 
   it('fails when origin or spaceId is missing', async () => {
@@ -115,7 +109,7 @@ describe('module setup — configuration message', () => {
     await writeFile(join(dir, 'Chart.server.vue'), '');
 
     const message = await printed({
-      serverToken: 'prv_secrettoken',
+      token: 'prv_secrettoken',
       componentsDir: dir,
       components: { card: 'Hero.vue' },
       fallbackComponent: false,
@@ -134,7 +128,7 @@ describe('module setup — configuration message', () => {
   });
 
   it('says a build cannot see a token set at run time', async () => {
-    expect(await printed({}, { dev: false })).toMatch(/ Token +not set at build time: `NUXT_LOCALESS_SERVER_TOKEN` sets it at run time\n/);
+    expect(await printed({}, { dev: false })).toMatch(/ Token +not set at build time: `NUXT_LOCALESS_TOKEN` sets it at run time\n/);
   });
 
   it('warns about a componentsDir that does not exist', async () => {
@@ -152,22 +146,20 @@ describe('module setup — configuration message', () => {
 
 describe('module setup — token types', () => {
   it('fails the build for a Management token or an unprefixed value', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'mgt_managementtoken' })).rejects.toThrow(/`serverToken`: .*Management token/);
-    await expect(setup({ ...baseOptions, serverToken: 'old-token' })).rejects.toThrow(/`serverToken`: .*not a Localess API token/);
+    await expect(setup({ ...baseOptions, token: 'mgt_managementtoken' })).rejects.toThrow(/`token`: .*Management token/);
+    await expect(setup({ ...baseOptions, token: 'old-token' })).rejects.toThrow(/`token`: .*not a Localess API token/);
   });
 
   it('accepts a Public and a Preview token', async () => {
     for (const token of ['pub_publictoken', 'prv_previewtoken']) {
-      await expect(setup({ ...baseOptions, serverToken: token }), token).resolves.toBeDefined();
+      await expect(setup({ ...baseOptions, token }), token).resolves.toBeDefined();
     }
   });
 
-  it('fails the build for drafts with a Public `serverToken`', async () => {
+  it('fails the build for drafts with a Public `token`', async () => {
     const drafts = { ...baseOptions, version: 'draft' };
-    await expect(setup({ ...drafts, serverToken: 'pub_publictoken' })).rejects.toThrow(
-      /`serverToken`: `version: 'draft'` needs a Preview token/
-    );
-    await expect(setup({ ...drafts, serverToken: 'prv_previewtoken' })).resolves.toBeDefined();
+    await expect(setup({ ...drafts, token: 'pub_publictoken' })).rejects.toThrow(/`token`: `version: 'draft'` needs a Preview token/);
+    await expect(setup({ ...drafts, token: 'prv_previewtoken' })).resolves.toBeDefined();
   });
 });
 
@@ -274,10 +266,7 @@ describe('module setup — component registry', () => {
   const specifier = (path: string) => JSON.stringify(path.replace(/\\/g, '/'));
 
   async function registryContents(options: Record<string, unknown>, nuxt = createNuxt()): Promise<string> {
-    await moduleDefinition.setup(
-      { ...moduleDefinition.defaults, ...baseOptions, serverToken: 'prv_s', componentsDir: dir, ...options },
-      nuxt
-    );
+    await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions, token: 'prv_s', componentsDir: dir, ...options }, nuxt);
     const template = kit.addTemplate.mock.calls.map(([t]) => t).find(t => t.filename === 'localess-components.mjs');
     return template.getContents();
   }
@@ -354,13 +343,13 @@ describe('module setup — component registry', () => {
   });
 
   it('fails the build when the fallback component does not exist', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'prv_s', componentsDir: dir, fallbackComponent: 'Missing.vue' })).rejects.toThrow(
+    await expect(setup({ ...baseOptions, token: 'prv_s', componentsDir: dir, fallbackComponent: 'Missing.vue' })).rejects.toThrow(
       /fallbackComponent.*Missing\.vue/
     );
   });
 
   it('fails the build when a components entry does not exist', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'prv_s', componentsDir: dir, components: { Hero: 'Missing.vue' } })).rejects.toThrow(
+    await expect(setup({ ...baseOptions, token: 'prv_s', componentsDir: dir, components: { Hero: 'Missing.vue' } })).rejects.toThrow(
       '[@localess/nuxt] components.Hero: "Missing.vue" does not exist'
     );
   });

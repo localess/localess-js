@@ -2,8 +2,8 @@
 
 ## On the server: `useLocalessServerClient()`
 
-Returns a Localess client with `serverToken`, for server code: routes and utilities in `server/`. Import it from `#localess/server` (the
-same function is `@localess/nuxt/server`).
+Returns a Localess client with `token`, for server code: routes and utilities in `server/`. Import it from `#localess/server` (the same
+function is `@localess/nuxt/server`).
 
 ```typescript
 // server/api/localess/page.get.ts
@@ -26,10 +26,10 @@ export default defineEventHandler(async event => {
 - **One client per server process.** It is created on first use and kept, so its cache serves every request. That is safe because every
   caller uses the same token.
 - **It reads the module's `version`:** published content by default, the latest drafts with `version: 'draft'` in `nuxt.config.ts`, which
-  needs a Preview token as `serverToken`. A call's own `version` overrides it.
+  needs a Preview token as `token`. A call's own `version` overrides it.
 - **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Set
   `cacheTTL: false` on the preview deployment.
-- **It throws** when called in the browser, or when `serverToken` is not set, with a message naming the cause.
+- **It throws** when called in the browser, or when `token` is not set, with a message naming the cause.
 
 Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
 `assetOriginalLink`, `assetDownloadLink`. Each throws on failure: `LocalessApiError` for an HTTP error, `LocalessNetworkError` when the API
@@ -83,10 +83,9 @@ export default defineEventHandler(event => {
 
 ### Static sites: `nuxt generate`
 
-`nuxt generate` calls your server routes while it prerenders and stores their answers in each page's payload, so `serverToken` is read
-during the build only. A catch-all page has no fixed paths and the crawler finds only linked pages, so list the documents in the
-`prerender:routes` hook. `nuxt.config.ts` runs before `#localess/server` exists: use `localessClient` from `@localess/vue` there, with the
-same values.
+`nuxt generate` calls your server routes while it prerenders and stores their answers in each page's payload, so `token` is read during the
+build only. A catch-all page has no fixed paths and the crawler finds only linked pages, so list the documents in the `prerender:routes`
+hook. `nuxt.config.ts` runs before `#localess/server` exists: use `localessClient` from `@localess/vue` there, with the same values.
 
 ```typescript
 // nuxt.config.ts
@@ -95,7 +94,7 @@ import { localessClient } from '@localess/vue';
 const LOCALESS = {
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
-  serverToken: process.env.LOCALESS_API_TOKEN!, // read by the build only
+  token: process.env.LOCALESS_API_TOKEN!, // read by the build only
 };
 
 export default defineNuxtConfig({
@@ -103,7 +102,7 @@ export default defineNuxtConfig({
   localess: { ...LOCALESS, componentsDir: '~/components/localess' },
   hooks: {
     async 'prerender:routes'({ routes }) {
-      const client = localessClient({ origin: LOCALESS.origin, spaceId: LOCALESS.spaceId, token: LOCALESS.serverToken });
+      const client = localessClient({ origin: LOCALESS.origin, spaceId: LOCALESS.spaceId, token: LOCALESS.token });
       const links = await client.getLinks({ kind: 'document' });
       routes.add('/');
       for (const link of Object.values(links)) routes.add(`/${link.fullSlug}`);

@@ -6,7 +6,7 @@
 export default                      // the Nuxt module: modules: ['@localess/nuxt']
 export type { ModuleOptions }       // the `localess` key of nuxt.config.ts (docs/setup.md)
 export type { PublicModuleOptions } // runtimeConfig.public.localess: { origin, spaceId, enableSync, debug }
-export type { PrivateModuleOptions } // runtimeConfig.localess: { serverToken?, version?, cacheTTL? }
+export type { PrivateModuleOptions } // runtimeConfig.localess: { token?, version?, cacheTTL? }
 
 // Used by the module and its tests; not for app code
 export { generateComponentsTemplate } // builds the component registry module from the discovered files
@@ -17,7 +17,7 @@ export { resolveComponentPath }       // resolves a `components` or `fallbackCom
 ## `#localess/server` (also `@localess/nuxt/server`)
 
 ```typescript
-export { useLocalessServerClient }; // () => LocalessClient with serverToken; server only (docs/fetching.md)
+export { useLocalessServerClient }; // () => LocalessClient with token; server only (docs/fetching.md)
 ```
 
 The alias works in `server/` code and in server-only app code. The client is created on first use and kept for the life of the server
@@ -50,7 +50,7 @@ Import everything else from `@localess/vue`: `localessClient`, `localessSyncOnDo
 | ------------------- | ------------------------ | ----------------------- | -------------- | ---------------------------------- |
 | `origin`            | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_ORIGIN`      |
 | `spaceId`           | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_SPACE_ID`    |
-| `serverToken`       | `string`                 |                         | private        | `NUXT_LOCALESS_SERVER_TOKEN`       |
+| `token`             | `string`                 |                         | private        | `NUXT_LOCALESS_TOKEN`              |
 | `version`           | `'draft'`                | published               | private        | `NUXT_LOCALESS_VERSION`            |
 | `enableSync`        | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC` |
 | `debug`             | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_DEBUG`       |

@@ -45,7 +45,7 @@ given a client: a router's loader, TanStack Query or SWR does the job, as Storyb
    React.
 3. **Done:** Vue, with `vue-spa`. The same names as in React, `resolveAsset` too: `defineLocaless()` replaces the `Localess` plugin, and
    `useLocaless()` and `useLocalessAssets()` are gone.
-4. **Done:** Nuxt keeps its config file, whose one token, `serverToken`, stays on the server. The public `token` option is gone: an app that
+4. **Done:** Nuxt keeps its config file, whose one token, `token`, stays on the server. The public `token` option is gone: an app that
    fetches in the browser creates its own client.
 5. Astro keeps its config file too, which creates the client on the server. Angular is reviewed separately.
 

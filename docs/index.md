@@ -32,7 +32,7 @@ tier with no dependencies outside it. `@localess/live-preview` also depends only
    bundles, React Client Components, Angular browser code, or any client-side code. The exception is Localess's _public_ tokens (read-only,
    published content and translations only), which are safe client-side and are used by `@localess/react`'s client-side `LocalessDocument`
    fallback for static export, `@localess/angular`'s `provideLocaless` (token type follows the rendering mode), `@localess/vue` and
-   `@localess/svelte`. `@localess/cli`, `@localess/astro` and `@localess/nuxt` (`serverToken`) take a token for the server only. →
+   `@localess/svelte`. `@localess/cli`, `@localess/astro` and `@localess/nuxt` (`token`) take a token for the server only. →
    [ADR 001](decisions/001-server-side-only.md)
 
 2. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
