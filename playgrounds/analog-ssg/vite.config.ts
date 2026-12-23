@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { localessClient } from '@localess/client';
 import { defineConfig } from 'vite';
 import { LOCALES, SPACE_DEFAULT_LOCALE } from './src/app/shared/utils/locales';
-import { LOCALESS_CONNECTION } from './src/app/shared/utils/localess-config';
+import { LOCALESS_PUBLIC_TOKEN, LOCALESS_SPACE } from './src/app/shared/utils/localess-config';
 
 // Inside this monorepo `@localess/angular` resolves to the package source folder, whose
 // built entry point lives in `dist/`. A published app installing from npm needs neither
@@ -22,7 +22,7 @@ const localessAngular = fileURLToPath(new URL('../../packages/angular/dist', imp
  * talks to `@localess/client` directly rather than going through `LocalessContentService`.
  */
 async function prerenderRoutes(): Promise<string[]> {
-  const client = localessClient(LOCALESS_CONNECTION);
+  const client = localessClient({ ...LOCALESS_SPACE, token: LOCALESS_PUBLIC_TOKEN });
   const links = await client.getLinks({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 

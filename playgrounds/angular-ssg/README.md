@@ -16,8 +16,8 @@ exercises.
 - **Visual Editor sync still works.** Unlike a static-exported React app, Angular ships a live application to the browser, so
   `enableSync: true` and `<ll-document>` keep functioning against a static host — the prerendered HTML hydrates and then responds to editor
   `input`/`change` events as usual
-- Everything the `angular-ssr` playground shows — `provideLocaless()` with `withLocalessComponents()` (eager + lazy), `[llComponent]`,
-  `data-ll-*` targeting, locale-aware nav, dark-mode `ThemeService`
+- Everything the `angular-ssr` playground shows — `provideLocaless()` with `withLocalessComponents()` (eager + lazy),
+  `provideLocalessClient()`, `[llComponent]`, `data-ll-*` targeting, locale-aware nav, dark-mode `ThemeService`
 - **A block with no component renders nothing**: `withLocalessComponents({...}, false)` in `src/app/app.config.ts`, where `angular-ssr`
   shows a message naming the schema
 - **Translations** for interface text: `src/app/app.component.ts` loads `LocalessTranslationService.fetch()` for the URL's locale in a
@@ -73,11 +73,11 @@ The build prints `Prerendered N static routes` and writes `dist/angular-ssg/prer
 
 ## Point it at your own Localess space
 
-The `provideLocaless({...})` call in `src/app/app.config.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`,
-and `token` with your own space's values.
+Replace `origin` and `spaceId` in `provideLocaless()` and `token` in `provideLocalessClient()`, both in `src/app/app.config.ts` (pre-filled
+with the mock Localess API's values), with your own.
 
 Because a static build has no server, the app fetches from Localess in the browser after hydration, which means the token ships in the JS
-bundle. Use a **public token** here — never a secret one.
+bundle. Use a **Public token** here, never a Preview one.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -88,7 +88,7 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/app.routes.server.ts`         | `getPrerenderParams()` enumerating every locale × slug from `LocalessContentService.links()`                                                                                                                                                                                                            |
 | `angular.json`                         | `outputMode: "static"` with a `server` entry for prerendering, and no `ssr.entry`                                                                                                                                                                                                                       |
-| `src/app/app.config.ts`                | `provideLocaless()`, `withLocalessComponents()`                                                                                                                                                                                                                                                         |
+| `src/app/app.config.ts`                | `provideLocaless()`, `withLocalessComponents()`, `provideLocalessClient()`                                                                                                                                                                                                                              |
 | `src/app/app.routes.ts`                | Route resolver calling `LocalessContentService.contentBySlug()` and handling `LocalessApiError` 404s                                                                                                                                                                                                    |
 | `src/app/slug/slug.component.html`     | `<ll-document>` usage                                                                                                                                                                                                                                                                                   |
 | `src/app/shared/utils/route.ts`        | `resolveLocaleAndSlug` — the same locale/slug split the prerender params mirror; and `localeHref()`, which gives content links the page's locale                                                                                                                                                        |

@@ -249,7 +249,7 @@ test.describe('in the Visual Editor', () => {
 
     test('selects a block with no component, by its fallback', async ({ page, baseURL }) => {
       const { blocks } = currentPlayground();
-      test.skip(blocks?.fallback !== 'component' && !blocks?.selectableMessage, 'its fallback cannot be selected');
+      test.skip(blocks?.fallback === 'hidden', 'it shows nothing to select');
       const watched = watch(page);
       const shown = `[data-ll-id="${newBlock._id}"]`;
       const frame = await openInEditor(page, `${baseURL}/en/components`, shown);

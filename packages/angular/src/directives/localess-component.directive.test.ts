@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { SchemaComponent } from '../components/schema.component';
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT } from '../localess.components';
 import { LOCALESS_CONFIG } from '../localess.config';
-import { LocalessClientService } from '../services/client.service';
+import { LocalessAssetService } from '../services/asset.service';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 import { LocalessComponentDirective } from './localess-component.directive';
 
@@ -64,8 +64,8 @@ describe('LocalessComponentDirective', () => {
       imports: [HostComponent],
       providers: [
         LocalessComponentResolver,
-        LocalessClientService,
-        { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' } },
+        LocalessAssetService,
+        { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1' } },
         { provide: LOCALESS_COMPONENTS, useValue: components },
         ...(fallback !== undefined ? [{ provide: LOCALESS_FALLBACK_COMPONENT, useValue: fallback }] : []),
       ],
@@ -187,9 +187,15 @@ describe('LocalessComponentDirective', () => {
     await flushAsync();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('ll-missing-component p')?.innerHTML).toBe(
-      'No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.'
-    );
+    const message = fixture.nativeElement.querySelector('ll-missing-component p');
+    expect(message?.innerHTML).toBe('No component for schema <b>teaser-card</b>. Register a component for <b>teaser-card</b>.');
+    expect(message?.dataset).toMatchObject({ llId: '1', llSchema: 'teaser-card' });
+
+    fixture.componentRef.setInput('data', { _id: '2', _schema: 'teaser-card' });
+    fixture.detectChanges();
+    await flushAsync();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ll-missing-component p')?.dataset['llId']).toBe('2');
     warn.mockRestore();
   });
 

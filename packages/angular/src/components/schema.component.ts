@@ -12,7 +12,7 @@ import type {
   References,
 } from '@localess/model';
 
-import { LocalessClientService } from '../services/client.service';
+import { LocalessAssetService } from '../services/asset.service';
 import { findAsset, findLink, findReference } from '../utils';
 
 /**
@@ -29,7 +29,7 @@ import { findAsset, findLink, findReference } from '../utils';
   },
 })
 export abstract class SchemaComponent<T extends ContentData = ContentData> {
-  private readonly client = inject(LocalessClientService);
+  private readonly assetService = inject(LocalessAssetService);
 
   data = input.required<T>();
   links = input<Links>();
@@ -43,7 +43,7 @@ export abstract class SchemaComponent<T extends ContentData = ContentData> {
 
   /** The URL of an `asset` field, with optional transform parameters; `''` for an empty field. */
   assetUrl(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
-    return this.client.assetLink(asset, params);
+    return this.assetService.link(asset, params);
   }
 
   /** The href of a `link` field, from the `links` input; `'#'` for an empty field. */

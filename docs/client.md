@@ -60,10 +60,11 @@ The module map, and the step-by-step for adding an API method, are in
   `packages/client/package.json`.
 - **Logging the token.** Every URL that reaches a `console` method or an error goes through `redactToken()`.
 - **A new place that creates a client or ships a token to the browser without the token check.** Go through `localessClient()`, or call
-  `localessTokenProblem(token, { version })` and throw what it returns, as `@localess/nuxt` and `@localess/angular` do when they are
-  configured. `defineLocaless()`, `@localess/react`'s Vite plugin and `@localess/astro`'s `localess()` take no token. It refuses only a
-  token that cannot work: a Management token, one without a prefix, or a Public one with `version: 'draft'`. Refusing a Preview token in the
-  browser is planned for later ([roadmap/token-type-guard.md](roadmap/token-type-guard.md)): do not add it in one package.
+  `localessTokenProblem(token, { version })` and throw what it returns, as `@localess/nuxt` and `@localess/angular`'s
+  `provideLocalessClient()` do when they are configured. `defineLocaless()`, `@localess/react`'s Vite plugin, `@localess/astro`'s
+  `localess()` and `@localess/angular`'s `provideLocaless()` take no token. It refuses only a token that cannot work: a Management token,
+  one without a prefix, or a Public one with `version: 'draft'`. Refusing a Preview token in the browser is planned for later
+  ([roadmap/token-type-guard.md](roadmap/token-type-guard.md)): do not add it in one package.
 - **Printing a framework's configuration in its own words.** Every framework package goes through `logLocalessConfig()`
   (`src/config-message.ts`), so the rows, their order and wording stay the same: with `token` it prints the client's rows, with `components`
   the rows about rendering. It prints a token's type only, once per process or page load, and outside development only with `debug` or a

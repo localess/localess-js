@@ -6,8 +6,8 @@ exercises.
 
 ## What this demonstrates
 
-- A single `provideLocaless()` registration in `src/app/app.config.ts` with `withLocalessComponents()` for schema-to-component mapping
-  (eager and lazy-loaded)
+- `provideLocaless()` in `src/app/app.config.ts`, which renders and takes no token, with `withLocalessComponents()` for schema-to-component
+  mapping (eager and lazy-loaded), and `provideLocalessClient()`, which fetches
 - Dynamic schema rendering via the `[llComponent]` directive and `<ll-document>`, with `data-ll-id` / `data-ll-schema` / `data-ll-field`
   attributes for Visual Editor targeting
 - `LocalessContentService`'s automatic server→browser `TransferState` hydration — content fetched once on the server is reused on the client
@@ -44,11 +44,27 @@ npm start
 
 Open [http://localhost:4200](http://localhost:4200). For the SSR build: `npm run build` then `npm run serve:ssr`.
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm run serve:ssr
+```
+
+`src/app/app.config.server.ts` then adds a `provideLocalessClient()` with a Preview token, which replaces the one of `app.config.ts` on the
+server: it reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
+"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. The browser still fetches with the Public token
+on client-side navigation, so there it shows published content.
+
 ## Point it at your own Localess space
 
-The `provideLocaless({...})` call in `src/app/app.config.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`,
-and `token` with your own space's values. `angular.json` allows only `localhost` as a host (`security.allowedHosts`), which Angular SSR
-checks on every request: add the host you deploy to.
+Replace `origin` and `spaceId` in `provideLocaless()` and `token` in `provideLocalessClient()`, both in `src/app/app.config.ts` (pre-filled
+with the mock Localess API's values), with your own; the browser holds this token, so use a Public one. The Preview token is in
+`src/app/app.config.server.ts`; in a real site, read it from the environment. `angular.json` allows only `localhost` as a host
+(`security.allowedHosts`), which Angular SSR checks on every request: add the host you deploy to.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -57,7 +73,8 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 
 | File                                       | Shows                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/app.config.ts`                    | `provideLocaless()`, `withLocalessComponents()`                                                                                                                                                                                                                                                         |
+| `src/app/app.config.ts`                    | `provideLocaless()`, `withLocalessComponents()`, `provideLocalessClient()`                                                                                                                                                                                                                              |
+| `src/app/app.config.server.ts`             | `provideLocalessClient()` with a Preview token, and drafts, with `LOCALESS_PREVIEW`                                                                                                                                                                                                                     |
 | `src/app/app.component.ts`                 | Active-locale signal derived from `Router` events                                                                                                                                                                                                                                                       |
 | `src/app/app.component.html`               | Active-locale nav link classes                                                                                                                                                                                                                                                                          |
 | `src/app/app.routes.ts`                    | Route resolver calling `LocalessContentService.contentBySlug()`; a `LocalessApiError` 404, or no locale, sets the response status to 404                                                                                                                                                                |

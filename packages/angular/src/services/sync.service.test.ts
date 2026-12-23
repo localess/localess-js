@@ -9,7 +9,6 @@ describe('LocalessSyncService', () => {
   const baseConfig: LocalessConfig = {
     origin: 'https://cms.example.com',
     spaceId: 'space-1',
-    token: 'pub_token123',
   };
 
   function createService(

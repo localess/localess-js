@@ -1,7 +1,7 @@
 # Rendering modes: SSR, static sites, AnalogJS
 
-The same `provideLocaless()` setup works in every Angular rendering mode. What changes is where the content is fetched, and so which token
-each configuration may hold.
+The same `provideLocaless()` and `provideLocalessClient()` work in every Angular rendering mode. What changes is where the content is
+fetched, and so which token each configuration may hold.
 
 | Mode                    | Built with                          | Fetches on                                      | `app.config.server.ts`                                                 |
 | ----------------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
@@ -10,13 +10,14 @@ each configuration may hold.
 | Static (prerendered)    | Angular CLI, `outputMode: "static"` | the build for each page, then the browser       | Public token: drafts fetched with a Preview token would be in the HTML |
 | AnalogJS, SSR or static | Vite and Nitro                      | as above                                        | as above                                                               |
 
-In every mode the browser fetches on client-side navigation, with the Public token of `app.config.ts` (`docs/setup.md`).
+In every mode the browser fetches on client-side navigation, with the Public token `provideLocalessClient()` has in `app.config.ts`
+(`docs/setup.md`).
 
 ## SSR
 
-Register `provideLocaless()` in `app.config.ts` with a Public token and again in `app.config.server.ts`, where a Preview token may go
-(`docs/setup.md`). Content a route resolver fetches on the server reaches the browser through `TransferState`, so hydration makes no second
-request (`docs/fetching.md`).
+Call `provideLocalessClient()` in `app.config.ts` with a Public token. Call it in `app.config.server.ts` too when the server needs another
+token, where a Preview token may go (`docs/setup.md`). Content a route resolver fetches on the server reaches the browser through
+`TransferState`, so hydration makes no second request (`docs/fetching.md`).
 
 ## Static sites: prerendering
 

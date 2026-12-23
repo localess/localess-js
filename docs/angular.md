@@ -9,15 +9,15 @@ sync. One entry point, no `/browser` or `/server` split. Peer dependencies: Angu
 [`packages/angular/docs/`](../packages/angular/docs), indexed by [`packages/angular/AGENTS.md`](../packages/angular/AGENTS.md) (ADR 014).
 Change the API docs there, not in this file, so there is one copy:
 
-| Topic                                                                                           | File                                                                |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Tokens, `provideLocaless()` and its options, `withLocalessComponents()`, generated types        | [`setup.md`](../packages/angular/docs/setup.md)                     |
-| `LocalessContentService`, `TransferState`, missing pages, translations, `LocalessClientService` | [`fetching.md`](../packages/angular/docs/fetching.md)               |
-| `<ll-document>`, `[llComponent]`, `SchemaComponent`, editor attributes                          | [`components.md`](../packages/angular/docs/components.md)           |
-| SSR, prerendering, AnalogJS                                                                     | [`rendering-modes.md`](../packages/angular/docs/rendering-modes.md) |
-| Live editing, drafts, CSP, `LocalessSyncService`, `localessSyncEvent`                           | [`visual-editor.md`](../packages/angular/docs/visual-editor.md)     |
-| Links, references, assets, `NgOptimizedImage`, rich text                                        | [`content-helpers.md`](../packages/angular/docs/content-helpers.md) |
-| Every export                                                                                    | [`api-reference.md`](../packages/angular/docs/api-reference.md)     |
+| Topic                                                                                               | File                                                                |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types | [`setup.md`](../packages/angular/docs/setup.md)                     |
+| `LocalessContentService`, `TransferState`, missing pages, translations, `LocalessClientService`     | [`fetching.md`](../packages/angular/docs/fetching.md)               |
+| `<ll-document>`, `[llComponent]`, `SchemaComponent`, editor attributes                              | [`components.md`](../packages/angular/docs/components.md)           |
+| SSR, prerendering, AnalogJS                                                                         | [`rendering-modes.md`](../packages/angular/docs/rendering-modes.md) |
+| Live editing, drafts, CSP, `LocalessSyncService`, `localessSyncEvent`                               | [`visual-editor.md`](../packages/angular/docs/visual-editor.md)     |
+| Links, references, assets, `NgOptimizedImage`, rich text                                            | [`content-helpers.md`](../packages/angular/docs/content-helpers.md) |
+| Every export                                                                                        | [`api-reference.md`](../packages/angular/docs/api-reference.md)     |
 
 The package is built by ng-packagr into `packages/angular/dist`, which is what is published. The agent docs reach it as `assets` in
 `ng-package.json`, and `node scripts/verify-agent-docs.mjs angular` (after `npm run build:angular`) reads the exports from `dist/`. It fails
@@ -46,8 +46,8 @@ npm test --workspace=@localess/angular
 | Path                         | What it is                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `src/public-api.ts`          | The entry point; re-exports all of `@localess/client` and every `@localess/model` type                           |
-| `src/localess.providers.ts`  | `provideLocaless()`: validation, the providers, the `IMAGE_LOADER`, the deferred sync load                       |
-| `src/localess.config.ts`     | `LOCALESS_CONFIG`, `LOCALESS_SYNC_READY`, `LOCALESS_LATEST_EDITS`                                                |
+| `src/localess.providers.ts`  | `provideLocaless()` (the providers, the `IMAGE_LOADER`, the deferred sync load) and `provideLocalessClient()`    |
+| `src/localess.config.ts`     | `LOCALESS_CONFIG`, `LOCALESS_CLIENT_CONFIG`, `LOCALESS_SYNC_READY`, `LOCALESS_LATEST_EDITS`                      |
 | `src/localess.components.ts` | `withLocalessComponents()`, the registry tokens and types                                                        |
 | `src/services/`              | `LocalessClientService` (the one `localessClient()` call), content, translation, asset, sync, component resolver |
 | `src/components/`            | `SchemaComponent`, `LocalessDocument`, `LocalessRichText`                                                        |
@@ -60,14 +60,19 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
 
 ## Design decisions
 
-- **One `token` per `provideLocaless()` call, two calls in an SSR app.** `app.config.server.ts` merges after `app.config.ts`, so its
-  `LOCALESS_CONFIG` wins on the server while the browser keeps the Public token. The browser always needs one: client-side navigation
-  fetches there.
-- **One client per `provideLocaless()` call per server process.** Angular bootstraps a new application, with a new injector, for every
+- **Rendering and fetching are two providers** (ADR 001's last amendment). `provideLocaless()` takes no token, `provideLocalessClient()`
+  does, and reads the space from `LOCALESS_CONFIG`. `app.config.server.ts` merges after `app.config.ts`, so its `LOCALESS_CLIENT_CONFIG`
+  wins on the server while the browser keeps the Public token. An app that fetches on the server only has no client in the browser, so
+  `LocalessClientService` injects without one and rejects each fetch instead: the services must still inject there, to hydrate from
+  `TransferState`.
+- **Asset URLs need no client.** `LocalessAssetService`, the `llAsset` pipe, `SchemaComponent.assetUrl()` and rich text images build them
+  with `localessAssets()` from `@localess/client`, so they work in a browser without a token.
+- **One client per `provideLocalessClient()` call per server process.** Angular bootstraps a new application, with a new injector, for every
   request and prerendered page, so a client created per `LocalessClientService` cached nothing between requests: Angular SSR made about
   twice the requests of the other frameworks. On the server, `LocalessClientService` takes the client from a `WeakMap` keyed by the
-  `LOCALESS_CONFIG` object, which `provideLocaless()` builds once when `app.config.ts` loads. No token is part of a key, and a config built
-  per request gets its own client, collected with it. The browser keeps one client per app, so TestBed tests do not share a cache.
+  `LOCALESS_CONFIG` and `LOCALESS_CLIENT_CONFIG` objects, which the two providers build once when the configuration files load. No token is
+  part of a key, and a config built per request gets its own client, collected with it. The browser keeps one client per app, so TestBed
+  tests do not share a cache.
 - **Fetches run outside the Angular zone, in a `PendingTasks` task** (`LocalessClientService.run()`). Inside the zone, Node's `fetch` left a
   3-second timer behind each response, and SSR waits for the zone to be stable, so every server-rendered or prerendered page took about 3
   seconds more. The task keeps SSR waiting for the fetch, with zone.js or without it, and is removed in a `setTimeout`, after the caller's

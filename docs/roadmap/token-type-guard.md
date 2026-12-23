@@ -37,8 +37,8 @@ after. The error for `pub_` with `version: 'draft'` stayed: it can never work, w
 
 ## Before adding it back
 
-1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)): done in React, Svelte, Vue and Nuxt. A token is
-   then only where something fetches, so an error about it points at the line that is wrong.
+1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)): done in every framework package. A token is then
+   only where something fetches, so an error about it points at the line that is wrong.
 2. **Decide how loud it is**: an error, or an error in production builds and a warning in development.
 3. **Decide the way past it** for a preview site that is not public, such as one behind a login. The first version had
    `dangerouslyAllowPreviewTokenInBrowser: true`.
@@ -46,6 +46,6 @@ after. The error for `pub_` with `version: 'draft'` stayed: it can never work, w
 ## What to check then
 
 - `localessClient()`: `prv_` in a browser (`typeof window`).
-- At build time, where a package knows the token ships to the browser: `@localess/angular`'s `provideLocaless()` in a browser build.
+- At build time, where a package knows the token ships to the browser: `@localess/angular`'s `provideLocalessClient()` in a browser build.
 
 The first version, with its tests, is in the git history before 2026-12-23: `packages/client/src/token.ts`.

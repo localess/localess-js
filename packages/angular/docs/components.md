@@ -59,7 +59,8 @@ itself. Apply it to an `ng-container`, and loop a list field with `@for`:
 When a block changes but its `_schema` does not, the same component instance gets the new inputs, so its state survives edits. A lazily
 registered component is loaded on first use and cached. A `_schema` with no component renders the fallback, nothing when the fallback is
 `false`, or without one `<ll-missing-component>`, a message naming the schema ("No component for schema **teaser-card**. Register a
-component for **teaser-card**."), which the resolver also logs as a console warning, once per schema.
+component for **teaser-card**."), which the resolver also logs as a console warning, once per schema. The message has the block's
+`data-ll-id` and `data-ll-schema`, so an editor can select it.
 
 ## Writing a schema component: `SchemaComponent<T>`
 

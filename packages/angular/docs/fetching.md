@@ -2,8 +2,9 @@
 
 ## `LocalessContentService`
 
-Fetch documents and links with `LocalessContentService`, which `provideLocaless()` provides. Each method returns a `Promise`, so call it
-where `await` works: a route resolver, an event handler, or Angular's `resource()` when a component should fetch again as its inputs change.
+Fetch documents and links with `LocalessContentService`. It fetches with the client of `provideLocalessClient()` (`docs/setup.md`); without
+one, every method rejects with an error that says where to add it. Each method returns a `Promise`, so call it where `await` works: a route
+resolver, an event handler, or Angular's `resource()` when a component should fetch again as its inputs change.
 
 ```typescript
 // app.routes.ts
@@ -40,7 +41,7 @@ With `withComponentInputBinding()` in `provideRouter()`, the resolved value arri
 In an SSR app, what a method fetches on the server is written to Angular's `TransferState`. When the browser runs the same call while
 hydrating, it reads that value once instead of fetching. The same call means the same method with the same arguments: a slug read in two
 locales, or with and without `resolveLink`, is two values. After that, including on every client-side navigation, the browser fetches with
-the token of `app.config.ts`. A client-side rendered app always fetches in the browser.
+the token `provideLocalessClient()` has in `app.config.ts`. A client-side rendered app always fetches in the browser.
 
 ### Slugs and missing pages
 
@@ -89,9 +90,9 @@ const translations = await inject(LocalessTranslationService).fetch('en');
 
 ## The client itself: `LocalessClientService`
 
-`LocalessClientService` wraps the `localessClient()` that `provideLocaless()` configures: `getContentBySlug`, `getContentById`, `getLinks`,
-`getTranslations`, `assetLink`, `assetOriginalLink` and `assetDownloadLink`, with no `TransferState`. Prefer `LocalessContentService`, so
-the browser does not fetch what the server already did.
+`LocalessClientService` wraps the `localessClient()` that `provideLocalessClient()` configures: `getContentBySlug`, `getContentById`,
+`getLinks`, `getTranslations`, `assetLink`, `assetOriginalLink` and `assetDownloadLink`, with no `TransferState`. Prefer
+`LocalessContentService`, so the browser does not fetch what the server already did.
 
 Outside Angular, in a Node build script with no injector, create a client with `localessClient` from `@localess/client`
 (`docs/rendering-modes.md`). `@localess/angular` re-exports everything `@localess/client` exports, including `LocalessApiError`,

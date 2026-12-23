@@ -31,9 +31,9 @@ tier with no dependencies outside it. `@localess/live-preview` also depends only
 1. **`@localess/client` is server-side only, with one exception.** It requires an API token; a _secret_ token must never reach browser
    bundles, React Client Components, Angular browser code, or any client-side code. The exception is Localess's _public_ tokens (read-only,
    published content and translations only), which are safe client-side and are used by `@localess/react`'s client-side `LocalessDocument`
-   fallback for static export, `@localess/angular`'s `provideLocaless` (token type follows the rendering mode), `@localess/vue` and
-   `@localess/svelte`. `@localess/cli`, `@localess/nuxt` (`token`) and the client an `@localess/astro` app creates take a token for the
-   server only. → [ADR 001](decisions/001-server-side-only.md)
+   fallback for static export, `@localess/angular`'s `provideLocalessClient` in `app.config.ts`, `@localess/vue` and `@localess/svelte`.
+   `@localess/cli`, `@localess/nuxt` (`token`) and the client an `@localess/astro` app creates take a token for the server only. →
+   [ADR 001](decisions/001-server-side-only.md)
 
 2. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

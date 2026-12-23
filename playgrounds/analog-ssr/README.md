@@ -8,8 +8,8 @@ Its static counterpart is [`../analog-ssg`](../analog-ssg), whose application co
 
 ## What this demonstrates
 
-- `@localess/angular` running under a **Vite + Nitro** build pipeline rather than the Angular CLI — the same `provideLocaless()` setup works
-  unchanged
+- `@localess/angular` running under a **Vite + Nitro** build pipeline rather than the Angular CLI — the same `provideLocaless()` and
+  `provideLocalessClient()` setup works unchanged
 - Analog's **file-based routing**: `src/app/pages/[...slug].page.ts` is a catch-all route with a default-exported standalone component
 - Data fetching through Analog's `routeMeta` **resolver**, calling `LocalessContentService.contentBySlug()` — so server→browser
   `TransferState` hydration and Visual Editor sync keep working exactly as in the Angular CLI playgrounds
@@ -53,10 +53,26 @@ npm run build     # dist/analog/public (client) + dist/analog/server (Nitro)
 npm run preview   # node dist/analog/server/index.mjs
 ```
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm run preview
+```
+
+`src/app/app.config.server.ts` then adds a `provideLocalessClient()` with a Preview token, which replaces the one of `app.config.ts` on the
+server: it reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
+"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. The browser still fetches with the Public token
+on client-side navigation, so there it shows published content.
+
 ## Point it at your own Localess space
 
-Edit `src/app/shared/utils/localess-config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values).
-The rest of the options live in `provideLocaless()` in `src/app/app.config.ts`.
+Edit `src/app/shared/utils/localess-config.ts` — replace `origin`, `spaceId`, and `LOCALESS_PUBLIC_TOKEN` (pre-filled with the mock Localess
+API's values). The browser holds this token, so use a Public one. The Preview token is in `src/app/app.config.server.ts`; in a real site,
+read it from the environment. The rest of the options live in `provideLocaless()` in `src/app/app.config.ts`.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -66,8 +82,9 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | File                                      | Shows                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                                                                                                                                                                                                                             |
-| `src/app/app.config.ts`                   | `provideFileRouter()` alongside `provideLocaless()` / `withLocalessComponents()`                                                                                                                                                                                                                        |
-| `src/app/shared/utils/localess-config.ts` | Connection settings, shared with the static playground's build step                                                                                                                                                                                                                                     |
+| `src/app/app.config.ts`                   | `provideFileRouter()` alongside `provideLocaless()` / `withLocalessComponents()` and `provideLocalessClient()`                                                                                                                                                                                          |
+| `src/app/app.config.server.ts`            | `provideLocalessClient()` with a Preview token, and drafts, with `LOCALESS_PREVIEW`                                                                                                                                                                                                                     |
+| `src/app/shared/utils/localess-config.ts` | The space and the Public token, shared with the static playground's build step                                                                                                                                                                                                                          |
 | `src/app/shared/utils/route.ts`           | `resolveLocaleAndSlug` + `segmentsFromUrl`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                             |
 | `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                                                 |
 | `vite.config.ts`                          | Analog plugin, plus the monorepo-only `@localess/angular` alias                                                                                                                                                                                                                                         |
@@ -78,10 +95,9 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 **Resolvers must read `state.url`, not `route.url`.** For Analog's catch-all route, `ActivatedRouteSnapshot.url` and `.params` are both
 empty — the matched segments are only on the `RouterStateSnapshot`. That's what `segmentsFromUrl(state.url)` is for.
 
-**Analog also offers `.server.ts` `load` functions** (read with `injectLoad`), which run server-only and would let you use a _secret_ token
-that never reaches the browser. This playground deliberately uses a route resolver instead, so the Localess usage stays identical to the
-Angular CLI playgrounds and keeps `TransferState` hydration. See
-[Analog's data-fetching docs](https://analogjs.org/docs/features/data-fetching/server-side-data-fetching).
+**Analog also offers `.server.ts` `load` functions** (read with `injectLoad`), which run server-only, so no token would reach the browser.
+This playground deliberately uses a route resolver instead, so the Localess usage stays identical to the Angular CLI playgrounds and keeps
+`TransferState` hydration. See [Analog's data-fetching docs](https://analogjs.org/docs/features/data-fetching/server-side-data-fetching).
 
 ## Monorepo note
 

@@ -62,12 +62,13 @@ npm run preview   # plain file server on http://localhost:4000
 
 ## Point it at your own Localess space
 
-Edit `src/app/shared/utils/localess-config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values).
-That module is imported by both `src/app/app.config.ts` (runtime) and `vite.config.ts` (build-time route enumeration), so the credentials
-live in exactly one place.
+Edit `src/app/shared/utils/localess-config.ts` — replace `origin`, `spaceId`, and `LOCALESS_PUBLIC_TOKEN` (pre-filled with the mock Localess
+API's values). That module is imported by both `src/app/app.config.ts` (runtime) and `vite.config.ts` (build-time route enumeration), so the
+space and the token live in exactly one place.
 
-Because the app hydrates and fetches in the browser after the initial static HTML, the token ships in the JS bundle — use a **public
-read-only** token, never a secret one.
+Because the app hydrates and fetches in the browser after the initial static HTML, the token ships in the JS bundle — use a **Public
+token**, never a Preview one. `src/app/app.config.server.ts`, the same file as in `analog-ssr`, prerenders drafts when the build runs with
+`LOCALESS_PREVIEW=true`: for a static site only editors can open, since the drafts are in its HTML.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -77,7 +78,7 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | File                                      | Shows                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vite.config.ts`                          | `static: true` + `prerender.routes` enumerating every locale × slug via `@localess/client`                                                                                                                                                                                                              |
-| `src/app/shared/utils/localess-config.ts` | Connection settings shared by app and build                                                                                                                                                                                                                                                             |
+| `src/app/shared/utils/localess-config.ts` | The space and the Public token, shared by app and build                                                                                                                                                                                                                                                 |
 | `src/app/pages/[...slug].page.ts`         | Catch-all file route, `routeMeta` resolver, `<ll-document>`                                                                                                                                                                                                                                             |
 | `src/app/shared/utils/navigation.ts`      | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                                                 |
 | `src/app/shared/components/rich-text/`    | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichTextComponent`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |

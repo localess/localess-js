@@ -2,14 +2,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { LOCALESS_CONFIG, LocalessConfig } from '../localess.config';
 import { LocalessAssetService } from './asset.service';
-import { LocalessClientService } from './client.service';
 
 describe('LocalessAssetService', () => {
-  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
   function createService(): LocalessAssetService {
     TestBed.configureTestingModule({
-      providers: [LocalessAssetService, LocalessClientService, { provide: LOCALESS_CONFIG, useValue: config }],
+      providers: [LocalessAssetService, { provide: LOCALESS_CONFIG, useValue: config }],
     });
     return TestBed.inject(LocalessAssetService);
   }

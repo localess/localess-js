@@ -1,11 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import type { AssetTransformParams, ContentAsset } from '@localess/model';
 
-import { LocalessClientService } from './client.service';
+import { LOCALESS_CONFIG } from '../localess.config';
+import { localessAssets } from '../utils';
 
+/** Builds asset URLs in the space of `provideLocaless()`. They carry no token, so it needs no `provideLocalessClient()`. */
 @Injectable()
 export class LocalessAssetService {
-  private readonly client = inject(LocalessClientService);
+  private readonly assets = localessAssets(inject(LOCALESS_CONFIG));
 
   /**
    * Convert Asset to URL with optional image transform parameters; `''` for an empty field.
@@ -13,7 +15,7 @@ export class LocalessAssetService {
    * @param params
    */
   link(asset: ContentAsset | string | undefined, params?: AssetTransformParams): string {
-    return this.client.assetLink(asset, params);
+    return this.assets.assetLink(asset, params);
   }
 
   /**
@@ -25,7 +27,7 @@ export class LocalessAssetService {
    * @param asset
    */
   originalLink(asset: ContentAsset | string | undefined): string {
-    return this.client.assetOriginalLink(asset);
+    return this.assets.assetOriginalLink(asset);
   }
 
   /**
@@ -34,6 +36,6 @@ export class LocalessAssetService {
    * @param asset
    */
   downloadLink(asset: ContentAsset | string | undefined): string {
-    return this.client.assetDownloadLink(asset);
+    return this.assets.assetDownloadLink(asset);
   }
 }

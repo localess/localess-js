@@ -3,35 +3,37 @@ import { inject, Injectable, NgZone, PendingTasks, PLATFORM_ID } from '@angular/
 import { type LocalessClient, localessClient } from '@localess/client';
 import type { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from '@localess/model';
 
-import { LOCALESS_CONFIG, LocalessConfig } from '../localess.config';
+import { LOCALESS_CLIENT_CONFIG, LOCALESS_CONFIG, LocalessClientConfig, LocalessConfig } from '../localess.config';
 import type { ContentFetchParams, LinksFetchParams, TranslationFetchParams } from '../models';
+import { LocalessAssetService } from './asset.service';
 
-const serverClients = new WeakMap<LocalessConfig, LocalessClient>();
+const NO_SERVER_CLIENT =
+  '[Localess] There is no client to fetch with. Add `provideLocalessClient({ token })` to the providers of `app.config.ts`, or of ' +
+  '`app.config.server.ts` when only the server fetches.';
+const NO_BROWSER_CLIENT =
+  '[Localess] There is no client to fetch with in the browser, which fetches after a client-side navigation. Add ' +
+  '`provideLocalessClient({ token })` to the providers of `app.config.ts`, with a Public token (`pub_…`): visitors can read it.';
 
-function createClient(config: LocalessConfig): LocalessClient {
-  return localessClient({
-    origin: config.origin,
-    spaceId: config.spaceId,
-    token: config.token,
-    version: config.version,
-    debug: config.debug,
-    cacheTTL: config.cacheTTL,
-  });
+const serverClients = new WeakMap<LocalessConfig, WeakMap<LocalessClientConfig, LocalessClient>>();
+
+function createClient(config: LocalessConfig, clientConfig: LocalessClientConfig): LocalessClient {
+  return localessClient({ ...clientConfig, debug: clientConfig.debug ?? config.debug, origin: config.origin, spaceId: config.spaceId });
 }
 
-function serverClient(config: LocalessConfig): LocalessClient {
-  let client = serverClients.get(config);
-  if (!client) {
-    client = createClient(config);
-    serverClients.set(config, client);
-  }
+function serverClient(config: LocalessConfig, clientConfig: LocalessClientConfig): LocalessClient {
+  const clients = serverClients.get(config) ?? new WeakMap<LocalessClientConfig, LocalessClient>();
+  serverClients.set(config, clients);
+  const client = clients.get(clientConfig) ?? createClient(config, clientConfig);
+  clients.set(clientConfig, client);
   return client;
 }
 
 /**
- * The `localessClient()` that `provideLocaless()` configures. On the server, every application rendered with the same
- * `provideLocaless()` call shares one client, and so its cache, for the life of the process: Angular bootstraps a new
- * application for each request or prerendered page. In the browser each application has its own.
+ * The client that `provideLocalessClient()` configures, for the space of `provideLocaless()`. On the server, every
+ * application rendered with the same calls shares one client, and so its cache, for the life of the process: Angular
+ * bootstraps a new application for each request or prerendered page. In the browser each application has its own.
+ *
+ * Without `provideLocalessClient()` a fetch rejects, with an error that says where to add it. The asset methods need no client.
  *
  * Each fetch runs outside the Angular zone, so the timers the runtime's `fetch` keeps after a response do not hold
  * server rendering, and inside a `PendingTasks` task, so the application stays unstable until the fetch settles and its
@@ -39,42 +41,50 @@ function serverClient(config: LocalessConfig): LocalessClient {
  */
 @Injectable()
 export class LocalessClientService {
-  private readonly config = inject(LOCALESS_CONFIG);
   private readonly ngZone = inject(NgZone);
   private readonly pendingTasks = inject(PendingTasks);
-  private readonly client = isPlatformServer(inject(PLATFORM_ID)) ? serverClient(this.config) : createClient(this.config);
+  private readonly assets = inject(LocalessAssetService);
+  private readonly onServer = isPlatformServer(inject(PLATFORM_ID));
+  private readonly client = this.provideClient(inject(LOCALESS_CONFIG), inject(LOCALESS_CLIENT_CONFIG, { optional: true }));
 
   getLinks(params?: LinksFetchParams): Promise<Links> {
-    return this.run(() => this.client.getLinks(params));
+    return this.run(client => client.getLinks(params));
   }
 
   getContentBySlug<T extends ContentData = ContentData>(slug: string, params?: ContentFetchParams): Promise<Content<T>> {
-    return this.run(() => this.client.getContentBySlug<T>(slug, params));
+    return this.run(client => client.getContentBySlug<T>(slug, params));
   }
 
   getContentById<T extends ContentData = ContentData>(id: string, params?: ContentFetchParams): Promise<Content<T>> {
-    return this.run(() => this.client.getContentById<T>(id, params));
+    return this.run(client => client.getContentById<T>(id, params));
   }
 
   getTranslations(locale: string, params?: TranslationFetchParams): Promise<Translations> {
-    return this.run(() => this.client.getTranslations(locale, params));
+    return this.run(client => client.getTranslations(locale, params));
   }
 
   assetLink(asset: ContentAsset | string | undefined, params?: AssetTransformParams): string {
-    return this.client.assetLink(asset, params);
+    return this.assets.link(asset, params);
   }
 
   assetOriginalLink(asset: ContentAsset | string | undefined): string {
-    return this.client.assetOriginalLink(asset);
+    return this.assets.originalLink(asset);
   }
 
   assetDownloadLink(asset: ContentAsset | string | undefined): string {
-    return this.client.assetDownloadLink(asset);
+    return this.assets.downloadLink(asset);
   }
 
-  private run<T>(call: () => Promise<T>): Promise<T> {
+  private provideClient(config: LocalessConfig, clientConfig: LocalessClientConfig | null): LocalessClient | undefined {
+    if (!clientConfig) return undefined;
+    return this.onServer ? serverClient(config, clientConfig) : createClient(config, clientConfig);
+  }
+
+  private run<T>(call: (client: LocalessClient) => Promise<T>): Promise<T> {
+    const client = this.client;
+    if (!client) return Promise.reject(new Error(this.onServer ? NO_SERVER_CLIENT : NO_BROWSER_CLIENT));
     const removeTask = this.pendingTasks.add();
-    const result = this.ngZone.runOutsideAngular(call);
+    const result = this.ngZone.runOutsideAngular(() => call(client));
     const release = () => setTimeout(removeTask);
     result.then(release, release);
     return result;

@@ -23,8 +23,22 @@ The browser's token is a Public token, which reads published content only. What 
   connects, and `<ll-document>` shows the draft.
 - **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
 
-In an SSR app, the preview deployment can render drafts from the first byte: give `app.config.server.ts` a Preview token and
-`version: 'draft'` there only (`docs/setup.md`). A client-side navigation still fetches in the browser, with the Public token.
+In an SSR app, the preview deployment can render drafts from the first byte: a client with a Preview token in `app.config.server.ts`, chosen
+by a variable of your own when the server starts, so one build serves both deployments:
+
+```typescript
+// app.config.server.ts
+const serverConfig: ApplicationConfig = {
+  providers: [
+    provideServerRendering(withRoutes(serverRoutes)),
+    process.env['LOCALESS_PREVIEW'] === 'true'
+      ? provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false })
+      : [],
+  ],
+};
+```
+
+`cacheTTL: false` makes a reload show what was just saved. A client-side navigation still fetches in the browser, with the Public token.
 
 ## Letting the editor load your site
 

@@ -113,9 +113,8 @@ function blockCheck(blocks: Blocks, version: Version): Check {
   } else if (blocks.fallback === 'hidden') {
     excludes.push('data-e2e="fallback"', 'No component for schema', ...missing.map(llId), ...missing.map(named));
   } else {
-    contains.push('No component for schema', ...missing.map(named));
+    contains.push('No component for schema', ...missing.map(llId), ...missing.map(named));
     excludes.push('data-e2e="fallback"');
-    (blocks.selectableMessage ? contains : excludes).push(...missing.map(llId));
   }
   if (blocks.nuxt) {
     contains.push(llId(clientNote), llId(richTextBlock), 'data-rich-text-block', '<p>The page rich text.</p>');

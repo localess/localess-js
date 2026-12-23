@@ -77,7 +77,7 @@ export type LocalessFeature = { ɵkind: 'components'; ɵproviders: Provider[] };
  * @example
  * ```ts
  * provideLocaless(
- *   { origin: '...', spaceId: '...', token: '...' },
+ *   { origin: '...', spaceId: '...' },
  *   withLocalessComponents({
  *     hero: HeroComponent,
  *     teaser: () => import('./teaser.component').then(m => m.TeaserComponent),

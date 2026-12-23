@@ -1,8 +1,7 @@
 # Split the setup from the client
 
-**Status:** In progress: React, Svelte, Vue, Nuxt and Astro are done · **Spans:** SDK (this repo) only, so it has no platform F-number
-**Recorded:** 2026-12-20, from the token review; replanned 2026-12-23. Replaces the earlier plan, an optional `token` in `localessInit()`
-and a `serverToken` in React's Vite plugin.
+**Status:** Done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-20, from the token review;
+replanned 2026-12-23. Replaces the earlier plan, an optional `token` in `localessInit()` and a `serverToken` in React's Vite plugin.
 
 ## Problem
 
@@ -50,7 +49,9 @@ given a client: a router's loader, TanStack Query or SWR does the job, as Storyb
 5. **Done:** Astro. Its `localess()` in the config file takes no token, and the app creates its client in a server file. The plan was to
    keep both in the config file, but Astro has no run-time configuration as Nuxt does: the token was written into the server bundle, and the
    client was missing in an endpoint until a page had been rendered.
-6. Angular is reviewed separately.
+6. **Done:** Angular. `provideLocaless()` takes no token, and the new `provideLocalessClient()` takes it, with `origin` and `spaceId` from
+   the first. Most Angular apps still need a Public token in the browser, where resolvers fetch on client-side navigation; one that fetches
+   on the server only now ships none.
 
 **The check that it holds:** `npm run test:playgrounds` fails for any token in a file a browser loads, except in the playgrounds marked
 `publicTokenInBrowser` (Angular and Analog) and the browser-only apps.

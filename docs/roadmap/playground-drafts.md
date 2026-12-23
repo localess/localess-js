@@ -1,14 +1,14 @@
 # Check drafts (`version: 'draft'`) in the SSR playgrounds
 
-**Status:** In progress: React, Svelte, Nuxt and Astro are done · **Spans:** SDK (this repo) only, so it has no platform F-number
-**Recorded:** 2026-12-21, from the review of what the e2e mock covers.
+**Status:** Done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, from the review of what the e2e
+mock covers.
 
 ## Problem
 
 The mock serves drafts to a Preview token (`version=draft`), and `e2e/client.test.mts` reads them with `@localess/client`. Before this, no
 playground read them: every one built and served published content, and `npm run test:playgrounds` only checked that no draft text appeared.
-So no framework package's draft path ran end to end, which is still so for Angular: a framework's option that forwards `version`, a Preview
-token on its server, or the token staying out of the browser while drafts are read.
+So no framework package's draft path ran end to end: a framework's option that forwards `version`, a Preview token on its server, or the
+token staying out of the browser while drafts are read.
 
 ## How the packages show drafts
 
@@ -23,14 +23,14 @@ The same SSR playground, started a second time in preview mode. The React and Sv
 starts, so one build serves both. Nuxt's module options are runtime config, which variables replace when the server starts, so its one build
 serves both too. Astro's client reads its settings when the server starts, too.
 
-| Playground                                           | Server token today           | Preview mode                                                                                                                                                                                 |
-| ---------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                                        |
-| `nuxt-ssr`                                           | Preview (`token`)            | **Done:** the server starts with `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, with no code in the playground                                                           |
-| `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                                                                          |
-| `astro-ssr`                                          | Preview, server-only         | **Done:** the same, with the variable declared in `env.schema`, read from `astro:env/server`                                                                                                 |
-| `angular-ssr`                                        | Public                       | A second `provideLocaless()` in `app.config.server.ts` with the Preview token and `version: 'draft'` (`packages/angular/docs/rendering-modes.md`); the browser config keeps the Public token |
-| `analog-ssr`                                         | Public                       | The same, in its server config                                                                                                                                                               |
+| Playground                                           | Server token today           | Preview mode                                                                                                                                                         |
+| ---------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                |
+| `nuxt-ssr`                                           | Preview (`token`)            | **Done:** the server starts with `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, with no code in the playground                                   |
+| `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                                                  |
+| `astro-ssr`                                          | Preview, server-only         | **Done:** the same, with the variable declared in `env.schema`, read from `astro:env/server`                                                                         |
+| `angular-ssr`                                        | Public                       | **Done:** with the variable, `app.config.server.ts` adds a `provideLocalessClient()` with a Preview token and `version: 'draft'`; the browser keeps the Public token |
+| `analog-ssr`                                         | Public                       | **Done:** the same                                                                                                                                                   |
 
 1. **The switch.** The playgrounds read `LOCALESS_PREVIEW === 'true'` and set `version: 'draft'`, `cacheTTL: false` and `enableSync: true`.
    The harness strips every `LOCALESS_*` variable on purpose, and passes this one alone, to the preview run alone.
@@ -57,10 +57,6 @@ Each of these five servers takes about a second.
   harness strips every other `LOCALESS_*` variable, and Nuxt's `NUXT_LOCALESS_*`, so a developer's real credentials never reach a build.
 - **`enableSync` stays on in both modes** in the playgrounds, unlike a real site: the browser tests check live editing on the published
   build.
-
-## Left
-
-`angular-ssr` and `analog-ssr`, when `@localess/angular` is reviewed.
 
 ## Out of scope
 

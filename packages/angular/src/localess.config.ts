@@ -1,7 +1,8 @@
 import { InjectionToken } from '@angular/core';
 
-import type { EventToAppOf } from './models';
+import type { EventToAppOf, LocalessClientOptions } from './models';
 
+/** How `provideLocaless()` sets up rendering. It holds no token: `provideLocalessClient()` takes it. */
 export type LocalessConfig = {
   /**
    * A fully qualified domain name with protocol (http/https) and port.
@@ -14,32 +15,23 @@ export type LocalessConfig = {
    */
   spaceId: string;
   /**
-   * Localess API token, can be found in the Localess Space settings.
-   *
-   * A **Public token** (`pub_…`) reads published content, a **Preview token** (`prv_…`) drafts as well. The
-   * token of `app.config.ts` is in the browser, where every visitor can read it: use a Public token there on
-   * a public site, and keep a Preview token in `app.config.server.ts`.
-   */
-  token: string;
-  /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
-   */
-  version?: 'draft';
-  /**
-   * Enable debug mode
+   * Enable debug mode, for the client of `provideLocalessClient()` too unless it sets its own `debug`
    */
   debug?: boolean;
   /**
    * Enable Visual Editor sync script load
    */
   enableSync?: boolean;
-  /**
-   * Cache TTL (time to live) in seconds for API responses, forwarded to `localessClient`.
-   *
-   * @default 300 (5 minutes)
-   */
-  cacheTTL?: number | false;
 };
+
+/**
+ * How `provideLocalessClient()` fetches: the options of `localessClient()` but `origin` and `spaceId`, which it takes from
+ * `provideLocaless()`.
+ *
+ * The `token` of `app.config.ts` is in the browser, where every visitor can read it: use a Public token (`pub_…`) there, and
+ * keep a Preview token (`prv_…`), which reads drafts, in `app.config.server.ts`.
+ */
+export type LocalessClientConfig = Omit<LocalessClientOptions, 'origin' | 'spaceId'>;
 
 export const LOCALESS_CONFIG = new InjectionToken<LocalessConfig>('LOCALESS_CONFIG', {
   providedIn: 'root',
@@ -49,8 +41,10 @@ export const LOCALESS_CONFIG = new InjectionToken<LocalessConfig>('LOCALESS_CONF
 export const defaultConfig: LocalessConfig = {
   origin: '',
   spaceId: '',
-  token: '',
 };
+
+/** What `provideLocalessClient()` was given. Without it there is no client, and a fetch rejects. */
+export const LOCALESS_CLIENT_CONFIG = new InjectionToken<LocalessClientConfig>('LOCALESS_CLIENT_CONFIG');
 
 /**
  * Resolves once the Visual Editor sync script has loaded and `window.localess` is available.

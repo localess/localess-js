@@ -1,14 +1,14 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import type { AssetTransformParams, ContentAsset } from '@localess/model';
 
-import { LocalessClientService } from '../services/client.service';
+import { LocalessAssetService } from '../services/asset.service';
 
 @Pipe({
   name: 'llAsset',
   standalone: true,
 })
 export class AssetPipe implements PipeTransform {
-  private readonly client = inject(LocalessClientService);
+  private readonly assets = inject(LocalessAssetService);
 
   /**
    * Convert Asset to URL with optional image transform parameters; `''` for an empty field.
@@ -16,6 +16,6 @@ export class AssetPipe implements PipeTransform {
    * @param params
    */
   transform(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
-    return this.client.assetLink(asset, params);
+    return this.assets.link(asset, params);
   }
 }

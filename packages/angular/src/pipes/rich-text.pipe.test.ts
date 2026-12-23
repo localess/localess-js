@@ -39,7 +39,7 @@ describe('LocalessRichTextPipe', () => {
 
   it('gives an image of an asset its address in the space of provideLocaless', () => {
     TestBed.resetTestingModule().configureTestingModule({
-      providers: [LocalessRichTextPipe, provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' })],
+      providers: [LocalessRichTextPipe, provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1' })],
     });
     const image: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
     expect(String(unwrap(TestBed.inject(LocalessRichTextPipe).transform(image)))).toBe(

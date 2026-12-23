@@ -250,7 +250,7 @@ describe('LocalessRichText images of an asset', () => {
 
   it('get their address in the space of provideLocaless', () => {
     TestBed.configureTestingModule({
-      providers: [provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' })],
+      providers: [provideLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1' })],
     });
     expect(setup(content).html()).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
   });

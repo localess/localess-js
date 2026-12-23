@@ -79,11 +79,9 @@ export type Blocks = {
   /**
    * What it shows for a block with no component. `component`: its fallback component, `[data-e2e="fallback"]` with the
    * block's `data-ll-*` attributes and schema name. `hidden`: nothing, its fallback is `false`. Not set: the "No component
-   * for schema" message.
+   * for schema" message, with the same attributes, so an editor can click it.
    */
   fallback?: 'component' | 'hidden';
-  /** Its "No component for schema" message has the block's `data-ll-*` attributes, so an editor can click it. */
-  selectableMessage?: true;
   /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
   nuxt?: boolean;
 };
@@ -104,7 +102,7 @@ export const PLAYGROUNDS: Playground[] = [
     clean: ['.next'],
     serve: ['next', 'start', '-p', '{port}'],
     preview: PREVIEW_ENV,
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
     saveEvents: 'render',
     typesCheckedByBuild: true,
     lint: ['lint'],
@@ -114,7 +112,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['out'],
     pages: 'out',
     clean: ['.next', 'out'],
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
     typesCheckedByBuild: true,
     lint: ['lint'],
   },
@@ -131,7 +129,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build/client'],
     pages: 'build/client',
     output: [configMessage('app/components/localess')],
-    blocks: { registry: 'folder', selectableMessage: true },
+    blocks: { registry: 'folder' },
   },
   {
     name: 'tanstack-start-ssr',
@@ -139,7 +137,7 @@ export const PLAYGROUNDS: Playground[] = [
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
     preview: PREVIEW_ENV,
     output: [configMessage('src/components/localess')],
-    blocks: { registry: 'folder', selectableMessage: true },
+    blocks: { registry: 'folder' },
     lint: ['lint', 'check'],
   },
   {
@@ -163,7 +161,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.output/public'],
     pages: '.output/public',
     clean: ['.output'],
-    blocks: { registry: 'folder', nuxt: true, selectableMessage: true },
+    blocks: { registry: 'folder', nuxt: true },
     output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
   },
   {
@@ -171,14 +169,14 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.svelte-kit/output/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
     preview: PREVIEW_ENV,
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
   },
   {
     name: 'svelte-kit-ssg',
     public: ['build'],
     pages: 'build',
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
   },
   {
     name: 'astro-ssr',
@@ -195,7 +193,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist'],
     pages: 'dist',
     output: [configMessage('src/components/localess')],
-    blocks: { registry: 'folder', selectableMessage: true },
+    blocks: { registry: 'folder' },
     liveEditing: 'reload',
     saveEvents: 'reload',
   },
@@ -204,6 +202,7 @@ export const PLAYGROUNDS: Playground[] = [
     publicTokenInBrowser: true,
     public: ['dist/angular-ssr/browser'],
     serve: ['node', 'dist/angular-ssr/server/server.mjs'],
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
     transferState: true,
     typesCheckedByBuild: true,
@@ -222,6 +221,7 @@ export const PLAYGROUNDS: Playground[] = [
     publicTokenInBrowser: true,
     public: ['dist/client', 'dist/analog/public'],
     serve: ['node', 'dist/analog/server/index.mjs'],
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
     transferState: true,
     typesCheckedByBuild: true,
@@ -239,7 +239,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'vue-spa',
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },
-    blocks: { registry: 'folder', selectableMessage: true },
+    blocks: { registry: 'folder' },
     lint: ['lint'],
   },
   {
@@ -247,13 +247,13 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['build'],
     spa: { dir: 'build', fallback: '200.html' },
     clean: ['build', '.svelte-kit'],
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
   },
   {
     name: 'react-spa',
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },
-    blocks: { registry: 'hand', selectableMessage: true },
+    blocks: { registry: 'hand' },
     lint: ['lint'],
   },
 ];

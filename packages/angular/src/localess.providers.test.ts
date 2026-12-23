@@ -5,8 +5,9 @@ import { afterEach, vi } from 'vitest';
 
 import { SchemaComponent } from './components/schema.component';
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT, withLocalessComponents } from './localess.components';
-import { LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY } from './localess.config';
-import { provideLocaless } from './localess.providers';
+import { LOCALESS_CLIENT_CONFIG, LOCALESS_CONFIG, LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY } from './localess.config';
+import { provideLocaless, provideLocalessClient } from './localess.providers';
+import { LocalessContentService } from './services/content.service';
 
 type ImageLoaderFn = (config: ImageLoaderConfig) => string;
 
@@ -24,7 +25,7 @@ happyDomSettings.fetch.interceptor = { beforeAsyncRequest: () => new Promise(() 
 class HeroComponent extends SchemaComponent {}
 
 describe('provideLocaless', () => {
-  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -36,16 +37,11 @@ describe('provideLocaless', () => {
     expect(() => provideLocaless({ ...validOptions, spaceId: '' })).toThrowError("Localess Space ID can't be empty");
   });
 
-  it('throws when token is missing', () => {
-    expect(() => provideLocaless({ ...validOptions, token: '' })).toThrowError("Localess Token can't be empty");
-  });
+  it('drops a token it is given, as from a shared object', () => {
+    const shared = { ...validOptions, token: 'prv_previewtoken' };
+    TestBed.configureTestingModule({ providers: [provideLocaless(shared)] });
 
-  it('throws for a token that cannot work, and for drafts with a Public token', () => {
-    expect(() => provideLocaless({ ...validOptions, token: 'mgt_managementtoken' })).toThrowError(/Management token/);
-    expect(() => provideLocaless({ ...validOptions, token: 'pub_publictoken', version: 'draft' })).toThrowError(
-      /^\[Localess\] provideLocaless\(\) "token": `version: 'draft'` needs a Preview token/
-    );
-    expect(() => provideLocaless({ ...validOptions, token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+    expect(TestBed.inject(LOCALESS_CONFIG)).not.toHaveProperty('token');
   });
 
   it('returns providers when options are valid', () => {
@@ -144,7 +140,7 @@ describe('provideLocaless', () => {
 });
 
 describe('provideLocaless — configuration message', () => {
-  const options = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123', debug: true };
+  const options = { origin: 'https://cms.example.com', spaceId: 'space-1', debug: true };
 
   beforeEach(() => {
     delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
@@ -166,8 +162,7 @@ describe('provideLocaless — configuration message', () => {
     expect(console.groupCollapsed).toHaveBeenCalledExactlyOnceWith(
       expect.stringMatching(/^\[Localess\] @localess\/angular \S+ configuration$/)
     );
-    expect(body).toMatch(/ Token +Public, published content only\n/);
-    expect(body).not.toContain('token123');
+    expect(body).not.toMatch(/ (Token|Version|Cache) /);
     expect(body).toMatch(/ Components +1 registered\n/);
     expect(body).toMatch(/ Fallback +HeroComponent\n/);
   });
@@ -203,8 +198,82 @@ describe('provideLocaless — configuration message', () => {
   });
 });
 
+describe('provideLocalessClient', () => {
+  const space = { origin: 'https://cms.example.com', spaceId: 'space-1' };
+
+  beforeEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+    vi.spyOn(console, 'groupCollapsed').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  function printed(...providers: ReturnType<typeof provideLocaless>[]): string[] {
+    TestBed.configureTestingModule({ providers });
+    TestBed.inject(ApplicationRef);
+    return vi.mocked(console.log).mock.calls.map(([text]) => String(text));
+  }
+
+  it('throws when token is missing', () => {
+    expect(() => provideLocalessClient({ token: '' })).toThrowError("Localess Token can't be empty");
+  });
+
+  it('throws for a token that cannot work, and for drafts with a Public token', () => {
+    expect(() => provideLocalessClient({ token: 'mgt_managementtoken' })).toThrowError(/Management token/);
+    expect(() => provideLocalessClient({ token: 'pub_publictoken', version: 'draft' })).toThrowError(
+      /^\[Localess\] provideLocalessClient\(\) "token": `version: 'draft'` needs a Preview token/
+    );
+    expect(() => provideLocalessClient({ token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+  });
+
+  it('gives the services the client, in the space of provideLocaless()', async () => {
+    const fetch = vi.fn((_url: string) => Promise.resolve(Response.json({})));
+    TestBed.configureTestingModule({
+      providers: [provideLocaless(space), provideLocalessClient({ token: 'pub_token123', fetch: fetch as never })],
+    });
+
+    await TestBed.inject(LocalessContentService).links();
+
+    expect(String(fetch.mock.calls[0][0])).toMatch(
+      /^https:\/\/cms\.example\.com\/api\/cdn\/v1\/spaces\/space-1\/links\?token=pub_token123/
+    );
+  });
+
+  it('needs provideLocaless()', () => {
+    TestBed.configureTestingModule({ providers: [provideLocalessClient({ token: 'pub_token123' })] });
+
+    expect(() => TestBed.inject(ApplicationRef)).toThrowError(/takes `origin` and `spaceId` from provideLocaless\(\)/);
+  });
+
+  it('prints how it fetches, after how the app renders', () => {
+    const bodies = printed(provideLocaless({ ...space, debug: true }), provideLocalessClient({ token: 'pub_token123', cacheTTL: 60 }));
+
+    expect(vi.mocked(console.groupCollapsed).mock.calls.map(([title]) => title)).toEqual([
+      expect.stringMatching(/^\[Localess\] @localess\/angular \S+ configuration/),
+      expect.stringMatching(/^\[Localess\] @localess\/angular \S+ client configuration$/),
+    ]);
+    expect(bodies[1]).toMatch(/ Token +Public, published content only\n/);
+    expect(bodies[1]).toMatch(/ Cache +1 minute\n/);
+    expect(bodies[1]).not.toContain('token123');
+    expect(bodies[1]).not.toMatch(/ Components /);
+  });
+
+  it('is replaced by a later one, as in the server configuration, and prints that one alone', () => {
+    const bodies = printed(
+      provideLocaless({ ...space, debug: true }),
+      provideLocalessClient({ token: 'pub_token123' }),
+      provideLocalessClient({ token: 'prv_token123', version: 'draft' })
+    );
+
+    expect(TestBed.inject(LOCALESS_CLIENT_CONFIG)).toEqual({ token: 'prv_token123', version: 'draft' });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toMatch(/ Token +Preview, can read drafts\n +Version +draft\n/);
+  });
+});
+
 describe('provideLocaless — IMAGE_LOADER', () => {
-  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+  const validOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
   const assetSrc = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1';
 
   function loader(options = validOptions): ImageLoaderFn {

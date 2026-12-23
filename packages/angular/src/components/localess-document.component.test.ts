@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 
 import { LOCALESS_COMPONENTS } from '../localess.components';
 import { LOCALESS_CONFIG } from '../localess.config';
-import { LocalessClientService } from '../services/client.service';
+import { LocalessAssetService } from '../services/asset.service';
 import { LocalessComponentResolver } from '../services/component-resolver.service';
 import { LocalessSyncService } from '../services/sync.service';
 import { LocalessDocument } from './localess-document.component';
@@ -59,8 +59,8 @@ describe('LocalessDocument', () => {
       imports: [HostComponent],
       providers: [
         LocalessComponentResolver,
-        LocalessClientService,
-        { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' } },
+        LocalessAssetService,
+        { provide: LOCALESS_CONFIG, useValue: { origin: 'https://cms.example.com', spaceId: 'space-1' } },
         { provide: LOCALESS_COMPONENTS, useValue: { hero: HeroComponent, maps: MapsComponent } },
         {
           provide: LocalessSyncService,

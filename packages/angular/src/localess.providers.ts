@@ -3,7 +3,14 @@ import { ApplicationRef, EnvironmentProviders, inject, isDevMode, makeEnvironmen
 import type { AssetTransformParams } from '@localess/model';
 
 import { LOCALESS_COMPONENTS, LOCALESS_FALLBACK_COMPONENT, LocalessFeature } from './localess.components';
-import { LOCALESS_CONFIG, LOCALESS_LATEST_EDITS, LOCALESS_SYNC_READY, LocalessConfig } from './localess.config';
+import {
+  LOCALESS_CLIENT_CONFIG,
+  LOCALESS_CONFIG,
+  LOCALESS_LATEST_EDITS,
+  LOCALESS_SYNC_READY,
+  LocalessClientConfig,
+  LocalessConfig,
+} from './localess.config';
 import type { EventToAppOf } from './models';
 import { LocalessAssetService } from './services/asset.service';
 import { LocalessClientService } from './services/client.service';
@@ -39,6 +46,50 @@ function printConfig(): void {
   });
 }
 
+/** From the injector too, so a client of `app.config.server.ts` that replaces the one of `app.config.ts` prints once. */
+function printClientConfig(): void {
+  const { origin, spaceId, debug } = inject(LOCALESS_CONFIG);
+  const config = inject(LOCALESS_CLIENT_CONFIG);
+  if (!origin || !spaceId) {
+    throw new Error('[Localess] provideLocalessClient() takes `origin` and `spaceId` from provideLocaless(): add it to the providers too.');
+  }
+  if (isWorkerThread()) return;
+  const { token, version, cacheTTL, cache, fetchInit } = config;
+  logLocalessConfig({
+    sdk: '@localess/angular',
+    development: isDevMode(),
+    origin,
+    spaceId,
+    token,
+    version,
+    cacheTTL,
+    cache,
+    fetchInit,
+    debug: config.debug ?? debug,
+  });
+}
+
+/**
+ * Sets up rendering: the components, the space that asset URLs point to, and the Visual Editor. It takes no token, and
+ * fetches nothing: add {@link provideLocalessClient} for that.
+ *
+ * In development it prints how it is configured, once; `debug: true` prints it in production too.
+ *
+ * @param options - The space, and whether to load the Visual Editor's sync script.
+ * @param features - {@link withLocalessComponents}, to register the components.
+ *
+ * @example
+ * ```ts
+ * // app.config.ts
+ * providers: [
+ *   provideLocaless(
+ *     { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', enableSync: true },
+ *     withLocalessComponents({ page: PageComponent })
+ *   ),
+ *   provideLocalessClient({ token: 'pub_…' }),
+ * ]
+ * ```
+ */
 export function provideLocaless(options: LocalessOptions, ...features: LocalessFeature[]): EnvironmentProviders[] {
   if (options.origin === undefined || options.origin === '') {
     throw new Error("Localess Origin can't be empty");
@@ -46,15 +97,13 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
   if (options.spaceId === undefined || options.spaceId === '') {
     throw new Error("Localess Space ID can't be empty");
   }
-  if (options.token === undefined || options.token === '') {
-    throw new Error("Localess Token can't be empty");
-  }
-  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
-  if (tokenProblem) {
-    throw new Error(`[Localess] provideLocaless() "token": ${tokenProblem}`);
-  }
 
-  const config: LocalessConfig = { ...options };
+  const config: LocalessConfig = {
+    origin: options.origin,
+    spaceId: options.spaceId,
+    debug: options.debug,
+    enableSync: options.enableSync,
+  };
   // Must match the URLs @localess/client builds, which strip trailing slashes from the origin —
   // otherwise IMAGE_LOADER no longer recognises asset URLs and silently drops every transform.
   const origin = options.origin.replace(/\/+$/, '');
@@ -164,5 +213,41 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
           }),
         ]
       : []),
+  ];
+}
+
+/**
+ * Provides the client that fetches content, links and translations, for `LocalessContentService`,
+ * `LocalessTranslationService` and `LocalessClientService`. It needs {@link provideLocaless}, whose space it reads.
+ *
+ * In `app.config.ts` the token is in the browser, where every visitor can read it: use a Public token there. In
+ * `app.config.server.ts` it stays on the server, and replaces the one of `app.config.ts` there. An app that fetches on the
+ * server only calls it in `app.config.server.ts` alone, and has no token in the browser.
+ *
+ * It throws for a token that cannot work. In development it prints how the client is configured, once: the token's type,
+ * never its value; `debug: true` prints it in production too.
+ *
+ * @param options - The token, and how to fetch and cache.
+ *
+ * @example A preview deployment that shows drafts
+ * ```ts
+ * // app.config.server.ts
+ * providers: [
+ *   provideServerRendering(withRoutes(serverRoutes)),
+ *   provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']!, version: 'draft', cacheTTL: false }),
+ * ]
+ * ```
+ */
+export function provideLocalessClient(options: LocalessClientConfig): EnvironmentProviders[] {
+  if (options.token === undefined || options.token === '') {
+    throw new Error("Localess Token can't be empty");
+  }
+  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
+  if (tokenProblem) {
+    throw new Error(`[Localess] provideLocalessClient() "token": ${tokenProblem}`);
+  }
+  return [
+    makeEnvironmentProviders([{ provide: LOCALESS_CLIENT_CONFIG, useValue: { ...options } }]),
+    provideAppInitializer(printClientConfig),
   ];
 }

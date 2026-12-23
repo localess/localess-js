@@ -19,9 +19,11 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Rules
 
-- **`app.config.ts` ships to the browser: give it a Public token** (published content only). In an
-  SSR app, call `provideLocaless()` again in `app.config.server.ts` with a Preview token; it wins
-  on the server. Management tokens (`mgt_…`) are for `@localess/cli` only.
+- **Two providers: `provideLocaless()` renders and takes no token; `provideLocalessClient({ token })`
+  fetches**, from the same space.
+- **`app.config.ts` ships to the browser: give its client a Public token** (published content only).
+  A Preview token goes in a `provideLocalessClient()` of `app.config.server.ts`, which replaces it on
+  the server. Management tokens (`mgt_…`) are for `@localess/cli` only.
 - **Fetch with `LocalessContentService`**, in a route resolver: it hands server-fetched content to the
   browser through `TransferState`. `LocalessClientService` skips that.
 - **Register components with `withLocalessComponents()`**, keyed by the schema ids in Localess.
@@ -51,7 +53,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | pick a token; `provideLocaless()` and its options; register components; generated types |
+| `docs/setup.md` | pick a token; both providers and their options; register components; generated types |
 | `docs/fetching.md` | fetch content, links and translations; `TransferState` hydration; handle a missing page |
 | `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
 | `docs/rendering-modes.md` | SSR, prerendering a static site, AnalogJS |

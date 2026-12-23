@@ -112,13 +112,14 @@ export class LocalessComponentDirective {
         this.takesLocale = takesInput(componentType, 'locale');
       } else if (componentType === null) {
         this.componentRef = this.viewContainerRef.createComponent(LocalessMissingComponent);
-        this.componentRef.setInput('schema', schema);
         this.missing = true;
       }
     }
 
     this.currentSchema = schema;
-    if (!this.missing) {
+    if (this.missing) {
+      this.componentRef?.setInput('data', data);
+    } else {
       this.setInputs(data, inputs);
     }
   }

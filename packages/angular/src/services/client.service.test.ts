@@ -2,16 +2,23 @@ import { NgZone, PendingTasks, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
-import { LOCALESS_CONFIG, LocalessConfig } from '../localess.config';
+import { LOCALESS_CLIENT_CONFIG, LOCALESS_CONFIG, LocalessClientConfig, LocalessConfig } from '../localess.config';
+import { LocalessAssetService } from './asset.service';
 import { LocalessClientService } from './client.service';
 
 describe('LocalessClientService', () => {
-  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+  const config: LocalessConfig = { origin: 'https://cms.example.com', spaceId: 'space-1' };
+  const clientConfig: LocalessClientConfig = { token: 'pub_token123' };
 
-  function createService(useValue: LocalessConfig = config): LocalessClientService {
+  function createService(client: LocalessClientConfig | null = clientConfig): LocalessClientService {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [LocalessClientService, { provide: LOCALESS_CONFIG, useValue }],
+      providers: [
+        LocalessClientService,
+        LocalessAssetService,
+        { provide: LOCALESS_CONFIG, useValue: config },
+        client ? { provide: LOCALESS_CLIENT_CONFIG, useValue: client } : [],
+      ],
     });
     return TestBed.inject(LocalessClientService);
   }
@@ -28,7 +35,7 @@ describe('LocalessClientService', () => {
   it('takes a Preview token in the browser, with drafts', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    expect(() => createService({ ...config, token: 'prv_token123', version: 'draft' }).assetLink('asset-1')).not.toThrow();
+    expect(() => createService({ token: 'prv_token123', version: 'draft' })).not.toThrow();
     warn.mockRestore();
   });
 
@@ -90,13 +97,50 @@ describe('LocalessClientService', () => {
     });
   });
 
+  describe('without provideLocalessClient()', () => {
+    it('still builds asset links', () => {
+      expect(createService(null).assetLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
+    });
+
+    it.each([
+      ['browser', /in the browser.*`app\.config\.ts`, with a Public token/],
+      ['server', /`app\.config\.ts`, or of `app\.config\.server\.ts`/],
+    ])('rejects a fetch on the %s, and says where to add it', async (platformId, message) => {
+      const fetch = vi.fn();
+      vi.stubGlobal('fetch', fetch);
+      TestBed.configureTestingModule({
+        providers: [
+          LocalessClientService,
+          LocalessAssetService,
+          { provide: LOCALESS_CONFIG, useValue: config },
+          { provide: PLATFORM_ID, useValue: platformId },
+        ],
+      });
+
+      await expect(TestBed.inject(LocalessClientService).getContentBySlug('home')).rejects.toThrow(message);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  it('fetches from the space of provideLocaless() with the client options', async () => {
+    const fetch = vi.fn((_url: string) => Promise.resolve(Response.json({})));
+
+    await createService({ token: 'prv_token123', version: 'draft', fetch: fetch as never }).getLinks();
+
+    const url = String(fetch.mock.calls[0][0]);
+    expect(url).toMatch(/^https:\/\/cms\.example\.com\/api\/cdn\/v1\/spaces\/space-1\/links\?token=prv_token123/);
+    expect(url).toContain('version=draft');
+  });
+
   describe('one client per process on the server', () => {
-    function serviceOn(platformId: 'server' | 'browser', localessConfig: LocalessConfig): LocalessClientService {
+    function serviceOn(platformId: 'server' | 'browser', client: LocalessClientConfig, space = config): LocalessClientService {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         providers: [
           LocalessClientService,
-          { provide: LOCALESS_CONFIG, useValue: localessConfig },
+          LocalessAssetService,
+          { provide: LOCALESS_CONFIG, useValue: space },
+          { provide: LOCALESS_CLIENT_CONFIG, useValue: client },
           { provide: PLATFORM_ID, useValue: platformId },
         ],
       });
@@ -109,9 +153,9 @@ describe('LocalessClientService', () => {
       return fetch;
     }
 
-    it('shares one client, and its cache, between the server applications of one provideLocaless() call', async () => {
+    it('shares one client, and its cache, between the server applications of one provideLocalessClient() call', async () => {
       const fetch = stubFetch();
-      const shared = { ...config };
+      const shared = { ...clientConfig };
 
       await serviceOn('server', shared).getTranslations('en');
       await serviceOn('server', shared).getTranslations('en');
@@ -119,18 +163,27 @@ describe('LocalessClientService', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    it('gives each provideLocaless() call its own client on the server, even with the same values', async () => {
+    it('gives each provideLocalessClient() call its own client on the server, even with the same values', async () => {
       const fetch = stubFetch();
 
-      await serviceOn('server', { ...config }).getTranslations('en');
-      await serviceOn('server', { ...config }).getTranslations('en');
+      await serviceOn('server', { ...clientConfig }).getTranslations('en');
+      await serviceOn('server', { ...clientConfig }).getTranslations('en');
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives each provideLocaless() call its own client on the server, with the same client options', async () => {
+      const fetch = stubFetch();
+
+      await serviceOn('server', clientConfig, { ...config }).getTranslations('en');
+      await serviceOn('server', clientConfig, { ...config }).getTranslations('en');
 
       expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it('gives each browser application its own client', async () => {
       const fetch = stubFetch();
-      const shared = { ...config };
+      const shared = { ...clientConfig };
 
       await serviceOn('browser', shared).getTranslations('en');
       await serviceOn('browser', shared).getTranslations('en');

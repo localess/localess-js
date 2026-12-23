@@ -185,14 +185,13 @@ each playground with `npm run build`, one after another, and checks:
   in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
-  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React, SvelteKit,
-  Vue, Nuxt and Astro playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`,
-  which set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
-  `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg`
-  also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps
-  the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those
-  two, the two Astro builds and the four builds with `@localess/react/vite` must print the configuration message with their components
-  counted (`10 set by hand`).
+  `Button` only. A block with no component shows the "No component for schema" message with its schema name and `data-ll-*` attributes; in
+  `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead, with the block's
+  `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing,
+  neither the message nor the schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps its
+  `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt
+  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds and the four builds with `@localess/react/vite`
+  must print the configuration message with their components counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,
@@ -231,12 +230,12 @@ each playground with `npm run build`, one after another, and checks:
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
   the client retried. No error page may contain such a token.
 - **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `nuxt-ssr`,
-  `svelte-kit-ssr`, `astro-ssr`): the server of the same build is started again with the variables its `preview` lists,
-  `LOCALESS_PREVIEW=true`, or Nuxt's own `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, and asked for every page. The
-  harness passes no other variable of these names on. Each must show its draft: the draft titles and translations, `blog/upcoming` and
-  `targets/draft-only`, which were never published, and a link and a reference to the latter that resolve. Every read must ask for
-  `version=draft`, a page asked for again must be read again, since an editor who reloads expects what was just saved, and no answer may
-  contain a token the browser must not hold.
+  `svelte-kit-ssr`, `astro-ssr`, `angular-ssr`, `analog-ssr`): the server of the same build is started again with the variables its
+  `preview` lists, `LOCALESS_PREVIEW=true`, or Nuxt's own `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, and asked for
+  every page. The harness passes no other variable of these names on. Each must show its draft: the draft titles and translations,
+  `blog/upcoming` and `targets/draft-only`, which were never published, and a link and a reference to the latter that resolve. Every read
+  must ask for `version=draft`, a page asked for again must be read again, since an editor who reloads expects what was just saved, and no
+  answer may contain a token the browser must not hold.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
@@ -259,8 +258,6 @@ npm run test:playgrounds -- --no-lint                  # skip the lint scripts
 npm run test:playgrounds -- --faults                   # also build each static playground during an outage
 npm run test:playgrounds -- --verbose                  # stream every build's and server's output
 ```
-
-Not covered yet: drafts in `angular-ssr` and `analog-ssr` ([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)).
 
 ## In a browser
 
@@ -326,7 +323,7 @@ page. The tests check that:
 - the mouse over a field sends `hoverSchema` for its block, then for the field, and outlines it in full; leaving sends `leaveSchema` for
   both;
 - a click sends `selectSchema` for the innermost block or field, and a click on a link in a block does not follow it;
-- where a block with no component shows a fallback component or a `selectableMessage`, a click on it selects that block;
+- where a block with no component shows a fallback component or the message, a click on it selects that block;
 - the editor's `hoverSchema` and `enterSchema` highlight and select a block or field, which stay through an edit of it; `leaveSchema` and
   entering the root clear them;
 - a selected block shows the actions its place in the edited document allows (move up or down in a list, duplicate, delete; delete only in a

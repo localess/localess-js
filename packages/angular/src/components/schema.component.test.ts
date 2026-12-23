@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Assets, ContentData, Links, References } from '@localess/model';
 
-import { LocalessClientService } from '../services/client.service';
+import { LocalessAssetService } from '../services/asset.service';
 import { SchemaComponent } from './schema.component';
 
 type Author = ContentData & { name: string };
@@ -16,7 +16,7 @@ const assets: Assets = { a1: { id: 'a1', name: 'hero', extension: '.png', type: 
 
 describe('SchemaComponent', () => {
   function create(): BlockComponent {
-    TestBed.configureTestingModule({ providers: [{ provide: LocalessClientService, useValue: {} }] });
+    TestBed.configureTestingModule({ providers: [{ provide: LocalessAssetService, useValue: {} }] });
     const fixture = TestBed.createComponent(BlockComponent);
     fixture.componentRef.setInput('data', { _id: 'b1', _schema: 'Block' });
     fixture.componentRef.setInput('links', links);

@@ -3,24 +3,25 @@
 ## Overview
 
 `@localess/angular` is a single unified Angular library built with ng-packagr — one entry point, `@localess/angular`, usable identically in
-SSR and pure client-side-rendered apps. There is no browser/server split: components, directives, and pipes are platform-agnostic, and
-`provideLocaless({ token, ... })` is the single provider (a Public token in `app.config.ts`, which reaches the browser; a Preview token in
-`app.config.server.ts` only).
+SSR and pure client-side-rendered apps. There is no browser/server split: components, directives, and pipes are platform-agnostic, and there
+are two providers: `provideLocaless()` sets up rendering and takes no token, and `provideLocalessClient({ token })` creates the client (a
+Public token in `app.config.ts`, which reaches the browser; a Preview token in `app.config.server.ts` only). Nothing that only renders may
+inject `LocalessClientService`: asset URLs come from `LocalessAssetService`.
 
 **`src/models/index.ts`, `src/utils/index.ts`, and `src/services/client.service.ts` are the only internal files allowed to import from
 `@localess/client` directly** (the first two are likewise the only internal importers of `@localess/live-preview`). Each has one job:
 
 - `models/index.ts` — every `@localess/client` **type** the package needs (`ContentFetchParams`, `LinksFetchParams`,
-  `TranslationFetchParams`), plus the `@localess/live-preview` event types (`EventToAppOf`, `EventToAppType`, `LiveEdit`), type-only
-  (`export type { ... }`). It also re-exports the `@localess/richtext` model types (`LocalessRichTextInput`, `LocalessRichTextNode`, …).
-  `@localess/model` types never pass through here: it holds types only, so every file imports them straight from `@localess/model`, and
-  `public-api.ts` re-exports them all with `export type * from '@localess/model'`. No runtime values live here — `LocalessApiError` is not
-  re-exported through `models`; consumers get it from the package's `export * from '@localess/client'` pass-through (see below), and no
-  internal file currently needs it.
-- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`,
-  `applyLiveEdit`, `isBrowser`, `isIframe`, and `loadLocalessSync` from `@localess/live-preview` (ADR 013), and `findLink`, `findReference`,
-  `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere). Not `localessClient` — see
-  below.
+  `LocalessClientOptions`, `TranslationFetchParams`), plus the `@localess/live-preview` event types (`EventToAppOf`, `EventToAppType`,
+  `LiveEdit`), type-only (`export type { ... }`). It also re-exports the `@localess/richtext` model types (`LocalessRichTextInput`,
+  `LocalessRichTextNode`, …). `@localess/model` types never pass through here: it holds types only, so every file imports them straight from
+  `@localess/model`, and `public-api.ts` re-exports them all with `export type * from '@localess/model'`. No runtime values live here —
+  `LocalessApiError` is not re-exported through `models`; consumers get it from the package's `export * from '@localess/client'`
+  pass-through (see below), and no internal file currently needs it.
+- `utils/index.ts` — every plain **function** the package needs: `buildAssetQueryString`, `localessAssets`, `localessTokenProblem` and
+  `logLocalessConfig` from `@localess/client`, `applyLiveEdit`, `isBrowser`, `isIframe`, and `loadLocalessSync` from
+  `@localess/live-preview` (ADR 013), and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its
+  helpers; its types are imported anywhere). Not `localessClient` — see below.
 - `services/client.service.ts` (`LocalessClientService`) — the one place that calls `localessClient(...)`, Angular's DI-shaped equivalent of
   the singleton `client.ts`/`core/client.ts` file the other framework packages use. `localessClient` is a callable factory, not a type or a
   stateless helper, so it's imported here directly rather than re-exported through `models` or `utils`.
@@ -62,10 +63,11 @@ list only `models/index.ts`, `utils/index.ts`, `services/client.service.ts`, `pi
 
 ## The configuration message
 
-`provideLocaless()` prints it from an app initializer, not when it is called, and reads it from the injector: in an SSR app both
-configurations call `provideLocaless()`, and only the injector knows which options won. Both initializers print the same text, which
-`logLocalessConfig` shows once. `isDevMode()` tells it whether the app is in development: Angular's server build leaves `NODE_ENV` to the
-environment. It prints nothing in a worker thread: `ng build` prerenders in one per processor core.
+`provideLocaless()` prints the part about rendering and `provideLocalessClient()` the client's, each from an app initializer, not when it is
+called, and from the injector: in an SSR app both configurations may call `provideLocalessClient()`, and only the injector knows which
+options won. Both initializers print the same text, which `logLocalessConfig` shows once. `isDevMode()` tells it whether the app is in
+development: Angular's server build leaves `NODE_ENV` to the environment. It prints nothing in a worker thread: `ng build` prerenders in one
+per processor core.
 
 ## Build
 
@@ -125,12 +127,17 @@ Every fetching method of `LocalessClientService` goes through its private `run()
 timers Node's `fetch` keeps after a response (a 3-second one) no longer hold server rendering; the task keeps the application unstable until
 the fetch settles, and the `setTimeout` until the caller has used the result (written `TransferState`, set a signal).
 
-## Adding a `provideLocaless()` Option
+## Adding an Option
 
-1. Add the field to both `LocalessOptions` (`src/localess.providers.ts`) and `LocalessConfig` (`src/localess.config.ts`) —
-   `provideLocaless()` spreads options into the `LOCALESS_CONFIG` value
-2. If it's forwarded to `localessClient()`, pass it through in `LocalessClientService` (`src/services/client.service.ts`)
-3. Update the options table in `docs/setup.md`
+To `provideLocaless()`, for what rendering needs:
+
+1. Add the field to `LocalessConfig` (`src/localess.config.ts`; `LocalessOptions` is the same type)
+2. Copy it into `config` in `provideLocaless()` (`src/localess.providers.ts`), which names each field so that a `token` in a shared object
+   does not get in
+3. Update its options table in `docs/setup.md`
+
+`provideLocalessClient()` takes every option of `localessClient()` but `origin` and `spaceId`, so a new one needs its row in `docs/setup.md`
+only.
 
 ## Upstream Changes
 

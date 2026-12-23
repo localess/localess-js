@@ -5,7 +5,9 @@ Everything comes from the one entry point, `@localess/angular`.
 ```typescript
 // Setup (docs/setup.md)
 export { provideLocaless }; // (options: LocalessOptions, ...features: LocalessFeature[]) => EnvironmentProviders[]
-export type { LocalessOptions }; // origin, spaceId, token, version, enableSync, cacheTTL, debug
+export type { LocalessOptions }; // origin, spaceId, enableSync, debug
+export { provideLocalessClient }; // (options: LocalessClientConfig) => EnvironmentProviders[]
+export type { LocalessClientConfig }; // LocalessClientOptions without origin and spaceId: token, version, cacheTTL, …
 export { withLocalessComponents }; // (components: LocalessComponentsMap, fallback?: AnySchemaComponent | false) => LocalessFeature
 export type { LocalessFeature }; // what withLocalessComponents() returns, for provideLocaless()
 export type { LocalessComponentsMap }; // Record<string, AnySchemaComponent | LocalessComponentLoader>
@@ -14,7 +16,8 @@ export type { AnySchemaComponent }; // Type<SchemaComponent<any>>
 export { isComponentLoader }; // (entry) => entry is LocalessComponentLoader
 export { LOCALESS_CONFIG }; // InjectionToken<LocalessConfig>: the options provideLocaless() was given
 export type { LocalessConfig }; // the same type as LocalessOptions
-export { defaultConfig }; // LOCALESS_CONFIG's value without provideLocaless(): empty origin, spaceId, token
+export { defaultConfig }; // LOCALESS_CONFIG's value without provideLocaless(): empty origin, spaceId
+export { LOCALESS_CLIENT_CONFIG }; // InjectionToken<LocalessClientConfig>: the options provideLocalessClient() was given; no default
 export { LOCALESS_COMPONENTS }; // InjectionToken<LocalessComponentsMap>, set by withLocalessComponents()
 export { LOCALESS_FALLBACK_COMPONENT }; // InjectionToken<AnySchemaComponent | false>, set by withLocalessComponents()
 
