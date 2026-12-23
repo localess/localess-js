@@ -21,5 +21,7 @@ describe('@localess/svelte public API', () => {
     expect(pkg.sanitizeUrl('javascript:alert(1)')).toBe('');
     expect(pkg.escapeAttr('"')).toBe('&quot;');
     expect(pkg.escapeHtml('<')).toBe('&lt;');
+    expect(pkg.localessTokenType('pub_abc')).toBe('public');
+    expect(pkg.localessTokenProblem('mgt_abc')).toContain('Management token');
   });
 });

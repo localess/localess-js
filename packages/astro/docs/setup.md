@@ -111,6 +111,7 @@ Create tokens in the space's settings in Localess, under Tokens.
 | Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
 `localessClient()` throws for a Management token, a token without a prefix, and `version: 'draft'` with a Public token.
+`localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code of your own.
 
 - **Read it from `astro:env/server`.** The build fails when a `<script>` or a hydrated component (`client:*`) imports a file that imports
   it, so the token cannot reach a browser by mistake.

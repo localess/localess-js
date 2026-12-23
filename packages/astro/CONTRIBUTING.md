@@ -18,13 +18,13 @@ it to `src/index.ts`'s re-exports rather than telling consumers to import `@loca
   sanctioned pass-through to consumers.
 - `src/client.ts` — the client file: `localessClient`, which wraps the one of `@localess/client` so it prints how it is configured. The app
   creates its own client with it; this package creates none.
-- `src/models/**` — the models module. `src/models/index.ts` re-exports what the package needs from the client (the `LocalessClient` and
-  `LocalessClientOptions` types) and `EventToApp` and `LiveEdit` from `@localess/live-preview`; `src/models/client.ts` holds
-  `LocalessOptions`, which has no client option. **Model types come from `@localess/model`**, imported by whichever file needs them, never
-  via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all with
-  `export type * from '@localess/model'`.
-- `src/utils/index.ts` — the utils module, for the client functions this package's own files need: `buildAssetQueryString` and
-  `logLocalessConfig`.
+- `src/models/**` — the models module. `src/models/index.ts` re-exports what the package needs from the client (the `LocalessClient`,
+  `LocalessClientOptions` and `LocalessTokenType` types) and `EventToApp` and `LiveEdit` from `@localess/live-preview`;
+  `src/models/client.ts` holds `LocalessOptions`, which has no client option. **Model types come from `@localess/model`**, imported by
+  whichever file needs them, never via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all
+  with `export type * from '@localess/model'`.
+- `src/utils/index.ts` — the utils module, for the client functions this package's own files need, `buildAssetQueryString` and
+  `logLocalessConfig`, and those `src/index.ts` re-exports, `localessTokenProblem` and `localessTokenType`.
 
 Everything else reaches the client through `'../models/index.js'` (types) or `'../utils/index.js'` (functions). Relative imports in
 TypeScript source carry a `.js` extension: the package is ESM-only (ADR 015), and its declarations must resolve under

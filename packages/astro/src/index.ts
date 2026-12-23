@@ -14,6 +14,7 @@ export {
   renderRichTextToHtml,
   sanitizeUrl,
 } from './richtext.js';
+export { localessTokenProblem, localessTokenType } from './utils/index.js';
 export type * from '@localess/model';
 export { findAsset, findLink, findReference, schemaTypeName } from '@localess/model';
 // Documented pass-through: consumers import everything from '@localess/astro'.

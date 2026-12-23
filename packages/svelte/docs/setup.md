@@ -125,7 +125,8 @@ Preview token works there too, and the client logs a warning once, but nothing s
 space.
 
 `localessClient()` throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a
-Public token with `version: 'draft'`.
+Public token with `version: 'draft'`. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
+of your own.
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN`.

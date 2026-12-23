@@ -31,8 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
   New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
   - `@localess/nuxt` runs the same check at build time, and `@localess/angular`'s `provideLocalessClient()` at startup.
-  - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
-    for app builds.
+  - `@localess/vue`, `@localess/react` (every entry point but `/vite`), `@localess/svelte` and `@localess/astro` re-export both functions
+    and the type, for `@localess/nuxt` and for app builds.
 - **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
   `@localess/react/vite`, `import 'virtual:localess-init'` is now `import 'virtual:localess'`.
 - **Every framework package: setting up rendering and fetching are two calls, and only the one that fetches takes a token.**

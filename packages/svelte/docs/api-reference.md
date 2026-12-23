@@ -6,6 +6,9 @@ Everything comes from the one entry point, `@localess/svelte`.
 // Setup and fetching (docs/setup.md, docs/fetching.md)
 export { defineLocaless }; // (options: LocalessOptions) => void: components, live editing, asset URLs; in the root layout's <script>
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: fetches; in a file of its own
+export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
+export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined
+export type { LocalessTokenType };
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
 export type { LocalessOptions }; // what defineLocaless() takes: origin, spaceId, components?, fallbackComponent?, enableSync?, debug?
 export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes

@@ -4,7 +4,7 @@
  * `@localess/live-preview` or the helpers of `@localess/model` directly — see
  * `packages/svelte/CONTRIBUTING.md`.
  */
-export { buildAssetQueryString, logLocalessConfig } from '@localess/client';
+export { buildAssetQueryString, localessTokenProblem, localessTokenType, logLocalessConfig } from '@localess/client';
 export {
   applyLiveEdit,
   createSyncController,

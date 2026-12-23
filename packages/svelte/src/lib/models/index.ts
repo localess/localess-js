@@ -11,7 +11,7 @@ export type {
   LocalessSvelteRichTextComponentProps,
   LocalessSvelteRichTextComponents,
 } from './rich-text.js';
-export type { LocalessClient, LocalessClientOptions } from '@localess/client';
+export type { LocalessClient, LocalessClientOptions, LocalessTokenType } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType, LiveEdit } from '@localess/live-preview';
 export type {

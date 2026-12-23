@@ -17,5 +17,14 @@ export {
 } from './components/LocalessRichText.svelte';
 export * from './models/index.js';
 export * from './stores/localess-sync.js';
-export { applyLiveEdit, findAsset, findLink, findReference, localessEditable, localessEditableField } from './utils/index.js';
+export {
+  applyLiveEdit,
+  findAsset,
+  findLink,
+  findReference,
+  localessEditable,
+  localessEditableField,
+  localessTokenProblem,
+  localessTokenType,
+} from './utils/index.js';
 export type * from '@localess/model';

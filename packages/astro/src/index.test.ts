@@ -12,6 +12,8 @@ import {
   LocalessApiError,
   localessEditable,
   localessIntegration,
+  localessTokenProblem,
+  localessTokenType,
   sanitizeUrl,
   schemaTypeName,
 } from './index.js';
@@ -45,6 +47,11 @@ describe('index barrel', () => {
   it('re-exports LocalessApiError as a constructible class, not erased as a type-only export', () => {
     expect(typeof LocalessApiError).toBe('function');
     expect(new LocalessApiError(404, 'Not Found', 'https://example.com', undefined, 'hint')).toBeInstanceOf(Error);
+  });
+
+  it('re-exports the token helpers of @localess/client', () => {
+    expect(localessTokenType('pub_abc')).toBe('public');
+    expect(localessTokenProblem('mgt_abc')).toContain('Management token');
   });
 
   it('no longer exports the removed plain-library API', async () => {

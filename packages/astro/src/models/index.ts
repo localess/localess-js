@@ -1,7 +1,7 @@
 export type { LocalessOptions } from './client.js';
 export type { LocalessComponentProps } from './localess-component-props.js';
 export type { LocalessSchemaProps } from './localess-schema-props.js';
-export type { LocalessClient, LocalessClientOptions } from '@localess/client';
+export type { LocalessClient, LocalessClientOptions, LocalessTokenType } from '@localess/client';
 export type { EventToApp, LiveEdit } from '@localess/live-preview';
 export type {
   LocalessRichTextAssetLink,

@@ -20,8 +20,9 @@ from `@localess/svelte` — never `@localess/client` directly. If something from
 - `utils/index.ts` — every plain **function** the package needs: `applyLiveEdit`, `createSyncController`, `isBrowser`, `isIframe`,
   `isServer`, `localessEditable`, `localessEditableField` from `@localess/live-preview` (the only file importing `@localess/live-preview`
   functions), `buildAssetQueryString` and `logLocalessConfig` from `@localess/client`, for the asset URLs and the configuration
-  `defineLocaless()` and `localessClient()` print, and `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file
-  importing its helpers; its types are imported anywhere). Not `localessClient` — see below.
+  `defineLocaless()` and `localessClient()` print, `localessTokenProblem` and `localessTokenType`, which `index.ts` re-exports, and
+  `findLink`, `findReference`, `findAsset` from `@localess/model` (the only file importing its helpers; its types are imported anywhere).
+  Not `localessClient` — see below.
 - `client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and
   `localessClient`: the client's own, which also prints how it is configured. The package itself never creates a client: the app does, in a
   file of its own, so a token never comes near the code that renders. Keep the two apart (`docs/decisions/001-server-side-only.md`).
