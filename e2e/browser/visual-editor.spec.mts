@@ -1,15 +1,16 @@
 import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
 import { components, newBlock, teaserCard } from '../mock-server/fixtures/components.mts';
-import { delta, draftOnly, gamma, readmeAsset, redAsset, richTextPage, translated } from '../mock-server/fixtures/fields.mts';
+import { alpha, beta, blueAsset, delta, draftOnly, readmeAsset, richTextPage, translated } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { richText } from '../mock-server/fixtures/rich-text.mts';
 import type { Button, Card, Fields, Page as HomePage, RichTextPage } from '../mock-server/fixtures/schemas.mts';
+import { heroAsset, space } from '../mock-server/fixtures/space.mts';
 import { metadataOf } from '../mock-server/server.mts';
-import type { FixtureDocument } from '../mock-server/types.mts';
+import type { FixtureAsset, FixtureDocument } from '../mock-server/types.mts';
 import { comparableHtml, markdownHtml, richTextHtml } from '../page-checks.mts';
-import { richTextVariants } from '../rich-text-variants.mts';
-import { currentPlayground, EDITOR_PAGE, MOCK_ORIGIN, published, richTextOf, settle, watch } from './helpers.mts';
+import { ASSET_BASE, richTextVariants } from '../rich-text-variants.mts';
+import { currentPlayground, EDITOR_PAGE, MOCK_API, MOCK_ORIGIN, published, richTextOf, settle, watch } from './helpers.mts';
 
 const PATH = '/de/fields/translated';
 
@@ -21,6 +22,9 @@ const IGNORED_EVENT_WAIT = 1000;
 
 /** A message the sync script in the iframe posted to the editor. */
 type Message = { owner: 'LOCALESS'; type: string } & Record<string, unknown>;
+
+/** What the links, references and assets of a document point to, by id. */
+type Maps = { links: object; references: object; assets: object };
 
 /** An event the editor posts to the page. */
 type EditorEvent = { type: string } & Record<string, unknown>;
@@ -572,54 +576,123 @@ test.describe('in the Visual Editor', () => {
     expect(watched.errors, 'console errors').toEqual([]);
   });
 
-  test('resolves the links, references and assets an edit points to, without a save', async ({ page, baseURL }) => {
-    const { liveEditing } = currentPlayground();
-    test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
-    const watched = watch(page);
-    const frame = await openInEditor(page, `${baseURL}${PATH}`);
-    await markLoaded(frame);
-    await typeOnceListening(page, frame);
+  test.describe('an edit that points to other targets', () => {
+    test.beforeEach(() => {
+      const { liveEditing } = currentPlayground();
+      test.skip(liveEditing === false || liveEditing === 'reload', 'applies no edit');
+    });
 
-    const draftOf = (item: FixtureDocument) => ({ ...metadataOf(item), locale: 'de', data: item.draft['de'] ?? item.draft['en'] });
-    const edited: Fields = {
-      ...fields,
-      text: 'Text (new targets)',
-      link: { kind: 'link', type: 'content', target: '_self', uri: gamma.id },
-      reference: { kind: 'reference', uri: draftOnly.id },
-      references: [
-        { kind: 'reference', uri: delta.id },
-        { kind: 'reference', uri: draftOnly.id },
-      ],
-      asset: { kind: 'asset', uri: redAsset.uri },
-      assets: [
-        { kind: 'asset', uri: readmeAsset.uri },
-        { kind: 'asset', uri: redAsset.uri },
-      ],
-    };
-    const maps = {
-      links: { [gamma.id]: metadataOf(gamma) },
-      references: { [delta.id]: draftOf(delta), [draftOnly.id]: draftOf(draftOnly) },
-      assets: { [redAsset.uri]: redAsset.metadata, [readmeAsset.uri]: readmeAsset.metadata },
-    };
-    const showsNewTargets = async (text: string) => {
-      const shown = (marker: string) => frame.locator(`[data-e2e="${marker}"]`);
-      await expect(shown('text').first()).toHaveText(text);
-      await expect(shown('link').first(), 'the link').toHaveAttribute('href', `/de/${gamma.fullSlug}`);
-      await expect(shown('reference').first(), 'the reference').toHaveText('Draft only (en)');
-      await expect(shown('references'), 'the references').toHaveText(['Delta (de)', 'Draft only (en)']);
-      await expect(shown('asset').first(), 'the image').toHaveAttribute('src', new RegExp(`/assets/${redAsset.uri}`));
-      await expect(shown('asset').first(), 'its width').toHaveAttribute('width', String(redAsset.metadata.width));
-      await expect(shown('asset-name').first(), 'its name').toHaveText(redAsset.metadata.name);
-      await expect(shown('assets'), 'the assets').toHaveText([readmeAsset.metadata.name, redAsset.metadata.name]);
-    };
+    const shown = (frame: Frame, marker: string): Locator => frame.locator(`[data-e2e="${marker}"]`);
 
-    await send(page, { type: 'change', documentId: translated.id, data: edited, ...maps });
-    await showsNewTargets('Text (new targets)');
-    await send(page, { type: 'input', documentId: translated.id, data: { ...edited, text: 'Text (without maps)' } });
-    await showsNewTargets('Text (without maps)');
+    /** The maps the editor sends with an edit that points to these documents and assets, as a draft fetch in `de` answers them. */
+    function mapsOf(targets: { links?: FixtureDocument[]; references?: FixtureDocument[]; assets?: FixtureAsset[] }): Maps {
+      const { links = [], references = [], assets = [] } = targets;
+      return {
+        links: Object.fromEntries(links.map(item => [item.id, metadataOf(item)])),
+        references: Object.fromEntries(
+          references.map(item => [item.id, { ...metadataOf(item), locale: 'de', data: item.draft['de'] ?? item.draft['en'] }])
+        ),
+        assets: Object.fromEntries(assets.map(item => [item.uri, item.metadata])),
+      };
+    }
 
-    expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
-    expect(watched.errors, 'console errors').toEqual([]);
+    /** Checks that the page shows `asset` whole: its address in the space, its metadata, and that the browser loaded it. */
+    async function expectImage(frame: Frame, asset: FixtureAsset): Promise<void> {
+      const image = shown(frame, 'asset');
+      const { name, alt = '', width, height } = asset.metadata;
+      await expect(image, 'the image').toHaveAttribute('src', `${ASSET_BASE}${asset.uri}`);
+      await expect(image, 'its alt text').toHaveAttribute('alt', alt);
+      await expect(image, 'its width').toHaveAttribute('width', String(width));
+      await expect(image, 'its height').toHaveAttribute('height', String(height));
+      await expect(image, 'its loaded width').toHaveJSProperty('naturalWidth', width);
+      await expect(shown(frame, 'asset-name'), 'its name').toHaveText(name);
+    }
+
+    test('resolves links, references and assets the page did not know, without a save', async ({ page, baseURL }) => {
+      const maps = mapsOf({ links: [delta], references: [delta, draftOnly], assets: [heroAsset, readmeAsset] });
+      const query = 'locale=de&resolveLink=true&resolveReference=true&resolveAsset=true';
+      const fetched = await page.request.get(
+        `${MOCK_API}cdn/v1/spaces/${space.id}/contents/slugs/${translated.fullSlug}?${query}&token=${space.publicToken}`
+      );
+      const known = (await fetched.json()) as Maps;
+      expect(known.links, 'the links the page knows').not.toHaveProperty([delta.id]);
+      for (const { id } of [delta, draftOnly]) expect(known.references, 'the references the page knows').not.toHaveProperty([id]);
+      expect(known.assets, 'the assets the page knows').not.toHaveProperty([heroAsset.uri]);
+
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await markLoaded(frame);
+      await typeOnceListening(page, frame);
+
+      const edited: Fields = {
+        ...fields,
+        text: 'Text (new targets)',
+        link: { kind: 'link', type: 'content', target: '_self', uri: delta.id },
+        reference: { kind: 'reference', uri: draftOnly.id },
+        references: [
+          { kind: 'reference', uri: delta.id },
+          { kind: 'reference', uri: draftOnly.id },
+        ],
+        asset: { kind: 'asset', uri: heroAsset.uri },
+        assets: [
+          { kind: 'asset', uri: readmeAsset.uri },
+          { kind: 'asset', uri: heroAsset.uri },
+        ],
+      };
+      const showsNewTargets = async (text: string) => {
+        await expect(shown(frame, 'text')).toHaveText(text);
+        await expect(shown(frame, 'link'), 'the link').toHaveAttribute('href', `/de/${delta.fullSlug}`);
+        await expect(shown(frame, 'reference'), 'the reference').toHaveText('Draft only (en)');
+        await expect(shown(frame, 'references'), 'the references').toHaveText(['Delta (de)', 'Draft only (en)']);
+        await expectImage(frame, heroAsset);
+        await expect(shown(frame, 'assets'), 'the assets').toHaveText([readmeAsset.metadata.name, heroAsset.metadata.name]);
+      };
+
+      await send(page, { type: 'change', documentId: translated.id, data: edited, ...maps });
+      await showsNewTargets('Text (new targets)');
+      await send(page, { type: 'input', documentId: translated.id, data: { ...edited, text: 'Text (without maps)' } });
+      await showsNewTargets('Text (without maps)');
+
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
+
+    test('changes a link to another site, clears every target, and puts them back', async ({ page, baseURL }) => {
+      const watched = watch(page);
+      const frame = await openInEditor(page, `${baseURL}${PATH}`);
+      await markLoaded(frame);
+      await typeOnceListening(page, frame);
+      const maps = mapsOf({ links: [beta], references: [alpha, beta], assets: [blueAsset] });
+      const link = shown(frame, 'link');
+
+      const outside: Fields = { ...fields, link: { kind: 'link', type: 'url', target: '_blank', uri: 'https://example.com/edited' } };
+      await send(page, { type: 'change', documentId: translated.id, data: outside, ...maps, links: {} });
+      await expect(link, 'the link to another site').toHaveAttribute('href', 'https://example.com/edited');
+      await expect(link, 'the link to another site').toHaveAttribute('target', '_blank');
+      await expect(link, "the link's type").toHaveText('url');
+
+      const targets = ['link', 'reference', 'references', 'asset', 'assets'];
+      const cleared = Object.fromEntries(Object.entries(fields).filter(([name]) => !targets.includes(name)));
+      await send(page, { type: 'change', documentId: translated.id, data: cleared, ...mapsOf({}) });
+      await expect(link, 'the cleared link').toHaveAttribute('href', '#');
+      await expect(link, 'the cleared link').not.toHaveAttribute('target', '_blank');
+      await expect(shown(frame, 'reference'), 'the cleared reference').toHaveText('none');
+      for (const marker of ['references', 'asset', 'asset-name', 'assets']) {
+        await expect(shown(frame, marker), `the cleared ${marker}`).toHaveCount(0);
+      }
+
+      await send(page, { type: 'change', documentId: translated.id, data: fields, ...maps });
+      await expect(link, 'the link put back').toHaveAttribute('href', `/de/${beta.fullSlug}`);
+      await expect(link, 'the link put back').not.toHaveAttribute('target', '_blank');
+      await expect(link, "the link's type").toHaveText('content');
+      await expect(shown(frame, 'reference'), 'the reference put back').toHaveText('Alpha (de)');
+      await expect(shown(frame, 'references'), 'the references put back').toHaveText(['Alpha (de)', 'Beta (de)']);
+      await expectImage(frame, blueAsset);
+      await expect(shown(frame, 'assets'), 'the assets put back').toHaveText([blueAsset.metadata.name]);
+
+      expect(await wasReloaded(frame), 'reloaded the page').toBe(false);
+      expect(watched.errors, 'console errors').toEqual([]);
+    });
   });
 
   test('applies live edits to every way a page renders a rich text and a markdown', async ({ page, baseURL }) => {

@@ -29,7 +29,8 @@ const PIXEL_PNG = Uint8Array.from(
   char => char.charCodeAt(0)
 );
 
-const hero: FixtureAsset = {
+/** An image with an alt text, in the `hero` of the blog post. */
+export const heroAsset: FixtureAsset = {
   uri: IDS.heroAsset,
   metadata: {
     id: IDS.heroAsset,
@@ -115,7 +116,7 @@ export const space: FixtureSpace = {
     edgeCases,
     edgeCasesLegacy,
   ],
-  assets: [hero, redAsset, blueAsset, readmeAsset],
+  assets: [heroAsset, redAsset, blueAsset, readmeAsset],
   schemas: schemaExports,
   translations: {
     published: translations,

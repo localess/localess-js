@@ -371,6 +371,10 @@ page. The tests check that:
 - a reload of the page tells the editor with `unload`, then pings again, reports its blocks and hooks them;
 - an `input` and a `change` event update the page without reloading it, an event for another document changes nothing, and a block an edit
   adds is hooked, so a click on it selects it;
+- an edit that points a link, a reference and an image to targets the page did not fetch shows them from the maps the event carries, the
+  image with its exact address and metadata, and loaded; they stay through an edit without maps. The fields page fetches the targets of
+  every locale, so the test first checks that the new ones (`targets/delta`, `targets/draft-only`, the `hero` image) are not among them;
+- a link changed to another site opens in a new tab, and a cleared link, reference and image disappear, then come back when put back;
 - a block type the page has never shown renders when an edit adds it, without a reload, and a click on it selects it: a `Button` on the
   `components` page, whose component file the playgrounds marked `lazyComponents` in `playgrounds.mts` (Angular and Analog, which register
   with `import()`) load only then; and `teaser-card` and `NewBlock` on Home, each by its component, the fallback component or the message,
