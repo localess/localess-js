@@ -28,5 +28,5 @@ export default defineConfig({
     gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
     name: 'localess',
   },
-  projects: PLAYGROUNDS.filter(playground => playground.spa).map(({ name }) => ({ name })),
+  projects: PLAYGROUNDS.filter(playground => playground.spa || playground.serve).map(({ name }) => ({ name })),
 });

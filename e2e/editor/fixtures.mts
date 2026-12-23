@@ -4,6 +4,9 @@ import { type Playground, PLAYGROUNDS } from '../playgrounds.mts';
 import { AppApi, type Item, ORIGIN, type Space } from './localess.mts';
 import { startSite } from './site.mts';
 
+/** The first port of the sites: each test worker has the one at its index. */
+const FIRST_PORT = 4710;
+
 /** The document the tests edit, in the space's default locale. */
 const DOCUMENT = 'fields/translated';
 
@@ -14,11 +17,17 @@ export class Editor {
   readonly document: Item;
   /** What the site logged as an error or threw. */
   readonly errors: string[] = [];
+  /** The browser's requests that carried the space's Preview token, which stays on the site's server. */
+  readonly leaks: string[] = [];
 
   constructor(page: Page, space: Space, siteUrl: string) {
     this.page = page;
     this.space = space;
     this.document = this.item(DOCUMENT);
+    page.on('request', request => {
+      const sent = `${request.url()} ${JSON.stringify(request.headers())} ${request.postData() ?? ''}`;
+      if (sent.includes(space.previewToken)) this.leaks.push(request.url().replaceAll(space.previewToken, '***'));
+    });
     page.on('pageerror', error => this.errors.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error' && message.location().url.startsWith(siteUrl)) this.errors.push(message.text());
@@ -92,15 +101,14 @@ export const test = base.extend<{ api: AppApi; editor: Editor }>({
   editor: async ({ api, context, page }, use, testInfo) => {
     const playground = currentPlayground();
     const space = await api.createSpace(playground.name);
-    const { url, server } = await startSite(playground, space, testInfo.outputPath('site'));
+    const { url, stop } = await startSite(playground, space, testInfo.outputPath('site'), FIRST_PORT + testInfo.parallelIndex);
     await api.addEnvironment(space, playground.name, `${url}/{locale}/{fullSlug}`);
     await context.route(
       requested => ![ORIGIN, url].includes(requested.origin),
       route => route.abort()
     );
     await use(new Editor(page, space, url));
-    server.closeAllConnections();
-    await new Promise(resolve => server.close(resolve));
+    await stop();
   },
 });
 

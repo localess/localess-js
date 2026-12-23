@@ -5,6 +5,7 @@ import { ORIGIN } from './localess.mts';
 
 test.afterEach(({ editor }) => {
   expect(editor.errors, 'errors in the site').toEqual([]);
+  expect(editor.leaks, 'requests with the Preview token').toEqual([]);
 });
 
 test('shows what is typed before it is saved, and selects the field clicked on the page', async ({ api, editor }) => {

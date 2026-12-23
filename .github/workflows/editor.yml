@@ -1,6 +1,6 @@
 name: Localess editor
 
-# Opens the browser-only playgrounds in the Visual Editor of a real Localess, from the platform's public Docker image
+# Opens the browser-only and the server-rendered playgrounds in the Visual Editor of a real Localess, from the platform's public Docker image
 # (e2e/README.md, "In the real Localess editor").
 #
 # A workflow of its own, not a step of publish.yml: it runs the platform's newest `dev` image, so a change there can fail it
@@ -37,8 +37,8 @@ jobs:
       - name: Build all packages
         run: npm run build
 
-      - name: Build the browser-only playgrounds
-        run: npm run test:playgrounds -- --only react-spa,vue-spa,svelte-kit-spa,angular-spa
+      - name: Build the browser-only and the server-rendered playgrounds
+        run: npm run test:playgrounds -- --only react-spa,vue-spa,svelte-kit-spa,angular-spa,next-ssr,react-router-ssr,tanstack-start-ssr,nuxt-ssr,svelte-kit-ssr,astro-ssr,angular-ssr,analog-ssr --no-serve
 
       - name: Install Chromium
         run: npx playwright install --with-deps --only-shell chromium
