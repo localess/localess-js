@@ -62,6 +62,7 @@ jobs:
         with:
           name: browser-test-results-${{ github.job }}
           path: e2e/browser/.results/
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
 
