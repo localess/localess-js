@@ -39,9 +39,9 @@ component is called `LocalessServerComponent` and adds no `data-ll-*` attributes
 
 Each registered component receives `LocalessSchemaProps<T>`: `data`, the optional maps `links`, `references` and `assets` (each `undefined`
 unless the content was fetched with `resolveLink`, `resolveReference` or `resolveAsset`), and `locale`, the locale the content was fetched
-in as the API resolved it (`content.locale`), for formatting dates and numbers. A schema component holds no hooks, so it may import from any
-entry point and render in a Server or a Client Component; import from the one the rest of the app uses. Spread `localessEditable(data)` on
-its root element and `localessEditableField` on the fields an editor should be able to click.
+in as the API resolved it (`content.locale`), for formatting dates and numbers. Import from `@localess/react`, which works in every app, a
+Next.js static export included; in App Router, keep the component [on the server](#interactive-blocks-in-nextjs-app-router). Spread
+`localessEditable(data)` on its root element and `localessEditableField` on the fields an editor should be able to click.
 
 ```tsx
 import { LocalessComponent, localessEditable, localessEditableField, resolveAsset } from '@localess/react';
@@ -70,6 +70,51 @@ resolves its links, references and asset metadata from them, and formats with th
   ))}
 </main>
 ```
+
+### Interactive blocks in Next.js App Router
+
+Keep schema components Server Components. The server's `defineLocaless()` does not reach `'use client'` files, so in one `resolveAsset()`
+returns `''` and a nested `LocalessComponent` finds no component. For state or event handlers, keep the block on the server and pass the
+resolved URLs and the rendered children to a small `'use client'` component:
+
+```tsx
+// components/localess/gallery.tsx (Server Component), registered in defineLocaless()
+import { LocalessComponent, localessEditable, resolveAsset } from '@localess/react';
+import type { LocalessSchemaProps } from '@localess/react';
+import type { Gallery as GalleryData } from '../../.localess/localess';
+import { Carousel } from './carousel';
+
+export default function Gallery({ data, links, references, assets, locale }: LocalessSchemaProps<GalleryData>) {
+  return (
+    <section {...localessEditable(data)}>
+      <Carousel images={data.images?.map(image => resolveAsset(image, { w: 800 })) ?? []}>
+        {data.items?.map(item => (
+          <LocalessComponent key={item._id} data={item} links={links} references={references} assets={assets} locale={locale} />
+        ))}
+      </Carousel>
+    </section>
+  );
+}
+```
+
+```tsx
+// components/localess/carousel.tsx
+'use client';
+import { useState } from 'react';
+
+export function Carousel({ images, children }: { images: string[]; children?: React.ReactNode }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <div>
+      {images.length > 0 && <img src={images[index]} alt="" onClick={() => setIndex((index + 1) % images.length)} />}
+      {children}
+    </div>
+  );
+}
+```
+
+The exception is a page that renders its blocks in the browser and calls `defineLocaless()` there, such as
+[live editing on a static export](prerendering.md#live-editing-on-a-static-export): there every block is client code and may hold hooks.
 
 ### Editor attributes
 

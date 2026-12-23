@@ -16,7 +16,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | Next.js App Router: Server Components, and `'use client'` files | `@localess/react/rsc` |
 | A client-rendered app, or a `'use client'` file outside App Router | `@localess/react` |
 | Server rendering without live editing | `@localess/react/ssr` |
-| Next.js `output: 'export'` with live editing | `/ssr` in the page, `@localess/react` in its `'use client'` file |
+| Next.js `output: 'export'` with live editing (never `/rsc`) | `/ssr` in the page, `@localess/react` in its `'use client'` file |
 | `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite | `@localess/react/vite` |
 
 Details: `docs/entry-points.md`.
@@ -26,11 +26,12 @@ Details: `docs/entry-points.md`.
 - **`defineLocaless()` renders, `localessClient()` fetches.** Only the client takes a token;
   `defineLocaless()` (components, live editing) returns nothing. Keep the client in a server-only
   file (`import 'server-only'` in Next.js, `*.server.ts` in React Router and TanStack Start).
-- **Tokens: keep a Preview token on the server.** A browser that fetches gets a Public
-  one. The SDK accepts both, so nothing stops a leak. `mgt_…` tokens are for `@localess/cli`.
-- **A `'use client'` file rendering `@localess/react`'s `LocalessDocument` needs its own
-  `defineLocaless()`**: the server's call does not reach the browser. `/rsc`'s needs none.
-- **No fetching hook:** a browser-only app uses a router loader, TanStack Query or SWR.
+- **Tokens: a Preview token stays on the server**, and `localessClient()` throws for one in a browser;
+  a browser that fetches gets a Public one. `mgt_…` tokens are for `@localess/cli`.
+- **In Next.js, the server's `defineLocaless()` does not reach `'use client'` files:** `resolveAsset`
+  returns `''` there and `LocalessComponent` finds nothing. Keep schema components on the server.
+  Only a file rendering `@localess/react`'s `LocalessDocument` calls it again.
+- **No fetching hook:** use a router loader, TanStack Query or SWR.
 - **Import from an `@localess/react` entry point, never `@localess/client`.**
 - **Components are matched on `data._schema`** (with the underscore). The Vite plugin's
   `componentsDir` matches by type name: `hero-banner.tsx` serves `HeroBanner`.
@@ -45,9 +46,8 @@ Details: `docs/entry-points.md`.
 - **Build asset URLs with `resolveAsset`, `resolveAssetOriginal` or `resolveAssetDownload`**, never
   `download` or `f: 'original'`.
 - **In Next.js, cache with `fetchInit`**: Next.js cannot revalidate `cacheTTL`'s cache.
-- **Type content from one source:** `npx @localess/cli type generate` (after `login`) writes
-  `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema` instead.
-  `Content` and `LocalessSchemaProps` come from `@localess/react`.
+- **Type content from one source:** `npx @localess/cli type generate` writes
+  `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
 
 ## Docs
 

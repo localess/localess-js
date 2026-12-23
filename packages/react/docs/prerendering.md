@@ -5,9 +5,26 @@
 Use `@localess/react/ssr`, the smallest bundle. Its renderers are `LocalessServerComponent` and `LocalessServerDocument`: the same schema
 lookup and fallback as `LocalessComponent` and `LocalessDocument`, with no editor attributes and no sync.
 
+Under Next.js `output: 'export'`, import nothing from `/rsc`: its `LocalessDocument` stops the build with "Server Actions are not supported
+with static export", and with webpack so does any other value from it. The file that sets the SDK up imports from `/ssr`, and the schema
+components from `@localess/react`:
+
+```ts
+// lib/localess.ts, imported by the layout too
+import 'server-only'; // the build fails if a Client Component imports this file
+import { defineLocaless, localessClient } from '@localess/react/ssr';
+import { Footer, HeroSection, Page } from '@/components/localess';
+
+const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
+
+export const client = localessClient({ ...space, token: process.env.LOCALESS_API_TOKEN! });
+
+defineLocaless({ ...space, components: { Page, HeroSection, Footer } });
+```
+
 ```tsx
 import { LocalessServerDocument } from '@localess/react/ssr';
-import { client } from '@/lib/localess'; // calls defineLocaless() too: setup.md
+import { client } from '@/lib/localess';
 import type { Page } from '../../.localess/localess';
 
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {

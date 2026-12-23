@@ -404,7 +404,7 @@ export const client = localessClient({
   ...space,
   token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment, a Public token on production
   version: preview ? 'draft' : undefined,
-  cacheTTL: preview ? false : 300,
+  fetchInit: preview ? { cache: 'no-store' } : { next: { revalidate: 3600 } }, // cached by Next.js, for up to an hour
 });
 
 // Sets up rendering. It takes no token.

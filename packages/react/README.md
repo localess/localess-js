@@ -50,7 +50,7 @@ npm install @localess/react
 | Next.js App Router: Server Components, and `'use client'` files    | `@localess/react/rsc`                                            |
 | A client-rendered app, or a `'use client'` file outside App Router | `@localess/react`                                                |
 | Server rendering without live editing                              | `@localess/react/ssr`                                            |
-| Next.js `output: 'export'` with live editing                       | `/ssr` in the page, `@localess/react` in its `'use client'` file |
+| Next.js `output: 'export'` with live editing (never `/rsc`)        | `/ssr` in the page, `@localess/react` in its `'use client'` file |
 | `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite  | `@localess/react/vite`                                           |
 
 The default entry point's `LocalessDocument` calls React hooks: render it from a `'use client'` file. Details:
@@ -75,7 +75,7 @@ export const client = localessClient({
   ...space,
   token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment, a Public token on production
   version: preview ? 'draft' : undefined,
-  cacheTTL: preview ? false : 300,
+  fetchInit: preview ? { cache: 'no-store' } : { next: { revalidate: 3600 } }, // cached by Next.js, for up to an hour
 });
 
 // Sets up rendering. It takes no token.

@@ -22,11 +22,14 @@ Use `@localess/react/rsc`. Its `LocalessDocument` is a Server Component; live ed
 registration is needed in the browser. It needs a live server at request time: it works with the `default` and `standalone` outputs, not
 `output: 'export'`.
 
-For `output: 'export'`:
+For `output: 'export'`, **import nothing from `/rsc`**, in any file. Its `LocalessDocument` stops the build with "Server Actions are not
+supported with static export", and with webpack (`next build --webpack`) so does any other value from it, even a helper in a schema
+component. Instead:
 
 - Without live editing, use `@localess/react/ssr` (`LocalessServerComponent`, `LocalessServerDocument`).
 - With live editing, render the default export's client-side `LocalessDocument` in a `'use client'` file that calls `defineLocaless()`
   itself. See [prerendering.md](prerendering.md#live-editing-on-a-static-export).
+- Schema components import from `@localess/react` in both cases.
 
 ## What `/ssr` leaves out
 
