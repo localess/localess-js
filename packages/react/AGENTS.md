@@ -19,19 +19,19 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | Next.js `output: 'export'` with live editing | `/ssr` in the page, `@localess/react` in its `'use client'` file |
 | `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite | `@localess/react/vite` |
 
-The default export's `LocalessDocument` and `useLocaless` call React hooks and fail in a Server
-Component. Details: `docs/entry-points.md`.
+Details: `docs/entry-points.md`.
 
 ## Rules
 
-- **Tokens: keep a Preview token on the server; give the browser a Public token** (published content
-  only): the SDK accepts both, so nothing stops a leak. Browser code: a client-side `localessInit()`,
-  `useLocaless`, the Vite plugin's `token`. Management tokens (`mgt_…`) are for `@localess/cli`.
-- **A `'use client'` file using `useLocaless`, the client-side `LocalessDocument` or a sync function
-  needs its own `localessInit()`** with a Public token: the server's call does not reach the browser
-  bundle. `/rsc`'s `LocalessDocument` needs none.
-- **Import from an `@localess/react` entry point, never `@localess/client`.** Build scripts that need
-  their own client use `localessClient` from `@localess/react/ssr`.
+- **`localessInit()` renders, `localessClient()` fetches.** Only the client takes a token;
+  `localessInit()` (components, live editing) returns nothing. Keep the client in a server-only
+  file (`import 'server-only'` in Next.js, `*.server.ts` in React Router and TanStack Start).
+- **Tokens: keep a Preview token on the server.** A browser that fetches gets a Public
+  one. The SDK accepts both, so nothing stops a leak. `mgt_…` tokens are for `@localess/cli`.
+- **A `'use client'` file rendering `@localess/react`'s `LocalessDocument` needs its own
+  `localessInit()`**: the server's call does not reach the browser. `/rsc`'s needs none.
+- **No fetching hook:** a browser-only app uses a router loader, TanStack Query or SWR.
+- **Import from an `@localess/react` entry point, never `@localess/client`.**
 - **Components are matched on `data._schema`** (with the underscore). The Vite plugin's
   `componentsDir` matches by type name: `hero-banner.tsx` serves `HeroBanner`.
 - **Fetch with `resolveLink: true`** (and `resolveReference`, `resolveAsset` as needed) and **pass
@@ -56,8 +56,9 @@ Open only the file the task needs.
 | File | Read it to |
 |---|---|
 | `docs/entry-points.md` | choose an import path; what `/ssr` and `/rsc` include and leave out |
-| `docs/setup.md` | pick a token; call `localessInit()`, register components, use generated types, fetch content in a locale, route CMS pages, cache and revalidate in Next.js, set up Next.js App Router |
-| `docs/components.md` | render content with `LocalessComponent`, `LocalessDocument`, `useLocaless` or `useLocalessContent`; write a schema component; add editor attributes |
+| `docs/setup.md` | set up `localessInit()` and `localessClient()`; pick a token; register components; use generated types; fetch in a locale; route CMS pages; cache and revalidate in Next.js |
+| `docs/browser-fetching.md` | fetch in a browser-only app: a router loader, TanStack Query, SWR, `useEffect` |
+| `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |
 | `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router v7, TanStack Start or Next.js |
 | `docs/vite-plugin.md` | set up `@localess/react/vite`; a page route; components from a folder; `fallbackComponent` |

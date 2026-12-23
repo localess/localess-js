@@ -9,10 +9,10 @@ there's no request-time server. It fetches with `@localess/react/ssr` at build t
 
 - Fully static-exported Next.js app reading Localess content at **build time**
 - **Live editing in the Visual Editor** on the static export: `src/app/[[...path]]/page-client.tsx` (`'use client'`) calls `localessInit()`
-  again in the browser, with the public token, `enableSync: true` and the components, and renders the default export's `LocalessDocument`,
-  which applies the editor's edits in the browser. Next.js bundles Client Components apart from the server's, so the server's call leaves
-  the browser without a registry. Sync does nothing outside an iframe, so one build serves visitors and the editor here; for a real site,
-  build twice instead: the public site with sync off, and a preview build for the editor with it on
+  with the components and `enableSync: true`, and renders the default export's `LocalessDocument`, which applies the editor's edits in the
+  browser. It takes no token, so there is none in any file of the site, which `npm run test:playgrounds` checks. Sync does nothing outside
+  an iframe, so one build serves visitors and the editor here; for a real site, build twice instead: the public site with sync off, and a
+  preview build for the editor with it on
 - Every locale pre-rendered via `generateStaticParams()` in `src/app/[[...path]]/page.tsx` — one static HTML file per page and locale, plus
   `/`, which redirects to the default locale
 - The same active-locale nav link + theme toggle UX patterns as the `next-ssr` playground, still purely client-side additions on top of the
@@ -27,7 +27,7 @@ there's no request-time server. It fetches with `@localess/react/ssr` at build t
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)).
 
 ```bash
@@ -39,8 +39,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run build` to prod
 
 ## Point it at your own Localess space
 
-Edit the `localessInit(...)` call in `src/shared/utils/locales.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock
-Localess API's values) with your own. Because this build is static, the token is only ever read at build time, never shipped to the browser.
+Replace `origin` and `spaceId` in `src/shared/utils/localess-options.ts`, and `token` in `src/shared/utils/localess.ts` (pre-filled with the
+mock Localess API's values), with your own. The token is only read at build time, never shipped to the browser.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -49,8 +49,8 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 
 | File                                      | Shows                                                                                                                                                                                                                                                                                          |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/utils/locales.ts`             | The build's `localessInit()` from `@localess/react/ssr`, which fetches the pages                                                                                                                                                                                                               |
-| `src/shared/utils/localess-options.ts`    | The options both `localessInit()` calls share, with the public token                                                                                                                                                                                                                           |
+| `src/shared/utils/localess.ts`            | The client that fetches the pages at build time, with the token                                                                                                                                                                                                                                |
+| `src/shared/utils/localess-options.ts`    | The origin and space both sides share                                                                                                                                                                                                                                                          |
 | `src/shared/utils/localess-components.ts` | The components map, registered in the browser                                                                                                                                                                                                                                                  |
 | `src/app/[[...path]]/page-client.tsx`     | The browser's `localessInit()` with `enableSync: true`, and the client-side `LocalessDocument`                                                                                                                                                                                                 |
 | `src/app/[[...path]]/page.tsx`            | `generateStaticParams()` enumerating every locale × slug combination                                                                                                                                                                                                                           |

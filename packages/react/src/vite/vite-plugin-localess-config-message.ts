@@ -25,13 +25,16 @@ function countComponentFiles(root: string, componentsDir: string, fallbackCompon
  * prints none. A Vitest run, which loads the app's Vite config too, prints nothing.
  */
 export function vitePluginLocalessConfigMessage(options: LocalessOptions): Plugin {
-  const { componentsDir, components, fallbackComponent, ...settings } = options;
+  const { origin, spaceId, debug, enableSync, componentsDir, components, fallbackComponent } = options;
   let config: ResolvedConfig;
   const print = () =>
     logLocalessConfig(
       {
-        ...settings,
         sdk: '@localess/react',
+        origin,
+        spaceId,
+        debug,
+        enableSync,
         fallbackComponent,
         components: {
           registered: Object.keys(components ?? {}).length,

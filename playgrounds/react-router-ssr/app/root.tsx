@@ -9,9 +9,9 @@ import {
   useLocation,
   useRouteLoaderData,
 } from "react-router";
-import { getLocalessClient } from "@localess/react";
 
 import type { Route } from "./+types/root";
+import { client } from "~/shared/server/localess.server";
 import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from "~/shared/utils/locales";
 import { resolveLocaleAndSlug } from "~/shared/utils/route";
 import { ThemeToggle } from "~/components/theme-toggle";
@@ -26,7 +26,7 @@ export function meta() {
 
 export async function loader({ params }: Route.LoaderArgs) {
   const { locale } = resolveLocaleAndSlug(params["*"]);
-  return { translations: await getLocalessClient().getTranslations(locale ?? SPACE_DEFAULT_LOCALE) };
+  return { translations: await client.getTranslations(locale ?? SPACE_DEFAULT_LOCALE) };
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import type {Content} from "@localess/react/ssr";
-import {localeName, localessClient, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
+import {localeName, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
+import {client} from "@/shared/utils/localess";
 import {resolveLocaleAndSlug} from "@/shared/utils/route";
 import {LocalessContentData} from "@/shared/models/localess";
 import {ThemeToggle} from "@/components/theme-toggle";
@@ -11,7 +12,7 @@ import PageClient from "./page-client";
 // server, so every navigable locale/slug combination needs its own statically generated
 // page via `generateStaticParams` rather than being resolved on demand.
 export async function generateStaticParams() {
-  const links = await localessClient.getLinks({kind: 'document'});
+  const links = await client.getLinks({kind: 'document'});
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
   return LOCALES.flatMap(locale => {
@@ -26,7 +27,7 @@ export async function generateStaticParams() {
 }
 
 async function fetchData(locale: string | undefined, slug: string): Promise<Content<LocalessContentData>> {
-  return localessClient.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+  return client.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
 }
 
 export default async function Home({params}: PageProps<'/[[...path]]'>) {
@@ -38,7 +39,7 @@ export default async function Home({params}: PageProps<'/[[...path]]'>) {
   if (!locale) notFound();
   const [document, translations] = await Promise.all([
     fetchData(locale, slug),
-    localessClient.getTranslations(locale),
+    client.getTranslations(locale),
   ]);
   return (
     <div className="flex flex-col w-full gap-8 mx-auto max-w-5xl">

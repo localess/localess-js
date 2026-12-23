@@ -6,14 +6,17 @@ reads Localess in the browser, with a **public** token, through `@localess/react
 
 ## What this demonstrates
 
-- `localessInit()` called once in `src/main.tsx`, before the app renders, with a **public** token, which is in the bundle every visitor
-  downloads, a hand-written component map, and `enableSync` for the Visual Editor's live edits
-- Fetching in the browser with `useLocalessContent()` in `src/pages/content-page.tsx`: its `status` tells loading, the document (`ready`,
-  rendered with `<LocalessDocument>`), a missing page (`not-found`, `data-e2e="not-found"`) and Localess being down (`error`,
-  `data-e2e="error"`) apart, which a browser-only app has no server to answer for
-- **Translations** for the header: `src/layout.tsx` reads `getTranslations()` for the URL's locale in the browser with
-  `getLocalessClient()`, and names each locale from the `locale.<id>` keys (`localeName()` in `src/utils/locales.ts`), falling back to the
-  built-in names when they cannot load
+- `src/localess.ts` creates the client with `localessClient()` and a **public** token, which is in the bundle every visitor downloads
+- `localessInit()` called once in `src/main.tsx`, before the app renders, with a hand-written component map and `enableSync` for the Visual
+  Editor's live edits. It takes no token
+- Fetching in the browser with a route's `loader` in `src/pages/content-page.tsx`. The router shows the page once its document is there,
+  rendered with `<LocalessDocument>`, and `ContentError` when the loader threw: a missing page (`data-e2e="not-found"`) or Localess being
+  down (`data-e2e="error"`), which a browser-only app has no server to answer for. Other ways, such as TanStack Query, SWR or `useEffect`,
+  are in [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/browser-fetching.md)
+- **Translations** for the header: the layout route's `loader` in `src/layout.tsx` reads `getTranslations()` for the URL's locale, and names
+  each locale from the `locale.<id>` keys (`localeName()` in `src/utils/locales.ts`), falling back to the built-in names when they cannot
+  load. `shouldRevalidate` in `src/router.tsx` runs it again when the locale changes, which the router does not do by itself: the locale is
+  in the child route's part of the URL
 - **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` in `src/router.tsx`, a path outside every
   locale is the missing page, and content links keep the page's locale (`localeHref()` in `src/utils/route.ts`) and go through the router
   (`src/components/content-link.tsx`)
@@ -35,18 +38,19 @@ SPA needs.
 
 ## Point it at your own Localess space
 
-Edit the `localessInit({...})` options in `src/main.tsx`: replace `origin`, `spaceId` and `token` with your own, and keep the token a
-**Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the
-header reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin`, `spaceId` and `token` in `src/localess.ts` with your own, and keep the token a **Public** one. Then set
+`SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the header reads,
+`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                              | Shows                                                                                                                                                                                                                                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.tsx`                    | `localessInit()` with a public token and the component map                                                                                                                                                                                                                                     |
-| `src/router.tsx`                  | `/` to the default locale, and every other path to `ContentPage`                                                                                                                                                                                                                               |
-| `src/pages/content-page.tsx`      | `useLocalessContent()`: the document, the missing page and the error message                                                                                                                                                                                                                   |
-| `src/layout.tsx`                  | Translations for the header, read in the browser, and the active-locale nav                                                                                                                                                                                                                    |
+| `src/localess.ts`                 | The space, and `localessClient()` with a public token                                                                                                                                                                                                                                          |
+| `src/main.tsx`                    | `localessInit()` with the component map                                                                                                                                                                                                                                                        |
+| `src/router.tsx`                  | The routes with their loaders, `/` to the default locale, and when the translations load again                                                                                                                                                                                                 |
+| `src/pages/content-page.tsx`      | `contentLoader`, the document, and the missing page and error message in `ContentError`                                                                                                                                                                                                        |
+| `src/layout.tsx`                  | `layoutLoader`: translations for the header, read in the browser; and the active-locale nav                                                                                                                                                                                                    |
 | `src/components/localess/`        | The schema components                                                                                                                                                                                                                                                                          |
 | `src/components/content-link.tsx` | A content link through the router, or a plain anchor for a URL or `#`                                                                                                                                                                                                                          |
 | `src/components/rich-text/`       | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |

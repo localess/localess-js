@@ -53,6 +53,15 @@ describe('logLocalessConfig', () => {
     );
   });
 
+  it('leaves out the rows of the client in a package that sets up rendering alone', () => {
+    const { token: _token, ...rendering } = base;
+    const log = vi.fn();
+    logLocalessConfig(rendering, log);
+
+    expect(log.mock.calls[0][0]).toMatch(/ Components +2 registered\n/);
+    expect(log.mock.calls[0][0]).not.toMatch(/ (Token|Version|Cache) /);
+  });
+
   it('does not mark a value that was set, even to the default', () => {
     expect(row('Visual Editor', { enableSync: true })).toBe('enabled');
     expect(row('Visual Editor', { enableSync: false })).toBe('disabled');

@@ -76,6 +76,12 @@ const translations = Object.fromEntries(
  */
 export const ANY_PREVIEW_TOKEN = /(?<![A-Za-z0-9_])prv_[A-Za-z0-9]{38}(?![A-Za-z0-9])/;
 
+/** A token of any type, for the playgrounds whose browser is given none. */
+export const ANY_TOKEN = /(?<![A-Za-z0-9_])(?:pub|prv|mgt)_[A-Za-z0-9]{38}(?![A-Za-z0-9])/;
+
+/** A token that is secret: Preview or Management. No browser is given one, whatever the playground. */
+export const ANY_SECRET_TOKEN = /(?<![A-Za-z0-9_])(?:prv|mgt)_[A-Za-z0-9]{38}(?![A-Za-z0-9])/;
+
 /**
  * The mock space. Its id and tokens are made up: they exist only here, so CI and the playgrounds need no real
  * credentials.

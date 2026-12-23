@@ -26,9 +26,10 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
  *
  * @example
  * ```tsx
- * import { getLocalessClient, LocalessDocument } from '@localess/react/rsc';
+ * import { LocalessDocument } from '@localess/react/rsc';
+ * import { client } from '@/lib/localess';
  *
- * const content = await getLocalessClient().getContentBySlug('home', { locale });
+ * const content = await client.getContentBySlug('home', { locale });
  * return <LocalessDocument document={content} />;
  * ```
  */

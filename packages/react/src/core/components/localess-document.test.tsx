@@ -12,7 +12,7 @@ vi.mock('../client.js', async importOriginal => {
 
 import { localessSyncOnDocument } from '../client.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;

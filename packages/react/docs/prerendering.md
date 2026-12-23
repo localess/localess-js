@@ -6,12 +6,13 @@ Use `@localess/react/ssr`, the smallest bundle. Its renderers are `LocalessServe
 lookup and fallback as `LocalessComponent` and `LocalessDocument`, with no editor attributes and no sync.
 
 ```tsx
-import { getLocalessClient, LocalessServerDocument } from '@localess/react/ssr';
+import { LocalessServerDocument } from '@localess/react/ssr';
+import { client } from '@/lib/localess'; // calls localessInit() too: setup.md
 import type { Page } from '../../.localess/localess';
 
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
   const { locale } = await params;
-  const content = await getLocalessClient().getContentBySlug<Page>('home', {
+  const content = await client.getContentBySlug<Page>('home', {
     locale,
     resolveLink: true,
     resolveReference: true,
@@ -26,26 +27,22 @@ Under Next.js `output: 'export'` there is no server at request time, so `/rsc`'s
 client-side `LocalessDocument` (`import { LocalessDocument } from "@localess/react"`) instead. It keeps the document in state and applies
 editor events in the browser.
 
-It needs a second `localessInit()`, in the browser. Next.js bundles Server and Client Components into separate module graphs, and
-`localessInit()` stores the registry and the sync flag in module state, so a call made only on the server leaves the browser graph empty.
-This is true under every output mode; the static export only makes it the one place you need it.
-
-Call `localessInit()` again in the `'use client'` file that renders `LocalessDocument`, with a public token (read-only, published content
-and translations only). Never use the secret token here: this file is shipped to the browser.
+Next.js bundles Server and Client Components into separate module graphs, and `localessInit()` stores the components and the sync flag in
+module state. The blocks render in the Client Component here, so call `localessInit()` in the `'use client'` file that renders
+`LocalessDocument`, not in a server file. It takes no token: the page already holds its content, and the editor sends the edits.
 
 ```tsx
 // app/[locale]/page-client.tsx
 'use client';
 import { localessInit, LocalessDocument } from '@localess/react';
 import type { Content } from '@localess/react';
-import { components } from '@/localess.config'; // the same map the server-side call uses
+import { Footer, HeroSection, Page } from '@/components/localess';
 
 localessInit({
   origin: process.env.NEXT_PUBLIC_LOCALESS_ORIGIN!,
   spaceId: process.env.NEXT_PUBLIC_LOCALESS_SPACE_ID!,
-  token: process.env.NEXT_PUBLIC_LOCALESS_PUBLIC_TOKEN!, // a public token, never the secret one
   enableSync: process.env.NEXT_PUBLIC_LOCALESS_PREVIEW === 'true',
-  components,
+  components: { Page, HeroSection, Footer },
 });
 
 export default function PageClient({ content }: { content: Content }) {
@@ -53,12 +50,23 @@ export default function PageClient({ content }: { content: Content }) {
 }
 ```
 
-The page that renders it is a Server Component that fetches at build time and passes the content down. `components` lives in a module of its
-own so both calls import the same map:
+The page that renders it is a Server Component that fetches at build time and passes the content down. The client is in a file only Server
+Components import, so its token is in no file of the site:
+
+```ts
+// lib/localess.ts
+import { localessClient } from '@localess/react/ssr';
+
+export const client = localessClient({
+  origin: process.env.LOCALESS_ORIGIN!,
+  spaceId: process.env.LOCALESS_SPACE_ID!,
+  token: process.env.LOCALESS_API_TOKEN!,
+});
+```
 
 ```tsx
 // app/[locale]/page.tsx
-import { getLocalessClient } from '@localess/react/ssr';
+import { client } from '@/lib/localess';
 import type { Page } from '../../.localess/localess';
 import PageClient from './page-client';
 
@@ -70,51 +78,39 @@ export function generateStaticParams() {
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const content = await getLocalessClient().getContentBySlug<Page>('home', { locale, resolveLink: true, resolveReference: true });
+  const content = await client.getContentBySlug<Page>('home', { locale, resolveLink: true, resolveReference: true });
   return <PageClient content={content} />;
 }
 ```
 
 A static export is fixed at build time: editors see the content of the last build, with their live edits on top, until the next build. Build
-the site twice: the public export with sync off, and a preview export for the editor with `NEXT_PUBLIC_LOCALESS_PREVIEW=true` (and a
-server-side `localessInit()` with `version: 'draft'` and a Preview token), and rebuild the preview on publish.
-
-The server-side call keeps the secret token for build-time fetching. Within one module graph, every entry point shares the same state:
-`localessInit` from `@localess/react` and `getLocalessClient` from `@localess/react/ssr` read the same client.
+the site twice: the public export with sync off, and a preview export for the editor with `NEXT_PUBLIC_LOCALESS_PREVIEW=true` and a client
+with a Preview token and `version: 'draft'`, and rebuild the preview on publish.
 
 For `default` and `standalone` builds, prefer `/rsc`'s `LocalessDocument`, which needs none of this.
 
-**React Router v7 (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no second call: the `localess()` Vite plugin's
+**React Router v7 (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no call of yours: the `localess()` Vite plugin's
 `virtual:localess-init` sets up the build and the browser alike. Set `enableSync: true` in `localess()`, import `virtual:localess-init` in a
-module the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s. The plugin's `token` reaches
-the browser: use a Public token.
+module the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s.
 
-## Prerendering pages: two clients are expected
+## Prerendering pages
 
-To prerender CMS pages, the build needs the list of paths before it renders any page. Where that list is computed decides how many clients
-you build.
+To prerender CMS pages, the build needs the list of paths before it renders any page. Read it with the client the pages use.
 
-**React Router v7 and TanStack Start** compute the list in their config file, which runs as plain Node before any Vite plugin or virtual
-module exists. `virtual:localess-init` cannot be imported there, so build a separate client with `localessClient` from
-`@localess/react/ssr`. The pages themselves later render in the SSR module graph, where `virtual:localess-init` builds the app's client. Two
-clients is correct, not something to merge; they call different endpoints (`getLinks` there, `getContentBySlug` here), so nothing is fetched
-twice. Share the `{ origin, spaceId, token }` object if you want one source.
+**React Router v7 and TanStack Start** compute the list in their config file, which runs before any Vite plugin or virtual module exists.
+Import the client's file there by a relative path. It works because that file imports only `@localess/react/ssr`, not
+`virtual:localess-init`:
 
 ```ts
 // react-router.config.ts
 import type { Config } from '@react-router/dev/config';
-import { localessClient } from '@localess/react/ssr';
-
-async function getPrerenderPaths(): Promise<string[]> {
-  const client = localessClient({ origin: '...', spaceId: '...', token: '...' });
-  const links = await client.getLinks({ kind: 'document' });
-  return Object.values(links).map(link => `/${link.fullSlug}`);
-}
+import { client } from './app/localess.server';
 
 export default {
   ssr: false,
   async prerender() {
-    return getPrerenderPaths();
+    const links = await client.getLinks({ kind: 'document' });
+    return Object.values(links).map(link => `/${link.fullSlug}`);
   },
 } satisfies Config;
 ```
@@ -123,42 +119,36 @@ export default {
 // vite.config.ts (TanStack Start)
 import { defineConfig } from 'vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
-import { localessClient } from '@localess/react/ssr';
 import { localess } from '@localess/react/vite';
-
-async function getPrerenderPaths(): Promise<string[]> {
-  const client = localessClient({ origin: '...', spaceId: '...', token: '...' });
-  const links = await client.getLinks({ kind: 'document' });
-  return Object.values(links).map(link => `/${link.fullSlug}`);
-}
+import { client } from './src/localess.server';
 
 export default defineConfig(async () => {
-  const pages = await getPrerenderPaths();
+  const links = await client.getLinks({ kind: 'document' });
   return {
     plugins: [
-      localess({ origin: '...', spaceId: '...', token: '...' }),
-      tanstackStart({ prerender: { enabled: true }, pages: pages.map(path => ({ path })) }),
+      localess({ origin: '...', spaceId: '...', componentsDir: 'src/components/localess' }),
+      tanstackStart({
+        prerender: { enabled: true },
+        pages: Object.values(links).map(link => ({ path: `/${link.fullSlug}` })),
+      }),
     ],
   };
 });
 ```
 
-**Next.js `output: 'export'`** can share one client. `generateStaticParams()` and the page are the same route module, evaluated once in one
-build process, so a module-level constant works:
+The config file and the pages run in different module graphs, so each has its own instance of the client and its own cache.
 
-```ts
-// lib/localess.ts
-import { localessInit } from '@localess/react/ssr';
+A config file does not read `.env` into `process.env` by itself. If the client's file takes its settings from there, load them before the
+import runs, for example with `node --env-file=.env`, or set them in the build's environment.
 
-export const localess = localessInit({ origin: '...', spaceId: '...', token: '...' });
-```
+**Next.js `output: 'export'`**: `generateStaticParams()` imports the same client as the page.
 
 ```ts
 // app/[[...path]]/page.tsx
-import { localess } from '@/lib/localess';
+import { client } from '@/lib/localess';
 
 export async function generateStaticParams() {
-  const links = await localess.getLinks({ kind: 'document' });
+  const links = await client.getLinks({ kind: 'document' });
   return Object.values(links).map(link => ({ path: link.fullSlug.split('/') }));
 }
 ```

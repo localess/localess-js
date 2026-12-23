@@ -30,15 +30,15 @@ the one case that works and leaks: `prv_` in a browser.
 
 ## Why it was taken out
 
-The first version threw for `prv_` in a browser. In several setups one `localessInit()` serves the server and the browser (React Router,
+The first version threw for `prv_` in a browser. In several setups one `localessInit()` served the server and the browser (React Router,
 TanStack Start, SvelteKit), so a token that was right on the server failed because of the browser, for an app that never fetches there. The
 error was correct and hard to act on. Decided on 2026-12-23: accept both types in a browser, simplify the setup first, add the check back
 after. The error for `pub_` with `version: 'draft'` stayed: it can never work, wherever it runs.
 
 ## Before adding it back
 
-1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)). A token is then only where something fetches, so
-   an error about it points at the line that is wrong.
+1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)): done in React, next in Svelte and Vue. A token is
+   then only where something fetches, so an error about it points at the line that is wrong.
 2. **Decide how loud it is**: an error, or an error in production builds and a warning in development.
 3. **Decide the way past it** for a preview site that is not public, such as one behind a login. The first version had
    `dangerouslyAllowPreviewTokenInBrowser: true`.
@@ -47,6 +47,6 @@ after. The error for `pub_` with `version: 'draft'` stayed: it can never work, w
 
 - `localessClient()`: `prv_` in a browser (`typeof window`).
 - At build time, where a package knows the token ships to the browser: `@localess/nuxt`'s `token` (also at run time, for
-  `NUXT_PUBLIC_LOCALESS_TOKEN`) and `@localess/react/vite`'s `token`.
+  `NUXT_PUBLIC_LOCALESS_TOKEN`).
 
 The first version, with its tests, is in the git history before 2026-12-23: `packages/client/src/token.ts`.

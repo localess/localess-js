@@ -106,13 +106,17 @@ npm install @localess/react
 
 ```tsx
 // lib/localess.ts: imported by the root layout, runs on the server
-import { localessInit } from '@localess/react';
+import { localessClient, localessInit } from '@localess/react';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
+const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
+
+// Fetches the content; the token stays on the server
+export const client = localessClient({ ...space, token: process.env.LOCALESS_API_TOKEN! });
+
+// Sets up rendering; it takes no token
 localessInit({
-  origin: process.env.LOCALESS_ORIGIN!,
-  spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_API_TOKEN!, // stays on the server
+  ...space,
   enableSync: process.env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
   components: { Page, HeroSection, Footer }, // keys are schema ids
 });

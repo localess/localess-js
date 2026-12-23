@@ -1,106 +1,74 @@
-import { localessClient } from '@localess/client';
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 import type React from 'react';
 
-import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessOptions } from './models/index.js';
+import type { EventToAppOf, EventToAppType, LocalessOptions } from './models/index.js';
 import { logLocalessConfig } from './utils/config-message.js';
 import { buildAssetQueryString, createSyncController } from './utils/index.js';
+
+export { localessClient } from '@localess/client';
 
 /** `@localess/react/vite` sets it in the call it generates: it printed the configuration in the terminal. */
 type GeneratedOptions = { __configPrinted?: boolean };
 
 let _origin: string | undefined = undefined;
-let _client: LocalessClient | undefined = undefined;
 let _components: Record<string, React.ElementType> = {};
 let _fallbackComponent: React.ElementType | false | undefined = undefined;
 const _sync = createSyncController('@localess/react');
 let _assetPathPrefix = '';
 
 /**
- * Initialize the Localess SDK.
+ * Sets up rendering: which component renders which schema, live editing in the Visual Editor, and the space asset URLs
+ * point to.
  *
- * Normally called **once** per module graph, at application startup (e.g. root layout,
- * `_app.tsx`) before any other SDK function is used. Calling it again overwrites the
- * existing client and state in that same module graph.
+ * It fetches nothing and takes no token: fetch with a client of your own, created with {@link localessClient}.
  *
- * - Creates the underlying {@link LocalessClient} with the supplied API options.
- * - Registers the component map and optional fallback component.
- * - When `enableSync` is `true` and the page is running inside the Visual Editor iframe,
- *   injects the Localess sync script into `<head>` to enable live editing events.
+ * Call it once at startup, before anything renders. Calling it again replaces the components and settings. Server and
+ * browser code are separate programs, each with its own set-up: when blocks render in both, as in a hydrated page, it runs
+ * in both. Next.js also bundles Client Components apart from Server Components, so a `'use client'` file that renders
+ * `LocalessDocument` from `@localess/react` calls it itself (see `docs/prerendering.md`).
  *
  * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
  * `debug: true` prints it in production too.
  *
- * **Exception — the root entry point's client-side `LocalessDocument` fallback** (used under
- * Next.js `output: 'export'`, which cannot run `@localess/react/rsc`'s `LocalessDocument`
- * Server Action): Next.js App Router bundles Server and Client Components into separate module
- * graphs, so a server-side `localessInit()` call never populates the registry or `enableSync`
- * state a Client Component sees. Call `localessInit()` a **second time**, from inside that
- * Client Component boundary, using a **public token** (read-only, published content and
- * translations only — safe to expose client-side, unlike a secret token) to populate that
- * graph's state too. See "Live editing on a static export" in the package's `docs/prerendering.md`.
- *
- * @param options - Initialization options. Extends {@link LocalessClientOptions} with
- *   `components`, `fallbackComponent`, and `enableSync`.
- * @returns The initialized {@link LocalessClient} instance.
+ * @param options - The space, the components and `enableSync`.
  *
  * @example
  * ```ts
- * import { localessInit } from '@localess/react';
+ * import { localessClient, localessInit } from '@localess/react';
  * import { Page, Header, Teaser } from '@/components';
  *
  * localessInit({
  *   origin: 'https://my-localess.web.app',
  *   spaceId: 'YOUR_SPACE_ID',
- *   token: 'YOUR_API_TOKEN',          // secret token — keep server-side only
- *   enableSync: process.env.NODE_ENV !== 'production',
  *   components: { page: Page, header: Header, teaser: Teaser },
  * });
+ *
+ * // In a server file, or wherever the app fetches:
+ * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
-export function localessInit(options: LocalessOptions): LocalessClient {
-  const { components, fallbackComponent, enableSync, __configPrinted, ...restOptions } = options as LocalessOptions & GeneratedOptions;
-  _client = localessClient(restOptions);
-  _origin = restOptions.origin;
+export function localessInit(options: LocalessOptions): void {
+  const { origin, spaceId, debug, enableSync, components, fallbackComponent, __configPrinted } = options as LocalessOptions &
+    GeneratedOptions;
+  _origin = origin;
 
   // Built like @localess/client builds asset URLs: trailing slashes stripped from the origin.
-  _assetPathPrefix = `${options.origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${options.spaceId}/assets/`;
+  _assetPathPrefix = `${origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${spaceId}/assets/`;
 
   _components = components || {};
   _fallbackComponent = fallbackComponent;
-  _sync.init(restOptions.origin, enableSync, restOptions.debug);
+  _sync.init(origin, enableSync, debug);
   if (!__configPrinted) {
     logLocalessConfig({
-      ...restOptions,
       sdk: '@localess/react',
+      origin,
+      spaceId,
+      debug,
       enableSync,
       components: { registered: Object.keys(_components).length },
       fallbackComponent: fallbackComponent && (fallbackComponent.displayName || fallbackComponent.name || 'your component'),
     });
   }
-  return _client;
-}
-
-/**
- * Returns the initialized {@link LocalessClient} instance.
- *
- * Throws an error if called before {@link localessInit}. Use this in server components,
- * API routes, or server-side data fetching functions to make API calls.
- *
- * @throws {Error} If `localessInit` has not been called yet.
- * @returns The active {@link LocalessClient}.
- *
- * @example
- * ```ts
- * const content = await getLocalessClient().getContentBySlug<MyPage>('home', { locale: 'en' });
- * ```
- */
-export function getLocalessClient(): LocalessClient {
-  if (!_client) {
-    console.error('[Localess] No client found. Please check if the Localess is initialized. Use localessInit function.');
-    throw new Error('[Localess] No client found.');
-  }
-  return _client;
 }
 
 /**
@@ -137,7 +105,7 @@ export function getFallbackComponent(): React.ElementType | false | undefined {
  * Self-sufficient: callers don't need to separately check {@link isBrowser} or {@link isIframe}.
  *
  * Used internally by {@link localessSyncOn} and {@link localessSyncOnChange} to decide whether to
- * subscribe to sync events — and therefore indirectly by {@link LocalessDocument} and {@link useLocaless}.
+ * subscribe to sync events — and therefore indirectly by {@link LocalessDocument}.
  *
  * @returns `true` if sync is enabled and usable, `false` otherwise.
  */
@@ -247,8 +215,7 @@ export function localessSyncOnChange(callback: (event: EventToAppOf<'change' | '
  * the edited data and the event. Edits to other documents on the page — a shared header, or the previous page
  * after a link was clicked in the preview — are ignored.
  *
- * The usual way to apply live edits yourself; {@link LocalessDocument} and {@link useLocaless}
- * use it internally. No-op if sync isn't enabled or usable (see {@link isSyncEnabled}).
+ * The usual way to apply live edits yourself; {@link LocalessDocument} uses it internally. No-op if sync isn't enabled or usable (see {@link isSyncEnabled}).
  *
  * @param documentId - The rendered document's `Content.id`.
  * @param callback - Called with the edited content data, and the event: `applyLiveEdit(content, event)` applies its data and

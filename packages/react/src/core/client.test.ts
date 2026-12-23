@@ -14,15 +14,7 @@ describe('client', () => {
   const baseOptions = {
     origin: 'https://cms.example.com',
     spaceId: 'space-1',
-    token: 'pub_token123',
   };
-
-  it('throws when getLocalessClient is called before localessInit', async () => {
-    const state = await import('./client.js');
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    expect(() => state.getLocalessClient()).toThrow('[Localess] No client found.');
-  });
 
   it('throws when getOrigin is called before localessInit', async () => {
     const state = await import('./client.js');
@@ -31,12 +23,10 @@ describe('client', () => {
     expect(() => state.getOrigin()).toThrow('[Localess] No origin found.');
   });
 
-  it('localessInit returns the client, and getLocalessClient/getOrigin return the same values afterwards', async () => {
+  it('localessInit returns nothing, and sets the origin', async () => {
     const state = await import('./client.js');
 
-    const client = state.localessInit(baseOptions);
-
-    expect(state.getLocalessClient()).toBe(client);
+    expect(state.localessInit(baseOptions)).toBeUndefined();
     expect(state.getOrigin()).toBe(baseOptions.origin);
   });
 
@@ -48,7 +38,7 @@ describe('client', () => {
 
     afterEach(() => vi.unstubAllEnvs());
 
-    it('localessInit prints the configuration once, without the token', async () => {
+    it('localessInit prints the configuration once, without the rows of the client', async () => {
       const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
       const log = vi.spyOn(console, 'log').mockImplementation(() => {});
       const state = await import('./client.js');
@@ -64,7 +54,7 @@ describe('client', () => {
       expect(message).toMatch(/ Components +1 registered\n/);
       expect(message).toMatch(/ Fallback +UnknownBlock\n/);
       expect(message).toMatch(/ Visual Editor +enabled\n/);
-      expect(message).not.toContain('token123');
+      expect(message).not.toMatch(/ (Token|Version|Cache) /);
     });
 
     it('localessInit prints nothing when the Vite plugin printed it', async () => {
@@ -117,19 +107,22 @@ describe('client', () => {
     expect(state.resolveAsset(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb');
     expect(state.resolveAssetOriginal(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb/original');
     expect(state.resolveAssetDownload(asset)).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/a%2Fb/download');
-    expect(state.resolveAsset(asset)).toBe(state.getLocalessClient().assetLink(asset));
+    expect(state.resolveAsset(asset)).toBe(
+      state.localessClient({ ...baseOptions, origin: 'https://cms.example.com/', token: 'pub_token123' }).assetLink(asset)
+    );
   });
 
   it('asset URLs are empty for an empty asset field, as @localess/client builds them', async () => {
     const state = await import('./client.js');
     state.localessInit(baseOptions);
+    const client = state.localessClient({ ...baseOptions, token: 'pub_token123' });
 
     for (const asset of [undefined, { kind: 'asset', uri: null }, { kind: 'asset' }, { kind: 'asset', uri: '' }] as any[]) {
       expect(state.resolveAsset(asset)).toBe('');
       expect(state.resolveAsset(asset, { w: 800 })).toBe('');
       expect(state.resolveAssetOriginal(asset)).toBe('');
       expect(state.resolveAssetDownload(asset)).toBe('');
-      expect(state.getLocalessClient().assetLink(asset)).toBe('');
+      expect(client.assetLink(asset)).toBe('');
     }
     expect(() => state.resolveAsset(undefined, { w: 0 })).toThrow(TypeError);
   });
@@ -231,11 +224,12 @@ describe('client', () => {
     expect(callback).not.toHaveBeenCalled();
   });
 
-  it('a second localessInit call (simulating the LocalessClientDocument fallback client-side init with a public token) overwrites the previous origin/client and enables sync', async () => {
+  it('a second localessInit call replaces the settings, such as enableSync', async () => {
     const state = await import('./client.js');
     state.localessInit(baseOptions);
+    expect(state.isSyncConfigured()).toBe(false);
 
-    state.localessInit({ ...baseOptions, token: 'pub_publictokenabc', enableSync: true });
+    state.localessInit({ ...baseOptions, enableSync: true });
 
     expect(state.getOrigin()).toBe(baseOptions.origin);
     expect(state.isSyncConfigured()).toBe(true);

@@ -7,6 +7,7 @@ content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
 
 - `localess()` from `@localess/react/vite` in `vite.config.ts` — replaces a hand-written `localessInit()` call with a Vite plugin that wires
   up initialization and component auto-registration for both the SSR and client module graphs
+- Fetching on the server only: the loaders use the client of `app/shared/server/localess.server.ts`, the one file with a token
 - A catch-all route (`app/routes/catch-all.tsx`) resolving any CMS slug through a loader
 - An active-locale nav link indicator and light/dark theme toggle (`app/components/theme-toggle.tsx`) in `app/root.tsx` — UX patterns built
   on the SDK, not part of its API
@@ -21,7 +22,7 @@ content through `@localess/react`'s Vite plugin. TailwindCSS for styling.
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
 and checks every page it answers.
 
@@ -34,12 +35,11 @@ Open the local URL printed in the terminal (Vite's default is `http://localhost:
 
 ## Point it at your own Localess space
 
-Edit the `localess({...})` options in `vite.config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's
-values) with your own.
+Replace `origin` and `spaceId` in `vite.config.ts` and in `app/shared/server/localess.server.ts`, and `token` in the latter, with your own:
+they are pre-filled with the mock Localess API's values.
 
-> `localess()`'s `token` option is bundled into the client — there's no public/secret token split for this plugin yet. Treat it as a public
-> value (see the "Known gap" note in
-> [`@localess/react`'s AGENTS.md](https://github.com/localess/localess-js/blob/main/packages/react/AGENTS.md)).
+The token is only in `app/shared/server/localess.server.ts`. The `.server` in its name keeps the file out of the browser bundle, so a
+Preview token is safe there. `localess()` takes no token.
 
 Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -48,6 +48,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's
 
 | File                                     | Shows                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/shared/server/localess.server.ts`   | The client that fetches, with the token                                                                                                                                                                                                                                                                                                                       |
 | `vite.config.ts`                         | `localess()` plugin setup, `componentsDir`, `fallbackComponent`                                                                                                                                                                                                                                                                                               |
 | `app/components/localess/`               | Schema components registered by `componentsDir`; `teaser-card.tsx` serves the schema `teaser-card`; `fields.tsx`, `card.tsx`, `level.tsx` and `target.tsx` serve several schemas each through `components` entries in `vite.config.ts`, for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) |
 | `app/routes/catch-all.tsx`               | Loader-based slug resolution and rendering                                                                                                                                                                                                                                                                                                                    |

@@ -21,6 +21,11 @@ export type Playground = {
    * `fallback`, as an SPA host does, so the app's router renders it in the browser with a Public token.
    */
   spa?: { dir: string; fallback: string };
+  /**
+   * Its browser setup takes a token, so what a browser loads holds the Public one. Every other playground but the
+   * {@link Playground.spa} ones must hold no token at all.
+   */
+  publicTokenInBrowser?: true;
   /** What to delete before the build. Defaults to {@link Playground.public} and {@link Playground.served}. */
   clean?: string[];
   /**
@@ -142,11 +147,19 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'svelte-kit-ssr',
+    publicTokenInBrowser: true,
     public: ['.svelte-kit/output/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
     blocks: { registry: 'hand' },
   },
-  { name: 'svelte-kit-ssg', public: ['build'], pages: 'build', clean: ['build', '.svelte-kit'], blocks: { registry: 'hand' } },
+  {
+    name: 'svelte-kit-ssg',
+    publicTokenInBrowser: true,
+    public: ['build'],
+    pages: 'build',
+    clean: ['build', '.svelte-kit'],
+    blocks: { registry: 'hand' },
+  },
   {
     name: 'astro-ssr',
     public: ['dist/client'],
@@ -166,6 +179,7 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'angular-ssr',
+    publicTokenInBrowser: true,
     public: ['dist/angular-ssr/browser'],
     serve: ['node', 'dist/angular-ssr/server/server.mjs'],
     blocks: { registry: 'hand' },
@@ -174,6 +188,7 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'angular-ssg',
+    publicTokenInBrowser: true,
     public: ['dist/angular-ssg/browser'],
     pages: 'dist/angular-ssg/browser',
     blocks: { registry: 'hand', fallback: 'hidden' },
@@ -182,6 +197,7 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'analog-ssr',
+    publicTokenInBrowser: true,
     public: ['dist/client', 'dist/analog/public'],
     serve: ['node', 'dist/analog/server/index.mjs'],
     blocks: { registry: 'hand' },
@@ -190,6 +206,7 @@ export const PLAYGROUNDS: Playground[] = [
   },
   {
     name: 'analog-ssg',
+    publicTokenInBrowser: true,
     public: ['dist/client', 'dist/analog/public'],
     pages: 'dist/analog/public',
     blocks: { registry: 'hand' },

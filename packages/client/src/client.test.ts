@@ -283,7 +283,7 @@ describe('localessClient', () => {
 
       const error = await client.getLinks().catch(e => e);
 
-      expect(error.hint).toMatch(/localessClient`\.|token's space\./);
+      expect(error.hint).toMatch(/was created with\.|token's space\./);
       expect(error.hint).toContain('API response: "Missing or invalid API token" (UNAUTHENTICATED). ');
       expect(error.hint.endsWith("Manage this space's tokens: https://cms.example.com/features/spaces/space-1/settings/tokens")).toBe(true);
     });

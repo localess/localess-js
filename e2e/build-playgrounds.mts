@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 import { helloWorldPost } from './mock-server/fixtures/blog.mts';
 import { plain } from './mock-server/fixtures/fields.mts';
-import { ANY_PREVIEW_TOKEN, space } from './mock-server/fixtures/space.mts';
+import { ANY_SECRET_TOKEN, ANY_TOKEN, space } from './mock-server/fixtures/space.mts';
 import { type Fault, type RecordedRequest, startMockServer } from './mock-server/server.mts';
 import { contentProblems, LOCALES, MISSING_PATHS, pageChecks } from './page-checks.mts';
 import { generateTypes, staleTypes } from './playground-types.mts';
@@ -86,6 +86,15 @@ async function spaProblems(
   return problems;
 }
 
+/** The tokens a browser must not be given: any, or the secret ones for a playground whose browser reads with the Public token. */
+const forbiddenToken = (playground: Playground) => (playground.spa || playground.publicTokenInBrowser ? ANY_SECRET_TOKEN : ANY_TOKEN);
+
+/** The type of the forbidden token in `text`, for the message: never the token itself. */
+function tokenIn(text: string, playground: Playground): string | undefined {
+  const prefix = forbiddenToken(playground).exec(text)?.[0].slice(0, 4);
+  return prefix && { pub_: 'a Public token', prv_: 'a Preview token', mgt_: 'a Management token' }[prefix];
+}
+
 async function leaks(dir: string, playground: Playground): Promise<string[]> {
   const found: string[] = [];
   const scan = async (relativeDir: string, skip: (path: string) => boolean) => {
@@ -96,7 +105,8 @@ async function leaks(dir: string, playground: Playground): Promise<string[]> {
     }
     for await (const file of files(absolute)) {
       if (skip(file)) continue;
-      if (ANY_PREVIEW_TOKEN.test((await readFile(file)).toString('latin1'))) found.push(`${relative(dir, file)} contains a Preview token`);
+      const token = tokenIn((await readFile(file)).toString('latin1'), playground);
+      if (token) found.push(`${relative(dir, file)} contains ${token}`);
     }
   };
   for (const publicDir of playground.public) await scan(publicDir, () => false);
@@ -172,12 +182,13 @@ async function outageBuildProblems(dir: string, playground: Playground): Promise
  * A running SSR server while Localess fails, before any page is in its cache: an outage answers a `5xx` and passes once
  * Localess is back, and a single `503` is retried.
  */
-async function servedFaultProblems(base: string): Promise<string[]> {
+async function servedFaultProblems(base: string, playground: Playground): Promise<string[]> {
   const problems: string[] = [];
   const get = async (path: string) => {
     const response = await fetch(new URL(path, base), { redirect: 'manual' });
     const html = await response.text();
-    if (ANY_PREVIEW_TOKEN.test(html)) problems.push(`${path}: the answer contains a Preview token`);
+    const token = tokenIn(html, playground);
+    if (token) problems.push(`${path}: the answer contains ${token}`);
     return response.status;
   };
   mock.addFaults([OUTAGE]);
@@ -201,14 +212,16 @@ async function servedFaultProblems(base: string): Promise<string[]> {
 }
 
 /** What is wrong with the pages a running SSR server answers, and how many URLs it was asked for. */
-async function servedProblems(base: string, blocks: Blocks, transferState: boolean): Promise<{ problems: string[]; urls: number }> {
+async function servedProblems(base: string, playground: Playground, blocks: Blocks): Promise<{ problems: string[]; urls: number }> {
+  const transferState = playground.transferState ?? false;
   const problems: string[] = [];
   let urls = 0;
   const get = async (path: string) => {
     urls++;
     const response = await fetch(new URL(path, base), { redirect: 'manual' });
     const html = await response.text();
-    if (ANY_PREVIEW_TOKEN.test(html)) problems.push(`${path}: the answer contains a Preview token`);
+    const token = tokenIn(html, playground);
+    if (token) problems.push(`${path}: the answer contains ${token}`);
     return { status: response.status, location: response.headers.get('location'), html };
   };
   for (const check of pageChecks(blocks)) {
@@ -413,8 +426,8 @@ for (const playground of selected) {
       if (!values.verbose) console.error(server.output.split('\n').slice(-60).join('\n'));
     } else {
       try {
-        problems.push(...(await servedFaultProblems(server.url)));
-        const result = await servedProblems(server.url, playground.blocks, playground.transferState ?? false);
+        problems.push(...(await servedFaultProblems(server.url, playground)));
+        const result = await servedProblems(server.url, playground, playground.blocks);
         problems.push(...result.problems, ...requestProblems(mock.requests.slice(buildRequests)));
         const seconds = ((Date.now() - serveStarted) / 1000).toFixed(1);
         served = `; served ${result.urls} URLs in ${seconds}s, ${mock.requests.length - buildRequests} API requests`;
@@ -446,5 +459,5 @@ const servedText = servedCount > 0 ? `, ${servedCount} of them served and reques
 const checked = [values['no-typecheck'] ? '' : 'type-checked', values['no-lint'] ? '' : 'linted'].filter(Boolean).join(', ');
 const typesText = checked ? ` ${checked} and` : '';
 console.log(
-  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText} with no Preview token in what a browser loads.`
+  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText} with no token in what a browser loads that should not be there.`
 );

@@ -167,12 +167,12 @@ each playground with `npm run build`, one after another, and checks:
   in `react-spa`, and Prettier (`npm run check`) in the TanStack Start ones, whose `.prettierignore` leaves out the generated
   `routeTree.gen.ts` and `localess.d.ts`. A lint failure fails the playground, but it is still built and checked.
 - **The build.** It exits with `0`, and the mock answered no request with `401`, `403` or a `5xx`.
-- **No token leak.** The server-only configs (`next-ssr`, the `serverToken` of `nuxt-ssr` and `nuxt-ssg`, `astro-ssr`, `astro-ssg`, the
-  `src/lib/server/localess.ts` of `svelte-kit-ssr` and `svelte-kit-ssg`, and the prerender scripts of `react-router-ssg` and
-  `tanstack-start-ssg`) use `prv_E2ePreviewToken00000000000000000000000`; every other config uses
-  `pub_E2ePublicToken000000000000000000000000`, which is meant for the browser. No file a browser can load may contain a Preview token, the
-  fixture's or any other `prv_` followed by 38 letters or digits: the client output of each playground, and the prerendered HTML and RSC
-  payloads Next.js serves from `.next/server/app`.
+- **No token leak.** No file a browser can load may contain a token: the client output of each playground, and the prerendered HTML and RSC
+  payloads Next.js serves from `.next/server/app`, for a Public, Preview or Management token (`pub_`, `prv_` or `mgt_` followed by 38
+  letters or digits), the fixture's or any other. The browser-only apps read Localess in the browser, and the playgrounds marked
+  `publicTokenInBrowser` in `playgrounds.mts` (SvelteKit, Angular, Analog) give their browser setup a token: these may hold a Public token,
+  `pub_E2ePublicToken000000000000000000000000`, and no other. Files only the server runs use `prv_E2ePreviewToken00000000000000000000000`,
+  such as the `localess.ts` or `localess.server.ts` of the React playgrounds, so a file that reaches the browser by mistake fails here.
 - **The pages.** The eight static playgrounds prerendered Home, `blog/hello-world` and `blog/archive/first-post` under each locale, with the
   locale's text (Home's title, its rich text, `data-ll-id`; the blog posts fall back to English where they have no translation). No draft
   text, and no page for `blog/upcoming`.
@@ -220,12 +220,12 @@ each playground with `npm run build`, one after another, and checks:
   for every page the static builds prerender. Each must answer `200` and pass the same page checks, `ng-state` included for `angular-ssr`
   and `analog-ssr`. `/` must answer a redirect (`301`, `302`, `303`, `307` or `308`) to `/en`; a path without a locale (`/home`,
   `/blog/hello-world`, `/fields/plain`), an unknown slug (`/en/does-not-exist`) and an unpublished document (`/en/blog/upcoming`) must
-  answer `404`. No answer may contain a Preview token, and the mock must answer none of the server's requests with `401`, `403` or a `5xx`.
-  The server is stopped afterwards, its whole process group, also when the script fails or is interrupted.
+  answer `404`. No answer may contain a token the playground's browser must not hold, and the mock must answer none of the server's requests
+  with `401`, `403` or a `5xx`. The server is stopped afterwards, its whole process group, also when the script fails or is interrupted.
 - **The SSR servers while Localess fails**, before any page is in their cache: with Localess answering `503` to every read of
   `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
-  the client retried. No error page may contain a Preview token.
+  the client retried. No error page may contain such a token.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good

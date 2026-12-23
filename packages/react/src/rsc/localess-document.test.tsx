@@ -11,7 +11,7 @@ import { localessInit } from '../core/client.js';
 import { clearLiveEdit, isLiveEditable, setLiveEdit } from './live-edit-cache.js';
 import { LocalessDocument } from './localess-document.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;

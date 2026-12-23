@@ -19,15 +19,16 @@ This page is an overview. The full reference is in [`docs/`](./docs), which also
 
 Localess issues three kinds of token, in the space settings. Which one goes where is the rule that matters most:
 
-| Token                    | Reads                                   | Where it may go                                         |
-| ------------------------ | --------------------------------------- | ------------------------------------------------------- |
-| **Preview**              | drafts and published content            | the server only: never in code that reaches the browser |
-| **Public**               | published content and translations only | the server or the browser                               |
-| **Management** (`mgt_…`) | nothing this package uses               | `@localess/cli` only, never an app                      |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
-Fetch on the server where you can (Server Components, loaders, route handlers). Code that reaches the browser (a client-side
-`localessInit()`, `useLocaless`, the Vite plugin's `token`) gets a Public token. The deployment editors open in the Visual Editor needs a
-Preview token with `version: 'draft'` to show unpublished changes. Details: [docs/setup.md](./docs/setup.md#localessinit).
+Only `localessClient()`, which fetches, takes a token. `localessInit()`, which registers your components and turns on live editing, takes
+none, and neither does the Vite plugin. So an app that fetches on the server (Server Components, loaders, server functions) ships no token
+to the browser. A browser-only app fetches there, with a Public token. The deployment editors open in the Visual Editor needs a Preview
+token with `version: 'draft'` to show unpublished changes. Details: [docs/setup.md](./docs/setup.md#the-token).
 
 ## Requirements
 
@@ -51,7 +52,7 @@ npm install @localess/react
 | Next.js `output: 'export'` with live editing                       | `/ssr` in the page, `@localess/react` in its `'use client'` file |
 | `vite.config.ts` of TanStack Start, React Router v7 or Remix Vite  | `@localess/react/vite`                                           |
 
-The default entry point's `LocalessDocument` and `useLocaless` call React hooks and fail in a Server Component. Details:
+The default entry point's `LocalessDocument` calls React hooks: render it from a `'use client'` file. Details:
 [docs/entry-points.md](./docs/entry-points.md).
 
 ## Quick start: Next.js App Router
@@ -60,18 +61,24 @@ Run the same code as two deployments: production, and a preview deployment that 
 your own; `NODE_ENV` is `production` on both.
 
 ```tsx
-// lib/localess.ts: imported by the layout, and by any route handler that calls getLocalessClient()
-import { localessInit } from '@localess/react/rsc';
+// lib/localess.ts: imported by the layout, and by whatever fetches
+import { localessClient, localessInit } from '@localess/react/rsc';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
 const preview = process.env.LOCALESS_PREVIEW === 'true';
+const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
 
-localessInit({
-  origin: process.env.LOCALESS_ORIGIN!,
-  spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_API_TOKEN!, // Preview token on the preview deployment, Public token on production
+// Fetches the content, on the server.
+export const client = localessClient({
+  ...space,
+  token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment, a Public token on production
   version: preview ? 'draft' : undefined,
   cacheTTL: preview ? false : 300,
+});
+
+// Sets up rendering. It takes no token.
+localessInit({
+  ...space,
   enableSync: preview,
   components: { Page, HeroSection, Footer }, // keys = schema ids
 });
@@ -93,14 +100,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```tsx
 // app/[[...path]]/page.tsx (Server Component): every CMS page, /en, /de/about, /en/blog/my-post
 import { notFound } from 'next/navigation';
-import { getLocalessClient, LocalessApiError, LocalessDocument } from '@localess/react/rsc';
+import { LocalessApiError, LocalessDocument } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import { resolveLocaleAndSlug } from '@/lib/route';
 import type { Page } from '../../.localess/localess';
 
 export default async function CmsPage({ params }: { params: Promise<{ path?: string[] }> }) {
   const { locale, slug } = resolveLocaleAndSlug((await params).path);
   try {
-    const content = await getLocalessClient().getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
+    const content = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
     return <LocalessDocument document={content} />;
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) notFound();
@@ -116,9 +124,8 @@ registered in the browser. It needs a running server. For `output: 'export'`, se
 
 ## Quick start: TanStack Start, React Router v7, Remix Vite
 
-The Vite plugin registers the components in a folder and generates one `localessInit()` call for the server and the browser. Its token
-reaches the browser, so use a Public token, which reads published content only: the preview deployment then shows published content with
-live edits on top.
+The Vite plugin registers the components in a folder and generates one `localessInit()` call for the server and the browser. It takes no
+token.
 
 ```ts
 // vite.config.ts
@@ -132,7 +139,6 @@ export default defineConfig(({ mode }) => {
       localess({
         origin: env.LOCALESS_ORIGIN,
         spaceId: env.LOCALESS_SPACE_ID,
-        token: env.LOCALESS_PUBLIC_TOKEN,
         enableSync: env.LOCALESS_PREVIEW === 'true',
         componentsDir: 'src/components/localess', // hero-banner.tsx or HeroBanner.tsx serves schema 'HeroBanner'
       }),
@@ -143,48 +149,67 @@ export default defineConfig(({ mode }) => {
 ```
 
 Import `'virtual:localess-init'` once in the root route (`src/routes/__root.tsx` in TanStack Start, `app/root.tsx` in React Router v7).
-Setup, options and prerendering: [docs/vite-plugin.md](./docs/vite-plugin.md) and [docs/prerendering.md](./docs/prerendering.md).
+
+Fetch with a client in a server-only file; both frameworks keep a `*.server.ts` file out of the browser:
+
+```ts
+// localess.server.ts
+import { localessClient } from '@localess/react/ssr';
+
+export const client = localessClient({
+  origin: process.env.LOCALESS_ORIGIN!,
+  spaceId: process.env.LOCALESS_SPACE_ID!,
+  token: process.env.LOCALESS_API_TOKEN!,
+});
+```
+
+Call it in a React Router loader, or in a TanStack Start server function (`createServerFn`), and render the result with `LocalessDocument`.
+The complete routes, setup, options and prerendering: [docs/vite-plugin.md](./docs/vite-plugin.md) and
+[docs/prerendering.md](./docs/prerendering.md).
 
 ## Quick start: a client-rendered app
 
-Everything runs in the browser, so the token is a Public token.
+Everything runs in the browser, so the client's token is a Public token.
+
+```ts
+// localess.ts
+import { localessClient } from '@localess/react';
+
+export const space = { origin: import.meta.env.VITE_LOCALESS_ORIGIN, spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID };
+
+export const client = localessClient({ ...space, token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN });
+```
 
 ```tsx
 // main.tsx
 import { localessInit } from '@localess/react';
+import { space } from './localess';
 
 localessInit({
-  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-  token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN,
+  ...space,
   enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true',
-  components: { HeroSection, Footer },
+  components: { Page, HeroSection, Footer },
 });
 ```
 
-```tsx
-// PageView.tsx
-import { LocalessComponent, useLocalessContent } from '@localess/react';
-import type { Page } from './.localess/localess';
+Fetch with your router or your data library; `LocalessDocument` renders the document and applies live edits to it. With React Router:
 
-export function PageView({ slug, locale }: { slug: string; locale: string }) {
-  const result = useLocalessContent<Page>(slug, { locale, resolveLink: true });
-  if (result.status === 'loading') return <div>Loading…</div>;
-  if (result.status === 'not-found') return <div>Not found</div>;
-  if (result.status === 'error') return <div role="alert">The content could not be loaded.</div>;
-  const { content } = result;
-  return (
-    <main>
-      {content.data.body.map(item => (
-        <LocalessComponent key={item._id} data={item} links={content.links} references={content.references} assets={content.assets} />
-      ))}
-    </main>
-  );
+```tsx
+// content-page.tsx, registered as { path: '*', loader: contentLoader, element: <ContentPage />, errorElement: <ContentError /> }
+import { LocalessDocument } from '@localess/react';
+import { useLoaderData, type LoaderFunctionArgs } from 'react-router';
+import { client } from './localess';
+
+export function contentLoader({ params }: LoaderFunctionArgs) {
+  return client.getContentBySlug(params['*'] || 'home', { locale: 'en', resolveLink: true });
+}
+
+export function ContentPage() {
+  return <LocalessDocument document={useLoaderData<typeof contentLoader>()} />;
 }
 ```
 
-`useLocalessContent` fetches the document, applies live edits to it in the Visual Editor, and tells a missing page (`not-found`) from an
-outage (`error`). `useLocaless` returns the content alone, `undefined` until it loads. See [docs/components.md](./docs/components.md).
+The error element, and the same with TanStack Query, SWR or a plain `useEffect`: [docs/browser-fetching.md](./docs/browser-fetching.md).
 
 ## Writing a schema component
 
@@ -233,16 +258,17 @@ Each schema becomes a type named after its id (`HeroSection`). Import the schema
 
 ## Documentation
 
-| File                                            | Covers                                                                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [entry-points.md](./docs/entry-points.md)       | Which import path, and what `/ssr` and `/rsc` include and leave out                                                |
-| [setup.md](./docs/setup.md)                     | Tokens, `localessInit()`, the component registry, generated types, the client and its fetch options                |
-| [components.md](./docs/components.md)           | `LocalessComponent`, `LocalessDocument`, `useLocaless`, `useLocalessContent`, schema components, editor attributes |
-| [visual-editor.md](./docs/visual-editor.md)     | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                     |
-| [prerendering.md](./docs/prerendering.md)       | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                              |
-| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/react/vite`, components from a folder, `fallbackComponent`                                              |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                           |
-| [api-reference.md](./docs/api-reference.md)     | Every export of every entry point                                                                                  |
+| File                                              | Covers                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                     |
+| [setup.md](./docs/setup.md)                       | `localessInit()` and `localessClient()`, tokens, the component registry, generated types, fetch options |
+| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, TanStack Query or SWR, `useEffect`                     |
+| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                           |
+| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events          |
+| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                   |
+| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                   |
+| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                |
+| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                       |
 
 Guides on the Localess website: [Next.js](https://localess.app/docs/frameworks/next),
 [React Router](https://localess.app/docs/frameworks/react-router), [TanStack Start](https://localess.app/docs/frameworks/tanstack-start).

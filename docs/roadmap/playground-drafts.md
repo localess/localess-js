@@ -53,8 +53,8 @@ Six more builds and servers: about 20 to 30 seconds more for a full run.
 
 - **The variable's name.** `LOCALESS_PREVIEW` matches the React docs, but needs an exception in the harness, which strips `LOCALESS_*` so a
   developer's real credentials never reach a build. A name outside the prefix needs none, and no longer matches the docs.
-- **React Router and TanStack Start.** Leave them out until the setup is split from the client; add a server-only `localessClient` with the
-  Preview token to their loaders now, a pattern the React docs do not recommend; or do the token split first and cover all eight together.
+- **React Router and TanStack Start** no longer need a decision: since the setup and the client are split in `@localess/react`
+  ([browser-token-split.md](browser-token-split.md)), their loaders read with a server-only client, so preview mode can cover all eight.
 
 ## Out of scope
 

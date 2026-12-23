@@ -4,7 +4,8 @@
 // @localess/react — client-rendered apps and 'use client' files
 
 // Setup and client
-export { localessInit, getLocalessClient };
+export { localessInit }; // sets the components, live editing and the space assets come from; no token; returns nothing
+export { localessClient }; // ({ origin, spaceId, token, version?, … }) => LocalessClient: fetches content, links and translations
 export { getComponent, getFallbackComponent }; // the registry localessInit() set
 export { getOrigin }; // the origin given to localessInit(); throws before it runs
 
@@ -13,8 +14,6 @@ export { LocalessComponent }; // renders one block by data._schema; adds data-ll
 export { LocalessDocument }; // client component: renders document.data and applies live edits ('use client')
 export { LocalessRichText, renderRichText, sanitizeUrl };
 export { resolveAsset, resolveAssetOriginal, resolveAssetDownload };
-export { useLocalessContent }; // fetches in the browser: { status: 'loading' | 'ready' | 'not-found' | 'error', content?, error? } ('use client')
-export { useLocaless }; // fetches in the browser, applies live edits; the content or undefined ('use client')
 
 // Visual Editor
 export { isSyncEnabled }; // enableSync && in the browser && inside any iframe
@@ -40,9 +39,9 @@ export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' 
 export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined (setup.md)
 
 // Types
-export type { LocalessOptions, AnyLocalessComponent, LocalessClient, LocalessClientOptions };
-export type { LocalessSchemaProps, LocalessComponentProps, LocalessDocumentProps, LocalessRichTextProps, UseLocalessOptions };
-export type { UseLocalessContentOptions, UseLocalessContentResult };
+export type { LocalessOptions, AnyLocalessComponent }; // localessInit()'s options; a component in `components`
+export type { LocalessClient, LocalessClientOptions }; // what localessClient() returns and takes
+export type { LocalessSchemaProps, LocalessComponentProps, LocalessDocumentProps, LocalessRichTextProps };
 export type { LocalessReactRichTextComponents, LocalessReactRichTextOptions }; // the `components` map; { components?, attributes?, assetLink? }
 export type { LocalessReactRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type
 export type { LocalessRichTextAssetLink }; // the `assetLink` option: (asset: ContentAsset) => string, the `src` of an image that shows an asset
@@ -61,8 +60,7 @@ export type { LiveEdit }; // what an input or change event carries: { data, link
 
 ```typescript
 // @localess/react/ssr — server rendering, no live editing, smallest bundle
-export { localessInit, getLocalessClient, getComponent, getFallbackComponent };
-export { localessClient }; // raw client factory, for build-time scripts
+export { localessInit, localessClient, getComponent, getFallbackComponent };
 export { LocalessServerComponent }; // like LocalessComponent, without data-ll-* attributes
 export { LocalessServerDocument }; // like LocalessDocument, without live editing
 export { LocalessRichText, renderRichText, sanitizeUrl };
@@ -84,14 +82,13 @@ export { isBrowser, isServer, isIframe };
 export { LocalessApiError };
 export type { LocalessServerComponentProps, LocalessServerDocumentProps };
 // + the same types as the default export
-// Not here: LocalessComponent, LocalessDocument, useLocaless, useLocalessContent, the sync functions, isSyncConfigured, isSyncDebug, getOrigin
+// Not here: LocalessComponent, LocalessDocument, the sync functions, isSyncConfigured, isSyncDebug, getOrigin
 ```
 
 ```typescript
 // @localess/react/rsc — Next.js App Router: everything from /ssr, plus
 export { LocalessComponent }; // safe in a Server Component
 export { LocalessDocument }; // Server Component; live edits through a Server Action; needs a running server
-export { useLocaless, useLocalessContent }; // 'use client'
 export { isSyncEnabled, localessSyncOn, localessSyncOnChange, localessSyncOnDocument, localessSyncReady };
 export type { LocalessDocumentProps };
 // Not here: the default export's client-side LocalessDocument, isSyncConfigured, isSyncDebug, getOrigin

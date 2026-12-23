@@ -4,19 +4,8 @@ For Vite-based server-rendering frameworks: TanStack Start, React Router v7 (fra
 registry from your files and generates one `localessInit()` call that runs the same way in the server and the browser module graphs. Next.js
 is not Vite-based; use `localessInit()` directly there.
 
-## The token goes to the browser
-
-The plugin's `token` is compiled into the browser bundle as well as the server one, where every visitor can read it.
-
-| `token`           | Pages show                              | What a visitor can do with it |
-| ----------------- | --------------------------------------- | ----------------------------- |
-| Public (`pub_…`)  | published content                       | read published content        |
-| Preview (`prv_…`) | drafts as well, with `version: 'draft'` | read every draft of the space |
-
-Use a Public token on a public site. With one, pages show published content, with live edits on top inside the Visual Editor. Use a Preview
-token only on a deployment that is not public, such as a preview site behind a login or a VPN: the plugin accepts it, and the browser
-console shows a warning. `localess()` throws, failing the build, for a Management token, a value from before Localess 5.0.0, and
-`version: 'draft'` with a Public token.
+The plugin sets up rendering, not fetching, so it takes no token: what it generates is also in the browser bundle, where every visitor can
+read it. Fetch with a client of your own, in a file only the server loads ([below](#fetch-in-a-server-only-file)).
 
 ## Setup
 
@@ -33,7 +22,6 @@ export default defineConfig(({ mode }) => {
       localess({
         origin: env.LOCALESS_ORIGIN,
         spaceId: env.LOCALESS_SPACE_ID,
-        token: env.LOCALESS_PUBLIC_TOKEN, // Public token: it reaches the browser
         enableSync: env.LOCALESS_PREVIEW === 'true', // only on the deployment editors use
         componentsDir: 'src/components/localess', // React Router v7: 'app/components/localess'
         components: { HeroSection: 'overrides/Hero.tsx#HeroOverride' }, // optional
@@ -53,24 +41,35 @@ Import the generated init module once, in a module both the server and the brows
 import 'virtual:localess-init';
 ```
 
-After that, `getLocalessClient()` works anywhere, such as in a route loader:
-
-```ts
-import { getLocalessClient } from '@localess/react';
-import type { Page } from '../.localess/localess';
-
-const content = await getLocalessClient().getContentBySlug<Page>(slug, {
-  locale,
-  resolveLink: true,
-  resolveReference: true,
-});
-```
-
 For that import to type-check, add the plugin's ambient types to `tsconfig.json`:
 
 ```json
 { "compilerOptions": { "types": ["vite/client", "@localess/react/vite/virtual-modules"] } }
 ```
+
+## Fetch in a server-only file
+
+Create the client in a file whose name ends in `.server.ts`. React Router v7 and TanStack Start both refuse to put such a file in the
+browser bundle, so a wrong import fails the build instead of shipping the token:
+
+```ts
+// app/localess.server.ts (React Router v7) or src/localess.server.ts (TanStack Start)
+import { localessClient } from '@localess/react/ssr';
+
+const preview = process.env.LOCALESS_PREVIEW === 'true';
+
+export const client = localessClient({
+  origin: process.env.LOCALESS_ORIGIN!,
+  spaceId: process.env.LOCALESS_SPACE_ID!,
+  token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment, a Public token on production
+  version: preview ? 'draft' : undefined,
+  cacheTTL: preview ? false : 300,
+});
+```
+
+The token stays on the server, so on the preview deployment this can be a Preview token, and editors see drafts. All options:
+[setup.md](setup.md#localessclient). Importing the file starts nothing in the Vite plugin: a file that only fetches does not need
+`virtual:localess-init`.
 
 ## A complete page route
 
@@ -83,15 +82,16 @@ TanStack Start. A route's loader also runs in the browser on client-side navigat
 // src/routes/$.tsx
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { getLocalessClient, LocalessApiError, LocalessDocument } from '@localess/react';
+import { LocalessApiError, LocalessDocument } from '@localess/react';
 import type { Page } from '../../.localess/localess';
+import { client } from '../localess.server';
 import { resolveLocaleAndSlug } from '../route'; // src/route.ts: the helper in setup.md, "Routing CMS pages"
 
 const getPage = createServerFn({ method: 'GET' })
   .validator((data: { locale?: string; slug: string }) => data) // .inputValidator() is its deprecated alias
   .handler(async ({ data }) => {
     try {
-      return await getLocalessClient().getContentBySlug<Page>(data.slug, {
+      return await client.getContentBySlug<Page>(data.slug, {
         locale: data.locale,
         resolveLink: true,
         resolveReference: true,
@@ -118,15 +118,16 @@ lives in `app/`, so set `componentsDir` under it (`'app/components/localess'`):
 
 ```tsx
 // app/routes/catch-all.tsx
-import { getLocalessClient, LocalessApiError, LocalessDocument } from '@localess/react';
+import { LocalessApiError, LocalessDocument } from '@localess/react';
 import type { Page } from '../../.localess/localess';
+import { client } from '../localess.server';
 import { resolveLocaleAndSlug } from '../route'; // app/route.ts: the helper in setup.md, "Routing CMS pages"
 import type { Route } from './+types/catch-all';
 
 export async function loader({ params }: Route.LoaderArgs) {
   const { locale, slug } = resolveLocaleAndSlug(params['*']?.split('/').filter(Boolean));
   try {
-    const document = await getLocalessClient().getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
+    const document = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
     return { document };
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) throw new Response('Not Found', { status: 404 });
@@ -139,33 +140,30 @@ export default function CatchAllPage({ loaderData }: Route.ComponentProps) {
 }
 ```
 
-Both import `'virtual:localess-init'` once in the root route (above), so `getLocalessClient()` and `LocalessDocument` find the client and
-the registry on the server and in the browser.
+Both need `'virtual:localess-init'` in the root route (above): `LocalessDocument` finds the components through it, on the server and in the
+browser.
 
 ## Options (`LocalessOptions`)
 
-| Option                                       | Default                | Meaning                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`, `spaceId`, `token`                 | required               | Passed to `localessInit()`. `localess()` throws if one is missing, or if `token` is a Management token, has no prefix, or is a Public one with `version: 'draft'`. `token` reaches the browser (above).                                                                                                                                                                                            |
-| `version`, `cacheTTL`, `debug`, `enableSync` | as in `localessInit()` | Passed to `localessInit()` unchanged.                                                                                                                                                                                                                                                                                                                                                              |
-| `componentsDir`                              | none                   | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                                                                                                                                                            |
-| `components`                                 | none                   | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |
-| `fallbackComponent`                          | none                   | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`. `false` renders nothing for such a block, and logs no warning: to keep the message for the people who edit the site, set it in the public build only. |
+| Option                | Default  | Meaning                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`, `spaceId`   | required | Passed to `localessInit()`. `localess()` throws if one is missing.                                                                                                                                                                                                                                                                                                                                 |
+| `debug`, `enableSync` | `false`  | Passed to `localessInit()` unchanged: see [setup.md](setup.md#localessinit).                                                                                                                                                                                                                                                                                                                       |
+| `componentsDir`       | none     | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                                                                                                                                                            |
+| `components`          | none     | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |
+| `fallbackComponent`   | none     | Path, as in `components`, of the component a block whose schema has no component renders, instead of the "No component for schema …" message. It receives the same props, and is never registered for a schema, even inside `componentsDir`. `false` renders nothing for such a block, and logs no warning: to keep the message for the people who edit the site, set it in the public build only. |
 
-When the dev server or a build starts, `localess()` prints its configuration in the terminal, so a build log shows which token type and
-fallback a deployment used. The browser's console does not get it:
+When the dev server or a build starts, `localess()` prints its configuration in the terminal, so a build log shows what a deployment used.
+The browser's console does not get it:
 
 ```
 [Localess] @localess/react 5.0.0
 
   Origin          https://my-localess.web.app
   Space           your-space-id
-  Token           Public, published content only
-  Version         published (default)
   Components      12 from src/components/localess, 3 set by hand
   Fallback        message naming the schema (default)
   Visual Editor   enabled
-  Cache           5 minutes (default)
   Debug           disabled (default)
 ```
 
@@ -198,5 +196,4 @@ file with neither fails when the registry loads, naming the file. Keep helpers a
 A `components` entry wins over a file that takes its name, without a warning. Two files with one name (`blocks/Hero.tsx` and
 `sections/Hero.tsx`, or `Hero.tsx` and `hero.tsx`) collide: the first in path order is kept, and the app logs a warning naming both.
 
-Prerendering with this plugin needs a second client in the config file; see
-[prerendering.md](prerendering.md#prerendering-pages-two-clients-are-expected).
+To prerender pages with this plugin, see [prerendering.md](prerendering.md#prerendering-pages).

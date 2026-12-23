@@ -56,8 +56,6 @@ describe("'use client' directives", () => {
       .map(file => relative(SRC, file))
       .sort();
 
-    expect(files).toEqual(
-      expect.arrayContaining(['core/components/localess-document.tsx', 'core/hooks/use-localess.ts', 'rsc/live-edit-listener.tsx'])
-    );
+    expect(files).toEqual(expect.arrayContaining(['core/components/localess-document.tsx', 'rsc/live-edit-listener.tsx']));
   });
 });

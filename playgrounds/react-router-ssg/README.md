@@ -5,11 +5,8 @@ The static-prerendering counterpart to the `react-router-ssr` playground: `ssr: 
 
 ## What this demonstrates
 
-- The "two client instances" pattern documented in
-  [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages-two-clients-are-expected):
-  `react-router.config.ts`'s `prerender()` runs as plain Node, before any Vite module graph exists, so it can't reach the
-  `localess()`-managed `localessInit()` singleton. It builds a **second, standalone client** via `localessClient` from `@localess/react/ssr`
-  purely to enumerate every locale × slug path to prerender — this is expected, not a bug to dedupe
+- One client for the whole build, in `app/shared/server/localess.server.ts`: `react-router.config.ts`'s `prerender()` imports it to list
+  every locale × slug path, and the loaders to fetch the pages. The `.server` in its name keeps it, and its token, out of the browser bundle
 - The same `localess()` setup as `react-router-ssr` for the actual page rendering at build time
 - **Live editing in the Visual Editor** on the static build: `enableSync: true` in `localess()`, and `catch-all.tsx` renders the default
   export's `LocalessDocument`, which applies the editor's edits in the browser. `virtual:localess-init`, imported in `app/root.tsx`, sets up
@@ -30,7 +27,7 @@ The static-prerendering counterpart to the `react-router-ssr` playground: `ssr: 
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)).
 
 ```bash
@@ -42,12 +39,8 @@ Open the local URL printed in the terminal. Run `npm run build` to produce the s
 
 ## Point it at your own Localess space
 
-Both places need updating — they use independent clients:
-
-1. `vite.config.ts` — the `localess({...})` options used for the actual build
-2. `react-router.config.ts` — the standalone `localessClient({...})` used only to enumerate prerender paths
-
-Replace `origin`, `spaceId`, and `token` in both (pre-filled with the mock Localess API's values) with your own.
+Replace `origin` and `spaceId` in `vite.config.ts` and in `app/shared/server/localess.server.ts`, and `token` in the latter, with your own:
+they are pre-filled with the mock Localess API's values.
 
 Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -56,7 +49,8 @@ Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's
 
 | File                                     | Shows                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `react-router.config.ts`                 | Standalone `localessClient` for `prerender()` path enumeration                                                                                                                                                                                                                                                                                                |
+| `app/shared/server/localess.server.ts`   | The client that fetches at build time, with the token                                                                                                                                                                                                                                                                                                         |
+| `react-router.config.ts`                 | `prerender()`: the paths, listed with that client                                                                                                                                                                                                                                                                                                             |
 | `vite.config.ts`                         | `localess()` plugin setup for the build and the browser, with `enableSync: true`                                                                                                                                                                                                                                                                              |
 | `app/components/localess/`               | Schema components registered by `componentsDir`; `teaser-card.tsx` serves the schema `teaser-card`; `fields.tsx`, `card.tsx`, `level.tsx` and `target.tsx` serve several schemas each through `components` entries in `vite.config.ts`, for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) |
 | `app/routes/index.tsx`                   | `/`: a meta refresh to `SPACE_DEFAULT_LOCALE`, since SPA mode refuses a redirect on `/`                                                                                                                                                                                                                                                                       |
@@ -67,4 +61,4 @@ Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's
 
 ## Learn more
 
-- [Localess React docs — Static Prerendering: Two Client Instances Are Expected](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages-two-clients-are-expected)
+- [Localess React docs — Prerendering Pages](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages)

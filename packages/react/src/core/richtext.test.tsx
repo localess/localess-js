@@ -223,7 +223,7 @@ describe('renderRichText images of an asset', () => {
     expect(html(renderRichText(input))).toBe('<p>One</p>');
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
-    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' });
+    localessInit({ origin: 'https://cms.example.com', spaceId: 'space-1' });
     const expected = '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">';
     expect(html(renderRichText(input))).toBe(expected);
     expect(html(<LocalessRichText content={input} />)).toBe(expected);

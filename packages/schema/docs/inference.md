@@ -61,7 +61,8 @@ const label = BUTTON_KIND_LABELS[data.type] ?? data.type;
 Pass the inferred type where the framework package takes a content type. With `@localess/react`:
 
 ```tsx
-import { getLocalessClient, type LocalessSchemaProps } from '@localess/react';
+import type { LocalessSchemaProps } from '@localess/react';
+import { client } from './localess'; // your localessClient()
 import type { InferContent } from '@localess/schema';
 import type { config } from './schemas';
 import type { Button } from './schemas/button';
@@ -70,15 +71,15 @@ import type { Page } from './schemas/page';
 type PageContent = InferContent<typeof Page, typeof config>;
 type ButtonContent = InferContent<typeof Button, typeof config>;
 
-const content = await getLocalessClient().getContentBySlug<PageContent>('home', { locale: 'en' });
+const content = await client.getContentBySlug<PageContent>('home', { locale: 'en' });
 
 export default function ButtonBlock({ data }: LocalessSchemaProps<ButtonContent>) {
   return <button data-kind={data.type}>{data.label}</button>;
 }
 ```
 
-Next.js App Router server code imports `getLocalessClient` and `LocalessSchemaProps` from `@localess/react/rsc` instead. The example imports
-`Button` and `Page` from `./schemas`, so `schemas/index.ts` must export them as well as `config`; or import them from their own files.
+Next.js App Router server code imports `LocalessSchemaProps` from `@localess/react/rsc` instead. The example imports `Button` and `Page`
+from `./schemas`, so `schemas/index.ts` must export them as well as `config`; or import them from their own files.
 
 ### Rendering a field's blocks: registry or `switch`
 

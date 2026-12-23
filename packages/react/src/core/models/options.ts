@@ -1,5 +1,3 @@
-import type { LocalessClientOptions } from '@localess/client';
-
 import { LocalessSchemaProps } from './localess-schema-props.js';
 
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
@@ -26,12 +24,20 @@ export { LocalessApiError } from '@localess/client';
 export type AnyLocalessComponent = React.ComponentType<LocalessSchemaProps<any>>;
 
 /**
- * Initialization options for {@link localessInit}.
- *
- * Extends {@link LocalessClientOptions} (origin, spaceId, token, version, debug, cacheTTL)
- * with React-specific settings for component mapping and Visual Editor sync.
+ * Options of {@link localessInit}: the space, the components and Visual Editor sync. The token, the content version and the
+ * cache belong to the client that fetches, `localessClient()`.
  */
-export type LocalessOptions = LocalessClientOptions & {
+export type LocalessOptions = {
+  /** Address of your Localess instance, with protocol, such as `https://my-localess.web.app`. */
+  origin: string;
+  /** Localess space ID, from the space's settings. */
+  spaceId: string;
+  /**
+   * Turns on the sync script's own messages, and prints the configuration in production too.
+   *
+   * @default false
+   */
+  debug?: boolean;
   /**
    * Map of schema keys to React components used by {@link LocalessComponent} and
    * {@link LocalessServerComponent} to render content blocks.

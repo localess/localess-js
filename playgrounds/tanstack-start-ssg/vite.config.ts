@@ -5,24 +5,14 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { localessClient } from '@localess/react/ssr'
 import { localess } from '@localess/react/vite'
 
+import { client } from './src/shared/server/localess.server'
 import { LOCALES } from './src/shared/utils/locales'
 
-// Static prerendering needs an explicit list of URLs for our dynamic `$` catch-all route — it
-// has no fixed set of paths the way `src/routes/about.tsx` would. This needs a standalone
-// client outside the `localessInit()`/`getLocalessClient()` singleton lifecycle, since this
-// runs before any app graph exists — `localessClient` from `@localess/react/ssr` (never
-// `@localess/client` directly, per that package's contributor rules). This only ever runs in
-// this Node build script, never bundled, so the token used for this one build-time fetch never
-// ships anywhere.
+// Static prerendering needs an explicit list of URLs for our dynamic `$` catch-all route — it has no fixed set of paths the way
+// `src/routes/about.tsx` would.
 async function getPrerenderPaths(): Promise<string[]> {
-  const client = localessClient({
-    origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
-    spaceId: 'e2e-space', // Replace it for your spaceId
-    token: 'prv_E2ePreviewToken00000000000000000000000', // Replace it for your token — read only by this build script, never bundled
-  })
   const links = await client.getLinks({ kind: 'document' })
   const slugs = new Set(['home', ...Object.values(links).map((link) => link.fullSlug)])
 
@@ -47,7 +37,6 @@ export default defineConfig(async () => {
       localess({
         origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
         spaceId: 'e2e-space', // Replace it for your spaceId
-        token: 'pub_E2ePublicToken000000000000000000000000', // Replace it for your token: a public one, as it reaches the browser
         // Live editing in the Visual Editor, which works on a static build too: the browser applies the edits. It does nothing outside an
         // iframe. For a real site, build twice instead: the public site with sync off, a preview build for the editor with it on.
         enableSync: true,

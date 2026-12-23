@@ -2,7 +2,7 @@
  * @localess/react
  *
  * Default export — Single Page Applications (SPA) and fully client-rendered React apps.
- * Includes the complete API: initialization, component registry, components, hooks,
+ * Includes the complete API: initialization, client, component registry, components,
  * Visual Editor live editing helpers, rich text rendering, and all TypeScript types.
  *
  * Use this export when:
@@ -15,13 +15,12 @@
  *
  * @example
  * ```ts
- * import { localessInit, LocalessComponent, useLocaless, localessEditable } from '@localess/react';
+ * import { localessClient, localessInit, LocalessDocument, localessEditable } from '@localess/react';
  * ```
  */
 
 export * from './core/client.js';
 export * from './core/components/index.js';
-export * from './core/hooks/index.js';
 export type * from './core/models/index.js';
 export { LocalessApiError } from './core/models/index.js';
 export * from './core/richtext.js';

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import {notFound, redirect} from "next/navigation";
 import { Content, LocalessDocument, LocalessApiError} from "@localess/react/rsc";
-import {localeName, localessClient, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
+import {localeName, LOCALES, SPACE_DEFAULT_LOCALE} from "@/shared/utils/locales";
+import {client} from "@/shared/utils/localess";
 import {resolveLocaleAndSlug} from "@/shared/utils/route";
 import {LocalessContentData} from "@/shared/models/localess";
 import {ThemeToggle} from "@/components/theme-toggle";
 
 async function fetchData(locale: string | undefined, slug: string): Promise<Content<LocalessContentData>> {
   try {
-    return await localessClient.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+    return await client.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {
       notFound();
@@ -24,7 +25,7 @@ export default async function Home({params}: PageProps<'/[[...path]]'>) {
   if (!locale) notFound();
   const [document, translations] = await Promise.all([
     fetchData(locale, slug),
-    localessClient.getTranslations(locale),
+    client.getTranslations(locale),
   ]);
   return (
     <div className="flex flex-col w-full gap-8 mx-auto max-w-5xl">

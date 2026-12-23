@@ -9,7 +9,7 @@ import { markdownHtml, richTextHtml } from '../page-checks.mts';
 import { ASSET_BASE, richTextVariants } from '../rich-text-variants.mts';
 import { IDS } from './fixtures/ids.mts';
 import { markdown, richText } from './fixtures/rich-text.mts';
-import { ANY_PREVIEW_TOKEN, space } from './fixtures/space.mts';
+import { ANY_PREVIEW_TOKEN, ANY_SECRET_TOKEN, ANY_TOKEN, space } from './fixtures/space.mts';
 import { planSchemaPush, zSchemaPush } from './platform-rules.mjs';
 import { type Fault, type MockServer, type RecordedRequest, startMockServer } from './server.mts';
 
@@ -43,6 +43,13 @@ describe('fixture tokens', () => {
     ]) {
       assert.ok(!ANY_PREVIEW_TOKEN.test(text), text);
     }
+  });
+
+  it('tells the secret tokens from the Public one, for the playgrounds whose browser reads with it', () => {
+    for (const token of [space.publicToken, space.previewToken, space.managementToken]) assert.ok(ANY_TOKEN.test(`"${token}"`), token);
+    for (const token of [space.previewToken, space.managementToken]) assert.ok(ANY_SECRET_TOKEN.test(`"${token}"`), token);
+    assert.ok(!ANY_SECRET_TOKEN.test(`"${space.publicToken}"`));
+    assert.ok(!ANY_TOKEN.test('pub_… or `pub_your-public-token`'));
   });
 });
 

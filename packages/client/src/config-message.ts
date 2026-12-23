@@ -8,7 +8,10 @@ export type LocalessConfigMessage = Pick<
 > & {
   /** The package that was set up, such as `@localess/react`. */
   sdk: string;
-  /** The token's value: only its type is printed. */
+  /**
+   * The token's value: only its type is printed. Leave the property out in a package that sets up rendering alone: the client's rows,
+   * `Token`, `Version` and `Cache`, are then left out.
+   */
   token?: string;
   /** The token a server reads with, where a package takes one apart from `token`. Only its type is printed. */
   serverToken?: string;
@@ -104,17 +107,24 @@ function fallbackLabel(fallback: string | false | undefined): string {
   return fallback === false ? 'disabled: unknown blocks render nothing' : fallback;
 }
 
-function configRows(config: LocalessConfigMessage): [label: string, value: string][] {
+type ConfigRow = [label: string, value: string];
+
+function rowsIf(condition: boolean, row: ConfigRow): ConfigRow[] {
+  return condition ? [row] : [];
+}
+
+function configRows(config: LocalessConfigMessage): ConfigRow[] {
+  const fetches = 'token' in config;
   return [
     ['Origin', config.origin],
     ['Space', config.spaceId],
-    ['Token', tokenLabel(config.token, config.unsetToken)],
-    ...('serverToken' in config ? [['Server token', tokenLabel(config.serverToken, config.unsetToken)] as [string, string]] : []),
-    ['Version', config.version ?? 'published (default)'],
+    ...rowsIf(fetches, ['Token', tokenLabel(config.token, config.unsetToken)]),
+    ...rowsIf('serverToken' in config, ['Server token', tokenLabel(config.serverToken, config.unsetToken)]),
+    ...rowsIf(fetches, ['Version', config.version ?? 'published (default)']),
     ['Components', componentsLabel(config.components)],
     ['Fallback', fallbackLabel(config.fallbackComponent)],
     ['Visual Editor', visualEditorLabel(config)],
-    ['Cache', cacheLabel(config)],
+    ...rowsIf(fetches, ['Cache', cacheLabel(config)]),
     ['Debug', toggleLabel(config.debug)],
   ];
 }

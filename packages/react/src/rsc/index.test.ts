@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { LocalessDocument as CoreLocalessDocument } from '../core/components/localess-document.js';
-import { LocalessDocument as RscLocalessDocument, localessInit } from './index.js';
+import * as root from '../index.js';
+import * as ssr from '../ssr/index.js';
+import * as rsc from './index.js';
+import { LocalessDocument as RscLocalessDocument } from './index.js';
 import { LocalessDocument as RscOwnLocalessDocument } from './localess-document.js';
 
 describe('@localess/react/rsc index', () => {
@@ -13,7 +16,11 @@ describe('@localess/react/rsc index', () => {
     expect(RscLocalessDocument).not.toBe(CoreLocalessDocument);
   });
 
-  it('exports localessInit, required by the LocalessClientDocument fallback path (called again client-side with a public token to re-populate the registry)', () => {
-    expect(typeof localessInit).toBe('function');
+  it('every entry point exports localessInit and localessClient, and no hook that fetches', () => {
+    for (const entry of [root, ssr, rsc]) {
+      expect(entry.localessInit).toBeTypeOf('function');
+      expect(entry.localessClient).toBeTypeOf('function');
+      expect(Object.keys(entry)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(use|getLocalessClient)/)]));
+    }
   });
 });

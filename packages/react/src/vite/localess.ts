@@ -1,6 +1,5 @@
 import type { Plugin } from 'vite';
 
-import { localessTokenProblem } from '../core/utils/index.js';
 import { vitePluginLocalessComponents } from './vite-plugin-localess-components.js';
 import { vitePluginLocalessConfigMessage } from './vite-plugin-localess-config-message.js';
 import { type LocalessInitOptions, vitePluginLocalessInit } from './vite-plugin-localess-init.js';
@@ -47,11 +46,8 @@ export interface LocalessOptions extends LocalessInitOptions {
  * `plugins` array to replace hand-written, duplicated `localessInit()` calls
  * across your server and client module graphs.
  *
- * `token` is shipped to the browser bundle as well as the SSR graph, where
- * every visitor can read it: use a Public token (`pub_…`) on a public site. A
- * Preview token (`prv_…`) works too, and lets every visitor read drafts.
- * `localess()` throws for a Management token, a value without a prefix, or a
- * Public token with `version: 'draft'`.
+ * It takes no token: its options reach the browser bundle. Fetch with a `localessClient()` of your own, in a file only
+ * the server loads.
  *
  * @example
  * ```ts
@@ -64,7 +60,6 @@ export interface LocalessOptions extends LocalessInitOptions {
  *     localess({
  *       origin: process.env.LOCALESS_ORIGIN!,
  *       spaceId: process.env.LOCALESS_SPACE_ID!,
- *       token: process.env.LOCALESS_TOKEN!, // a Public token: shipped to the SSR graph AND the browser bundle
  *       enableSync: true,
  *       componentsDir: 'src/components/localess',
  *     }),
@@ -73,12 +68,9 @@ export interface LocalessOptions extends LocalessInitOptions {
  * ```
  */
 export function localess(options: LocalessOptions): Plugin[] {
-  if (!options.origin || !options.spaceId || !options.token) {
-    throw new Error('[@localess/react/vite] localess() requires "origin", "spaceId", and "token".');
+  if (!options.origin || !options.spaceId) {
+    throw new Error('[@localess/react/vite] localess() requires "origin" and "spaceId".');
   }
-  const problem = localessTokenProblem(options.token, { version: options.version });
-  if (problem) throw new Error(`[@localess/react/vite] localess() "token": ${problem}`);
-
   const { componentsDir, components, fallbackComponent, ...initOptions } = options;
 
   return [

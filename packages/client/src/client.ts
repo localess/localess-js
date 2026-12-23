@@ -552,7 +552,7 @@ function tokensSettingsUrl(origin: string, spaceId: string): string {
 function staticHintForStatus(status: number): string {
   switch (status) {
     case 401:
-      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check `token` in `localessInit`/`localessClient`.";
+      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check the `token` this client was created with.";
     case 403:
       return "The token is valid but its type doesn't allow this request. Draft content (`version=draft`) needs a Preview token; published content works with a Public or Preview token. Also check that `spaceId` matches the token's space.";
     case 404:

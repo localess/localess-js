@@ -1,5 +1,6 @@
-import { getLocalessClient, LocalessApiError, LocalessDocument } from "@localess/react";
+import { LocalessApiError, LocalessDocument } from "@localess/react";
 import type { Content } from "@localess/react";
+import { client } from "~/shared/server/localess.server";
 import { resolveLocaleAndSlug } from "~/shared/utils/route";
 import type {LocalessContentData} from "~/shared/models/localess";
 import type { Route } from "./+types/catch-all";
@@ -11,7 +12,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   }
   let document: Content<LocalessContentData> | null;
   try {
-    document = await getLocalessClient().getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+    document = await client.getContentBySlug<LocalessContentData>(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {
       document = null;

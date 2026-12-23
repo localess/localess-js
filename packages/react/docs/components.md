@@ -1,13 +1,15 @@
-# Rendering content: `LocalessComponent`, `LocalessDocument`, `useLocaless`, `useLocalessContent`
+# Rendering content: `LocalessComponent`, `LocalessDocument`
 
 ## Which one
 
-|                  | `LocalessComponent`                  | `LocalessDocument`                      | `useLocalessContent`                                  | `useLocaless`                                                |
-| ---------------- | ------------------------------------ | --------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
-| Fetches content  | No                                   | No                                      | Yes, in the browser                                   | Yes, in the browser                                          |
-| Live editing     | No (marks elements for the editor)   | Yes                                     | Yes                                                   | Yes                                                          |
-| Server Component | Yes                                  | `/rsc` version: yes. Default export: no | No                                                    | No                                                           |
-| Use for          | Rendering one block and its children | A page whose content the server fetched | A client-rendered page, with its 404 and error states | Server-fetched content updated in the browser (`?? initial`) |
+|                  | `LocalessComponent`                  | `LocalessDocument`                      |
+| ---------------- | ------------------------------------ | --------------------------------------- |
+| Live editing     | No (marks elements for the editor)   | Yes                                     |
+| Server Component | Yes                                  | `/rsc` version: yes. Default export: no |
+| Use for          | Rendering one block and its children | A page: the whole document you fetched  |
+
+Neither fetches: give them what your page fetched, on the server ([setup.md](setup.md#fetching-content-with-the-client)) or in the browser
+([browser-fetching.md](browser-fetching.md)).
 
 ## `LocalessComponent`
 
@@ -78,8 +80,8 @@ They always return their attributes, whether or not sync is on. Outside the Visu
 
 ## `LocalessDocument`
 
-Takes the whole `Content<T>` your server fetched as `document`, renders `document.data` with `LocalessComponent` (passing `links`,
-`references`, `assets` and `document.locale`), and applies live edits to it, with the links, references and assets they
+Takes the whole `Content<T>` you fetched as `document`, renders `document.data` with `LocalessComponent` (passing `links`, `references`,
+`assets` and `document.locale`), and applies live edits to it, with the links, references and assets they
 [point to](visual-editor.md#links-references-and-assets-in-an-edit). It does not fetch.
 
 | Prop       | Type                                                      | Required |
@@ -97,12 +99,13 @@ There are two implementations:
   [prerendering.md](prerendering.md#live-editing-on-a-static-export)).
 
 ```tsx
-import { getLocalessClient, LocalessDocument } from '@localess/react/rsc';
+import { LocalessDocument } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import type { Page } from './.localess/localess';
 
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
   const { locale } = await params;
-  const content = await getLocalessClient().getContentBySlug<Page>('home', {
+  const content = await client.getContentBySlug<Page>('home', {
     locale,
     resolveLink: true,
     resolveReference: true,
@@ -112,89 +115,3 @@ export default async function HomePage({ params }: { params: Promise<{ locale?: 
 ```
 
 In `/ssr` the equivalent without live editing is `LocalessServerDocument`.
-
-## `useLocalessContent`
-
-Fetches a document by slug in the browser, applies live edits to it when sync is on, and says whether it is loading, found, missing or
-failed. Use it for a client-rendered page (a Vite SPA), which has no server to answer a 404 or an outage.
-
-```typescript
-useLocalessContent<T extends ContentData = ContentData>(
-  slug: string | string[],             // an array is joined with '/': ['blog', 'post'] → 'blog/post'
-  options?: UseLocalessContentOptions, // = ContentFetchParams: locale, version, resolveLink, resolveReference, resolveAsset
-): UseLocalessContentResult<T>
-```
-
-| `status`    | When                                                          | Also holds                         |
-| ----------- | ------------------------------------------------------------- | ---------------------------------- |
-| `loading`   | The fetch for the current slug and options is in flight       | nothing                            |
-| `ready`     | The document arrived                                          | `content`, with live edits applied |
-| `not-found` | Localess has no published document at the slug (`404`)        | `error`, the `LocalessApiError`    |
-| `error`     | Anything else: Localess is down, the network, a token problem | `error`, what the client threw     |
-
-- When the slug or `options` change, it is `loading` again until the new document arrives: it never returns the previous page's document.
-- `options` is compared by value, so an inline object does not refetch on every render.
-- Applies `input` / `change` events only for the fetched document's `id`.
-- It logs nothing itself; the client logs a failed request.
-- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser, where every visitor can read its
-  token: use a Public token.
-
-```tsx
-import { LocalessDocument, useLocalessContent } from '@localess/react';
-import type { Page } from './.localess/localess';
-
-export function ContentPage({ slug, locale }: { slug: string; locale: string }) {
-  const result = useLocalessContent<Page>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
-  switch (result.status) {
-    case 'loading':
-      return null;
-    case 'ready':
-      return <LocalessDocument document={result.content} />;
-    case 'not-found':
-      return <NotFound />;
-    case 'error':
-      return <p role="alert">The content could not be loaded. Try again later.</p>;
-  }
-}
-```
-
-## `useLocaless`
-
-Fetches a document by slug in the browser, and applies live edits to it when sync is on. It returns `useLocalessContent`'s `content`, so it
-cannot tell loading from a missing page or a failure: use it where a server already fetched the content, as `useLocaless(…) ?? initial`.
-
-```typescript
-useLocaless<T extends ContentData = ContentData>(
-  slug: string | string[],      // an array is joined with '/': ['blog', 'post'] → 'blog/post'
-  options?: UseLocalessOptions, // = ContentFetchParams: locale, version, resolveLink, resolveReference, resolveAsset
-): Content<T> | undefined
-```
-
-- Returns `undefined` while the fetch for the current slug and options runs, and if it fails (the error is logged). It never returns the
-  previous slug's document.
-- `options` is compared by value, so an inline object does not refetch on every render.
-- Applies `input` / `change` events only for the fetched document's `id`: its `data`, and the `links`, `references` and `assets` you asked
-  for.
-- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser, where every visitor can read its
-  token: use a Public token.
-
-```tsx
-'use client';
-import { LocalessComponent, useLocaless } from '@localess/react';
-import type { Page } from './.localess/localess';
-
-export function PageView({ slug }: { slug: string }) {
-  const content = useLocaless<Page>(slug, { locale: 'en', resolveLink: true });
-  if (!content) return <div>Loading…</div>;
-  return (
-    <main>
-      {content.data.body.map(item => (
-        <LocalessComponent key={item._id} data={item} links={content.links} references={content.references} />
-      ))}
-    </main>
-  );
-}
-```
-
-To render server-fetched content first and switch to the hook's result once it loads, see
-[visual-editor.md](visual-editor.md#patterns-for-a-server-fetched-page).

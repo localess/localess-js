@@ -30,11 +30,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
   Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
   New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
-  - `@localess/nuxt` (`token` and `serverToken`), `@localess/astro`'s and `@localess/react/vite`'s `localess()` run the same check at build
-    time, and `@localess/angular`'s `provideLocaless()` at startup. The Nuxt plugin also runs it on a `token` set at run time with
+  - `@localess/nuxt` (`token` and `serverToken`) and `@localess/astro`'s `localess()` run the same check at build time, and
+    `@localess/angular`'s `provideLocaless()` at startup. The Nuxt plugin also runs it on a `token` set at run time with
     `NUXT_PUBLIC_LOCALESS_TOKEN`.
   - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
     for app builds.
+- **`@localess/react`: setting up rendering and fetching are two calls, and only the one that fetches takes a token.** `localessInit()` did
+  both, so every app that hydrates shipped its token to the browser, where nothing used it.
+  - `localessInit()` takes `origin`, `spaceId`, `components`, `fallbackComponent`, `enableSync` and `debug`. It has no `token`, `version`,
+    `cacheTTL`, `cache`, `fetch`, `fetchInit`, `retry` or `timeoutMs`, and returns nothing.
+  - Fetch with a client you create: `export const client = localessClient({ origin, spaceId, token })`, now exported by `@localess/react`
+    too, in a server-only file, or in the browser when the app has no server. `getLocalessClient()` is removed: import your `client`.
+  - `@localess/react/vite`'s `localess()` has no `token`, `version` or `cacheTTL`. Fetch in loaders and server functions with a client in a
+    `*.server.ts` file, which may use a Preview token, so pages can show drafts. Prerendering imports the same file.
+  - `useLocaless` and `useLocalessContent`, with their option and result types, are removed. In a browser-only app, fetch with a router
+    loader, TanStack Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see
+    `docs/browser-fetching.md` in the package.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7
@@ -461,12 +472,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   with the edit's data and maps; a map the page did not ask for (no `resolveLink`, …) is not added, so the preview shows what visitors would
   see.
 - **A link, reference or image picked in the editor shows before it is saved** in `@localess/react`, `@localess/vue`, `@localess/nuxt`,
-  `@localess/svelte` and `@localess/angular`. `LocalessDocument` (`<ll-document>`), and React's `useLocalessContent` and `useLocaless`,
-  apply the links, references and assets an edit carries, for the ones the document was fetched with; before, a new link led to `/not-found`
-  and a new reference was missing until the page was fetched again. The packages export `applyLiveEdit` and `LiveEdit` for pages that
-  subscribe to a document's edits themselves (Nuxt: import them from `@localess/vue`). In Next.js an edit is sent to a Server Action, whose
-  body is limited to 1 MB unless `experimental.serverActions.bodySizeLimit` raises it. Angular's `<ll-document>` has a `content` signal in
-  place of `contentData`.
+  `@localess/svelte` and `@localess/angular`. `LocalessDocument` (`<ll-document>`) applies the links, references and assets an edit carries,
+  for the ones the document was fetched with; before, a new link led to `/not-found` and a new reference was missing until the page was
+  fetched again. The packages export `applyLiveEdit` and `LiveEdit` for pages that subscribe to a document's edits themselves (Nuxt: import
+  them from `@localess/vue`). In Next.js an edit is sent to a Server Action, whose body is limited to 1 MB unless
+  `experimental.serverActions.bodySizeLimit` raises it. Angular's `<ll-document>` has a `content` signal in place of `contentData`.
 - **`@localess/astro`: the same with `livePreview`, once the page applies the edit.** `getLivePayload` returns the edit's `links`,
   `references` and `assets` next to its `data`: replace `content = { ...content, data: preview.data }` with
   `content = applyLiveEdit(content, preview)`, also exported.
@@ -503,10 +513,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   types: `LocalessRichTextAttributes`, `LocalessReactRichTextAttributes`, `LocalessVueRichTextAttributes`; new `resolveAttributes()`,
   `mergeAttributes()`, `resolveOverride()`, `buildRichTextTree()` and `richTextAttributesFixtures` in `@localess/richtext` for renderers of
   other frameworks.
-- **`@localess/react`: `useLocalessContent(slug, options)`**, a browser hook that says whether the document is `loading`, `ready` (with
-  `content`, live edits applied), `not-found` (a `404`) or failed (`error`, for an outage, the network or a token problem). A
-  client-rendered app can now show its missing page and an error message; `useLocaless` returns `undefined` in every one of those cases.
-  Exported from `@localess/react` and `/rsc`.
 - **`playgrounds/vue-spa`, `playgrounds/svelte-kit-spa` and `playgrounds/react-spa`:** browser-only apps that read Localess with a Public
   token, with Vite and vue-router, SvelteKit's SPA mode, and Vite and React Router. `vue-spa` registers its components with
   `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their builds read nothing from Localess, and
@@ -618,10 +624,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   passed directly to Client Components", because every renderer was passed the whole map.
 - **`@localess/vue`: a custom rich text renderer put `type` and other node fields on its root element** as attributes, such as
   `<a type="link">`, unless it declared them.
-- **`@localess/react`: `useLocaless` kept the previous slug's document.** When the slug or options changed, it went on returning the
-  previous document until the new one arrived, and for good if that fetch failed, so a client-rendered app showed the old page under a
-  missing page's URL. It returns `undefined` while the new slug loads now.
-
 - **`@localess/astro`: with `livePreview`, an edit of one document undid the live edits of another.** Each edit sent only the document it
   belonged to, and the server keeps nothing between requests, so on a page rendering several documents (a shared header and the page), an
   edit of one rendered the others as published again. The page now sends the latest draft of every document edited since it loaded, and
@@ -638,8 +640,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Server Action with that edit at once.
 - **`@localess/react` builds with Next.js's webpack bundler** (Next.js 13–15, or `next build --webpack`). A Server Component that imported
   `@localess/react/rsc`, or the root entry, failed with "You're importing a module that depends on `useEffect` into a React Server Component
-  module": `useLocaless` and the client-side `LocalessDocument` use React hooks but had no `'use client'` directive. They have it now.
-  Turbopack never checked.
+  module": the client-side `LocalessDocument` uses React hooks but had no `'use client'` directive. It has it now. Turbopack never checked.
 - **`@localess/react`, `@localess/vue` and `@localess/astro` no longer carry their own copy of `@localess/model`**, and `@localess/astro`
   none of `morphdom`. Each listed them in `dependencies` but left them out of the build's externals, so the bundler copied them into `dist`
   (`dist/model/dist/index.js`, `dist/node_modules/morphdom/…`). An app then loaded `findLink`, `findReference` and `findAsset` twice, and
@@ -840,10 +841,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   all the same.
 - **`@localess/richtext`: blockquotes and horizontal rules were dropped** — quote text included — by every renderer.
 - **Visual Editor: a document subscribed to after the preview connected missed the editor's current state.** The editor sends it once, as a
-  `change`, right after connecting; a later subscriber — `useLocaless` (which subscribes once its fetch returns), a lazily mounted
-  `LocalessDocument`, a page reached by client-side navigation — kept showing its fetched copy (e.g. published content instead of the draft,
-  or without unsaved edits) until the next edit. `@localess/live-preview`'s `onDocument` (and so `localessSyncOnDocument` in React, Vue and
-  Svelte) and Angular's `LocalessSyncService.onDocument` now replay the latest edit to a late subscriber.
+  `change`, right after connecting; a later subscriber — a lazily mounted `LocalessDocument`, a page reached by client-side navigation —
+  kept showing its fetched copy (e.g. published content instead of the draft, or without unsaved edits) until the next edit.
+  `@localess/live-preview`'s `onDocument` (and so `localessSyncOnDocument` in React, Vue and Svelte) and Angular's
+  `LocalessSyncService.onDocument` now replay the latest edit to a late subscriber.
 - **A trailing `/` in `origin` was only stripped by `@localess/client`.** `@localess/angular`'s `IMAGE_LOADER` then no longer recognised
   asset URLs and silently dropped every transform — each `NgOptimizedImage` `srcset` entry pointed at the full-size original.
   `@localess/react`'s `resolveAsset` / `resolveAssetOriginal` / `resolveAssetDownload` and the sync script URL (`loadLocalessSync`, every

@@ -85,9 +85,9 @@ export type LocalessContentData = Page;
 
 ```typescript
 import type { Page } from './.localess/localess';
-import { getLocalessClient } from '@localess/react';
+import { client } from './localess'; // your localessClient()
 
-const content = await getLocalessClient().getContentBySlug<Page>('home');
+const content = await client.getContentBySlug<Page>('home');
 // content.data is typed as Page
 ```
 

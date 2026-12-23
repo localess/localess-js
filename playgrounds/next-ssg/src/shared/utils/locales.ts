@@ -1,9 +1,3 @@
-import {localessInit} from "@localess/react/ssr";
-import {localessOptions} from "@/shared/utils/localess-options";
-
-/** The build's client: it fetches the pages at build time. The browser renders them with its own, in `page-client.tsx`. */
-export const localessClient = localessInit(localessOptions)
-
 export type Locale = {
   id: string;
   name: string;

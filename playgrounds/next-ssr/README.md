@@ -7,8 +7,9 @@ playground exercises.
 
 ## What this demonstrates
 
-- Server/Client component split with `@localess/react/rsc` — `localessInit()` in `app/layout.tsx`, content fetched in a Server Component,
-  live sync handled by `LocalessDocument`
+- Server/Client component split with `@localess/react/rsc` — `src/shared/utils/localess.ts` creates the client that fetches
+  (`localessClient()`, with the token) and sets up rendering (`localessInit()`, without one); content fetched in a Server Component, live
+  sync handled by `LocalessDocument`
 - A `[[...path]]` catch-all page (`src/app/[[...path]]/page.tsx`) resolving any CMS slug, including the root `/` as `home`
 - Locale routing with an active-locale nav link indicator and a light/dark theme toggle (`src/components/theme-toggle.tsx`) — these two are
   plain UX patterns built on top of the SDK, not part of its public API
@@ -23,7 +24,7 @@ playground exercises.
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
 and checks every page it answers.
 
@@ -36,24 +37,24 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Point it at your own Localess space
 
-The Localess config in `src/shared/utils/locales.ts` (`localessInit(...)`) is pre-filled with the mock Localess API's values. Replace
-`origin`, `spaceId`, and `token` there with your own space's values to use your own content. Since this app renders via RSC, the token is
-read server-side only — see the security note in [docs/client.md](https://github.com/localess/localess-js/blob/main/docs/client.md).
+`src/shared/utils/localess.ts` is pre-filled with the mock Localess API's values. Replace `origin`, `spaceId`, and `token` there with your
+own space's values to use your own content. Only Server Components import the file, so the token stays on the server.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
-| File                                     | Shows                                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/utils/locales.ts`            | `localessInit()`, component registration, supported locale list                                                                                                                                                                                                                                                |
-| `src/app/[[...path]]/page.tsx`           | Catch-all routing + slug resolution                                                                                                                                                                                                                                                                            |
-| `src/shared/utils/route.ts`              | `resolveLocaleAndSlug` — splitting a path into locale + CMS slug; and `localeHref()`, which gives content links the page's locale                                                                                                                                                                              |
-| `src/shared/components/content-link.tsx` | `ContentLink`: a content link through `next/link`, or a plain `<a>` for a URL outside the site                                                                                                                                                                                                                 |
-| `src/components/localess/`               | The registered schema components: `page.tsx`, `button.tsx`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields.tsx`, `card.tsx`, `level.tsx`, `target.tsx` and `edgecases.tsx`, each registered for its schemas in `locales.ts` |
-| `src/components/theme-toggle.tsx`        | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                                                          |
-| `src/shared/components/rich-text/`       | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each                 |
+| File                                     | Shows                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/utils/localess.ts`           | `localessClient()`, with the token, and `localessInit()`, with the components                                                                                                                                                                                                                                   |
+| `src/shared/utils/locales.ts`            | Supported locale list, and each locale's name for the nav                                                                                                                                                                                                                                                       |
+| `src/app/[[...path]]/page.tsx`           | Catch-all routing + slug resolution                                                                                                                                                                                                                                                                             |
+| `src/shared/utils/route.ts`              | `resolveLocaleAndSlug` — splitting a path into locale + CMS slug; and `localeHref()`, which gives content links the page's locale                                                                                                                                                                               |
+| `src/shared/components/content-link.tsx` | `ContentLink`: a content link through `next/link`, or a plain `<a>` for a URL outside the site                                                                                                                                                                                                                  |
+| `src/components/localess/`               | The registered schema components: `page.tsx`, `button.tsx`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields.tsx`, `card.tsx`, `level.tsx`, `target.tsx` and `edgecases.tsx`, each registered for its schemas in `localess.ts` |
+| `src/components/theme-toggle.tsx`        | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                                                           |
+| `src/shared/components/rich-text/`       | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each                  |
 
 ## Learn more
 

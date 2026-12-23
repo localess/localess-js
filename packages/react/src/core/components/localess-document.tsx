@@ -45,11 +45,11 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
  * @example Server Component passes data; Client Component renders with live sync
  * ```tsx
  * // app/[locale]/page.tsx  (Server Component)
- * import { getLocalessClient } from '@localess/react/rsc';
+ * import { client } from '@/lib/localess';
  * import PageClient from './page-client';
  *
  * export default async function Page({ params }) {
- *   const content = await getLocalessClient().getContentBySlug('home', { locale: params.locale });
+ *   const content = await client.getContentBySlug('home', { locale: params.locale });
  *   return <PageClient content={content} />;
  * }
  *

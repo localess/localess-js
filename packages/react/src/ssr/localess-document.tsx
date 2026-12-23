@@ -40,7 +40,7 @@ export type LocalessServerDocumentProps<T extends ContentData = ContentData> = {
  * import { LocalessServerDocument } from '@localess/react/ssr';
  *
  * // Server Component or getServerSideProps
- * const content = await getLocalessClient().getContentBySlug<MyPage>('home', { locale: 'en' });
+ * const content = await client.getContentBySlug<MyPage>('home', { locale: 'en' });
  *
  * return <LocalessServerDocument document={content} />;
  * ```

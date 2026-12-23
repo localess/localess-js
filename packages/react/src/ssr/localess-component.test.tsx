@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localessInit } from '../core/client.js';
 import { LocalessServerComponent } from './localess-component.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 function Hero({ data, ...rest }: any) {
   return <h1 {...rest}>{data.title}</h1>;

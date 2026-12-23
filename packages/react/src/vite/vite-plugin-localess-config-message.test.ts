@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocalessOptions } from './localess.js';
 import { vitePluginLocalessConfigMessage } from './vite-plugin-localess-config-message.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_publictoken' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 describe('vitePluginLocalessConfigMessage', () => {
   let root: string;
@@ -57,7 +57,7 @@ describe('vitePluginLocalessConfigMessage', () => {
     expect(message).toMatch(/ Components +2 from src\/blocks, 1 set by hand\n/);
     expect(message).toMatch(/ Fallback +Fallback\n/);
     expect(message).toMatch(/ Visual Editor +enabled\n/);
-    expect(message).not.toContain('publictoken');
+    expect(message).not.toMatch(/ (Token|Version|Cache) /);
   });
 
   it('warns about a componentsDir that does not exist', () => {

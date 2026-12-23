@@ -15,26 +15,22 @@
  *
  * @example
  * ```ts
- * import { localessInit, LocalessServerComponent } from '@localess/react/ssr';
+ * import { localessClient, localessInit, LocalessServerDocument } from '@localess/react/ssr';
  * ```
  *
- * `localessClient` (the raw client factory, re-exported from `@localess/client`) is
- * included here for standalone build-time scripts that need their own client instance
- * outside the `localessInit()`/`getLocalessClient()` singleton lifecycle — e.g. a
- * `vite.config.ts` or `react-router.config.ts` enumerating prerender paths before any
- * app graph exists. Never import `@localess/client` directly in consumer code — go
- * through `@localess/react` (or `@localess/react/ssr`) instead.
+ * `localessClient()` creates the client that fetches. It needs no `localessInit()`, so a build script, such as a
+ * `vite.config.ts` or `react-router.config.ts` that lists the paths to prerender, uses it as well. Import it from
+ * `@localess/react`, never from `@localess/client`.
  *
  * NOT available in this export:
  * - LocalessDocument   (requires 'use client')
- * - useLocaless        (requires 'use client')
  * - isSyncEnabled / localessSyncOn / localessSyncOnChange / localessSyncReady (not meaningful without live editing)
  */
 
 export {
   getComponent,
   getFallbackComponent,
-  getLocalessClient,
+  localessClient,
   localessInit,
   resolveAsset,
   resolveAssetDownload,
@@ -54,5 +50,4 @@ export {
 export * from '../core/utils/index.js';
 export * from './localess-component.js';
 export * from './localess-document.js';
-export { localessClient } from '@localess/client';
 export type * from '@localess/model';

@@ -1,4 +1,4 @@
-# Setup: `localessInit`, the component registry and the client
+# Setup: `localessInit`, `localessClient` and the component registry
 
 ## Install
 
@@ -9,90 +9,116 @@ npm install @localess/react
 Peer dependencies: `react` and `react-dom` 17, 18 or 19. Optional: `next` 13 to 16 (used only by `/rsc`'s live-edit Server Action, through
 `next/cache`) and `vite` 5 to 8 (used only by `@localess/react/vite`).
 
-## `localessInit()`
+## Two calls: one renders, one fetches
 
-Call it once, when the app starts, in a module of its own that the root layout (App Router), `_app.tsx` or your app's first module imports.
-It only sets module-level state, so it is safe in a Server Component. Every entry point exports it and they share one state; import it from
-the entry point the rest of the file uses (`/rsc` in a Next.js App Router app, as in the complete example below).
+|               | `localessInit()`                                                              | `localessClient()`                                                    |
+| ------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Does          | sets which component renders which schema, live editing, and where assets are | returns a client that fetches content, links and translations         |
+| Takes a token | no                                                                            | yes                                                                   |
+| Call it       | once at startup, wherever blocks render: the server, the browser, or both     | once, in the file your pages import it from, on the side that fetches |
+| Returns       | nothing                                                                       | the `LocalessClient`                                                  |
 
-In Next.js, a route handler, `generateStaticParams` or `sitemap.ts` does not load the layout: a module that calls `getLocalessClient()`
-there imports the init module itself (`import "@/lib/localess";`), or `getLocalessClient()` throws.
+Neither needs the other. An app that fetches on the server and hydrates in the browser runs `localessInit()` on both sides and
+`localessClient()` on the server only, so no token is in the files a visitor downloads. Live editing needs no token either: the Visual
+Editor sends the edits to the page.
 
 ```typescript
-import { localessInit } from '@localess/react';
+// lib/localess.ts (Next.js App Router; other entry points export both functions too)
+import { localessClient, localessInit } from '@localess/react/rsc';
+import { Footer, HeroSection, Page, UnknownBlock } from '@/components/localess';
+
+const preview = process.env.LOCALESS_PREVIEW === 'true'; // set it only on the deployment editors use
+
+const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
+
+export const client = localessClient({
+  ...space,
+  token: process.env.LOCALESS_API_TOKEN!,
+  version: preview ? 'draft' : undefined, // drafts need a Preview token
+});
 
 localessInit({
-  // Required
-  origin: process.env.LOCALESS_ORIGIN!,
-  spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_API_TOKEN!,
-
-  // Optional client settings
-  version: process.env.LOCALESS_PREVIEW === 'true' ? 'draft' : undefined, // drafts need a Preview token
-  cacheTTL: 300, // seconds; false disables the cache; default 300
-  debug: false,
-
-  // React settings
-  enableSync: process.env.LOCALESS_PREVIEW === 'true', // Visual Editor sync: only on the deployment editors use
-  components: {
-    Page, // shorthand for Page: Page; keys are schema ids
-    HeroSection,
-    Footer,
-  },
+  ...space,
+  enableSync: preview,
+  components: { Page, HeroSection, Footer }, // keys are schema ids; Page is short for Page: Page
   fallbackComponent: UnknownBlock, // rendered when no component is registered for a schema
 });
 ```
 
-It returns the `LocalessClient` it created. Calling it again replaces the client, the registry and the sync setting.
+Where the rendering side comes from, by framework:
 
-**The token.** Localess issues three kinds, all in the space settings:
+| Framework                                | `localessInit()`                                                                                                       | `localessClient()`                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Next.js App Router                       | on the server, in the file above, imported by the layout                                                               | in the same file                                                                                                  |
+| Next.js `output: 'export'`, live editing | in the `'use client'` file that renders the blocks: [prerendering.md](prerendering.md#live-editing-on-a-static-export) | in a file only the page imports                                                                                   |
+| TanStack Start, React Router v7          | generated by the Vite plugin, on both sides: [vite-plugin.md](vite-plugin.md)                                          | in a server-only file, such as `localess.server.ts`: [vite-plugin.md](vite-plugin.md#fetch-in-a-server-only-file) |
+| A browser-only app (Vite SPA)            | in `main.tsx`                                                                                                          | in a file of its own, with a Public token: [browser-fetching.md](browser-fetching.md)                             |
 
-| Token                | Reads                                            | Where to use it                                              |
-| -------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| Public (`pub_…`)     | published content and translations only          | the server or the browser                                    |
-| Preview (`prv_…`)    | drafts and published content                     | the server; in the browser it lets every visitor read drafts |
-| Management (`mgt_…`) | nothing this SDK uses; it is for `@localess/cli` | never in an app                                              |
+If a schema component fetches with the client, give the client a file of its own: in one file with `localessInit()`, the component would
+import the file that imports the component.
 
-Use a Preview token for the deployment editors open in the Visual Editor, with `version: 'draft'`, so the page shows unpublished changes; a
-Public token cannot read drafts, and `localessInit()` throws for that pair. A site that shows only published content can use either.
+To make a wrong import fail the build instead of shipping the token, add `import 'server-only';` to the client's file in Next.js, or name it
+`*.server.ts` in React Router v7 and TanStack Start.
 
-The token reaches the browser in two setups: a client-side `localessInit()` (a browser-only app, or
-[prerendering.md](prerendering.md#live-editing-on-a-static-export)) and the Vite plugin ([vite-plugin.md](vite-plugin.md)). Every visitor
-can read it there, so on a public site give those a Public token. A Preview token works too, and the client logs a warning once in the
-browser, but nothing stops it: every visitor can then read every draft of the space.
+## `localessInit()`
 
-`localessInit()` and the Vite plugin throw for a Management token, for one from before Localess 5.0.0, which has no prefix, and for
-`version: 'draft'` with a Public token. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
-of your own.
+Call it before anything renders. It only sets module-level state, so it is safe in a Server Component. Every entry point exports it and they
+share one state. Calling it again replaces the components and settings.
 
-Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
-Management token, so a job or shell that runs both would hand one token to the wrong consumer. These docs use `LOCALESS_API_TOKEN` for the
-server and `LOCALESS_PUBLIC_TOKEN` for the browser.
+| Option              | Default  | Meaning                                                                                                                                            |
+| ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`            | required | the Localess origin, with protocol: `https://my-localess.web.app`                                                                                  |
+| `spaceId`           | required | the space ID, from the space settings                                                                                                              |
+| `components`        | none     | the registry: schema id → component                                                                                                                |
+| `fallbackComponent` | none     | Component rendered for a schema with no registered component; `false` renders nothing and logs no warning. Without it, a message naming the schema |
+| `enableSync`        | `false`  | loads the Visual Editor sync script, only on the deployment editors use; see [visual-editor.md](visual-editor.md)                                  |
+| `debug`             | `false`  | turns on the sync script's messages, and prints the configuration in production too                                                                |
 
-### All options
+## `localessClient()`
 
-`localessInit()` takes every option of the client (`LocalessClientOptions`, also what `/ssr`'s `localessClient()` takes) plus the React
-ones:
+Create one client and share it: each has its own cache. It fetches nothing until you call it.
 
-| Option              | Default                                                                                              | Meaning                                                                                                                                                                                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`            | required                                                                                             | the Localess origin, with protocol: `https://my-localess.web.app`                                                                                                                                                                                                            |
-| `spaceId`           | required                                                                                             | the space ID, from the space settings                                                                                                                                                                                                                                        |
-| `token`             | required                                                                                             | a Preview or Public token (see above)                                                                                                                                                                                                                                        |
-| `version`           | published                                                                                            | `'draft'` to fetch unpublished changes; needs a Preview token                                                                                                                                                                                                                |
-| `cacheTTL`          | `300`                                                                                                | seconds the in-memory cache keeps a response; `false` turns it off                                                                                                                                                                                                           |
-| `cache`             | the in-memory cache                                                                                  | your own cache, `ICache`: `get`, `set`, `has`, each may return a promise (Redis, KV); `get` returning `undefined` or `null` is a miss. It replaces `cacheTTL`                                                                                                                |
-| `fetchInit`         | none                                                                                                 | framework `fetch` options; see [Caching in Next.js](#caching-in-nextjs)                                                                                                                                                                                                      |
-| `timeoutMs`         | `15000`                                                                                              | milliseconds per attempt; `false` waits forever                                                                                                                                                                                                                              |
-| `retry`             | `{ attempts: 3, baseDelayMs: 300, maxDelayMs: 5000, retryStatuses: [408, 429, 500, 502, 503, 504] }` | `LocalessRetryOptions`, or `false` for one attempt. `attempts` counts the first request, so 2 retries is `attempts: 3`; omitted fields keep their defaults. A timeout or network failure is retried like a listed status, and a `Retry-After` is honoured up to `maxDelayMs` |
-| `fetch`             | the global `fetch`                                                                                   | a replacement, for instrumentation or tests                                                                                                                                                                                                                                  |
-| `debug`             | `false`                                                                                              | Logs each request URL, and prints the configuration in production too                                                                                                                                                                                                        |
-| `enableSync`        | `false`                                                                                              | loads the Visual Editor sync script; see [visual-editor.md](visual-editor.md)                                                                                                                                                                                                |
-| `components`        | none                                                                                                 | the registry: schema id → component                                                                                                                                                                                                                                          |
-| `fallbackComponent` | none                                                                                                 | Component rendered for a schema with no registered component; `false` renders nothing and logs no warning. Without it, a message naming the schema                                                                                                                           |
+| Option      | Default                                                                                              | Meaning                                                                                                                                                                                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`    | required                                                                                             | as in `localessInit()`                                                                                                                                                                                                                                                       |
+| `spaceId`   | required                                                                                             | as in `localessInit()`                                                                                                                                                                                                                                                       |
+| `token`     | required                                                                                             | a Preview or Public token (below)                                                                                                                                                                                                                                            |
+| `version`   | published                                                                                            | `'draft'` to fetch unpublished changes; needs a Preview token                                                                                                                                                                                                                |
+| `cacheTTL`  | `300`                                                                                                | seconds the in-memory cache keeps a response; `false` turns it off                                                                                                                                                                                                           |
+| `cache`     | the in-memory cache                                                                                  | your own cache, `ICache`: `get`, `set`, `has`, each may return a promise (Redis, KV); `get` returning `undefined` or `null` is a miss. It replaces `cacheTTL`                                                                                                                |
+| `fetchInit` | none                                                                                                 | framework `fetch` options; see [Caching in Next.js](#caching-in-nextjs)                                                                                                                                                                                                      |
+| `timeoutMs` | `15000`                                                                                              | milliseconds per attempt; `false` waits forever                                                                                                                                                                                                                              |
+| `retry`     | `{ attempts: 3, baseDelayMs: 300, maxDelayMs: 5000, retryStatuses: [408, 429, 500, 502, 503, 504] }` | `LocalessRetryOptions`, or `false` for one attempt. `attempts` counts the first request, so 2 retries is `attempts: 3`; omitted fields keep their defaults. A timeout or network failure is retried like a listed status, and a `Retry-After` is honoured up to `maxDelayMs` |
+| `fetch`     | the global `fetch`                                                                                   | a replacement, for instrumentation or tests                                                                                                                                                                                                                                  |
+| `debug`     | `false`                                                                                              | logs each request URL                                                                                                                                                                                                                                                        |
 
 Cache keys leave out the token, so **never share one `cache` between a Public-token and a Preview-token client**: the Public one would be
 served drafts the Preview one stored. With retries, a call can take about `attempts × timeoutMs`, plus the backoff, before it throws.
+
+### The token
+
+Localess issues three kinds, all in the space settings:
+
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
+
+Use a Preview token for the deployment editors open in the Visual Editor, with `version: 'draft'`, so the page shows unpublished changes. A
+site that shows only published content can use either on the server.
+
+The token is in the browser only when the browser fetches: it is then in the JavaScript every visitor downloads, so use a Public token. A
+Preview token works there too, and the client logs a warning once, but nothing stops it: every visitor can then read every draft of the
+space.
+
+`localessClient()` throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a
+Public token with `version: 'draft'`. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
+of your own.
+
+Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
+Management token, so a job or shell that runs both would hand one token to the wrong consumer. These docs use `LOCALESS_API_TOKEN` on the
+server, and `VITE_LOCALESS_PUBLIC_TOKEN` in a browser-only app.
 
 ## Check the configuration
 
@@ -103,18 +129,14 @@ In development, `localessInit()` prints how it is configured, with `(default)` o
 
   Origin          https://my-localess.web.app
   Space           your-space-id
-  Token           Public, published content only
-  Version         published (default)
   Components      12 registered
   Fallback        message naming the schema (default)
   Visual Editor   enabled
-  Cache           5 minutes (default)
   Debug           disabled (default)
 ```
 
-It prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. It shows the token's type,
-never its value. In production it prints with `debug: true` only. `@localess/react/vite` prints it in the terminal instead
-([vite-plugin.md](vite-plugin.md)).
+It prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. In production it prints with
+`debug: true` only. `@localess/react/vite` prints it in the terminal instead ([vite-plugin.md](vite-plugin.md)).
 
 ## The component registry
 
@@ -143,8 +165,8 @@ Install `@localess/cli` as a dev dependency, log in once with `npx @localess/cli
 Management token), then run `npx @localess/cli type generate`. It writes TypeScript types for your schemas to `.localess/localess.d.ts` in
 the folder you run it from, usually the project root. Each schema becomes a type named after its id (`HeroSection`), and the file also
 declares the field shapes it uses: a rich text field is `LocalessContentRichText`, a link `LocalessContentLink`, an asset
-`LocalessContentAsset`, a reference `LocalessContentReference`. Use them as the type parameter of `LocalessSchemaProps`, `Content`,
-`getContentBySlug` and `useLocaless`:
+`LocalessContentAsset`, a reference `LocalessContentReference`. Use them as the type parameter of `LocalessSchemaProps`, `Content` and
+`getContentBySlug`:
 
 ```typescript
 import type { Content, LocalessSchemaProps } from '@localess/react';
@@ -160,13 +182,12 @@ the same commit as the schema (`node_modules/@localess/schema/docs/inference.md`
 
 ## Fetching content with the client
 
-`getLocalessClient()` returns the client `localessInit()` created, and throws if it has not run.
+Import the client from the file that creates it ([above](#two-calls-one-renders-one-fetches)):
 
 ```typescript
-import { getLocalessClient } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import type { Page } from './.localess/localess';
 
-const client = getLocalessClient();
 const [content, translations] = await Promise.all([
   client.getContentBySlug<Page>('home', { locale: 'en', resolveLink: true, resolveReference: true }),
   client.getTranslations('en'),
@@ -199,8 +220,8 @@ not listed by the client: keep them in your app's config.
 Responses are cached in memory for `cacheTTL` seconds (default 300). On a deployment editors preview, set `cacheTTL: false` so a reload
 shows a saved change at once. In Next.js, prefer its data cache: [Caching in Next.js](#caching-in-nextjs).
 
-Fetch with the secret token on the server: in Server Components, route handlers and loaders. Fetching in the browser (`useLocaless`, or any
-call after a client-side `localessInit()`) needs a public token.
+Fetch on the server where there is one: in Server Components, route handlers, loaders and server functions. A browser-only app fetches in
+the browser, with a Public token: [browser-fetching.md](browser-fetching.md).
 
 `getContentBySlug` and `getContentById` throw `LocalessApiError` on a non-2xx response; check its `status`.
 
@@ -213,12 +234,13 @@ Next.js App Router:
 
 ```tsx
 import { notFound } from 'next/navigation';
-import { getLocalessClient, LocalessApiError, type Content } from '@localess/react/rsc';
+import { LocalessApiError, type Content } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import type { Page } from '../../.localess/localess';
 
 async function getPage(slug: string, locale?: string): Promise<Content<Page>> {
   try {
-    return await getLocalessClient().getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
+    return await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) notFound();
     throw error;
@@ -267,15 +289,14 @@ export function resolveLocaleAndSlug(segments: string[] = []): { locale?: string
 Give the home document the slug you chose in Localess. `findLink` builds paths from full slugs, so a link to it is `/home`: either serve
 that path too (the helper above does), or turn it into `/` where you render links.
 
-## A separate client for build scripts
+## Fetching in build scripts
 
-A config file that runs before your app's module graph exists, such as `react-router.config.ts` or `vite.config.ts` listing the pages to
-prerender, cannot reach the `localessInit()` client. Build one there with `localessClient` from `@localess/react/ssr`:
+A config file that runs before your app's modules load, such as `react-router.config.ts` or `vite.config.ts` listing the pages to prerender,
+imports the same client by a relative path, if its file imports nothing but `@localess/react/ssr`:
 
 ```typescript
-import { localessClient } from '@localess/react/ssr';
+import { client } from './app/localess.server';
 
-const client = localessClient({ origin, spaceId, token });
 const links = await client.getLinks({ kind: 'document' });
 ```
 
@@ -290,20 +311,19 @@ There are two caches, and a request should use one:
 - **Next.js's data cache**, through `fetchInit`. A request with `fetchInit.next` or `fetchInit.cache` skips the client's cache entirely, so
   revalidating in Next.js is enough.
 
-Set `fetchInit` in `localessInit()` for every request, or in one call's params:
+Set `fetchInit` in `localessClient()` for every request, or in one call's params:
 
 ```typescript
-localessInit({
+export const client = localessClient({
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
   token: process.env.LOCALESS_API_TOKEN!,
   // no-store keeps preview pages dynamic, even with generateStaticParams; revalidate is in seconds
   fetchInit: preview ? { cache: 'no-store' } : { next: { revalidate: 3600 } },
   // no cacheTTL: a request with fetchInit skips the client cache
-  components: { Page, HeroSection },
 });
 
-await getLocalessClient().getContentBySlug<Page>('blog/my-post', { fetchInit: { next: { revalidate: 60 } } });
+await client.getContentBySlug<Page>('blog/my-post', { fetchInit: { next: { revalidate: 60 } } });
 ```
 
 When `next` has no `tags` of its own, the client tags each request:
@@ -349,21 +369,27 @@ A `tags` array of your own replaces the generated tags rather than adding to the
 ## Next.js App Router, complete
 
 ```tsx
-// lib/localess.ts: imported by the layout, and by any route handler that calls getLocalessClient()
-import { localessInit } from '@localess/react/rsc';
+// lib/localess.ts: imported by the layout, and by whatever fetches
+import { localessClient, localessInit } from '@localess/react/rsc';
 import { Footer, HeroSection, Page } from '@/components/localess';
 
 // Set LOCALESS_PREVIEW=true only on the deployment editors open in the Visual Editor.
 const preview = process.env.LOCALESS_PREVIEW === 'true';
+const space = { origin: process.env.LOCALESS_ORIGIN!, spaceId: process.env.LOCALESS_SPACE_ID! };
 
-localessInit({
-  origin: process.env.LOCALESS_ORIGIN!,
-  spaceId: process.env.LOCALESS_SPACE_ID!,
+// Fetches the content, on the server.
+export const client = localessClient({
+  ...space,
   token: process.env.LOCALESS_API_TOKEN!, // a Preview token on the preview deployment, a Public token on production
   version: preview ? 'draft' : undefined,
   cacheTTL: preview ? false : 300,
+});
+
+// Sets up rendering. It takes no token.
+localessInit({
+  ...space,
   enableSync: preview,
-  components: { Page, HeroSection, Footer },
+  components: { Page, HeroSection, Footer }, // keys = schema ids
 });
 ```
 
@@ -383,14 +409,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```tsx
 // app/[[...path]]/page.tsx (Server Component): every CMS page, /en, /de/about, /en/blog/my-post
 import { notFound } from 'next/navigation';
-import { getLocalessClient, LocalessApiError, LocalessDocument } from '@localess/react/rsc';
+import { LocalessApiError, LocalessDocument } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import { resolveLocaleAndSlug } from '@/lib/route';
 import type { Page } from '../../.localess/localess';
 
 export default async function CmsPage({ params }: { params: Promise<{ path?: string[] }> }) {
   const { locale, slug } = resolveLocaleAndSlug((await params).path);
   try {
-    const content = await getLocalessClient().getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
+    const content = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true });
     return <LocalessDocument document={content} />;
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) notFound();

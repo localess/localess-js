@@ -1,33 +1,21 @@
-import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router";
-import { getLocalessClient } from "@localess/react";
+import { Link, type LoaderFunctionArgs, Outlet, useLoaderData, useLocation } from "react-router";
 
 import { ThemeToggle } from "./components/theme-toggle";
+import { client } from "./localess";
 import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from "./utils/locales";
 import { resolveLocaleAndSlug } from "./utils/route";
 
-/** The header, with each locale named from the space's translations, read in the browser for the URL's locale. */
+/** Reads the space's translations for the URL's locale. The header falls back to each locale's own name without them. */
+export async function layoutLoader({ request }: LoaderFunctionArgs) {
+  const { locale } = resolveLocaleAndSlug(new URL(request.url).pathname);
+  // The client has logged the failure.
+  return client.getTranslations(locale ?? SPACE_DEFAULT_LOCALE).catch(() => undefined);
+}
+
+/** The header, with each locale named from the space's translations. */
 export function Layout() {
-  const { pathname } = useLocation();
-  const { locale } = resolveLocaleAndSlug(pathname);
-  const translationsLocale = locale ?? SPACE_DEFAULT_LOCALE;
-  const [translations, setTranslations] = useState<{ locale: string; values?: Record<string, string> }>();
-
-  useEffect(() => {
-    let current = true;
-    getLocalessClient()
-      .getTranslations(translationsLocale)
-      .then(
-        values => current && setTranslations({ locale: translationsLocale, values }),
-        // The header falls back to each locale's own name; the client has logged the failure.
-        () => current && setTranslations({ locale: translationsLocale }),
-      );
-    return () => {
-      current = false;
-    };
-  }, [translationsLocale]);
-
-  const names = translations?.locale === translationsLocale ? translations.values : undefined;
+  const { locale } = resolveLocaleAndSlug(useLocation().pathname);
+  const names = useLoaderData<typeof layoutLoader>();
 
   return (
     <div className="flex flex-col w-full gap-8 mx-auto max-w-5xl">

@@ -349,9 +349,8 @@ localess type generate --path src/types/localess.d.ts
 
 ```ts
 import type { Page, HeroBlock } from './.localess/localess';
-import { getLocalessClient } from '@localess/react';
+import { client } from './localess'; // your localessClient()
 
-const client = getLocalessClient();
 const content = await client.getContentBySlug<Page>('home', { locale: 'en' });
 // content.data is now fully typed as Page
 ```

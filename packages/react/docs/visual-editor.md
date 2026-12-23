@@ -9,13 +9,13 @@ Pass `enableSync: true` to `localessInit()`. It then:
 
 1. loads the Localess sync script into `<head>` (in the browser, inside an iframe: any iframe, the check cannot tell the Visual Editor
    apart), and
-2. lets `useLocaless`, `LocalessDocument` and the `localessSyncOn*` functions subscribe to editor events.
+2. lets `LocalessDocument` and the `localessSyncOn*` functions subscribe to editor events.
 
 Turn it on only on the deployment editors use, with a variable of your own: `enableSync: process.env.LOCALESS_PREVIEW === 'true'`. Not
 `NODE_ENV !== 'production'`: a deployed preview is a production build too, so that turns sync off exactly where editors need it. The script
 is useless outside the editor, and with `/rsc` a sync-enabled deployment accepts live-edit calls from anyone who can reach it: anyone can
 send data for a document that server rendered, and the next render of that page, for whoever requests it, shows that data (see below). The
-editor deployment itself fetches drafts with a Preview token and `version: 'draft'`; see [setup.md](setup.md#localessinit).
+editor deployment itself fetches drafts with a Preview token and `version: 'draft'`; see [setup.md](setup.md#the-token).
 
 The editor attributes (`localessEditable`, `localessEditableField`, and the ones `LocalessComponent` adds) are emitted whether or not sync
 is on, and do nothing outside the editor.
@@ -29,7 +29,7 @@ The Visual Editor is the Localess app, at your Localess `origin`. It shows the p
 - **`Content-Security-Policy`**, if you send one, needs the Localess origin in:
   - `frame-ancestors`, so the editor may frame the site;
   - `script-src`, for the sync script;
-  - `connect-src`, if the browser fetches content (`useLocaless`);
+  - `connect-src`, if the browser fetches content (a browser-only app);
   - `img-src` (and `media-src` for video), if you render assets from it.
 
 Next.js, applied on the preview deployment only, so production keeps its own policy:
@@ -91,71 +91,32 @@ off, `LocalessDocument` ignores the cache.
 ## Links, references and assets in an edit
 
 An author who points a button to another document, picks a reference or swaps an image changes ids in the data. The editor sends each edit
-with the `links`, `references` and `assets` those ids stand for, so they show before the document is saved. `LocalessDocument` (both),
-`useLocalessContent` and `useLocaless` apply them:
+with the `links`, `references` and `assets` those ids stand for, so they show before the document is saved. Both `LocalessDocument`
+components apply them:
 
 - **Only those the page asked for.** Each is replaced only if the document was fetched with it (`resolveLink`, `resolveReference`,
   `resolveAsset`). A page that forgot `resolveLink` shows the same `/not-found` link in the editor as it does to visitors.
 - An edit without them, sent when the editor could not read them, keeps those of the edit before.
 
 In code of your own, apply an edit with `applyLiveEdit(content, event)`: it returns the content with the new data and the three maps, by the
-same rules. Apply each edit to the result of the one before, as pattern C does. Setting only the new `data` leaves the maps of the first
+same rules. Apply each edit to the result of the one before, as pattern B does. Setting only the new `data` leaves the maps of the first
 fetch, where a new id is missing.
 
 ## Patterns for a server-fetched page
 
-Fetch on the server and pass the content down, so the page renders at once and live edits apply on top. The Server Component is the same for
-patterns A and C:
+Fetch on the server, so the page renders at once, and live edits apply on top.
+
+**A. `LocalessDocument`**: no client file, no refetch. The usual choice in App Router.
 
 ```tsx
 // app/[locale]/page.tsx
-import { getLocalessClient } from '@localess/react/rsc';
-import type { Page } from '../../.localess/localess';
-import { PageClient } from './page-client';
-
-export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
-  const { locale } = await params;
-  const content = await getLocalessClient().getContentBySlug<Page>('home', {
-    locale,
-    resolveLink: true,
-    resolveReference: true,
-  });
-  return <PageClient initialContent={content} locale={locale} />;
-}
-```
-
-**A. `useLocaless`**: refetches in the browser and shows the server content until it has loaded. Needs a client-side `localessInit()` with a
-public token, because the hook fetches in the browser.
-
-```tsx
-// app/[locale]/page-client.tsx
-'use client';
-import { LocalessComponent, localessEditable, useLocaless } from '@localess/react/rsc';
-import type { Content } from '@localess/react';
-import type { Page } from '../../.localess/localess';
-
-export function PageClient({ initialContent, locale }: { initialContent: Content<Page>; locale?: string }) {
-  const content = useLocaless<Page>('home', { locale, resolveLink: true }) ?? initialContent;
-  return (
-    <main {...localessEditable(content.data)}>
-      {content.data?.body?.map(item => (
-        <LocalessComponent key={item._id} data={item} links={content.links} references={content.references} />
-      ))}
-    </main>
-  );
-}
-```
-
-**B. `LocalessDocument`**: no client file, no refetch. The usual choice in App Router.
-
-```tsx
-// app/[locale]/page.tsx
-import { getLocalessClient, LocalessDocument } from '@localess/react/rsc';
+import { LocalessDocument } from '@localess/react/rsc';
+import { client } from '@/lib/localess';
 import type { Page } from '../../.localess/localess';
 
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
   const { locale } = await params;
-  const content = await getLocalessClient().getContentBySlug<Page>('home', {
+  const content = await client.getContentBySlug<Page>('home', {
     locale,
     resolveLink: true,
     resolveReference: true,
@@ -164,7 +125,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale?: 
 }
 ```
 
-**C. Manual**: keep the content in your own state and subscribe yourself.
+**B. Manual**: keep the content in your own state and subscribe yourself. The Server Component passes the content down, and the client file
+renders it:
+
+```tsx
+// app/[locale]/page.tsx
+import { client } from '@/lib/localess';
+import type { Page } from '../../.localess/localess';
+import { PageClient } from './page-client';
+
+export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
+  const { locale } = await params;
+  const content = await client.getContentBySlug<Page>('home', {
+    locale,
+    resolveLink: true,
+    resolveReference: true,
+  });
+  return <PageClient initialContent={content} />;
+}
+```
 
 ```tsx
 // app/[locale]/page-client.tsx
@@ -192,11 +171,11 @@ export function PageClient({ initialContent }: { initialContent: Content<Page> }
 }
 ```
 
-Patterns A and C are `'use client'` files. They import from `/rsc`, which re-exports the default export's hooks, `LocalessComponent` and
-sync functions, so one App Router project imports from one entry point; `@localess/react` works the same in them. They run in the browser,
-so their registry and sync flag come from the browser's module graph: they need the client-side `localessInit()` described in
-[prerendering.md](prerendering.md#live-editing-on-a-static-export), with a public token. Pattern B needs none of this, which is why it is
-the one to use in App Router.
+Pattern B is a `'use client'` file. It imports from `/rsc`, which re-exports `LocalessComponent` and the sync functions, so one App Router
+project imports from one entry point; `@localess/react` works the same in it. It renders in the browser, so its components and sync flag
+come from the browser's module graph: it needs the client-side `localessInit()` described in
+[prerendering.md](prerendering.md#live-editing-on-a-static-export). Pattern A needs none of this, which is why it is the one to use in App
+Router.
 
 ## Sync functions
 

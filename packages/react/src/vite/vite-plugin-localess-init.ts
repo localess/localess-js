@@ -6,16 +6,13 @@ const VIRTUAL_MODULE_ID = 'virtual:localess-init';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
 
 export interface LocalessInitOptions {
+  /** Address of your Localess instance, with protocol, such as `https://my-localess.web.app`. */
   origin: string;
+  /** Localess space ID, from the space's settings. */
   spaceId: string;
-  /**
-   * Shipped to the browser bundle too, where every visitor can read it: a Public token (`pub_…`) on a public site. A Preview
-   * token (`prv_…`) works as well, and lets every visitor read every draft of the space.
-   */
-  token: string;
-  version?: 'draft';
-  cacheTTL?: number | false;
+  /** Turns on the sync script's own messages. */
   debug?: boolean;
+  /** Loads the Visual Editor sync script when the page is open in the editor, for live edits. */
   enableSync?: boolean;
 }
 
@@ -24,10 +21,11 @@ export interface LocalessInitOptions {
  * registry and fallback component from `virtual:localess-components`, identically on
  * every Vite build graph (SSR and client alike).
  *
- * The `token` therefore reaches the browser bundle on both graphs. A server-only
- * setup is planned (`docs/roadmap/browser-token-split.md`).
+ * Both graphs get the options as they are, so only the named ones are written: a `token` passed by mistake never reaches
+ * the browser bundle.
  */
-export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
+export function vitePluginLocalessInit({ origin, spaceId, debug, enableSync }: LocalessInitOptions): Plugin {
+  const options = JSON.stringify({ origin, spaceId, debug, enableSync });
   return {
     name: 'vite-plugin-localess-init',
     async resolveId(id: string) {
@@ -44,7 +42,7 @@ export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
         code: `
           import { localessInit } from "@localess/react";
           import { localessComponents, localessFallbackComponent } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
-          localessInit({ ...${JSON.stringify(options)}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
+          localessInit({ ...${options}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
         `,
         moduleType: 'js',
       };
