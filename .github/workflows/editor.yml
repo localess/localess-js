@@ -1,0 +1,57 @@
+name: Localess editor
+
+# Opens the browser-only playgrounds in the Visual Editor of a real Localess, from the platform's public Docker image
+# (e2e/README.md, "In the real Localess editor").
+#
+# A workflow of its own, not a step of publish.yml: it runs the platform's newest `dev` image, so a change there can fail it
+# with no change here. That is what it is for, and why it must not hold up a release.
+on:
+  push:
+    branches: [ main, dev ]
+  # Every night, for changes made in the platform. GitHub runs a schedule from the default branch's copy of this file.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # At night the development branch, which is what the platform's `dev` image goes with.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+          persist-credentials: false
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Build the browser-only playgrounds
+        run: npm run test:playgrounds -- --only react-spa,vue-spa,svelte-kit-spa,angular-spa
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Open them in the Localess editor
+        run: npm run test:editor
+
+      - name: Upload the tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: editor-test-results
+          path: e2e/editor/.results/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore

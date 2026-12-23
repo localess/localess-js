@@ -1,7 +1,8 @@
 # End-to-end tests against a mock Localess API
 
 The packages' unit tests stub `fetch`. These tests run the built packages against a local HTTP server that answers like the Localess API, so
-CI checks the integration without a real space, a real token or network access.
+CI checks the integration without a real space, a real token or network access. Two suites go further, each in a CI workflow of its own: the
+[installed packages](#installed-packages) and the [real Localess editor](#in-the-real-localess-editor).
 
 ```bash
 npm run build          # the tests import each package's dist
@@ -9,6 +10,7 @@ npm run test:e2e       # type-checks e2e/ and runs every e2e/**/*.test.mts
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock and checks what it outputs
 npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
 npm run test:installed   # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
+npm run test:editor    # opens the built browser-only playgrounds in the editor of a real Localess (needs Docker and the network)
 npm run playgrounds:types  # writes the playgrounds' localess.d.ts from the mock's schemas
 npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
 ```
@@ -391,6 +393,42 @@ page. The tests check that:
   load no sync script and skip the tests that need it; none is today.
 
 A failed test keeps a trace and a screenshot in `browser/.results/` (`npx playwright show-trace <trace.zip>`); CI uploads them.
+
+## In the real Localess editor
+
+The tests above play the editor with a small stand-in page, and the platform's own tests play the site with one. So a change in what the
+editor sends could break every site with both suites green. `npm run test:editor` puts the two together: it runs
+[Playwright](https://playwright.dev) with [`editor/playwright.config.mts`](editor/playwright.config.mts) on the four browser-only
+playgrounds (`react-spa`, `vue-spa`, `svelte-kit-spa`, `angular-spa`), each in the Visual Editor of a real Localess.
+
+```bash
+npm run test:playgrounds -- --only react-spa,vue-spa,svelte-kit-spa,angular-spa   # builds the apps
+docker pull ghcr.io/localess/localess:dev   # gets the platform's newest build; without it, Docker uses the one it has
+npm run test:editor
+npm run test:editor -- --project vue-spa    # one app only
+EDITOR_IMAGE=ghcr.io/localess/localess:5.0.0 npm run test:editor   # another version of the platform
+```
+
+It needs Docker, and no account: the platform's image is public and holds its own database. The run starts it on `http://localhost:4700` as
+the container `localess-e2e-editor`, prints its version, and removes it with its data at the end. After a run that was killed,
+`docker rm -f localess-e2e-editor` removes it.
+
+Each test has a space of its own, made from the platform's "Contents (all fields)" template, the one `fixtures/fields.mts` copies, with
+every document published. It also has its own copy of the app: a browser-only build holds its origin, space and Public token as they were
+written, so [`editor/site.mts`](editor/site.mts) replaces the mock's with the space's, and fails when a build does not hold them. The tests
+use the editor's own form and check that:
+
+- what is typed shows on the page before it is saved, and a click on the page selects the field in the form;
+- a link and an image picked in the form show on the page at once, although it never fetched them;
+- the toolbar on the page moves a block, and a block added in the form shows on the page and is edited there;
+- a saved draft stays on the page, and shows again when the editor opens again, although the app reads published content only;
+- the site logs no error.
+
+CI runs it in `editor.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So a
+change in the platform can fail it with no change here: the first line of the run names the platform's version and commit. A failed test
+keeps a trace and a screenshot in `editor/.results/`.
+
+The server-rendered playgrounds are not in it yet: their origin, space and token are in the code of their server.
 
 ## Tests
 
