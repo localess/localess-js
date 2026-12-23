@@ -1,0 +1,26 @@
+{
+  "name": "installed-svelte-kit",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "prepare": "svelte-kit sync",
+    "build": "vite build",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "start": "node build/index.js"
+  },
+  "dependencies": {
+    "@localess/svelte": "*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.0",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5"
+  }
+}

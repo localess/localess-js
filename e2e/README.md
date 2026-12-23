@@ -8,7 +8,7 @@ npm run build          # the tests import each package's dist
 npm run test:e2e       # type-checks e2e/ and runs every e2e/**/*.test.mts
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock and checks what it outputs
 npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
-npm run test:installed   # installs the packed packages in a small app with pnpm, outside the repository, builds and starts it (needs the network)
+npm run test:installed   # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run playgrounds:types  # writes the playgrounds' localess.d.ts from the mock's schemas
 npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
 ```
@@ -19,7 +19,8 @@ The playgrounds use the packages through workspace links, next to a root `node_m
 once a package is installed: `@localess/nuxt` did not declare `h3`, its check stopped `npm install` in a fresh clone, and Nitro printed
 warnings about our packages in every build.
 
-`npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/`:
+`npm run test:installed` (`installed-apps.mts`) does what a user does, for each app in `installed/` (`astro`, `nuxt` and `svelte-kit`, whose
+packages run inside the app's own build; each is set up as its package's `docs/setup.md` says):
 
 1. packs the packages the app needs with `npm pack`, and copies the app to a temporary folder outside the repository;
 2. installs it with pnpm, with `hoist: false` (a package reaches only what it declares) and no `LOCALESS_*` variable set, which also runs
@@ -30,9 +31,9 @@ warnings about our packages in every build.
 `--only nuxt` runs one app, `--verbose` prints every command's output, and `--keep` leaves the temporary folder. To add an app, put it in
 `installed/<name>/` with `build`, `typecheck` and `start` scripts, and `*` as the version of each `@localess/*` package.
 
-It needs the network: the app's other packages are the latest its ranges allow, as in a new project, so a release of Nuxt can break it with
-no change here. That is why it has a CI workflow of its own, `installed-apps.yml`, with no publishing rights: those packages never run in
-the job that publishes to npm. pnpm runs none of their install scripts.
+It needs the network: the app's other packages are the latest its ranges allow, as in a new project, so a release of Astro, Nuxt or
+SvelteKit can break it with no change here. That is why it has a CI workflow of its own, `installed-apps.yml`, with no publishing rights:
+those packages never run in the job that publishes to npm. pnpm runs none of their install scripts.
 
 ## The mock server
 

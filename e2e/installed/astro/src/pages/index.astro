@@ -1,0 +1,12 @@
+---
+import LocalessDocument from '@localess/astro/LocalessDocument.astro';
+
+import { client } from '../lib/localess.ts';
+
+const content = await client.getContentBySlug('home', { resolveLink: true });
+---
+
+<html lang="en">
+  <head><title>Installed</title></head>
+  <body><LocalessDocument document={content} /></body>
+</html>

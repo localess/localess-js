@@ -1,0 +1,10 @@
+---
+import { type ContentData, localessEditableField, type LocalessSchemaProps } from '@localess/astro';
+
+type Page = ContentData & { _schema: 'Page'; title?: string };
+type Props = LocalessSchemaProps<Page>;
+
+const { data } = Astro.props;
+---
+
+<h1 {...localessEditableField<Page>('title')}>{data.title}</h1>

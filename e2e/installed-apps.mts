@@ -27,8 +27,11 @@ const STEP_TIMEOUT_MS = 5 * 60_000;
 /** What the home page must hold: the title of the mock's `home` document, rendered by the app's own component. */
 const PAGE_TEXT = '>Hello World</h1>';
 
-/** The first line of the configuration message a build prints (after `[log]` in CI): the only one that may name one of our packages. */
-const CONFIG_MESSAGE = /^(\[log\] )?\[Localess\] @localess\/[a-z-]+ \d/;
+/**
+ * The first line of the configuration message a build prints, which Astro and a CI log put a prefix before: the only line
+ * that may name one of our packages.
+ */
+const CONFIG_MESSAGE = /\[Localess\] @localess\/[a-z-]+ \d/;
 
 type Manifest = { name: string; version: string; dependencies?: Record<string, string> };
 
@@ -109,7 +112,7 @@ function useTarballs(dir: string, tarballs: Record<string, string>): void {
 
 /** The lines of a build's output that name one of our packages, or the configuration message's `⚠`: a user would see each. */
 function localessWarnings(output: string): string[] {
-  return output.split('\n').filter(line => (line.includes('@localess/') && !CONFIG_MESSAGE.test(line.trim())) || line.includes('⚠'));
+  return output.split('\n').filter(line => (line.includes('@localess/') && !CONFIG_MESSAGE.test(line)) || line.includes('⚠'));
 }
 
 function freePort(): Promise<number> {

@@ -71,7 +71,7 @@ npm run test:e2e
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock, checks the output (starts its own mock)
 npm run playgrounds:types  # writes every playground's localess.d.ts from the mock's schemas; run it after changing them
 npm run test:browser      # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
-npm run test:installed    # installs the packed packages in a small app with pnpm, outside the repository, builds and starts it (needs the network)
+npm run test:installed    # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run e2e:mock        # the mock alone, on http://127.0.0.1:4400
 ```
 

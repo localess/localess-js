@@ -1,8 +1,8 @@
 name: Installed packages
 
-# Packs the packages and installs them in a small app outside the repository, as a user does (e2e/README.md).
+# Packs the packages and installs them in small apps outside the repository, as a user does (e2e/README.md).
 #
-# A workflow of its own, not a step of publish.yml: the app installs the latest releases its ranges allow, not locked
+# A workflow of its own, not a step of publish.yml: each app installs the latest releases its ranges allow, not locked
 # ones, and that code must not run in a job that can publish to npm.
 on:
   push:
