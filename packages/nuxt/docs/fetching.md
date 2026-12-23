@@ -133,7 +133,8 @@ With `ssr: false`, Nuxt renders every page in the browser. Whether the token sta
 
 As plain files, leave `token` out of `localess`, drop the `prerender:routes` hook, and have the host answer every unknown path with
 `200.html`. A Public token reads published content only, so in the Visual Editor a page starts from the published content and shows the
-draft once the editor sends an edit. For drafts from the start, deploy the preview with its server.
+draft a moment later, when the editor sends its current state. A document that was never published stays a missing page. For drafts from the
+start, deploy the preview with its server.
 
 ## In the browser
 

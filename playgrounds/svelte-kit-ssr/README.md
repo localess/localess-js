@@ -55,8 +55,8 @@ token. This playground uses one for both; a real public site can use a Public to
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId`, pre-filled with the mock Localess API's values, in `src/lib/server/localess.ts` and
-`src/routes/+layout.svelte`, and `token` in the first. The layout takes no token: it runs in the browser too.
+Replace `origin` and `spaceId` in `src/lib/localess-options.ts`, and `token` in `src/lib/server/localess.ts`, pre-filled with the mock
+Localess API's values, with your own. The root layout reads the first file only: it runs in the browser too, so it takes no token.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -66,6 +66,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default 
 | File                                   | Shows                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/server/localess.ts`           | The client that fetches, with the token                                                                                                                                                                                                                                                                                                 |
+| `src/lib/localess-options.ts`          | The space, for that client and for `defineLocaless()` in the root layout                                                                                                                                                                                                                                                                |
 | `src/routes/+layout.server.ts`         | Translations for the nav, by the URL's locale                                                                                                                                                                                                                                                                                           |
 | `src/routes/[...slug]/+page.server.ts` | Server-side fetch, locale/slug resolution, 404 handling                                                                                                                                                                                                                                                                                 |
 | `src/routes/+layout.svelte`            | `defineLocaless()`, which takes no token, component registration, active-locale nav + theme toggle                                                                                                                                                                                                                                      |

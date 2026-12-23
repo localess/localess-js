@@ -13,6 +13,7 @@
   import Page from '#lib/components/localess/Page.svelte';
   import RichTextPage from '#lib/components/localess/RichTextPage.svelte';
   import Target from '#lib/components/localess/Target.svelte';
+  import { localessOptions } from '#lib/localess-options.js';
   import { localeName, LOCALES } from '#lib/locales.js';
   import { resolveLocaleAndSlug } from '#lib/route.js';
   import ThemeToggle from '#lib/ThemeToggle.svelte';
@@ -22,9 +23,7 @@
   let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
   defineLocaless({
-    origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
-    spaceId: 'e2e-space', // Replace it for your spaceId
-    debug: true,
+    ...localessOptions,
     enableSync: true,
     components: {
       Page,

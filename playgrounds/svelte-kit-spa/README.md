@@ -35,16 +35,16 @@ Run `npm run build` to build the app into `build/`, and `npm run preview` to ser
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `src/lib/localess.ts` and `src/routes/+layout.svelte`, and `token` in the first, and keep it a **Public**
-one. Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
-`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin`, `spaceId` and `token` in `src/lib/localess.ts` with your own, and keep the token a **Public** one. Then set
+`SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads, `locale.<id>` for
+each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                                | Shows                                                                                                                                                                                                                                                                                          |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vite.config.ts`                    | `adapter-static` with the `200.html` fallback                                                                                                                                                                                                                                                  |
-| `src/lib/localess.ts`               | The client that fetches, with a Public token                                                                                                                                                                                                                                                   |
+| `src/lib/localess.ts`               | The space, and the client that fetches, with a Public token                                                                                                                                                                                                                                    |
 | `src/routes/+layout.ts`             | `ssr = false` for every page                                                                                                                                                                                                                                                                   |
 | `src/routes/+layout.svelte`         | `defineLocaless()`, the components, translations read in the browser                                                                                                                                                                                                                           |
 | `src/routes/[...slug]/+page.ts`     | The redirect to the default locale, and the `404` for a path outside every locale                                                                                                                                                                                                              |

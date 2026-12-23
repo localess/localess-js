@@ -74,7 +74,18 @@ export const entries: EntryGenerator = async () => {
 };
 ```
 
-The HTML holds what the build fetched: use a Public token, or drafts end up in a public site.
+The token is read by the build only, and is in no file of the site.
+
+**Live editing works on a static site too:** the browser applies the edits, with no server. Build the site twice, with the variables of
+[setup.md](setup.md#the-environment-variables):
+
+- **The public site:** without `LOCALESS_PREVIEW`, so with published content and no sync. Its pages hold what the build fetched, so never
+  build it with `version: 'draft'`.
+- **A preview site for editors**, which the Visual Editor opens: build it with `LOCALESS_PREVIEW=true` and a Preview token, for drafts and
+  sync. Anyone who can open it can read those drafts, so do not make it public.
+
+A static site is fixed at build time: outside the editor, the preview shows the drafts of its last build, and a document created since then
+has no page. Rebuild it when content changes, or run the preview deployment on a server instead.
 
 ## In the browser
 

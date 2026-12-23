@@ -32,7 +32,8 @@ export const client = localessClient({
 `main.tsx` calls `defineLocaless({ ...space, enableSync, components })`, without a token, before it renders the app.
 
 A Public token reads published content only. In the Visual Editor the page therefore starts from the published content, and shows the draft
-once the editor sends an edit.
+a moment later: the editor sends its current state as soon as the page's sync script connects. A document that was never published stays a
+missing page until it is published once.
 
 Every way below handles the same three outcomes: the document, a missing page (`LocalessApiError` with `status === 404`) and any other
 failure, such as an outage. Tell the last two apart: a page that exists must not look missing because Localess is down. The client retries
