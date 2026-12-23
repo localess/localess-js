@@ -128,7 +128,7 @@ export const PLAYGROUNDS: Playground[] = [
   {
     name: 'nuxt-ssr',
     public: ['.output/public'],
-    output: [SERVER_COMPONENT_WARNING],
+    output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
     serve: ['node', '.output/server/index.mjs'],
     blocks: { registry: 'folder', nuxt: true, fallback: 'component' },
   },
@@ -138,7 +138,7 @@ export const PLAYGROUNDS: Playground[] = [
     pages: '.output/public',
     clean: ['.output'],
     blocks: { registry: 'folder', nuxt: true },
-    output: [SERVER_COMPONENT_WARNING],
+    output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
   },
   {
     name: 'svelte-kit-ssr',

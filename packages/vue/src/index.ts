@@ -47,6 +47,7 @@ export {
   localessTokenProblem,
   localessTokenType,
   localessTokenWarning,
+  logLocalessConfig,
   schemaTypeName,
 } from './utils/index.js';
 export type * from '@localess/model';

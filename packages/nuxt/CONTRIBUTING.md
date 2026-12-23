@@ -30,8 +30,11 @@ This package reaches `@localess/client` **only** through `@localess/vue`, which 
 | client | `src/runtime/server/client.ts` | `localessClient`, `LocalessClient` from `@localess/vue` — the only `localessClient(...)` call in the package |
 | models | `src/types.ts`                 | client option types, if ever needed, via `@localess/vue`                                                     |
 
-No file may import `@localess/client` directly. `src/registry.ts` and `src/devtools.ts` import `schemaTypeName` from `@localess/vue`, and
-the generated registry imports it from there too.
+No file may import `@localess/client` directly. `src/module.ts` prints the configuration with `logLocalessConfig` from `@localess/vue`, in
+the `build:before` hook (not for `nuxt prepare`); `runtime/plugin.ts` passes the internal `__configPrinted`, so the Vue plugin does not
+print it again. An option with a default in `defaults` cannot be told from one the user set, so the message would lack `(default)`: apply
+defaults in `setup()`. `src/registry.ts` and `src/devtools.ts` import `schemaTypeName` from `@localess/vue`, and the generated registry
+imports it from there too.
 
 ## Adding a module option
 

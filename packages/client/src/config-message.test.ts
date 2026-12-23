@@ -71,6 +71,7 @@ describe('logLocalessConfig', () => {
     expect(row('Token', { token: 'old-secretvalue' })).toBe('⚠ not a Localess API token');
     expect(row('Server token', { serverToken: undefined })).toBe('not set');
     expect(row('Server token')).toBeUndefined();
+    expect(row('Token', { token: '', unsetToken: 'not set at build time' })).toBe('not set at build time');
   });
 
   it.each([

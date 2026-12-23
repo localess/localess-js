@@ -12,6 +12,8 @@ export type LocalessConfigMessage = Pick<
   token?: string;
   /** The token a server reads with, where a package takes one apart from `token`. Only its type is printed. */
   serverToken?: string;
+  /** What to print for a token that is not set, `not set` by default: a build, for one, cannot see a token set at run time. */
+  unsetToken?: string;
   /** Whether the Visual Editor sync script loads. */
   enableSync?: boolean;
   /** The registered schema components. */
@@ -52,8 +54,8 @@ function isNextWorker(): boolean {
   }
 }
 
-function tokenLabel(token: string | undefined): string {
-  if (!token) return 'not set';
+function tokenLabel(token: string | undefined, unset = 'not set'): string {
+  if (!token) return unset;
   const type = localessTokenType(token);
   return type ? TOKEN_LABELS[type] : '⚠ not a Localess API token';
 }
@@ -94,8 +96,8 @@ function configRows(config: LocalessConfigMessage): [label: string, value: strin
   return [
     ['Origin', config.origin],
     ['Space', config.spaceId],
-    ['Token', tokenLabel(config.token)],
-    ...('serverToken' in config ? [['Server token', tokenLabel(config.serverToken)] as [string, string]] : []),
+    ['Token', tokenLabel(config.token, config.unsetToken)],
+    ...('serverToken' in config ? [['Server token', tokenLabel(config.serverToken, config.unsetToken)] as [string, string]] : []),
     ['Version', config.version ?? 'published (default)'],
     ['Components', componentsLabel(config.components)],
     ['Fallback', fallbackLabel(config.fallbackComponent)],

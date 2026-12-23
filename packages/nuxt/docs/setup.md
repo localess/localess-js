@@ -55,6 +55,30 @@ Under the `localess` key.
 The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. With neither token set it only warns, because a
 token can arrive at run time (below); `useLocalessServerClient()` throws if it is still missing when called.
 
+## Check the configuration
+
+When `nuxt dev` or a build starts, the module prints how it is configured in the terminal, so a build log shows which token types and
+fallback a deployment used:
+
+```
+[Localess] @localess/nuxt 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           not set
+  Server token    Preview, can read drafts
+  Version         draft
+  Components      12 from ~/components/localess, 3 set by hand
+  Fallback        Fallback.vue
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+`(default)` marks what you did not set, and `⚠` a likely mistake, such as a `componentsDir` that does not exist. A token's type is shown,
+never its value. A build says `not set at build time` for a token left out of `nuxt.config.ts`: it may still arrive at run time (below).
+`Version` and `Cache` are the server client's. The browser's console does not get the message.
+
 ## The two tokens
 
 Nuxt hands one config to the server and the browser, so the module takes two tokens under different names rather than guessing where one

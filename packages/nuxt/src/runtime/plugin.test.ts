@@ -44,6 +44,10 @@ describe('runtime plugin', () => {
     expect(run()).toHaveBeenCalledWith(Localess, expect.objectContaining({ fallbackComponent: localessFallbackComponent }));
   });
 
+  it("marks the configuration as printed, as the module's setup did", () => {
+    expect(run()).toHaveBeenCalledWith(Localess, expect.objectContaining({ __configPrinted: true }));
+  });
+
   it('treats the empty string Nuxt stores for an unset token as no token', () => {
     publicConfig.localess.token = '';
 

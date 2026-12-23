@@ -15,6 +15,8 @@ import type { PublicModuleOptions } from '../types';
  * every `LocalessComponent` reads. Without `token` it creates no client, and
  * `useLocaless()` throws, naming the cause.
  *
+ * The plugin prints no configuration (`__configPrinted`): the module printed it in the terminal.
+ *
  * The secret `serverToken` is deliberately not read here — it lives in
  * `runtimeConfig.localess`, which Nuxt never serialises into the client bundle.
  * Server-side fetching goes through `useLocalessServerClient()` instead.
@@ -36,7 +38,7 @@ export default defineNuxtPlugin(nuxtApp => {
     );
   }
 
-  nuxtApp.vueApp.use(Localess, {
+  const options = {
     origin: localess.origin,
     spaceId: localess.spaceId,
     token: localess.token || undefined,
@@ -45,5 +47,7 @@ export default defineNuxtPlugin(nuxtApp => {
     enableSync: localess.enableSync,
     components: localessComponents,
     fallbackComponent: localessFallbackComponent,
-  });
+    __configPrinted: true,
+  };
+  nuxtApp.vueApp.use(Localess, options);
 });

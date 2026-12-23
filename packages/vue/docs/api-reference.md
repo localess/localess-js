@@ -55,6 +55,7 @@ export { LocalessApiError }; // thrown for an HTTP error; status === 404 for a m
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
 export { localessTokenProblem }; // (token, { runtime, version?, dangerouslyAllowPreviewTokenInBrowser? }) => why it cannot be used there, or undefined
 export { localessTokenWarning }; // (token, options) => the warning for a Preview token allowed in the browser, or undefined
+export { logLocalessConfig }; // (config, log?) => void: prints a package's configuration; for @localess/nuxt, an app does not call it
 export type { LocalessTokenType, LocalessRuntime, LocalessTokenCheckOptions };
 
 // Schema names (docs/vite-plugin.md)

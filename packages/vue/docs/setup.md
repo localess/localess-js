@@ -76,6 +76,28 @@ creates no client, and `useLocaless()` throws, naming the cause. `useLocalessAss
 The registry, the client and the sync state are module-level: one per app, and one per server process in SSR. Install the plugin with the
 same options on the server and in the browser.
 
+## Check the configuration
+
+In development, the plugin prints how it is configured, with `(default)` on what you did not set and `⚠` on a likely mistake, such as no
+component registered:
+
+```
+[Localess] @localess/vue 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Token           Public, published content only
+  Version         published (default)
+  Components      12 registered
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled
+  Cache           5 minutes (default)
+  Debug           disabled (default)
+```
+
+It prints once where the app runs: as a collapsed group in the browser's console, and in the terminal on a server. It shows the token's
+type, never its value. In production it prints with `debug: true` only.
+
 ## Register components
 
 The keys of `components` are the schema ids from Localess, spelled exactly: a block whose `_schema` is `HeroBanner` renders the component

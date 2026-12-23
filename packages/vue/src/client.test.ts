@@ -9,6 +9,7 @@ import {
   localessInit,
   localessSyncOn,
   localessSyncOnChange,
+  type LocalessVueInitOptions,
   resetClientForTest,
 } from './client.js';
 const HelloComponent = defineComponent({ render: () => h('div', 'hello') });
@@ -37,6 +38,46 @@ function enterEditorFrame(): void {
 function syncScript(): HTMLElement | null {
   return document.getElementById(SCRIPT_ID);
 }
+
+describe('localessInit in development', () => {
+  const options = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' };
+
+  beforeEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+    vi.stubEnv('NODE_ENV', 'development');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    resetClientForTest();
+  });
+
+  it('prints the configuration once, without the token', () => {
+    const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const all = { ...options, components: { hello: HelloComponent }, fallbackComponent: { __name: 'unknown-block' }, enableSync: true };
+
+    localessInit(all);
+    localessInit(all);
+
+    expect(group).toHaveBeenCalledTimes(1);
+    expect(group.mock.calls[0][0]).toMatch(/^\[Localess\] @localess\/vue \S+ configuration$/);
+    const [message] = log.mock.calls[0];
+    expect(message).toMatch(/ Components +1 registered\n/);
+    expect(message).toMatch(/ Fallback +unknown-block\n/);
+    expect(message).toMatch(/ Visual Editor +enabled\n/);
+    expect(message).not.toContain('token123');
+  });
+
+  it('prints nothing when @localess/nuxt printed it', () => {
+    const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+
+    localessInit({ ...options, __configPrinted: true } as LocalessVueInitOptions);
+
+    expect(group).not.toHaveBeenCalled();
+  });
+});
 
 describe('state', () => {
   beforeEach(() => {

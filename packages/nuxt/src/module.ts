@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { localessTokenProblem, localessTokenWarning } from '@localess/vue';
+import { localessTokenProblem, localessTokenWarning, logLocalessConfig } from '@localess/vue';
 import {
   addComponent,
   addDevServerHandler,
@@ -14,6 +14,7 @@ import {
   isIgnored,
   resolveAlias,
   updateTemplates,
+  useLogger,
 } from '@nuxt/kit';
 import { defineEventHandler } from 'h3';
 
@@ -170,8 +171,6 @@ export default defineNuxtModule<ModuleOptions>({
     origin: '',
     spaceId: '',
     components: {},
-    enableSync: false,
-    debug: false,
   },
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url);
@@ -254,6 +253,30 @@ export default defineNuxtModule<ModuleOptions>({
         if (serverFiles.length > 0) console.warn(formatServerFileWarning(serverFiles, shortPath));
         return generateComponentsTemplate(files, overrides, fallback);
       },
+    });
+
+    nuxt.hook('build:before', async () => {
+      if (nuxt.options._prepare || process.env.VITEST) return;
+      const files = await findComponentFiles();
+      const { serverFiles } = resolveComponentRegistry(files, overrides);
+      const { token, serverToken, ...settings } = options;
+      logLocalessConfig(
+        {
+          ...settings,
+          sdk: '@localess/nuxt',
+          token,
+          serverToken,
+          unsetToken: nuxt.options.dev ? undefined : 'not set at build time',
+          components: {
+            registered: overrides.length,
+            ...(componentsDir && {
+              dir: options.componentsDir,
+              files: existsSync(componentsDir) ? files.length - serverFiles.length : undefined,
+            }),
+          },
+        },
+        message => useLogger().log(message)
+      );
     });
 
     if (componentsDir) {

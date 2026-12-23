@@ -6,7 +6,7 @@ export { localessClient };
 import type { ContentData } from '@localess/model';
 
 import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessClientOptions } from './models/index.js';
-import { createSyncController } from './utils/index.js';
+import { createSyncController, logLocalessConfig } from './utils/index.js';
 
 /**
  * Options of the `Localess` plugin: the client options, with `token` optional, plus the component registry and
@@ -33,19 +33,38 @@ export type LocalessVueInitOptions = Omit<LocalessClientOptions, 'token'> & {
   enableSync?: boolean;
 };
 
+/** `@localess/nuxt` sets it when it installs the plugin: it printed the configuration in the terminal. */
+type WrapperOptions = { __configPrinted?: boolean };
+
 let _client: LocalessClient | undefined = undefined;
 let _initialized = false;
 let _components: Record<string, Component> = {};
 let _fallbackComponent: Component | false | undefined = undefined;
 const _sync = createSyncController('@localess/vue');
 
+function componentName(component: Component): string {
+  const { displayName, name, __name } = component as { displayName?: string; name?: string; __name?: string };
+  return displayName || name || __name || 'your component';
+}
+
 export function localessInit(options: LocalessVueInitOptions): LocalessClient | undefined {
-  const { components, fallbackComponent, enableSync, token, ...restOptions } = options;
+  const { components, fallbackComponent, enableSync, token, __configPrinted, ...restOptions } = options as LocalessVueInitOptions &
+    WrapperOptions;
   _initialized = true;
   _client = token ? localessClient({ ...restOptions, token }) : undefined;
   _components = components || {};
   _fallbackComponent = fallbackComponent;
   _sync.init(restOptions.origin, enableSync, restOptions.debug);
+  if (!__configPrinted) {
+    logLocalessConfig({
+      ...restOptions,
+      sdk: '@localess/vue',
+      token,
+      enableSync,
+      components: { registered: Object.keys(_components).length },
+      fallbackComponent: fallbackComponent && componentName(fallbackComponent),
+    });
+  }
   return _client;
 }
 

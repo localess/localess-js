@@ -2,7 +2,9 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const loggerLog = vi.fn();
 
 const kit = {
   addComponent: vi.fn(),
@@ -15,6 +17,7 @@ const kit = {
   isIgnored: vi.fn((path: string) => /[\\/]-[^\\/]*$/.test(path)),
   resolveAlias: (path: string, alias: Record<string, string>) => path.replace(/^~(?=\/)/, alias['~']),
   updateTemplates: vi.fn(),
+  useLogger: () => ({ log: loggerLog }),
 };
 
 vi.mock('@nuxt/kit', () => kit);
@@ -106,6 +109,71 @@ describe('module setup — token placement', () => {
   it('fails when origin or spaceId is missing', async () => {
     await expect(setup({ spaceId: 'space-1', token: 'pub_t' })).rejects.toThrow(/origin/);
     await expect(setup({ origin: 'https://cms.example.com', token: 'pub_t' })).rejects.toThrow(/spaceId/);
+  });
+});
+
+describe('module setup — configuration message', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('localess.config.printed')];
+    vi.clearAllMocks();
+    vi.stubEnv('VITEST', '');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    dir = await mkdtemp(join(tmpdir(), 'localess-nuxt-'));
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  async function printed(options: Record<string, unknown>, nuxtOptions: Record<string, unknown> = {}): Promise<string | undefined> {
+    const nuxt = createNuxt();
+    Object.assign(nuxt.options, nuxtOptions);
+    await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions, ...options }, nuxt);
+    for (const [name, callback] of nuxt.hook.mock.calls) if (name === 'build:before') await callback();
+    return loggerLog.mock.calls[0]?.[0];
+  }
+
+  it('prints both token types, never their values, and the registered components', async () => {
+    await writeFile(join(dir, 'Hero.vue'), '');
+    await writeFile(join(dir, 'Chart.server.vue'), '');
+
+    const message = await printed({
+      token: 'pub_publictoken',
+      serverToken: 'prv_secrettoken',
+      componentsDir: dir,
+      components: { card: 'Hero.vue' },
+      fallbackComponent: false,
+      enableSync: true,
+    });
+
+    expect(message).toMatch(/^\[Localess\] @localess\/nuxt /);
+    expect(message).toMatch(/ Token +Public, published content only\n/);
+    expect(message).toMatch(/ Server token +Preview, can read drafts\n/);
+    expect(message).toContain(`1 from ${dir}, 1 set by hand`);
+    expect(message).toContain('disabled: unknown blocks render nothing');
+    expect(message).toMatch(/ Visual Editor +enabled\n/);
+    expect(message).toMatch(/ Debug +disabled \(default\)\n/);
+    expect(message).not.toMatch(/publictoken|secrettoken/);
+  });
+
+  it('says a build cannot see a token set at run time', async () => {
+    expect(await printed({ serverToken: 'prv_secrettoken' }, { dev: false })).toMatch(/ Token +not set at build time\n/);
+  });
+
+  it('warns about a componentsDir that does not exist', async () => {
+    const missing = join(dir, 'missing');
+
+    expect(await printed({ componentsDir: missing })).toContain(`⚠ the folder ${missing} does not exist`);
+  });
+
+  it('prints nothing for `nuxt prepare` and in Vitest', async () => {
+    expect(await printed({}, { _prepare: true })).toBeUndefined();
+    vi.stubEnv('VITEST', 'true');
+    expect(await printed({})).toBeUndefined();
   });
 });
 
