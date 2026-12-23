@@ -178,44 +178,25 @@ describe('module setup — configuration message', () => {
 });
 
 describe('module setup — token types', () => {
-  it('fails the build for a Preview token as `token`, which the browser reads', async () => {
-    await expect(setup({ ...baseOptions, token: 'prv_secrettoken' })).rejects.toThrow(/^\[@localess\/nuxt\] `token` .*Preview token/);
-  });
-
   it('fails the build for a Management token or an unprefixed value in either option', async () => {
-    await expect(setup({ ...baseOptions, token: 'mgt_managementtoken' })).rejects.toThrow(/`token` .*Management token/);
+    await expect(setup({ ...baseOptions, token: 'mgt_managementtoken' })).rejects.toThrow(/`token`: .*Management token/);
     await expect(setup({ ...baseOptions, serverToken: 'mgt_managementtoken' })).rejects.toThrow(/`serverToken`: .*Management token/);
     await expect(setup({ ...baseOptions, serverToken: 'old-token' })).rejects.toThrow(/`serverToken`: .*not a Localess API token/);
   });
 
-  it('fails the build for drafts read with a Public `serverToken`', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'pub_publictoken', version: 'draft' })).rejects.toThrow(
+  it('accepts a Public and a Preview token in either option', async () => {
+    for (const token of ['pub_publictoken', 'prv_previewtoken']) {
+      await expect(setup({ ...baseOptions, token }), `token ${token}`).resolves.toBeDefined();
+      await expect(setup({ ...baseOptions, serverToken: token }), `serverToken ${token}`).resolves.toBeDefined();
+    }
+  });
+
+  it('fails the build for drafts with a Public `serverToken`, and only the server client reads drafts', async () => {
+    const drafts = { ...baseOptions, version: 'draft' };
+    await expect(setup({ ...drafts, serverToken: 'pub_publictoken' })).rejects.toThrow(
       /`serverToken`: `version: 'draft'` needs a Preview token/
     );
-  });
-
-  it('lets a Preview `token` through with dangerouslyAllowPreviewTokenInBrowser, warning in the build output', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    const nuxt = await setup({ ...baseOptions, token: 'prv_secrettoken', dangerouslyAllowPreviewTokenInBrowser: true });
-
-    expect(nuxt.options.runtimeConfig.public.localess).toMatchObject({
-      token: 'prv_secrettoken',
-      dangerouslyAllowPreviewTokenInBrowser: true,
-    });
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[@localess\/nuxt\] ⚠ `token`: A Preview token .*never on a public site/));
-    warn.mockRestore();
-  });
-
-  it('still fails the build for a Management `token` with dangerouslyAllowPreviewTokenInBrowser', async () => {
-    await expect(setup({ ...baseOptions, token: 'mgt_managementtoken', dangerouslyAllowPreviewTokenInBrowser: true })).rejects.toThrow(
-      /Management token/
-    );
-  });
-
-  it('accepts a Public or Preview `serverToken`', async () => {
-    await expect(setup({ ...baseOptions, serverToken: 'pub_publictoken' })).resolves.toBeDefined();
-    await expect(setup({ ...baseOptions, serverToken: 'prv_secrettoken', version: 'draft' })).resolves.toBeDefined();
+    await expect(setup({ ...drafts, serverToken: 'prv_previewtoken', token: 'pub_publictoken' })).resolves.toBeDefined();
   });
 });
 

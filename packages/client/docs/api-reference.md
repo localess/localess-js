@@ -15,11 +15,8 @@ export type { ContentVersion }; // 'draft' | 'published'
 
 // Tokens (docs/setup.md)
 export { localessTokenType }; // (token: string) => LocalessTokenType | undefined, from the prefix: pub_, prv_, mgt_
-export { localessTokenProblem }; // (token, { runtime, version?, dangerouslyAllowPreviewTokenInBrowser? }: LocalessTokenCheckOptions) => string | undefined; localessClient() throws it
-export { localessTokenWarning }; // (token, options) => string | undefined: the warning for a Preview token allowed in the browser
+export { localessTokenProblem }; // (token: string, options?: { version? }) => string | undefined: why it cannot be used (mgt_, no prefix, drafts with pub_); localessClient() throws it
 export type { LocalessTokenType }; // 'public' | 'preview' | 'management'
-export type { LocalessRuntime }; // 'server' | 'browser'
-export type { LocalessTokenCheckOptions }; // runtime, version
 
 // Configuration message, for framework packages (docs/setup.md)
 export { logLocalessConfig }; // (config: LocalessConfigMessage, log?: (message: string) => void) => void; prints once, in development or with debug, or through log

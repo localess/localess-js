@@ -2,7 +2,7 @@ import type { Content, ContentData, Links, Translations } from '@localess/model'
 
 import { ICache, NoCache, TTLCache } from './cache.js';
 import { localessCacheTags, LocalessCacheTarget } from './cache-tags.js';
-import { localessTokenProblem, localessTokenWarning } from './token.js';
+import { localessTokenProblem, localessTokenType } from './token.js';
 import { type LocalessAssets, localessAssets } from './utils/index.js';
 
 const RESET = '\x1b[0m';
@@ -20,18 +20,12 @@ export type LocalessClientOptions = {
    */
   spaceId: string;
   /**
-   * Localess API token, from Space Settings → Tokens: a Public token (`pub_…`) anywhere, or a Preview token (`prv_…`) on a server
-   * only. `localessClient()` throws for a Preview token in the browser, a Management token (`mgt_…`), or a value without a prefix
-   * (see {@link localessTokenProblem}).
+   * Localess API token, from Space Settings → Tokens: a Public token (`pub_…`) reads published content, a Preview token (`prv_…`)
+   * drafts too. Every visitor can read a token that is in browser code, so use a Public token there: with a Preview token, visitors
+   * can read every draft of the space. `localessClient()` throws for a Management token (`mgt_…`), a value without a prefix, or a Public token with `version: 'draft'` (see
+   * {@link localessTokenProblem}).
    */
   token: string;
-  /**
-   * Lets a Preview token run in the browser instead of throwing, and logs a warning once. Every visitor can read the token and use it
-   * to read every draft of the space: set it only on a deployment that is not public, such as one behind a login or a VPN.
-   *
-   * @default false
-   */
-  dangerouslyAllowPreviewTokenInBrowser?: boolean;
   /**
    * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft, which needs a Preview token
    */
@@ -719,23 +713,19 @@ let previewTokenWarned = false;
 /**
  * Create a Localess API Client
  *
- * Throws when the token cannot be used where the client runs (see {@link localessTokenProblem}): a Preview token in the browser
- * (unless `dangerouslyAllowPreviewTokenInBrowser` is set, which logs a warning once instead), a Management token, a value without a
- * `pub_`/`prv_` prefix, or a Public token with `version: 'draft'`.
+ * Throws for a Management token, a value without a `pub_`/`prv_` prefix, or a Public token with `version: 'draft'` (see {@link localessTokenProblem}). A Preview token in a
+ * browser works, and logs a warning once.
  * @param {LocalessClientOptions} options connection details
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
-  const tokenCheck = {
-    runtime: typeof window === 'undefined' ? 'server' : 'browser',
-    version: options.version,
-    dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser,
-  } as const;
-  const tokenProblem = localessTokenProblem(options.token, tokenCheck);
+  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
   if (tokenProblem) throw new Error(`[Localess] ${tokenProblem}`);
-  const tokenWarning = localessTokenWarning(options.token, tokenCheck);
-  if (tokenWarning && !previewTokenWarned) {
+  if (!previewTokenWarned && typeof window !== 'undefined' && localessTokenType(options.token) === 'preview') {
     previewTokenWarned = true;
-    console.warn(`[Localess] ⚠ ${tokenWarning}`);
+    console.warn(
+      '[Localess] A Preview token (`prv_…`) is used in the browser: every visitor can read it from the page, and read every draft of the ' +
+        'space with it. On a public site, use a Public token (`pub_…`) here.'
+    );
   }
   if (options.debug) {
     console.log(LOG_GROUP, 'Client Options : ', { ...options, token: '***' });

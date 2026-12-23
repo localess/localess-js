@@ -13,7 +13,7 @@ export type { LocalessComponentLoader }; // () => Promise<AnySchemaComponent>
 export type { AnySchemaComponent }; // Type<SchemaComponent<any>>
 export { isComponentLoader }; // (entry) => entry is LocalessComponentLoader
 export { LOCALESS_CONFIG }; // InjectionToken<LocalessConfig>: the options provideLocaless() was given
-export type { LocalessConfig }; // the same shape as LocalessOptions
+export type { LocalessConfig }; // the same type as LocalessOptions
 export { defaultConfig }; // LOCALESS_CONFIG's value without provideLocaless(): empty origin, spaceId, token
 export { LOCALESS_COMPONENTS }; // InjectionToken<LocalessComponentsMap>, set by withLocalessComponents()
 export { LOCALESS_FALLBACK_COMPONENT }; // InjectionToken<AnySchemaComponent | false>, set by withLocalessComponents()

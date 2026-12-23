@@ -53,10 +53,9 @@ export { LocalessApiError }; // thrown for an HTTP error; status === 404 for a m
 
 // Tokens (docs/setup.md), from @localess/client
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
-export { localessTokenProblem }; // (token, { runtime, version?, dangerouslyAllowPreviewTokenInBrowser? }) => why it cannot be used there, or undefined
-export { localessTokenWarning }; // (token, options) => the warning for a Preview token allowed in the browser, or undefined
+export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined
 export { logLocalessConfig }; // (config, log?) => void: prints a package's configuration; for @localess/nuxt, an app does not call it
-export type { LocalessTokenType, LocalessRuntime, LocalessTokenCheckOptions };
+export type { LocalessTokenType };
 
 // Schema names (docs/vite-plugin.md)
 export { schemaTypeName }; // (id: string) => string: 'hero-banner' -> 'HeroBanner', how the Vite plugin matches files

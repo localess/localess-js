@@ -90,14 +90,14 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    plugin's `token` in CSR apps), `@localess/svelte` (`localessInit({ token })` in CSR apps), and `@localess/nuxt` (its `token` option is
    public and goes to `runtimeConfig.public`; the secret goes in `serverToken` — see ADR 011). `@localess/astro` has not been reworked for
    this yet — treat its token as secret-only until it is. `@localess/cli` uses a **management token** (`mgt_…`, Management API,
-   `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix, and the SDK enforces where each may
-   go: `pub_` (Public) anywhere, `prv_` (Preview, reads drafts) on a server only, `mgt_` in `@localess/cli` only, and a value without one of
-   these prefixes nowhere. `localessClient()` throws when it is created with a token that does not belong where it runs (`typeof window`
-   decides), or with `version: 'draft'` and a Public token; `@localess/nuxt` (`token` must be `pub_`) and `@localess/react/vite`'s
-   `localess()` (`token` must be `pub_`) check at build time through `localessTokenProblem`. Any new place that creates a client or ships a
-   token to the browser runs the same check. The one way past it is `dangerouslyAllowPreviewTokenInBrowser: true` (client option, and the
-   same option in every framework package), which lets a `prv_` token run in the browser with a warning, for a deployment that is not
-   public: never set it, or suggest it, for a public site. See `docs/decisions/001-server-side-only.md`.
+   `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix: `pub_` (Public, published content),
+   `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK accepts a `pub_` and a `prv_` token on a server and in a browser: nothing
+   stops a Preview token from reaching a browser, where every visitor can read every draft with it, so docs and examples always put a Public
+   token there and keep the Preview token on the server. A check that refuses it is planned for later (`docs/roadmap/token-type-guard.md`):
+   do not add one in a package before that. `localessClient()` warns once for a Preview token in a browser, and throws only for a token that
+   cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`);
+   `@localess/nuxt`, `@localess/astro`'s and `@localess/react/vite`'s `localess()`, and `@localess/angular`'s `provideLocaless()` run that
+   same check when they are configured. See `docs/decisions/001-server-side-only.md`.
 
 3. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

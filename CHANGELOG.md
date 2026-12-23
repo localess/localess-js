@@ -23,24 +23,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `node_modules`; on Node.js 24.9+ recent Jest loads ES modules through `require()` with `--experimental-vm-modules`, otherwise add
   `transformIgnorePatterns: ['node_modules/(?!@localess/)']`. Vitest needs nothing. For Astro, which is ESM-only itself, nothing could load
   the CommonJS build, and its types for `@localess/astro/toolbarApp` declared a default export `require` would not find.
-- **`@localess/client`: `localessClient()` refuses a token used where its type does not belong** (every framework package creates its
-  clients through it). Localess 5 tokens name their type in a prefix: `pub_` Public, `prv_` Preview, `mgt_` Management. When the client is
-  created, before any request, it throws an `Error` naming the fix for a Management token, a value without a `pub_` or `prv_` prefix (tokens
-  from before Localess 5.0.0 no longer work), a Preview token in the browser (`typeof window` is defined), where every visitor could read it
-  and fetch drafts, and `version: 'draft'` with a Public token, which failed on the first request with a `403` before. A Public token works
-  anywhere, a Preview token on a server. New exports: `localessTokenType()`, `localessTokenProblem()`, `localessTokenWarning()` and their
-  types.
-  - `dangerouslyAllowPreviewTokenInBrowser: true` lets a Preview token run in the browser instead of throwing, for a deployment that is not
-    public such as an internal preview site: the client logs a warning once. Every framework package's setup passes it to the client
-    (Angular's `provideLocaless()` lists it), and `@localess/nuxt` and `@localess/react/vite` take it too, printing the warning in the build
-    output. It allows nothing else.
-  - `@localess/nuxt` fails the build for a `token` that is not a Public token, since it goes to `runtimeConfig.public`, for a `serverToken`
-    that is neither Public nor Preview, and for `version: 'draft'` with a Public `serverToken`. Its plugin runs the same check on a `token`
-    set at run time with `NUXT_PUBLIC_LOCALESS_TOKEN`, failing the first server render before the token is written into a page.
-  - `@localess/react/vite`: `localess()` throws, failing the build, unless `token` is a Public token, since it goes into the browser bundle.
-    `version: 'draft'` therefore throws there too.
-  - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export `localessTokenType()`, `localessTokenProblem()`,
-    `localessTokenWarning()` and their types, for `@localess/nuxt` and for app builds.
+- **`@localess/client`: `localessClient()` refuses a token that cannot work** (every framework package creates its clients through it).
+  Localess 5 tokens name their type in a prefix: `pub_` Public, `prv_` Preview, `mgt_` Management. When the client is created, before any
+  request, it throws an `Error` naming the fix for a Management token, for a value without a `pub_` or `prv_` prefix (tokens from before
+  Localess 5.0.0 no longer work), and for `version: 'draft'` with a Public token, which failed on the first request with a `403` before. A
+  Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
+  Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
+  New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
+  - `@localess/nuxt` (`token` and `serverToken`), `@localess/astro`'s and `@localess/react/vite`'s `localess()` run the same check at build
+    time, and `@localess/angular`'s `provideLocaless()` at startup. The Nuxt plugin also runs it on a `token` set at run time with
+    `NUXT_PUBLIC_LOCALESS_TOKEN`.
+  - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
+    for app builds.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7

@@ -11,41 +11,10 @@ import { LocalessComponentResolver } from './services/component-resolver.service
 import { LocalessContentService } from './services/content.service';
 import { LocalessSyncService } from './services/sync.service';
 import { LocalessTranslationService } from './services/translation.service';
-import { buildAssetQueryString, isBrowser, isIframe, loadLocalessSync, logLocalessConfig } from './utils';
+import { buildAssetQueryString, isBrowser, isIframe, loadLocalessSync, localessTokenProblem, logLocalessConfig } from './utils';
 
-export type LocalessOptions = {
-  /**
-   * A fully qualified domain name with protocol (http/https) and port.
-   *
-   * Example: https://my-localess.web.app
-   */
-  origin: string;
-  /**
-   * Localess space ID, can be found in the Localess Space settings
-   */
-  spaceId: string;
-  /**
-   * Localess API token. Use a secret token for server-fetched/hydrated content, a public
-   * token for content fetched directly in the browser.
-   */
-  token: string;
-  /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
-   */
-  version?: 'draft';
-  /**
-   * Enable debug mode
-   */
-  debug?: boolean;
-  /**
-   * Enable Visual Editor sync script load
-   */
-  enableSync?: boolean;
-  /**
-   * Cache TTL (time to live) in seconds for API responses.
-   */
-  cacheTTL?: number | false;
-};
+/** The options of {@link provideLocaless}, which provides them as `LOCALESS_CONFIG`. */
+export type LocalessOptions = LocalessConfig;
 
 /** `ng build` prerenders in a worker thread per processor core, each of which would print the configuration again. */
 function isWorkerThread(): boolean {
@@ -79,6 +48,10 @@ export function provideLocaless(options: LocalessOptions, ...features: LocalessF
   }
   if (options.token === undefined || options.token === '') {
     throw new Error("Localess Token can't be empty");
+  }
+  const tokenProblem = localessTokenProblem(options.token, { version: options.version });
+  if (tokenProblem) {
+    throw new Error(`[Localess] provideLocaless() "token": ${tokenProblem}`);
   }
 
   const config: LocalessConfig = { ...options };

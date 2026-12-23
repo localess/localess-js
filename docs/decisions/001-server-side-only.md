@@ -123,3 +123,19 @@ of these prefixes nowhere. `version: 'draft'` needs a Preview token.
 
 The e2e mock answers a token of the wrong shape with `401`, as the platform does, and the playground checks look for any Preview token in
 what a browser loads. See [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
+
+## Amendment (2026-12-23): Public and Preview tokens are accepted everywhere, for now
+
+The errors of the amendment above made setups harder to understand than the mistake they prevent, so they are gone until the setup itself is
+simpler. This replaces its rule, its `dangerouslyAllowPreviewTokenInBrowser` option and its `localessTokenWarning()` helper; none of them
+was in a release.
+
+**Rule.** A Public and a Preview token are accepted on a server and in a browser. A configuration that cannot work still throws when the
+client is created: a Management token, a value without a prefix, and `version: 'draft'` with a Public token, which the API answers with
+`403`. `@localess/nuxt`, `@localess/astro`, `@localess/react/vite` and `@localess/angular` throw it when they are configured.
+
+**What is given up.** Nothing stops a Preview token from reaching a browser bundle, where every visitor can read every draft of the space
+with it. `localessClient()` logs a warning once in that browser, and the docs of every package say to use a Public token there. The
+recommendation of this ADR is unchanged; only its enforcement is.
+
+Refusing a Preview token in the browser is planned again for later: [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).

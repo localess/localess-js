@@ -136,7 +136,8 @@ useLocalessContent<T extends ContentData = ContentData>(
 - `options` is compared by value, so an inline object does not refetch on every render.
 - Applies `input` / `change` events only for the fetched document's `id`.
 - It logs nothing itself; the client logs a failed request.
-- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser and must use a public token.
+- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser, where every visitor can read its
+  token: use a Public token.
 
 ```tsx
 import { LocalessDocument, useLocalessContent } from '@localess/react';
@@ -174,7 +175,8 @@ useLocaless<T extends ContentData = ContentData>(
 - `options` is compared by value, so an inline object does not refetch on every render.
 - Applies `input` / `change` events only for the fetched document's `id`: its `data`, and the `links`, `references` and `assets` you asked
   for.
-- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser and must use a public token.
+- It uses `getLocalessClient()` in the browser, so the `localessInit()` it relies on runs in the browser, where every visitor can read its
+  token: use a Public token.
 
 ```tsx
 'use client';

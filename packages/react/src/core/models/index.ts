@@ -9,8 +9,6 @@ export type {
   LocalessCacheTarget,
   LocalessFetchInit,
   LocalessRetryOptions,
-  LocalessRuntime,
-  LocalessTokenCheckOptions,
   LocalessTokenType,
   TranslationFetchParams,
 } from '@localess/client';

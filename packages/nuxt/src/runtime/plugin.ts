@@ -21,28 +21,22 @@ import type { PublicModuleOptions } from '../types';
  * `runtimeConfig.localess`, which Nuxt never serialises into the client bundle.
  * Server-side fetching goes through `useLocalessServerClient()` instead.
  *
- * Throws when `token` is not a Public token, including one set at run time with
+ * Throws for a `token` that cannot fetch content (a Management token, or a value
+ * without a prefix), including one set at run time with
  * `NUXT_PUBLIC_LOCALESS_TOKEN`, so the first server render fails before the
- * token is written into a page, unless `dangerouslyAllowPreviewTokenInBrowser`
- * lets a Preview token through.
+ * token is written into a page.
  */
 export default defineNuxtPlugin(nuxtApp => {
   const localess = useRuntimeConfig().public.localess as PublicModuleOptions;
-  const dangerouslyAllowPreviewTokenInBrowser = localess.dangerouslyAllowPreviewTokenInBrowser === true;
-  const problem = localess.token
-    ? localessTokenProblem(localess.token, { runtime: 'browser', dangerouslyAllowPreviewTokenInBrowser })
-    : undefined;
+  const problem = localess.token ? localessTokenProblem(localess.token) : undefined;
   if (problem) {
-    throw new Error(
-      `[@localess/nuxt] \`token\` (\`NUXT_PUBLIC_LOCALESS_TOKEN\`) is in \`runtimeConfig.public\`, which every visitor's browser reads: ${problem}`
-    );
+    throw new Error(`[@localess/nuxt] \`token\` (\`NUXT_PUBLIC_LOCALESS_TOKEN\`): ${problem}`);
   }
 
   const options = {
     origin: localess.origin,
     spaceId: localess.spaceId,
     token: localess.token || undefined,
-    dangerouslyAllowPreviewTokenInBrowser,
     debug: localess.debug,
     enableSync: localess.enableSync,
     components: localessComponents,

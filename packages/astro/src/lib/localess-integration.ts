@@ -3,6 +3,7 @@ import type { AstroIntegration } from 'astro';
 import { localessLogo } from '../dev-toolbar/localess-logo.js';
 import type { LocalessClientOptions } from '../models/index.js';
 import type { LocalessOptions } from '../models/index.js';
+import { localessTokenProblem } from '../utils/index.js';
 import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components.js';
 import { vitePluginLocalessInit } from '../vite-plugins/vite-plugin-localess-init.js';
 import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options.js';
@@ -53,6 +54,9 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
     enableSync,
     livePreview,
   } = resolvedOptions;
+
+  const problem = token ? localessTokenProblem(token, { version }) : undefined;
+  if (problem) throw new Error(`[@localess/astro] localess() "token": ${problem}`);
 
   // Serialized into the generated `virtual:localess-init` module, so every field here must survive
   // `JSON.stringify`. That is why `fetch` is not forwarded — see `LocalessOptions`.

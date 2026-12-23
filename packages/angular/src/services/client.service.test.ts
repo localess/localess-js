@@ -25,13 +25,10 @@ describe('LocalessClientService', () => {
     expect(service.assetLink('asset-1')).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/asset-1');
   });
 
-  it('refuses a Preview token in the browser, unless dangerouslyAllowPreviewTokenInBrowser lets it run with a warning', () => {
+  it('takes a Preview token in the browser, with drafts', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const preview = { ...config, token: 'prv_token123', version: 'draft' as const };
 
-    expect(() => createService(preview).assetLink('asset-1')).toThrow(/Preview token/);
-    expect(() => createService({ ...preview, dangerouslyAllowPreviewTokenInBrowser: true }).assetLink('asset-1')).not.toThrow();
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[Localess\] ⚠ A Preview token/));
+    expect(() => createService({ ...config, token: 'prv_token123', version: 'draft' }).assetLink('asset-1')).not.toThrow();
     warn.mockRestore();
   });
 

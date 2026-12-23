@@ -46,18 +46,17 @@ Import everything else from `@localess/vue`: `localessSyncOnDocument`, `applyLiv
 
 ## Options
 
-| Option                                  | Type                     | Default                 | Runtime config | Variable at run time                                              |
-| --------------------------------------- | ------------------------ | ----------------------- | -------------- | ----------------------------------------------------------------- |
-| `origin`                                | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_ORIGIN`                                     |
-| `spaceId`                               | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_SPACE_ID`                                   |
-| `token`                                 | `string`                 |                         | public         | `NUXT_PUBLIC_LOCALESS_TOKEN`                                      |
-| `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_DANGEROUSLY_ALLOW_PREVIEW_TOKEN_IN_BROWSER` |
-| `serverToken`                           | `string`                 |                         | private        | `NUXT_LOCALESS_SERVER_TOKEN`                                      |
-| `version`                               | `'draft'`                | published               | private        | set in `nuxt.config.ts`                                           |
-| `enableSync`                            | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC`                                |
-| `debug`                                 | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_DEBUG`                                      |
-| `cacheTTL`                              | `number \| false`        | `300`                   | private        | `NUXT_LOCALESS_CACHE_TTL`                                         |
-| `componentsDir`                         | `string`                 | none: no folder is read |                | build time only                                                   |
-| `components`                            | `Record<string, string>` | `{}`                    |                | build time only                                                   |
-| `fallbackComponent`                     | `string \| false`        |                         |                | build time only                                                   |
-| `devtools`                              | `boolean`                | `true`                  |                | development only                                                  |
+| Option              | Type                     | Default                 | Runtime config | Variable at run time               |
+| ------------------- | ------------------------ | ----------------------- | -------------- | ---------------------------------- |
+| `origin`            | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_ORIGIN`      |
+| `spaceId`           | `string`                 | required                | public         | `NUXT_PUBLIC_LOCALESS_SPACE_ID`    |
+| `token`             | `string`                 |                         | public         | `NUXT_PUBLIC_LOCALESS_TOKEN`       |
+| `serverToken`       | `string`                 |                         | private        | `NUXT_LOCALESS_SERVER_TOKEN`       |
+| `version`           | `'draft'`                | published               | private        | set in `nuxt.config.ts`            |
+| `enableSync`        | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC` |
+| `debug`             | `boolean`                | `false`                 | public         | `NUXT_PUBLIC_LOCALESS_DEBUG`       |
+| `cacheTTL`          | `number \| false`        | `300`                   | private        | `NUXT_LOCALESS_CACHE_TTL`          |
+| `componentsDir`     | `string`                 | none: no folder is read |                | build time only                    |
+| `components`        | `Record<string, string>` | `{}`                    |                | build time only                    |
+| `fallbackComponent` | `string \| false`        |                         |                | build time only                    |
+| `devtools`          | `boolean`                | `true`                  |                | development only                   |

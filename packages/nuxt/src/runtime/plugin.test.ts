@@ -54,21 +54,17 @@ describe('runtime plugin', () => {
     expect(run()).toHaveBeenCalledWith(Localess, expect.objectContaining({ token: undefined }));
   });
 
-  it('throws for a Preview token set at run time, before the Vue plugin is installed', () => {
-    publicConfig.localess.token = 'prv_secrettoken';
+  it('throws for a Management token set at run time, before the Vue plugin is installed', () => {
+    publicConfig.localess.token = 'mgt_managementtoken';
     const use = vi.fn();
 
-    expect(() => plugin({ vueApp: { use } })).toThrow(/^\[@localess\/nuxt\] `token` \(`NUXT_PUBLIC_LOCALESS_TOKEN`\) .*Preview token/);
+    expect(() => plugin({ vueApp: { use } })).toThrow(/^\[@localess\/nuxt\] `token` \(`NUXT_PUBLIC_LOCALESS_TOKEN`\): A Management token/);
     expect(use).not.toHaveBeenCalled();
   });
 
-  it('installs the Vue plugin with a Preview token when dangerouslyAllowPreviewTokenInBrowser is set', () => {
-    publicConfig.localess.token = 'prv_secrettoken';
-    publicConfig.localess.dangerouslyAllowPreviewTokenInBrowser = true;
+  it('installs the Vue plugin with a Preview token', () => {
+    publicConfig.localess.token = 'prv_previewtoken';
 
-    expect(run()).toHaveBeenCalledWith(
-      Localess,
-      expect.objectContaining({ token: 'prv_secrettoken', dangerouslyAllowPreviewTokenInBrowser: true })
-    );
+    expect(run()).toHaveBeenCalledWith(Localess, expect.objectContaining({ token: 'prv_previewtoken' }));
   });
 });

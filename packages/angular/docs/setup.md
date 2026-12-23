@@ -83,24 +83,23 @@ export const config = mergeApplicationConfig(appConfig, serverConfig);
 
 ### Options
 
-| Option                                  | Type               | What it does                                                                                                             |
-| --------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `origin`                                | `string`, required | Your Localess URL, e.g. `https://my-localess.web.app`                                                                    |
-| `spaceId`                               | `string`, required | The space ID, from the space's settings                                                                                  |
-| `token`                                 | `string`, required | A Public token in `app.config.ts`, a Preview token allowed in `app.config.server.ts`                                     |
-| `version`                               | `'draft'`          | Fetch drafts; needs a Preview token. Omitted: published content                                                          |
-| `dangerouslyAllowPreviewTokenInBrowser` | `boolean`          | Let a Preview token run in the browser, with a warning: only for a deployment that is not public, never on a public site |
-| `enableSync`                            | `boolean`          | Load the Visual Editor sync script, once the app is stable (`docs/visual-editor.md`)                                     |
-| `cacheTTL`                              | `number \| false`  | Seconds a response is cached in memory; default `300`, `false` turns it off                                              |
-| `debug`                                 | `boolean`          | Log requests, and turn on the sync script's own messages                                                                 |
+| Option       | Type               | What it does                                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------------------------------ |
+| `origin`     | `string`, required | Your Localess URL, e.g. `https://my-localess.web.app`                                |
+| `spaceId`    | `string`, required | The space ID, from the space's settings                                              |
+| `token`      | `string`, required | A Public token in `app.config.ts`, a Preview token allowed in `app.config.server.ts` |
+| `version`    | `'draft'`          | Fetch drafts; needs a Preview token. Omitted: published content                      |
+| `enableSync` | `boolean`          | Load the Visual Editor sync script, once the app is stable (`docs/visual-editor.md`) |
+| `cacheTTL`   | `number \| false`  | Seconds a response is cached in memory; default `300`, `false` turns it off          |
+| `debug`      | `boolean`          | Log requests, and turn on the sync script's own messages                             |
 
 On the server, every request (and every prerendered page) shares the client of its `provideLocaless()` call, and so its cache: content
 changed in Localess shows up after `cacheTTL` at most. In the browser, each app has its own client.
 
-`provideLocaless()` throws at startup when `origin`, `spaceId` or `token` is empty. It provides `LocalessContentService`,
-`LocalessTranslationService`, `LocalessAssetService`, `LocalessClientService`, `LocalessSyncService` and `LocalessComponentResolver`, the
-`LOCALESS_CONFIG` and `LOCALESS_SYNC_READY` injection tokens, and Angular's `IMAGE_LOADER` for `NgOptimizedImage`
-(`docs/content-helpers.md`).
+`provideLocaless()` throws at startup when `origin`, `spaceId` or `token` is empty, for a Management token or one without a prefix, and for
+`version: 'draft'` with a Public token. It provides `LocalessContentService`, `LocalessTranslationService`, `LocalessAssetService`,
+`LocalessClientService`, `LocalessSyncService` and `LocalessComponentResolver`, the `LOCALESS_CONFIG` and `LOCALESS_SYNC_READY` injection
+tokens, and Angular's `IMAGE_LOADER` for `NgOptimizedImage` (`docs/content-helpers.md`).
 
 ## Check the configuration
 

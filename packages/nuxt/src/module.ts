@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { localessTokenProblem, localessTokenWarning, logLocalessConfig } from '@localess/vue';
+import { localessTokenProblem, logLocalessConfig } from '@localess/vue';
 import {
   addComponent,
   addDevServerHandler,
@@ -179,19 +179,11 @@ export default defineNuxtModule<ModuleOptions>({
       throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
     }
     if (options.token) {
-      const tokenCheck = {
-        runtime: 'browser',
-        dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser,
-      } as const;
-      const problem = localessTokenProblem(options.token, tokenCheck);
-      if (problem) {
-        throw new Error(`[@localess/nuxt] \`token\` goes to \`runtimeConfig.public\`, which every visitor's browser reads: ${problem}`);
-      }
-      const warning = localessTokenWarning(options.token, tokenCheck);
-      if (warning) console.warn(`[@localess/nuxt] ⚠ \`token\`: ${warning}`);
+      const problem = localessTokenProblem(options.token);
+      if (problem) throw new Error(`[@localess/nuxt] \`token\`: ${problem}`);
     }
     if (options.serverToken) {
-      const problem = localessTokenProblem(options.serverToken, { runtime: 'server', version: options.version });
+      const problem = localessTokenProblem(options.serverToken, { version: options.version });
       if (problem) throw new Error(`[@localess/nuxt] \`serverToken\`: ${problem}`);
     }
     if (!options.token && !options.serverToken) {
@@ -204,7 +196,6 @@ export default defineNuxtModule<ModuleOptions>({
       origin: options.origin,
       spaceId: options.spaceId,
       token: options.token,
-      dangerouslyAllowPreviewTokenInBrowser: options.dangerouslyAllowPreviewTokenInBrowser ?? false,
       enableSync: options.enableSync ?? false,
       debug: options.debug ?? false,
     };

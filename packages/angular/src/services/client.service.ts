@@ -13,7 +13,6 @@ function createClient(config: LocalessConfig): LocalessClient {
     origin: config.origin,
     spaceId: config.spaceId,
     token: config.token,
-    dangerouslyAllowPreviewTokenInBrowser: config.dangerouslyAllowPreviewTokenInBrowser,
     version: config.version,
     debug: config.debug,
     cacheTTL: config.cacheTTL,

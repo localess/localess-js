@@ -87,7 +87,7 @@ For `default` and `standalone` builds, prefer `/rsc`'s `LocalessDocument`, which
 **React Router v7 (`ssr: false` with `prerender`) and TanStack Start (`prerender`)** need no second call: the `localess()` Vite plugin's
 `virtual:localess-init` sets up the build and the browser alike. Set `enableSync: true` in `localess()`, import `virtual:localess-init` in a
 module the browser loads (the root route), and render the default export's `LocalessDocument`, not `/ssr`'s. The plugin's `token` reaches
-the browser, so it must be a public one.
+the browser: use a Public token.
 
 ## Prerendering pages: two clients are expected
 

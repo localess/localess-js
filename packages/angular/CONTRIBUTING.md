@@ -4,8 +4,8 @@
 
 `@localess/angular` is a single unified Angular library built with ng-packagr — one entry point, `@localess/angular`, usable identically in
 SSR and pure client-side-rendered apps. There is no browser/server split: components, directives, and pipes are platform-agnostic, and
-`provideLocaless({ token, ... })` is the single provider (a secret token for server-fetched/hydrated content, a public token for content
-fetched directly in the browser).
+`provideLocaless({ token, ... })` is the single provider (a Public token in `app.config.ts`, which reaches the browser; a Preview token in
+`app.config.server.ts` only).
 
 **`src/models/index.ts`, `src/utils/index.ts`, and `src/services/client.service.ts` are the only internal files allowed to import from
 `@localess/client` directly** (the first two are likewise the only internal importers of `@localess/live-preview`). Each has one job:
@@ -116,8 +116,9 @@ and `LocalessComponentDirective` sets the `data`/`links`/`references`/`assets` i
 
 Content-fetching methods belong on `LocalessContentService`, which wraps each call in `TransferState` hydration (`loadAndHydrate` and
 `stateKey`, in `src/services/transfer-state.ts`; `LocalessTranslationService` uses them too): on the server the result is written to
-`TransferState`; in the browser a present key is read and removed instead of re-fetching. This is what keeps a secret token's responses from
-being re-requested from the browser in SSR apps — new fetch methods must go through it rather than calling `LocalessClientService` directly.
+`TransferState`; in the browser a present key is read and removed instead of re-fetching. This is what keeps the server token's responses
+from being re-requested from the browser in SSR apps — new fetch methods must go through it rather than calling `LocalessClientService`
+directly.
 
 Every fetching method of `LocalessClientService` goes through its private `run()`: the call runs outside the Angular zone, inside a
 `PendingTasks` task that is removed in a `setTimeout` after the call settles. A new fetching method must do the same. Outside the zone, the

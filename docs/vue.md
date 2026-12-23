@@ -45,7 +45,7 @@ Import boundaries and the step-by-step for adding a composable are in [`packages
 - **The registry is module-level, not injected.** `LocalessComponent` reads it through `getComponent` wherever it renders, so the plugin
   must be installed in server-rendered apps too; `useLocaless()` is the only thing that goes through `inject`.
 - **Rendering only.** Server-side fetching is the app's (or `@localess/nuxt`'s): `localessClient` is re-exported so that code never imports
-  `@localess/client`. The plugin's token reaches the browser, so it is a Public token by contract.
+  `@localess/client`. The plugin's token reaches the browser, so the docs put a Public token there.
 - **The Vite plugin matches files by schema type name** (ADR 016, [decisions/016-component-folders.md](decisions/016-component-folders.md)).
   `componentsDir` has no default; the generated registry is a `Proxy` that looks every key up through `schemaTypeName`, so `getComponent`
   stays an `Object.hasOwn` lookup. Only the default export of a `.vue` file is read. The plugin never sees a token and has no SSR branch or

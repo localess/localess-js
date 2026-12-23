@@ -37,8 +37,7 @@ export { schemaTypeName }; // (id) => the name Localess gives a schema: 'hero-ba
 export { LocalessApiError }; // thrown by getContentBySlug / getContentById on a non-2xx response
 export { localessCacheTags }; // (spaceId, target): the Next.js cache tags the client gives a request
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix; from @localess/client
-export { localessTokenProblem }; // (token, { runtime, version?, dangerouslyAllowPreviewTokenInBrowser? }) => why it cannot be used there, or undefined (setup.md)
-export { localessTokenWarning }; // (token, options) => the warning for a Preview token allowed in the browser, or undefined
+export { localessTokenProblem }; // (token, { version? }) => why it cannot be used (a Management token, no prefix, drafts with a Public token), or undefined (setup.md)
 
 // Types
 export type { LocalessOptions, AnyLocalessComponent, LocalessClient, LocalessClientOptions };
@@ -51,7 +50,7 @@ export type { LocalessReactRichTextComponentProps }; // the props a component ge
 export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams, AssetTransformParams };
 export type { LocalessFetchInit, LocalessCacheTarget }; // fetchInit and localessCacheTags' target (setup.md, Caching in Next.js)
 export type { ICache, LocalessRetryOptions }; // the cache and retry options (setup.md, All options)
-export type { LocalessTokenType, LocalessRuntime, LocalessTokenCheckOptions }; // the token check's types
+export type { LocalessTokenType }; // what localessTokenType() returns
 export type { Content, ContentData, ContentMetadata, ContentDataSchema, ContentDataField };
 export type { ContentAsset, ContentRichText, ContentLink, ContentReference };
 export type { Assets, Links, References, Translations };
@@ -79,7 +78,6 @@ export {
   localessCacheTags,
   localessTokenType,
   localessTokenProblem,
-  localessTokenWarning,
 };
 export { localessEditable, localessEditableField, loadLocalessSync, createSyncController, applyLiveEdit };
 export { isBrowser, isServer, isIframe };

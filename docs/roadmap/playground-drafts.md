@@ -29,7 +29,7 @@ The same SSR playground, built and started a second time in preview mode.
 | `astro-ssr`                              | Preview, server-only      | The same, in the integration options                                                                                                                                                         |
 | `angular-ssr`                            | Public                    | A second `provideLocaless()` in `app.config.server.ts` with the Preview token and `version: 'draft'` (`packages/angular/docs/rendering-modes.md`); the browser config keeps the Public token |
 | `analog-ssr`                             | Public                    | The same, in its server config                                                                                                                                                               |
-| `react-router-ssr`, `tanstack-start-ssr` | Public                    | Blocked: the `localess()` Vite plugin ships its token to the browser ([browser-token-split.md](browser-token-split.md), part A)                                                              |
+| `react-router-ssr`, `tanstack-start-ssr` | Public                    | Blocked: the `localess()` Vite plugin ships its token to the browser ([browser-token-split.md](browser-token-split.md))                                                                      |
 
 1. **The switch.** The playgrounds read `LOCALESS_PREVIEW === 'true'` and set `version: 'draft'`, `cacheTTL: false` and `enableSync: true`.
    The harness strips every `LOCALESS_*` variable on purpose, and passes this one alone, to the preview run alone.
@@ -53,7 +53,7 @@ Six more builds and servers: about 20 to 30 seconds more for a full run.
 
 - **The variable's name.** `LOCALESS_PREVIEW` matches the React docs, but needs an exception in the harness, which strips `LOCALESS_*` so a
   developer's real credentials never reach a build. A name outside the prefix needs none, and no longer matches the docs.
-- **React Router and TanStack Start.** Leave them out until the token split (part A) is done; add a server-only `localessClient` with the
+- **React Router and TanStack Start.** Leave them out until the setup is split from the client; add a server-only `localessClient` with the
   Preview token to their loaders now, a pattern the React docs do not recommend; or do the token split first and cover all eight together.
 
 ## Out of scope

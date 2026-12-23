@@ -29,6 +29,9 @@ Only `origin` and `spaceId` reach the browser, for the Visual Editor.
 - **Never pass the token to browser code** yourself, such as a `<script>` or a client-side framework component: `@localess/astro` has no
   client for the browser.
 
+`localess()` throws for a Management token, a token without a prefix, and `version: 'draft'` with a Public token, which reads published
+content only.
+
 Keep the app's token out of the `LOCALESS_TOKEN` variable: `@localess/cli` reads it, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN`.
 

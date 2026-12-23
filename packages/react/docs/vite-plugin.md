@@ -6,15 +6,17 @@ is not Vite-based; use `localessInit()` directly there.
 
 ## The token goes to the browser
 
-The plugin's `token` is compiled into the browser bundle as well as the server one. There is no secret/public split yet, so it must be a
-Localess Public token (`pub_…`, read-only, published content and translations only): `localess()` throws, failing the build, for a Preview
-token (`prv_…`), a Management token, a value from before Localess 5.0.0, or `version: 'draft'`. A Public token cannot read drafts, so pages
-rendered through the plugin show published content, with live edits on top inside the Visual Editor.
+The plugin's `token` is compiled into the browser bundle as well as the server one, where every visitor can read it.
 
-A deployment that is not public, such as an internal preview site behind a login or a VPN, may need drafts in the browser.
-`dangerouslyAllowPreviewTokenInBrowser: true` lets a Preview token be `token` there, with `version: 'draft'`: the build prints a warning,
-and so does the browser console. Every visitor can still read the token in the bundle and use it to read every draft of the space, so never
-set it on a public site.
+| `token`           | Pages show                              | What a visitor can do with it |
+| ----------------- | --------------------------------------- | ----------------------------- |
+| Public (`pub_…`)  | published content                       | read published content        |
+| Preview (`prv_…`) | drafts as well, with `version: 'draft'` | read every draft of the space |
+
+Use a Public token on a public site. With one, pages show published content, with live edits on top inside the Visual Editor. Use a Preview
+token only on a deployment that is not public, such as a preview site behind a login or a VPN: the plugin accepts it, and the browser
+console shows a warning. `localess()` throws, failing the build, for a Management token, a value from before Localess 5.0.0, and
+`version: 'draft'` with a Public token.
 
 ## Setup
 
@@ -144,8 +146,7 @@ the registry on the server and in the browser.
 
 | Option                                       | Default                | Meaning                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`, `spaceId`, `token`                 | required               | Passed to `localessInit()`. `localess()` throws if one is missing, or if `token` is not a Public token.                                                                                                                                                                                                                                                                                            |
-| `dangerouslyAllowPreviewTokenInBrowser`      | `false`                | Lets a Preview token be `token`, with a warning: only for a deployment that is not public (above).                                                                                                                                                                                                                                                                                                 |
+| `origin`, `spaceId`, `token`                 | required               | Passed to `localessInit()`. `localess()` throws if one is missing, or if `token` is a Management token, has no prefix, or is a Public one with `version: 'draft'`. `token` reaches the browser (above).                                                                                                                                                                                            |
 | `version`, `cacheTTL`, `debug`, `enableSync` | as in `localessInit()` | Passed to `localessInit()` unchanged.                                                                                                                                                                                                                                                                                                                                                              |
 | `componentsDir`                              | none                   | Folder, from the project root, whose components are registered (below). Unset, no folder is read. React Router v7 keeps code in `app/`.                                                                                                                                                                                                                                                            |
 | `components`                                 | none                   | `Record<schemaId, path>`: components registered by hand, paths relative to `componentsDir` (the project root without one), `#ExportName` for a named export. An entry always wins over a file in `componentsDir`; a path that does not resolve fails the build.                                                                                                                                    |

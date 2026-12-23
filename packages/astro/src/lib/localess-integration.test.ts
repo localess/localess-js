@@ -20,6 +20,17 @@ describe('localessIntegration', () => {
     expect(localessIntegration(baseOptions).name).toBe('@localess/astro');
   });
 
+  it('throws for a token that cannot work, and for drafts with a Public token', () => {
+    expect(() => localessIntegration({ ...baseOptions, token: 'mgt_managementtoken' })).toThrow(
+      /^\[@localess\/astro\] localess\(\) "token": A Management token/
+    );
+    expect(() => localessIntegration({ ...baseOptions, token: 'pub_publictoken', version: 'draft' })).toThrow(
+      /`version: 'draft'` needs a Preview token/
+    );
+    expect(() => localessIntegration({ ...baseOptions, token: 'pub_publictoken' })).not.toThrow();
+    expect(() => localessIntegration({ ...baseOptions, version: 'draft' })).not.toThrow();
+  });
+
   it('registers all three vite plugins', () => {
     const integration = localessIntegration(baseOptions);
     const { updateConfig } = runConfigSetup(integration);

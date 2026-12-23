@@ -5,6 +5,6 @@
  * `@localess/model` directly — see
  * `packages/vue/CONTRIBUTING.md`.
  */
-export { localessAssets, localessTokenProblem, localessTokenType, localessTokenWarning, logLocalessConfig } from '@localess/client';
+export { localessAssets, localessTokenProblem, localessTokenType, logLocalessConfig } from '@localess/client';
 export { applyLiveEdit, createSyncController, isBrowser, isIframe, localessEditable, localessEditableField } from '@localess/live-preview';
 export { findAsset, findLink, findReference, schemaTypeName } from '@localess/model';

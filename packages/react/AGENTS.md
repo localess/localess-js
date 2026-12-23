@@ -24,9 +24,9 @@ Component. Details: `docs/entry-points.md`.
 
 ## Rules
 
-- **Tokens: a Preview token stays on the server; the browser gets a Public token** (published content
-  only). Browser code: a client-side `localessInit()`, `useLocaless`, the Vite plugin's `token`.
-  Management tokens (`mgt_…`) are for `@localess/cli` only.
+- **Tokens: keep a Preview token on the server; give the browser a Public token** (published content
+  only): the SDK accepts both, so nothing stops a leak. Browser code: a client-side `localessInit()`,
+  `useLocaless`, the Vite plugin's `token`. Management tokens (`mgt_…`) are for `@localess/cli`.
 - **A `'use client'` file using `useLocaless`, the client-side `LocalessDocument` or a sync function
   needs its own `localessInit()`** with a Public token: the server's call does not reach the browser
   bundle. `/rsc`'s `LocalessDocument` needs none.
@@ -42,7 +42,6 @@ Component. Details: `docs/entry-points.md`.
 - **Switch the preview deployment on a variable of your own**, not `NODE_ENV` (a deployed preview is a
   production build): there `enableSync: true`, `version: 'draft'`, `cacheTTL: false`, a Preview token.
   Elsewhere sync stays off: with `/rsc`, anyone who can reach a sync-enabled server can send it edits.
-  The Vite plugin's token is Public: never set `dangerouslyAllowPreviewTokenInBrowser`.
 - **Build asset URLs with `resolveAsset`, `resolveAssetOriginal` or `resolveAssetDownload`**, never
   `download` or `f: 'original'`.
 - **In Next.js, cache with `fetchInit`**: Next.js cannot revalidate `cacheTTL`'s cache.

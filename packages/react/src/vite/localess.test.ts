@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { localess } from './localess.js';
 
@@ -54,24 +54,19 @@ describe('localess', () => {
     expect(() => localess(rest)).toThrow('requires "origin", "spaceId", and "token"');
   });
 
-  it('throws for a token other than a Public token, which the browser bundle would hold', () => {
-    expect(() => localess({ ...baseOptions, token: 'prv_secrettoken' })).toThrow(
-      /^\[@localess\/react\/vite\] localess\(\) puts "token" in the browser bundle: A Preview token/
+  it('throws for a token that cannot fetch content', () => {
+    expect(() => localess({ ...baseOptions, token: 'mgt_managementtoken' })).toThrow(
+      /^\[@localess\/react\/vite\] localess\(\) "token": A Management token/
     );
-    expect(() => localess({ ...baseOptions, token: 'mgt_managementtoken' })).toThrow(/Management token/);
     expect(() => localess({ ...baseOptions, token: 'old-token' })).toThrow(/not a Localess API token/);
   });
 
-  it('lets a Preview token through with dangerouslyAllowPreviewTokenInBrowser, warning in the build output', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const options = { ...baseOptions, token: 'prv_secrettoken', version: 'draft' as const, dangerouslyAllowPreviewTokenInBrowser: true };
-
-    expect(() => localess(options)).not.toThrow();
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[@localess\/react\/vite\] ⚠ localess\(\) "token": A Preview token/));
-    warn.mockRestore();
-  });
-
-  it("throws for version: 'draft', which a Public token cannot read", () => {
-    expect(() => localess({ ...baseOptions, version: 'draft' })).toThrow(/`version: 'draft'` needs a Preview token/);
+  it('takes a Public and a Preview token, and drafts with a Preview token only', () => {
+    expect(() => localess({ ...baseOptions, token: 'pub_publictoken' })).not.toThrow();
+    expect(() => localess({ ...baseOptions, token: 'prv_previewtoken' })).not.toThrow();
+    expect(() => localess({ ...baseOptions, token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+    expect(() => localess({ ...baseOptions, token: 'pub_publictoken', version: 'draft' })).toThrow(
+      /localess\(\) "token": `version: 'draft'` needs a Preview token/
+    );
   });
 });

@@ -4,7 +4,7 @@
  * `@localess/live-preview` or the helpers of `@localess/model` directly — see
  * `packages/react/CONTRIBUTING.md`.
  */
-export { buildAssetQueryString, localessCacheTags, localessTokenProblem, localessTokenType, localessTokenWarning } from '@localess/client';
+export { buildAssetQueryString, localessCacheTags, localessTokenProblem, localessTokenType } from '@localess/client';
 export {
   applyLiveEdit,
   createSyncController,

@@ -17,9 +17,7 @@ export type {
   LocalessDocumentProps,
   LocalessRichTextAssetLink,
   LocalessRichTextInput,
-  LocalessRuntime,
   LocalessSchemaProps,
-  LocalessTokenCheckOptions,
   LocalessTokenType,
 } from './models/index.js';
 export { LocalessApiError } from './models/index.js';
@@ -46,7 +44,6 @@ export {
   localessEditableField,
   localessTokenProblem,
   localessTokenType,
-  localessTokenWarning,
   logLocalessConfig,
   schemaTypeName,
 } from './utils/index.js';

@@ -1,13 +1,11 @@
-# Refuse a token used where its type does not belong
+# Refuse a Preview token in the browser
 
-**Status:** Done 2026-12-21 — client, Nuxt and React Vite build checks, e2e mock, docs · **Spans:** SDK (this repo) only, so it has no
-platform F-number **Recorded:** 2026-12-21, while planning [playground-drafts.md](playground-drafts.md).
+**Status:** Later (not scheduled) · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, while planning
+[playground-drafts.md](playground-drafts.md). Built on 2026-12-21, taken out again on 2026-12-23 before any release.
 
 ## Problem
 
-Since Localess 5.0, every API token names its type in its prefix (the platform's `docs/auth-tokens.md` and
-`apps/server/src/shared/utils/api-token-format.ts`): `<prefix>_<32 random base62><6-character checksum>`, matching
-`^(pub|prv|mgt)_[A-Za-z0-9]{38}$`. Tokens from before 5.0 were not migrated, so every working token has one.
+Every Localess 5 token names its type in its prefix (the platform's `docs/auth-tokens.md`):
 
 | Prefix | Type       | What the platform allows                                                   |
 | ------ | ---------- | -------------------------------------------------------------------------- |
@@ -15,50 +13,40 @@ Since Localess 5.0, every API token names its type in its prefix (the platform's
 | `prv_` | Preview    | CDN API: published content and drafts (`version=draft`). Not a public site |
 | `mgt_` | Management | Management API only (`Authorization: Bearer`). Secret: servers and CI only |
 
-`@localess/cli` already refuses anything but `mgt_` (`packages/cli/src/session.ts`). The website SDKs check nothing: a Preview token in
-browser code reaches every visitor, who can then read drafts; a Management token is put in CDN URLs, which the CDN refuses, after the URL
-has been logged; and `version: 'draft'` with a Public token fails on the first request with a `403`.
+A Preview token in browser code reaches every visitor, who can then read every draft of the space. The SDK accepts it and only logs a
+warning in that browser's console, which a developer can miss.
 
-## Rule
+## Today
 
-| Where the client runs                                          | `pub_` | `prv_` | `mgt_` | No prefix |
-| -------------------------------------------------------------- | ------ | ------ | ------ | --------- |
-| Server: SSR, build scripts, prerendering                       | yes    | yes    | no     | no        |
-| Browser: SPA, a hydrated page, the `LocalessDocument` fallback | yes    | no     | no     | no        |
+| Token     | On a server | In a browser   | With `version: 'draft'` |
+| --------- | ----------- | -------------- | ----------------------- |
+| `pub_`    | accepted    | accepted       | throws                  |
+| `prv_`    | accepted    | logs a warning | accepted                |
+| `mgt_`    | throws      | throws         | throws                  |
+| No prefix | throws      | throws         | throws                  |
 
-And `version: 'draft'` needs `prv_`.
+What throws can never work, so `localessTokenProblem()` refuses it when a client is created or a package is configured. What is missing is
+the one case that works and leaks: `prv_` in a browser.
 
-Decisions (2026-12-21):
+## Why it was taken out
 
-- **A token with no prefix is refused**, as the CLI refuses one: Localess 5 issues no such token, and SDK 5 does not support a Localess 4
-  server, whose tokens have none.
-- **Only the prefix is checked**, not the checksum. The server rejects a bad checksum before any lookup, and a copy of its CRC32 in the
-  client is one more thing to keep in step with the platform.
-- **A rule break throws**, with a message that names the fix, so it cannot go unnoticed.
-- **It ships in 5.0.0**: breaking for a token with no prefix and for a Preview token in the browser.
-- **A Preview token in the browser can be allowed on purpose** (decided 2026-12-21, after the four steps): the error stays the default, and
-  `dangerouslyAllowPreviewTokenInBrowser: true` turns it into a warning, for a deployment that is not public. Only that case: the others
-  cannot work against the API.
+The first version threw for `prv_` in a browser. In several setups one `localessInit()` serves the server and the browser (React Router,
+TanStack Start, SvelteKit), so a token that was right on the server failed because of the browser, for an app that never fetches there. The
+error was correct and hard to act on. Decided on 2026-12-23: accept both types in a browser, simplify the setup first, add the check back
+after. The error for `pub_` with `version: 'draft'` stayed: it can never work, wherever it runs.
 
-The SDK cannot tell a public deployment's server from a preview deployment's, so a `prv_` token on the server is allowed, as the platform
-allows it: keeping it off a public site is a deployment choice, which the packages' docs describe.
+## Before adding it back
 
-## Plan
+1. **Split the setup from the client** ([browser-token-split.md](browser-token-split.md)). A token is then only where something fetches, so
+   an error about it points at the line that is wrong.
+2. **Decide how loud it is**: an error, or an error in production builds and a warning in development.
+3. **Decide the way past it** for a preview site that is not public, such as one behind a login. The first version had
+   `dangerouslyAllowPreviewTokenInBrowser: true`.
 
-1. **`@localess/client`.** `localessTokenType(token)` (`'public' | 'preview' | 'management' | undefined`) and
-   `localessTokenProblem(token, { runtime, version })` (why the token cannot be used there, or `undefined`); `localessClient()` throws that
-   problem when it is created, judging the runtime by `typeof window`. Every framework package creates its clients through it, so Angular's
-   browser `provideLocaless()`, Svelte's `localessInit` in a layout and React's browser `localessInit()` are covered. The fake tokens of
-   every package's tests, the e2e mock and the playgrounds become prefixed fakes.
-2. **Build time, where a package knows a token ships to the browser**, so it fails before the token is in a bundle:
-   - `@localess/nuxt`: `token` (public runtime config) must be `pub_`; `serverToken` may be `pub_` or `prv_`. Its runtime plugin checks a
-     `token` set with `NUXT_PUBLIC_LOCALESS_TOKEN` after the build. The helpers reach it through `@localess/vue`, which re-exports them.
-   - The `localess()` Vite plugin of `@localess/react`: its `token` reaches the browser bundle
-     ([browser-token-split.md](browser-token-split.md), part A), so it must be `pub_` until a server-only `serverToken` exists. The Vite
-     plugin of `@localess/vue` takes no token, and `@localess/svelte` has none.
-   - `@localess/astro` stays server-only (`pub_` or `prv_`) until it gets a browser client.
-3. **The e2e mock and harness.** The mock answers a token of the wrong shape with `401`, as the platform does, and keeps refusing `mgt_` on
-   the CDN. The build check searches every file a browser loads for any `prv_` token, not only the fixture's.
-4. **Docs.** Each package's agent docs, `CHANGELOG.md`, rule 2 of `CLAUDE.md` and ADR 001.
+## What to check then
 
-Then [playground-drafts.md](playground-drafts.md) adds Preview tokens to six server configs with this guard in place.
+- `localessClient()`: `prv_` in a browser (`typeof window`).
+- At build time, where a package knows the token ships to the browser: `@localess/nuxt`'s `token` (also at run time, for
+  `NUXT_PUBLIC_LOCALESS_TOKEN`) and `@localess/react/vite`'s `token`.
+
+The first version, with its tests, is in the git history before 2026-12-23: `packages/client/src/token.ts`.

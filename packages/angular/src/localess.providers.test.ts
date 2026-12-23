@@ -40,6 +40,14 @@ describe('provideLocaless', () => {
     expect(() => provideLocaless({ ...validOptions, token: '' })).toThrowError("Localess Token can't be empty");
   });
 
+  it('throws for a token that cannot work, and for drafts with a Public token', () => {
+    expect(() => provideLocaless({ ...validOptions, token: 'mgt_managementtoken' })).toThrowError(/Management token/);
+    expect(() => provideLocaless({ ...validOptions, token: 'pub_publictoken', version: 'draft' })).toThrowError(
+      /^\[Localess\] provideLocaless\(\) "token": `version: 'draft'` needs a Preview token/
+    );
+    expect(() => provideLocaless({ ...validOptions, token: 'prv_previewtoken', version: 'draft' })).not.toThrow();
+  });
+
   it('returns providers when options are valid', () => {
     const providers = provideLocaless(validOptions);
     expect(providers.length).toBeGreaterThan(0);

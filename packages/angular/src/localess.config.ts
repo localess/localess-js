@@ -16,19 +16,11 @@ export type LocalessConfig = {
   /**
    * Localess API token, can be found in the Localess Space settings.
    *
-   * Supply a **secret token** when content is fetched server-side only and hydrated to the
-   * browser (SSR apps). Supply a **public token** (read-only, published content only) when the
-   * app fetches content directly in the browser (pure client-side-rendered apps).
+   * A **Public token** (`pub_…`) reads published content, a **Preview token** (`prv_…`) drafts as well. The
+   * token of `app.config.ts` is in the browser, where every visitor can read it: use a Public token there on
+   * a public site, and keep a Preview token in `app.config.server.ts`.
    */
   token: string;
-  /**
-   * Lets a Preview token run in the browser instead of throwing, with a warning logged once. Every
-   * visitor can read the token and use it to read every draft of the space: set it only on a
-   * deployment that is not public, such as one behind a login or a VPN.
-   *
-   * @default false
-   */
-  dangerouslyAllowPreviewTokenInBrowser?: boolean;
   /**
    * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
    */

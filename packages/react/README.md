@@ -117,7 +117,7 @@ registered in the browser. It needs a running server. For `output: 'export'`, se
 ## Quick start: TanStack Start, React Router v7, Remix Vite
 
 The Vite plugin registers the components in a folder and generates one `localessInit()` call for the server and the browser. Its token
-reaches the browser, so it must be a Public token, which reads published content only: the preview deployment shows published content with
+reaches the browser, so use a Public token, which reads published content only: the preview deployment then shows published content with
 live edits on top.
 
 ```ts

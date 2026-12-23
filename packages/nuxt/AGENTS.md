@@ -23,9 +23,10 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 - **Set `serverToken` only, and fetch on the server.** It stays on the server and is read only by
   `useLocalessServerClient()`. Add `token`, a Public token, only for code that fetches in the
-  browser through `useLocaless()`: it is written into the page. The build fails for a `token`
-  that is not Public (`pub_…`); `serverToken` is Public or Preview (`prv_…`). Management tokens
-  (`mgt_…`) are for `@localess/cli`. Never set `dangerouslyAllowPreviewTokenInBrowser` unasked.
+  browser through `useLocaless()`: it is written into the page. Both options accept a Public
+  (`pub_…`) or Preview (`prv_…`) token, so nothing stops a leak: a Preview `token` lets every
+  visitor read drafts. The build fails for a Management token (`mgt_…`, `@localess/cli` only) and
+  for `version: 'draft'` with a Public `serverToken`.
 - **Do not write a Nuxt plugin calling `Localess` from `@localess/vue`:** the module does it.
 - **Fetch in a server route with `useLocalessServerClient()`**, then `useFetch` or `useAsyncData` in
   the page. Never call it in components that run in the browser: it throws there.

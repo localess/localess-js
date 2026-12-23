@@ -47,25 +47,23 @@ It returns the `LocalessClient` it created. Calling it again replaces the client
 
 **The token.** Localess issues three kinds, all in the space settings:
 
-| Token                | Reads                                            | Where it may go                                         |
-| -------------------- | ------------------------------------------------ | ------------------------------------------------------- |
-| Preview (`prv_…`)    | drafts and published content                     | the server only: it is the secret token these docs mean |
-| Public (`pub_…`)     | published content and translations only          | the server or the browser                               |
-| Management (`mgt_…`) | nothing this SDK uses; it is for `@localess/cli` | never into an app                                       |
+| Token                | Reads                                            | Where to use it                                              |
+| -------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| Public (`pub_…`)     | published content and translations only          | the server or the browser                                    |
+| Preview (`prv_…`)    | drafts and published content                     | the server; in the browser it lets every visitor read drafts |
+| Management (`mgt_…`) | nothing this SDK uses; it is for `@localess/cli` | never in an app                                              |
 
-Use a Preview token for the deployment editors open in the Visual Editor, with `version: 'draft'`, so the page shows unpublished changes;
-the API answers `403` to a draft request made with a Public token. A site that shows only published content can use either. A secret token
-is safe here only because this code runs on the server. The one place a token goes to the browser is a second, client-side `localessInit()`
-(see [prerendering.md](prerendering.md#live-editing-on-a-static-export)) or the Vite plugin (see [vite-plugin.md](vite-plugin.md)), and that
-token must be a Public token.
+Use a Preview token for the deployment editors open in the Visual Editor, with `version: 'draft'`, so the page shows unpublished changes; a
+Public token cannot read drafts, and `localessInit()` throws for that pair. A site that shows only published content can use either.
 
-The SDK checks the prefix. `localessInit()` throws for a Preview token in the browser, a Management token or one from before Localess 5.0.0
-anywhere, and `version: 'draft'` with a Public token; the Vite plugin fails the build for any `token` but a Public one.
-`localessTokenType(token)` and `localessTokenProblem(token, { runtime, version })` run the same check in code of your own.
+The token reaches the browser in two setups: a client-side `localessInit()` (a browser-only app, or
+[prerendering.md](prerendering.md#live-editing-on-a-static-export)) and the Vite plugin ([vite-plugin.md](vite-plugin.md)). Every visitor
+can read it there, so on a public site give those a Public token. A Preview token works too, and the client logs a warning once in the
+browser, but nothing stops it: every visitor can then read every draft of the space.
 
-Only for a deployment that is not public, such as an internal preview site behind a login or a VPN, `localessInit()` (and the Vite plugin,
-`vite-plugin.md`) takes `dangerouslyAllowPreviewTokenInBrowser: true`: a Preview token then runs in the browser, and the client logs a
-warning once. Every visitor can still read the token and use it to read every draft of the space, so never set it on a public site.
+`localessInit()` and the Vite plugin throw for a Management token, for one from before Localess 5.0.0, which has no prefix, and for
+`version: 'draft'` with a Public token. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
+of your own.
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token, so a job or shell that runs both would hand one token to the wrong consumer. These docs use `LOCALESS_API_TOKEN` for the

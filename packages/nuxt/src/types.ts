@@ -13,22 +13,14 @@ export interface ModuleOptions {
   /** Identifier of the space to read from. */
   spaceId: string;
   /**
-   * **Public** token. Published content and translations only.
+   * Token for code that fetches in the browser, through `useLocaless()`.
    *
    * Placed in `runtimeConfig.public.localess`, so it **is** part of the client
-   * bundle and visible in the browser. Only ever put a token marked public in
-   * Localess here. Omit it to disable client-side fetching entirely.
+   * bundle and visible in the browser: use a Public token (`pub_…`). A Preview token
+   * (`prv_…`) works too, and lets every visitor read every draft of the space.
+   * Omit it to disable client-side fetching entirely.
    */
   token?: string;
-  /**
-   * Lets a Preview token be `token` instead of failing the build, with a warning in the build
-   * output and in the browser console. The token is then in every page: every visitor can read
-   * it and use it to read every draft of the space. Set it only on a deployment that is not
-   * public, such as one behind a login or a VPN.
-   *
-   * @default false
-   */
-  dangerouslyAllowPreviewTokenInBrowser?: boolean;
   /**
    * **Secret** token. Read by `useLocalessServerClient()` only.
    *
@@ -39,8 +31,7 @@ export interface ModuleOptions {
   /**
    * Content version `useLocalessServerClient()` reads: leave empty for published content, or
    * `'draft'` for the latest draft, which needs a Preview token as `serverToken`. A call's own
-   * `version` overrides it. Applies to the server client only: the browser client's Public
-   * token cannot read drafts.
+   * `version` overrides it. Applies to the server client only.
    */
   version?: 'draft';
   /**
@@ -116,7 +107,6 @@ export interface PublicModuleOptions {
   origin: string;
   spaceId: string;
   token?: string;
-  dangerouslyAllowPreviewTokenInBrowser: boolean;
   enableSync: boolean;
   debug: boolean;
 }

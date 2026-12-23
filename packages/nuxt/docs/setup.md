@@ -36,21 +36,20 @@ install initializes everything twice.
 
 Under the `localess` key.
 
-| Option                                  | Type                     | Default   | What it does                                                                                                                                 |
-| --------------------------------------- | ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`                                | `string`                 | required  | Address of your Localess instance, with protocol                                                                                             |
-| `spaceId`                               | `string`                 | required  | The space's id, from its settings                                                                                                            |
-| `token`                                 | `string`                 |           | **Public** token (`pub_…`), only if the browser fetches through `useLocaless()` (below)                                                      |
-| `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                | `false`   | Lets a Preview token be `token`, with a warning: only for a deployment that is not public (below)                                            |
-| `serverToken`                           | `string`                 |           | **Secret** token, Public or Preview (`prv_…`), read only by `useLocalessServerClient()`                                                      |
-| `version`                               | `'draft'`                | published | Content version the server client reads; `'draft'` needs a Preview `serverToken` (`docs/visual-editor.md`)                                   |
-| `componentsDir`                         | `string`                 | none      | Folder of schema components, e.g. `'~/components/localess'` (`~` is the app folder, `app/`); unset, no folder is read (`docs/components.md`) |
-| `components`                            | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root; always wins over a file (`docs/components.md`)               |
-| `fallbackComponent`                     | `string \| false`        |           | Path, as in `components`, of the component a block with no component renders; `false` renders nothing (`docs/components.md`)                 |
-| `enableSync`                            | `boolean`                | `false`   | Live editing inside the Visual Editor (`docs/visual-editor.md`)                                                                              |
-| `cacheTTL`                              | `number \| false`        | `300`     | Lifetime of the server client's cached responses, in **seconds**; `false` turns the cache off                                                |
-| `debug`                                 | `boolean`                | `false`   | Logs each client's requests to the console                                                                                                   |
-| `devtools`                              | `boolean`                | `true`    | A Localess tab in Nuxt DevTools, in development only (`docs/components.md`)                                                                  |
+| Option              | Type                     | Default   | What it does                                                                                                                                 |
+| ------------------- | ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`            | `string`                 | required  | Address of your Localess instance, with protocol                                                                                             |
+| `spaceId`           | `string`                 | required  | The space's id, from its settings                                                                                                            |
+| `token`             | `string`                 |           | Token of the browser, a Public one (`pub_…`) on a public site, only if the browser fetches through `useLocaless()` (below)                   |
+| `serverToken`       | `string`                 |           | Token of the server, Public or Preview (`prv_…`), read only by `useLocalessServerClient()`                                                   |
+| `version`           | `'draft'`                | published | Content version the server client reads; `'draft'` needs a Preview `serverToken` (`docs/visual-editor.md`)                                   |
+| `componentsDir`     | `string`                 | none      | Folder of schema components, e.g. `'~/components/localess'` (`~` is the app folder, `app/`); unset, no folder is read (`docs/components.md`) |
+| `components`        | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root; always wins over a file (`docs/components.md`)               |
+| `fallbackComponent` | `string \| false`        |           | Path, as in `components`, of the component a block with no component renders; `false` renders nothing (`docs/components.md`)                 |
+| `enableSync`        | `boolean`                | `false`   | Live editing inside the Visual Editor (`docs/visual-editor.md`)                                                                              |
+| `cacheTTL`          | `number \| false`        | `300`     | Lifetime of the server client's cached responses, in **seconds**; `false` turns the cache off                                                |
+| `debug`             | `boolean`                | `false`   | Logs each client's requests to the console                                                                                                   |
+| `devtools`          | `boolean`                | `true`    | A Localess tab in Nuxt DevTools, in development only (`docs/components.md`)                                                                  |
 
 The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. With neither token set it only warns, because a
 token can arrive at run time (below); `useLocalessServerClient()` throws if it is still missing when called.
@@ -86,11 +85,11 @@ belongs:
 
 |                     | `token`                             | `serverToken`                                                     |
 | ------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| Kind                | Public (`pub_…`)                    | Preview (`prv_…`), or Public for published content only           |
+| Use                 | Public (`pub_…`) on a public site   | Preview (`prv_…`), or Public for published content only           |
 | Written to          | `runtimeConfig.public.localess`     | `runtimeConfig.localess`                                          |
 | Reaches the browser | **yes**, visible in the page source | no                                                                |
 | Read by             | `useLocaless()`                     | `useLocalessServerClient()`                                       |
-| Reads drafts        | no                                  | yes, with a Preview token and `version: 'draft'` (option or call) |
+| Reads drafts        | not with a Public token             | yes, with a Preview token and `version: 'draft'` (option or call) |
 
 **Set `serverToken` alone unless the browser fetches.** Server routes fetch the content and the page renders it on the server, so no token
 reaches the browser. Without `token` the module still installs `@localess/vue`'s plugin, which holds the component registry, so every
@@ -99,14 +98,13 @@ reaches the browser. Without `token` the module still installs `@localess/vue`'s
 Add `token` only for data fetched in the browser after the page loads (`docs/fetching.md`). Even a Public token is then readable by anyone:
 it reads published content and translations only, but anyone can use it to make requests against your space.
 
-The module checks each token's prefix, and the build fails, naming the fix, for a `token` that is not a Public token, a `serverToken` that
-is neither Public nor Preview, or `version: 'draft'` with a Public `serverToken`. A `token` set at run time with
-`NUXT_PUBLIC_LOCALESS_TOKEN` is checked by the module's plugin instead, so a Preview token there fails the first server render before it is
-written into a page.
+Both options accept a Public or a Preview token. A Preview token as `token` works, and the browser console shows a warning, but nothing
+stops it: every visitor can read the token in the page and use it to read every draft of the space. Use one only on a deployment that is not
+public, such as an internal preview site behind a login or a VPN.
 
-A deployment that is not public, such as an internal preview site behind a login or a VPN, may need drafts in the browser.
-`dangerouslyAllowPreviewTokenInBrowser: true` lets a Preview token be `token` there: the build prints a warning, and so does the browser
-console. Every visitor can still read the token in the page and use it to read every draft of the space, so never set it on a public site.
+The build fails, naming the fix, for a Management token (`mgt_…`) or a value without a prefix in either option, and for `version: 'draft'`
+with a Public `serverToken`. A `token` set at run time with `NUXT_PUBLIC_LOCALESS_TOKEN` is checked by the module's plugin instead, and
+fails the first server render.
 
 ## Runtime config and environment variables
 

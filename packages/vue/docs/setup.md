@@ -21,17 +21,13 @@ Create tokens in the space's settings in Localess, under Tokens.
 | Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | server-only files, with their own `localessClient()` (`docs/ssr.md`) |
 | Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                                                 |
 
-The `Localess` plugin's options end up in the browser bundle, so its token must be a Public token. Keep the values in environment variables;
-with Vite, a variable reaches the browser only with the `VITE_` prefix, so give that prefix to the Public token alone.
+The `Localess` plugin's options end up in the browser bundle, where every visitor can read the token, so on a public site use a Public
+token. A Preview token works too, and the client logs a warning once in the browser, but nothing stops it: every visitor can then read every
+draft of the space. Keep the values in environment variables; with Vite, a variable reaches the browser only with the `VITE_` prefix.
 
-`localessClient()`, and so the plugin, throws when it is created with a token that does not belong where it runs: a Preview token in the
-browser, a Management token or one from before Localess 5.0.0 anywhere, or a Public token with `version: 'draft'`.
-`localessTokenType(token)` and `localessTokenProblem(token, { runtime, version })` run the same check, to fail a build before a token
-reaches it.
-
-Only for a deployment that is not public, such as an internal preview site behind a login or a VPN, the plugin takes
-`dangerouslyAllowPreviewTokenInBrowser: true`: a Preview token then runs in the browser, and the client logs a warning once. Every visitor
-can still read the token and use it to read every draft of the space, so never set it on a public site.
+`localessClient()`, and so the plugin, throws for a Management token, for one from before Localess 5.0.0, which has no prefix, and for
+`version: 'draft'` with a Public token. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
+of your own.
 
 ## Install the plugin
 

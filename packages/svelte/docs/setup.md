@@ -14,20 +14,17 @@ Create tokens in the space's settings in Localess, under Tokens.
 
 | Token                | Reads                               | Where it may go                                                                                           |
 | -------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Public               | published content and translations  | the browser: `localessInit()`'s `token`                                                                   |
-| Preview              | drafts as well (`version: 'draft'`) | server-only files (`+page.server.ts`, `+server.ts`, `src/lib/server/`), with their own `localessClient()` |
+| Public (`pub_…`)     | published content and translations  | the browser: `localessInit()`'s `token`                                                                   |
+| Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | server-only files (`+page.server.ts`, `+server.ts`, `src/lib/server/`), with their own `localessClient()` |
 | Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                                                                                      |
 
-`localessInit()` runs in the root layout, which is bundled into the browser, so its token must be a Public token. In SvelteKit, read it from
-`$env/static/public` (a `PUBLIC_` variable) and the server's from `$env/static/private`; SvelteKit refuses to bundle a private variable into
-browser code.
+`localessInit()` runs in the root layout, which is bundled into the browser, where every visitor can read its token, so on a public site use
+a Public token. A Preview token works too, and the client logs a warning once in the browser, but nothing stops it: every visitor can then
+read every draft of the space. In SvelteKit, read the layout's token from `$env/static/public` (a `PUBLIC_` variable) and the server's from
+`$env/static/private`; SvelteKit refuses to bundle a private variable into browser code.
 
-`localessClient()`, and so `localessInit()`, throws when it is created with a token that does not belong where it runs: a Preview token in
-the browser, a Management token or one from before Localess 5.0.0 anywhere, or a Public token with `version: 'draft'`.
-
-Only for a deployment that is not public, such as an internal preview site behind a login or a VPN, `localessInit()` takes
-`dangerouslyAllowPreviewTokenInBrowser: true`: a Preview token then runs in the browser, and the client logs a warning once. Every visitor
-can still read the token and use it to read every draft of the space, so never set it on a public site.
+`localessClient()`, and so `localessInit()`, throws for a Management token, for one from before Localess 5.0.0, which has no prefix, and for
+`version: 'draft'` with a Public token.
 
 Keep the app's tokens out of the `LOCALESS_TOKEN` variable: `@localess/cli` reads it, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `PUBLIC_LOCALESS_TOKEN` for the browser and `LOCALESS_API_TOKEN` for the server.

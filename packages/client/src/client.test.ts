@@ -27,31 +27,44 @@ describe('localessClient', () => {
   });
 
   describe('token check', () => {
-    it('throws when created with a token that has no place there, before any request', () => {
+    it('throws when created with a token that cannot work, before any request', () => {
       expect(() => localessClient({ ...baseOptions, token: 'flXVeAzOYCarsy3pYZt8' })).toThrow(
         /^\[Localess\] The token is not a Localess API token/
       );
       expect(() => localessClient({ ...baseOptions, token: 'mgt_token123' })).toThrow(/Management token/);
-      expect(() => localessClient({ ...baseOptions, token: 'pub_token123', version: 'draft' })).toThrow(/needs a Preview token/);
+      expect(() => localessClient({ ...baseOptions, token: 'pub_token123', version: 'draft' })).toThrow(
+        /^\[Localess\] `version: 'draft'` needs a Preview token/
+      );
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it('takes a Preview token on a server, and refuses it in a browser', () => {
-      expect(() => localessClient({ ...baseOptions, version: 'draft' })).not.toThrow();
+    it('takes a Public and a Preview token on a server and in a browser, and drafts with a Preview one', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const create = () => {
+        expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
+        expect(() => localessClient({ ...baseOptions, token: 'prv_token123' })).not.toThrow();
+        expect(() => localessClient({ ...baseOptions, token: 'prv_token123', version: 'draft' })).not.toThrow();
+      };
+
+      create();
       vi.stubGlobal('window', {});
-      expect(() => localessClient(baseOptions)).toThrow(/Preview token \(`prv_…`\) reads drafts/);
-      expect(() => localessClient({ ...baseOptions, token: 'pub_token123' })).not.toThrow();
+      create();
     });
 
-    it('takes a Preview token in a browser with dangerouslyAllowPreviewTokenInBrowser, warning once', () => {
+    it('warns once for a Preview token in a browser, and never on a server or for a Public token', async () => {
+      vi.resetModules();
+      const { localessClient: freshClient } = await import('./client.js');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      freshClient(baseOptions);
       vi.stubGlobal('window', {});
+      freshClient({ ...baseOptions, token: 'pub_token123' });
+      expect(warn).not.toHaveBeenCalled();
 
-      expect(() => localessClient({ ...baseOptions, version: 'draft', dangerouslyAllowPreviewTokenInBrowser: true })).not.toThrow();
-      localessClient({ ...baseOptions, dangerouslyAllowPreviewTokenInBrowser: true });
-
+      freshClient(baseOptions);
+      freshClient(baseOptions);
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0][0]).toMatch(/^\[Localess\] ⚠ A Preview token \(`prv_…`\) is in browser code/);
+      expect(warn.mock.calls[0][0]).toMatch(/^\[Localess\] A Preview token \(`prv_…`\) is used in the browser.*use a Public token/);
     });
   });
 

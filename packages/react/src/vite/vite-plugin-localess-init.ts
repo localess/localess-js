@@ -8,16 +8,11 @@ const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
 export interface LocalessInitOptions {
   origin: string;
   spaceId: string;
-  token: string;
   /**
-   * Lets a Preview token be `token` instead of failing the build, with a warning in the build output
-   * and in the browser console. The token is then in the browser bundle: every visitor can read it and
-   * use it to read every draft of the space. Set it only on a deployment that is not public, such as
-   * one behind a login or a VPN.
-   *
-   * @default false
+   * Shipped to the browser bundle too, where every visitor can read it: a Public token (`pub_…`) on a public site. A Preview
+   * token (`prv_…`) works as well, and lets every visitor read every draft of the space.
    */
-  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+  token: string;
   version?: 'draft';
   cacheTTL?: number | false;
   debug?: boolean;
@@ -29,10 +24,8 @@ export interface LocalessInitOptions {
  * registry and fallback component from `virtual:localess-components`, identically on
  * every Vite build graph (SSR and client alike).
  *
- * The `token` therefore reaches the browser bundle on both graphs: `localess()`
- * accepts a Public token (`pub_…`) only, unless `dangerouslyAllowPreviewTokenInBrowser`
- * lets a Preview token through with a warning. A server-only token option, for drafts
- * with a Preview token, is planned (`docs/roadmap/browser-token-split.md`).
+ * The `token` therefore reaches the browser bundle on both graphs. A server-only
+ * setup is planned (`docs/roadmap/browser-token-split.md`).
  */
 export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
   return {

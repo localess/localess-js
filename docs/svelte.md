@@ -57,7 +57,7 @@ Import boundaries, the package layout and the step-by-step for adding a store ar
   context, which an HTML string cannot hold. `buildRichTextTree` from `@localess/richtext` decides what to render; the component only walks
   it.
 - **Rendering only.** Server-side fetching is the app's: `localessClient` is re-exported so that code never imports `@localess/client`.
-  `localessInit()`'s token reaches the browser, so it is a Public token by contract; making it optional is on the roadmap
+  `localessInit()`'s token reaches the browser, so the docs put a Public token there; splitting the setup from the client is on the roadmap
   ([roadmap/browser-token-split.md](roadmap/browser-token-split.md)).
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.
