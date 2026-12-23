@@ -197,11 +197,10 @@ each playground with `npm run build`, one after another, and checks:
 - **The build.** It exits with `0`, and the mock answered no request with `401`, `403` or a `5xx`.
 - **No token leak.** No file a browser can load may contain a token: the client output of each playground, and the prerendered HTML and RSC
   payloads Next.js serves from `.next/server/app`, for a Public, Preview or Management token (`pub_`, `prv_` or `mgt_` followed by 38
-  letters or digits), the fixture's or any other. The browser-only apps read Localess in the browser, and the playgrounds marked
-  `publicTokenInBrowser` in `playgrounds.mts` (Angular, Analog) give their browser setup a token: these may hold a Public token,
+  letters or digits), the fixture's or any other. Only the browser-only apps, which read Localess in the browser, may hold a Public token,
   `pub_E2ePublicToken000000000000000000000000`, and no other. Files only the server runs use `prv_E2ePreviewToken00000000000000000000000`,
-  such as the `localess.ts` or `localess.server.ts` of the React and SvelteKit playgrounds, so a file that reaches the browser by mistake
-  fails here.
+  such as the `localess.ts` or `localess.server.ts` of the React and SvelteKit playgrounds and Angular's `app.config.server.ts`, so a file
+  that reaches the browser by mistake fails here.
 - **The pages.** The eight static playgrounds prerendered Home, `blog/hello-world` and `blog/archive/first-post` under each locale, with the
   locale's text (Home's title, its rich text, `data-ll-id`; the blog posts fall back to English where they have no translation). No draft
   text, and no page for `blog/upcoming`.
@@ -319,19 +318,20 @@ in CI the run starts its own.
   and no script in the content ran.
 - **Images**: the asset field's `<img>` loads from the mock at the fixture's size.
 - **Switching locale**: from `/de/home`, the header's link to French opens `/fr` with the French Home and every locale named in French,
-  through the framework's router (Astro aside), with no console error. The test notes what the browser read from Localess on the way.
-- **Translations failing in the browser**: with the browser's reads of the French translations answering `503`, switching to French still
-  opens the French page. A playground that reads them in the browser either names each locale in French once the client's retries succeed
-  or, after it gives up, by the English name built into the playground; only the failed requests and the client's log of them reach the
-  console.
+  through the framework's router (Astro aside), with no console error. Only a browser-only app reads Localess on the way.
+- **Translations failing in the browser**, in the browser-only apps: with the browser's reads of the French translations answering `503`,
+  switching to French still opens the French page. It names each locale in French once the client's retries succeed or, after it gives up,
+  by the English name built into the playground; only the failed requests and the client's log of them reach the console.
 - **Client-side navigation**: a content link opens the linked page in the same locale through the framework's router, without a full page
-  load (Astro, a multi-page site, aside). Each test notes what the browser read from Localess on the way: Angular and Analog fetch the page
-  with the Public token, the others get it from their own server or build.
-- **Localess failing in the browser**: the browser's reads of the linked page answer `503` or `404` from `page.route`, so the failure stays
-  in the test's page while the other tests share the mock. On a `503` the linked page still opens (Angular and Analog load it in full); on a
-  `404` it is empty, with no uncaught error. A playground that does not read Localess in the browser is unaffected. A browser-only app has
-  no server to fall back to: on a `503` it shows its message that Localess is down (`data-e2e="error"`), after the client's three attempts
-  and without a full page load, and on a `404` its missing page (`data-e2e="not-found"`); never one for the other.
+  load (Astro, a multi-page site, aside). Only a browser-only app reads Localess on the way: the others get the page from their own server
+  or build.
+- **Localess failing in the browser**, in the browser-only apps: the browser's reads of the linked page answer `503` or `404` from
+  `page.route`, so the failure stays in the test's page while the other tests share the mock. On a `503` the app shows its message that
+  Localess is down (`data-e2e="error"`), after the client's three attempts and without a full page load, and on a `404` its missing page
+  (`data-e2e="not-found"`); never one for the other.
+- **The next page in Angular and Analog**, whose browser reads its data from the page itself: a click requests the linked page once, for its
+  content and its translations. When the site answers that request with `500`, or cannot be reached, the page is loaded in full; on a `404`
+  it is empty, with no uncaught error.
 - **The browser-only apps** only: every page the harness checks for the other playgrounds, under each locale, passes the same checks
   ([`page-checks.mts`](page-checks.mts)) on the DOM the browser rendered, read with `pub_E2ePublicToken000000000000000000000000` alone, with
   no console error and no load of the sync script; `/` goes to `/en`; each path with no page (`/home`, `/blog/hello-world`, `/fields/plain`,
@@ -339,8 +339,8 @@ in CI the run starts its own.
   the message that it is down, then the page once it is back.
 
 [`browser/preview.spec.mts`](browser/preview.spec.mts) clicks through each preview deployment: the header's link to another locale, the back
-button, and a content link to `targets/draft-only`, which was never published, each show the draft. The browser reads nothing from Localess
-on the way, as it has no token for drafts, and no request carries the Preview token.
+button, and a content link to `targets/draft-only`, which was never published, each show the draft, without a full page load (Astro aside).
+The browser reads nothing from Localess on the way, as it has no token for drafts, and no request carries the Preview token.
 
 [`browser/visual-editor.spec.mts`](browser/visual-editor.spec.mts) opens the mock's `/__e2e/editor?src=` with `/de/fields/translated`: the
 site in an iframe of a page on another origin, as the Visual Editor shows it (and a secure context, which TanStack Start's static server

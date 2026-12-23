@@ -41,6 +41,18 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
+/** Marks the loaded page, so {@link stillLoaded} can tell a navigation inside the app from a full page load. */
+export async function markLoaded(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as { e2eLoaded: boolean }).e2eLoaded = true;
+  });
+}
+
+/** Whether the page {@link markLoaded} marked is still the one loaded. */
+export function stillLoaded(page: Page): Promise<boolean> {
+  return page.evaluate(() => (window as unknown as { e2eLoaded?: boolean }).e2eLoaded === true);
+}
+
 /** A fixture document's published data in `locale`, or in `en` when it has none there, as the mock answers it. */
 export function published<T>(document: { published?: Record<string, unknown> }, locale: string): T {
   return (document.published?.[locale] ?? document.published?.en) as T;

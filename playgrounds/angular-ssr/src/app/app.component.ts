@@ -44,10 +44,6 @@ export class AppComponent {
   /** The translations once loaded; `undefined` while they load or when they fail, so the header shows each locale's own name. */
   readonly loadedTranslations = computed(() => (this.translations.hasValue() ? this.translations.value() : undefined));
 
-  constructor() {
-    console.log('Hello from AppComponent');
-  }
-
   localeLinkClass(id: string): string {
     const classes = 'relative block px-3 py-2 transition hover:text-teal-500 dark:hover:text-teal-400';
     return id === this.currentLocale() ? classes + ' text-teal-500 dark:text-teal-400' : classes;

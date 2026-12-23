@@ -7,7 +7,7 @@ exercises.
 ## What this demonstrates
 
 - `provideLocaless()` in `src/app/app.config.ts`, which renders and takes no token, with `withLocalessComponents()` for schema-to-component
-  mapping (eager and lazy-loaded), and `provideLocalessClient()`, which fetches
+  mapping (eager and lazy-loaded), and `provideLocalessClient()` in `src/app/app.config.server.ts`, which fetches
 - Dynamic schema rendering via the `[llComponent]` directive and `<ll-document>`, with `data-ll-id` / `data-ll-schema` / `data-ll-field`
   attributes for Visual Editor targeting
 - `LocalessContentService`'s automatic server→browser `TransferState` hydration — content fetched once on the server is reused on the client
@@ -23,17 +23,18 @@ exercises.
   content links keep the page's locale (`localeHref()` in `src/app/shared/utils/route.ts` prefixes what `findLink` returns), and a site path
   goes through `routerLink` (`isRouterPath()`), so following one navigates client-side; the header's locale links go through `routerLink` as
   well
-- **When Localess fails in the browser**, following a link loads its page in full instead: `withNavigationErrorHandler()` in
-  `src/app/app.config.ts` calls `loadFailedNavigationInFull()` (`src/app/shared/utils/navigation.ts`) when a navigation fails, so the server
-  renders the page, answering `500` if it cannot reach Localess either. It does nothing on the page's first navigation, which would reload
-  the page forever
+- **No token in the browser**: `provideLocalessClient()` is in `src/app/app.config.server.ts` only. After a click on a `routerLink`, the
+  browser requests the next page from this site and `LocalessContentService` reads its content, and the translations, from that page
+- **When the next page cannot be requested**, it is loaded in full instead: `withNavigationErrorHandler()` in `src/app/app.config.ts` calls
+  `loadFailedNavigationInFull()` (`src/app/shared/utils/navigation.ts`) when a navigation fails, so the server renders the page, answering
+  `500` if it cannot reach Localess. It does nothing on the page's first navigation, which would reload the page forever
 - **When Localess fails**, a page answers `500`: the resolver in `src/app/app.routes.ts` sets it with `RESPONSE_INIT` and renders no
   content, since a resolver error would make Angular's SSR engine hand the request on, and Express answer `404`
 
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
 and checks every page it answers.
 
@@ -54,17 +55,15 @@ npm run build
 LOCALESS_PREVIEW=true npm run serve:ssr
 ```
 
-`src/app/app.config.server.ts` then adds a `provideLocalessClient()` with a Preview token, which replaces the one of `app.config.ts` on the
-server: it reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
-"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. A click would fetch the next page in the browser
-with the Public token, and show published content, so `draftPageFromServer` (`src/app/shared/utils/drafts.ts`), a guard on the content
-route, loads it in full from the server. The public deployment keeps navigating in the browser.
+`src/app/app.config.server.ts` then asks for drafts (`version: 'draft'`, which needs a Preview token) and keeps no cache, so a reload shows
+what was just saved. With the mock, Home's title ends in "(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of
+a 404. A click keeps showing drafts: the browser reads the next page's content from that page.
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `provideLocaless()` and `token` in `provideLocalessClient()`, both in `src/app/app.config.ts` (pre-filled
-with the mock Localess API's values), with your own; the browser holds this token, so use a Public one. The Preview token is in
-`src/app/app.config.server.ts`; in a real site, read it from the environment. `angular.json` allows only `localhost` as a host
+Replace `origin` and `spaceId` in `provideLocaless()`, in `src/app/app.config.ts`, with your own, and set your token in the
+`LOCALESS_API_TOKEN` variable when you build and when the server starts: without it, `src/app/app.config.server.ts` falls back to the mock
+Localess API's. Only the server loads that file, so the token is in nothing a browser gets. `angular.json` allows only `localhost` as a host
 (`security.allowedHosts`), which Angular SSR checks on every request: add the host you deploy to.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
@@ -74,14 +73,13 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 
 | File                                       | Shows                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/app.config.ts`                    | `provideLocaless()`, `withLocalessComponents()`, `provideLocalessClient()`                                                                                                                                                                                                                              |
-| `src/app/app.config.server.ts`             | `provideLocalessClient()` with a Preview token, and drafts, with `LOCALESS_PREVIEW`                                                                                                                                                                                                                     |
+| `src/app/app.config.ts`                    | `provideLocaless()`, `withLocalessComponents()`                                                                                                                                                                                                                                                         |
+| `src/app/app.config.server.ts`             | `provideLocalessClient()` with the token, and drafts, with `LOCALESS_PREVIEW`                                                                                                                                                                                                                           |
 | `src/app/app.component.ts`                 | Active-locale signal derived from `Router` events                                                                                                                                                                                                                                                       |
 | `src/app/app.component.html`               | Active-locale nav link classes                                                                                                                                                                                                                                                                          |
 | `src/app/app.routes.ts`                    | Route resolver calling `LocalessContentService.contentBySlug()`; a `LocalessApiError` 404, or no locale, sets the response status to 404                                                                                                                                                                |
 | `src/app/slug/slug.component.html`         | `<ll-document>` usage                                                                                                                                                                                                                                                                                   |
 | `src/app/shared/utils/route.ts`            | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                 |
-| `src/app/shared/utils/drafts.ts`           | `draftPageFromServer`: on a preview deployment, opens the next page from the server, so it shows its draft                                                                                                                                                                                              |
 | `src/app/shared/utils/navigation.ts`       | `loadFailedNavigationInFull()`: loads the URL of a navigation that failed in the browser as a full page                                                                                                                                                                                                 |
 | `src/app/shared/services/theme.service.ts` | Dark-mode toggle (not an SDK feature)                                                                                                                                                                                                                                                                   |
 | `src/app/shared/components/localess/`      | The registered schema components: `page` and `button`, and for the mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`) `fields`, `card`, `level`, `target` and `edgecases`, registered lazily in `app.config.ts`                              |

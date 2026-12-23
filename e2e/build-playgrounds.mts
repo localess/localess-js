@@ -86,8 +86,8 @@ async function spaProblems(
   return problems;
 }
 
-/** The tokens a browser must not be given: any, or the secret ones for a playground whose browser reads with the Public token. */
-const forbiddenToken = (playground: Playground) => (playground.spa || playground.publicTokenInBrowser ? ANY_SECRET_TOKEN : ANY_TOKEN);
+/** The tokens a browser must not be given: any, or the secret ones for a browser-only app, which reads with a Public token. */
+const forbiddenToken = (playground: Playground) => (playground.spa ? ANY_SECRET_TOKEN : ANY_TOKEN);
 
 /** The type of the forbidden token in `text`, for the message: never the token itself. */
 function tokenIn(text: string, playground: Playground): string | undefined {

@@ -4,9 +4,9 @@ import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions }
 import { withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { provideFileRouter } from '@analogjs/router';
 import { injectResponse } from '@analogjs/router/tokens';
-import { provideLocaless, provideLocalessClient, withLocalessComponents } from '@localess/angular';
+import { provideLocaless, withLocalessComponents } from '@localess/angular';
 import { PageComponent } from './shared/components/localess/page/page.component';
-import { LOCALESS_PUBLIC_TOKEN, LOCALESS_SPACE } from './shared/utils/localess-config';
+import { LOCALESS_SPACE } from './shared/utils/localess-config';
 import { loadFailedNavigationInFull } from './shared/utils/navigation';
 
 export const appConfig: ApplicationConfig = {
@@ -56,7 +56,5 @@ export const appConfig: ApplicationConfig = {
           import('./shared/components/localess/rich-text-page/rich-text-page.component').then(m => m.RichTextPageComponent),
       })
     ),
-    // The browser fetches too, on client-side navigation, so visitors can read this token.
-    provideLocalessClient({ token: LOCALESS_PUBLIC_TOKEN }),
   ],
 };

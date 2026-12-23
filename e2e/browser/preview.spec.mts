@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { draftOnly } from '../mock-server/fixtures/fields.mts';
 import { home } from '../mock-server/fixtures/home.mts';
 import { title } from '../page-checks.mts';
-import { settle, watch } from './helpers.mts';
+import { markLoaded, settle, stillLoaded, watch } from './helpers.mts';
 
 test.describe('in a preview deployment', () => {
   test('shows the draft of each page opened from the header, and of the page before it on the way back', async ({ page }) => {
@@ -11,6 +11,7 @@ test.describe('in a preview deployment', () => {
     await page.goto('/de/home');
     await settle(page);
     await expect(page.getByText(title(home.draft, 'de')).first()).toBeVisible();
+    await markLoaded(page);
 
     await page.locator('[data-e2e="locale-fr"]').first().click();
     await page.waitForURL(url => url.pathname === '/fr');
@@ -22,6 +23,7 @@ test.describe('in a preview deployment', () => {
     await settle(page);
     await expect(page.getByText(title(home.draft, 'de')).first()).toBeVisible();
 
+    if (!test.info().project.name.startsWith('astro')) expect(await stillLoaded(page), 'navigated without a full page load').toBe(true);
     expect(watched.reads, 'reads from the Localess API in the browser, which has no token for drafts').toEqual([]);
     expect(watched.errors, 'console errors').toEqual([]);
     expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);

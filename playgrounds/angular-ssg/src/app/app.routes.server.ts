@@ -29,7 +29,7 @@ export const serverRoutes: ServerRoute[] = [
   {
     path: '**',
     renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Client,
+    fallback: PrerenderFallback.None,
     getPrerenderParams: prerenderPaths,
   },
 ];

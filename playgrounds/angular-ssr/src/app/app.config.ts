@@ -2,7 +2,7 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { provideClientHydration, withHttpTransferCacheOptions } from '@angular/platform-browser';
-import { provideLocaless, provideLocalessClient, withLocalessComponents } from '@localess/angular';
+import { provideLocaless, withLocalessComponents } from '@localess/angular';
 import { routes } from './app.routes';
 import { PageComponent } from './shared/components/localess/page/page.component';
 import { loadFailedNavigationInFull } from './shared/utils/navigation';
@@ -44,9 +44,5 @@ export const appConfig: ApplicationConfig = {
           import('./shared/components/localess/rich-text-page/rich-text-page.component').then(m => m.RichTextPageComponent),
       })
     ),
-    // The browser fetches too, on client-side navigation, so visitors can read this token.
-    provideLocalessClient({
-      token: 'pub_E2ePublicToken000000000000000000000000', // Replace it for your Public token
-    }),
   ],
 };

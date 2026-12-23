@@ -28,31 +28,33 @@ exercises.
   `src/app/app.routes.ts`, prerendered as a meta refresh, a path outside every locale is a 404, and content links keep the page's locale
   (`localeHref()` in `src/app/shared/utils/route.ts` prefixes what `findLink` returns), and a site path goes through `routerLink`
   (`isRouterPath()`), so following one navigates client-side; the header's locale links go through `routerLink` as well
-- **When Localess fails in the browser**, following a link loads its page in full instead: `withNavigationErrorHandler()` in
-  `src/app/app.config.ts` calls `loadFailedNavigationInFull()` (`src/app/shared/utils/navigation.ts`) when a navigation fails, so the
-  browser gets the prerendered page, which already holds its content. It does nothing on the page's first navigation, which would reload the
-  page forever
+- **No token in the browser**: `provideLocalessClient()` is in `src/app/app.config.server.ts` only. After a click on a `routerLink`, the
+  browser requests the next page from this site and `LocalessContentService` reads its content, and the translations, from that page
+- **When the next page cannot be requested**, it is loaded in full instead: `withNavigationErrorHandler()` in `src/app/app.config.ts` calls
+  `loadFailedNavigationInFull()` (`src/app/shared/utils/navigation.ts`) when a navigation fails, so the browser gets the prerendered page.
+  It does nothing on the page's first navigation, which would reload the page forever
 
 ## How it differs from `angular-ssr`
 
-The app source is identical except for one file. Only the build shape changes:
+The app source is identical except for `app.routes.server.ts` and the preview deployment in `app.config.server.ts`. Only the build shape
+changes:
 
-|                             | `angular-ssr`                             | `angular-ssg`                                            |
-| --------------------------- | ----------------------------------------- | -------------------------------------------------------- |
-| `outputMode` (angular.json) | `"server"`                                | `"static"`                                               |
-| `ssr.entry`                 | `src/server.ts`                           | — (no `src/server.ts`, no `express`)                     |
-| `app.routes.server.ts`      | `RenderMode.Prerender`, no params         | adds `getPrerenderParams()` + `PrerenderFallback.Client` |
-| Output                      | `dist/.../browser` + `dist/.../server`    | `dist/.../browser` only                                  |
-| Serving                     | `node dist/angular-ssr/server/server.mjs` | any static file host                                     |
+|                             | `angular-ssr`                             | `angular-ssg`                                          |
+| --------------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| `outputMode` (angular.json) | `"server"`                                | `"static"`                                             |
+| `ssr.entry`                 | `src/server.ts`                           | — (no `src/server.ts`, no `express`)                   |
+| `app.routes.server.ts`      | `RenderMode.Prerender`, no params         | adds `getPrerenderParams()` + `PrerenderFallback.None` |
+| Output                      | `dist/.../browser` + `dist/.../server`    | `dist/.../browser` only                                |
+| Serving                     | `node dist/angular-ssr/server/server.mjs` | any static file host                                   |
 
 A static build has no request-time server, so every navigable URL needs its own HTML file — that's the whole reason `getPrerenderParams()`
-exists here. `PrerenderFallback.Client` means a document added to the CMS _after_ the build still renders (client-side, via
-`index.csr.html`) instead of 404ing; point your host's 404 handler at `index.csr.html` to enable that.
+exists here. `PrerenderFallback.None` makes any other URL a 404: a document published _after_ the build needs a new build. Have your host
+answer `404` for a missing file, not a page with `200`.
 
 ## Run it
 
 Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+it (`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)).
 
 ```bash
@@ -73,11 +75,9 @@ The build prints `Prerendered N static routes` and writes `dist/angular-ssg/prer
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `provideLocaless()` and `token` in `provideLocalessClient()`, both in `src/app/app.config.ts` (pre-filled
-with the mock Localess API's values), with your own.
-
-Because a static build has no server, the app fetches from Localess in the browser after hydration, which means the token ships in the JS
-bundle. Use a **Public token** here, never a Preview one.
+Replace `origin` and `spaceId` in `provideLocaless()`, in `src/app/app.config.ts`, with your own, and set your token in the
+`LOCALESS_API_TOKEN` variable when you build: without it, `src/app/app.config.server.ts` falls back to the mock Localess API's. Only the
+build loads that file, so the token is in no file of the site.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -88,7 +88,8 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/app.routes.server.ts`         | `getPrerenderParams()` enumerating every locale × slug from `LocalessContentService.links()`                                                                                                                                                                                                            |
 | `angular.json`                         | `outputMode: "static"` with a `server` entry for prerendering, and no `ssr.entry`                                                                                                                                                                                                                       |
-| `src/app/app.config.ts`                | `provideLocaless()`, `withLocalessComponents()`, `provideLocalessClient()`                                                                                                                                                                                                                              |
+| `src/app/app.config.server.ts`         | `provideLocalessClient()` with the token, which only the build loads                                                                                                                                                                                                                                    |
+| `src/app/app.config.ts`                | `provideLocaless()`, `withLocalessComponents()`                                                                                                                                                                                                                                                         |
 | `src/app/app.routes.ts`                | Route resolver calling `LocalessContentService.contentBySlug()` and handling `LocalessApiError` 404s                                                                                                                                                                                                    |
 | `src/app/slug/slug.component.html`     | `<ll-document>` usage                                                                                                                                                                                                                                                                                   |
 | `src/app/shared/utils/route.ts`        | `resolveLocaleAndSlug` — the same locale/slug split the prerender params mirror; and `localeHref()`, which gives content links the page's locale                                                                                                                                                        |
