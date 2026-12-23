@@ -135,8 +135,24 @@ In development, `defineLocaless()` prints how it is configured, with `(default)`
   Debug           disabled (default)
 ```
 
-It prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. In production it prints with
-`debug: true` only. `@localess/react/vite` prints it in the terminal instead ([vite-plugin.md](vite-plugin.md)).
+`localessClient()` prints its own part, with the token's type and never its value:
+
+```
+[Localess] @localess/react 5.0.0 client
+
+  Origin    https://my-localess.web.app
+  Space     your-space-id
+  Token     Preview, can read drafts
+  Version   draft
+  Cache     disabled
+  Debug     disabled (default)
+```
+
+So a preview deployment that shows published content, or a public site that reads drafts, is visible at startup. A client for a second space
+prints its own.
+
+Each prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. In production they print
+with `debug: true` only. `@localess/react/vite` prints the first part in the terminal instead ([vite-plugin.md](vite-plugin.md)).
 
 ## The component registry
 

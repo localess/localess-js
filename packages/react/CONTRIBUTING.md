@@ -26,9 +26,10 @@ Each has one job:
   `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, `applyLiveEdit`, and to
   the helpers of `@localess/model`: `findLink`, `findReference`, `findAsset`, `schemaTypeName`.
 - `core/utils/config-message.ts` — `logLocalessConfig`, apart from `core/utils/index.ts`, whose exports are public.
-- `core/client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and the
-  pass-through of `localessClient` to every entry point. The package itself never creates a client: the app does, in a file of its own, so a
-  token never comes near the code that renders. Keep the two apart (`docs/decisions/001-server-side-only.md`).
+- `core/client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and
+  `localessClient` for every entry point: the client's own, which also prints how it is configured. The package itself never creates a
+  client: the app does, in a file of its own, so a token never comes near the code that renders. Keep the two apart
+  (`docs/decisions/001-server-side-only.md`).
 
 Every other file in this package — including the public entry points (`index.ts`, `src/ssr/index.ts`, `src/rsc/index.ts`) — imports the
 types/values it needs from `./core/models`, `./core/utils`, or `./core/client` (relative path per file depth) instead. When a new file needs

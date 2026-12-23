@@ -89,9 +89,9 @@ request never hits it.
 ## The configuration message of a framework package
 
 `logLocalessConfig(config, log?)` prints how a framework package is set up: each setting, whether it is on, off or at its default, and a `⚠`
-on a likely mistake. `localessClient()` does not call it. It prints a token's type, never its value, and the same text once per process or
-page load. Without `log` it prints to the console, in development or with `debug: true` only; with `log`, such as a build tool's logger, it
-always prints.
+on a likely mistake. This package's `localessClient()` does not call it. Without `token` it leaves out the client's rows, and without
+`components` the rows about rendering. It prints a token's type, never its value, and the same text once per process or page load. Without
+`log` it prints to the console, in development or with `debug: true` only; with `log`, such as a build tool's logger, it always prints.
 
 ## A preview deployment
 

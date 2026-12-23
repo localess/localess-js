@@ -167,7 +167,9 @@ The browser's console does not get it:
   Debug           disabled (default)
 ```
 
-A `⚠` marks a likely mistake, such as a `componentsDir` that does not exist. Vite's `logLevel: 'warn'` or `'silent'` hides the message.
+A `⚠` marks a likely mistake, such as a `componentsDir` that does not exist. Vite's `logLevel: 'warn'` or `'silent'` hides the message. The
+token's type, the version and the cache are not in it: your `localessClient()` prints them when the server loads its file
+([setup.md](setup.md#check-the-configuration)).
 
 `localess()` returns three Vite plugins. One prints that message; the other two generate a virtual module each:
 

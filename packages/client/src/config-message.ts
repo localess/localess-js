@@ -26,8 +26,11 @@ export type LocalessConfigMessage = Pick<
   livePreview?: boolean;
   /** Whether the app runs in development, where a framework has its own way to tell. By default `NODE_ENV` tells. */
   development?: boolean;
-  /** The registered schema components. */
-  components: {
+  /**
+   * The registered schema components. Leave the property out where only a client is created: the rows about rendering, `Components`,
+   * `Fallback` and `Visual Editor`, are then left out, and the title says `client`.
+   */
+  components?: {
     /** How many were registered by hand. */
     registered: number;
     /** The folder components are read from, as the user wrote it. */
@@ -92,7 +95,7 @@ function cacheLabel({ cache, cacheTTL, fetchInit }: LocalessConfigMessage): stri
   return cacheTTL === undefined ? '5 minutes (default)' : durationLabel(cacheTTL);
 }
 
-function componentsLabel({ registered, dir, files }: LocalessConfigMessage['components']): string {
+function componentsLabel({ registered, dir, files }: NonNullable<LocalessConfigMessage['components']>): string {
   if (dir !== undefined) {
     const byHand = registered > 0 ? `, ${registered} set by hand` : '';
     if (files === undefined) return `⚠ the folder ${dir} does not exist${byHand}`;
@@ -121,9 +124,13 @@ function configRows(config: LocalessConfigMessage): ConfigRow[] {
     ...rowsIf(fetches, ['Token', tokenLabel(config.token, config.unsetToken)]),
     ...rowsIf('serverToken' in config, ['Server token', tokenLabel(config.serverToken, config.unsetToken)]),
     ...rowsIf(fetches, ['Version', config.version ?? 'published (default)']),
-    ['Components', componentsLabel(config.components)],
-    ['Fallback', fallbackLabel(config.fallbackComponent)],
-    ['Visual Editor', visualEditorLabel(config)],
+    ...(config.components
+      ? ([
+          ['Components', componentsLabel(config.components)],
+          ['Fallback', fallbackLabel(config.fallbackComponent)],
+          ['Visual Editor', visualEditorLabel(config)],
+        ] satisfies ConfigRow[])
+      : []),
     ...rowsIf(fetches, ['Cache', cacheLabel(config)]),
     ['Debug', toggleLabel(config.debug)],
   ];
@@ -149,7 +156,7 @@ function configRows(config: LocalessConfigMessage): ConfigRow[] {
 export function logLocalessConfig(config: LocalessConfigMessage, log?: (message: string) => void): void {
   if (!log && (isNextWorker() || !(config.debug || isDevelopment(config.development)))) return;
 
-  const title = `[Localess] ${config.sdk} ${__LOCALESS_VERSION__}`;
+  const title = `[Localess] ${config.sdk} ${__LOCALESS_VERSION__}${config.components ? '' : ' client'}`;
   const rows = configRows(config);
   const width = Math.max(...rows.map(([label]) => label.length)) + 3;
   const body = rows.map(([label, value]) => `  ${label.padEnd(width)}${value}`).join('\n');

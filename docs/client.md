@@ -65,7 +65,8 @@ The module map, and the step-by-step for adding an API method, are in
   a Management token, one without a prefix, or a Public one with `version: 'draft'`. Refusing a Preview token in the browser is planned for
   later ([roadmap/token-type-guard.md](roadmap/token-type-guard.md)): do not add it in one package.
 - **Printing a framework's configuration in its own words.** Every framework package goes through `logLocalessConfig()`
-  (`src/config-message.ts`), so the rows, their order and wording stay the same. It prints a token's type only, once per process or page
-  load, and outside development only with `debug` or a build tool's logger. It skips Next.js's worker processes (`IS_NEXT_WORKER`).
+  (`src/config-message.ts`), so the rows, their order and wording stay the same: with `token` it prints the client's rows, with `components`
+  the rows about rendering. It prints a token's type only, once per process or page load, and outside development only with `debug` or a
+  build tool's logger. It skips Next.js's worker processes (`IS_NEXT_WORKER`).
 - **Changing the public surface without the upstream check** (CLAUDE.md rule 5): the framework packages and `@localess/cli` consume it
   through their `models` / `utils` / client files.

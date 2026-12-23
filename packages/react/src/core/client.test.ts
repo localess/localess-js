@@ -57,6 +57,32 @@ describe('client', () => {
       expect(message).not.toMatch(/ (Token|Version|Cache) /);
     });
 
+    it('localessClient prints its own configuration once, without the token or the rows about rendering', async () => {
+      const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      const state = await import('./client.js');
+      const options = { ...baseOptions, token: 'pub_secretvalue', cacheTTL: 60 };
+
+      state.localessClient(options);
+      state.localessClient(options);
+
+      expect(group).toHaveBeenCalledTimes(1);
+      expect(group.mock.calls[0][0]).toMatch(/^\[Localess\] @localess\/react \S+ client configuration$/);
+      const [message] = log.mock.calls[0];
+      expect(message).toMatch(/ Token +Public, published content only\n/);
+      expect(message).toMatch(/ Version +published \(default\)\n/);
+      expect(message).toMatch(/ Cache +1 minute\n/);
+      expect(message).not.toMatch(/ (Components|Fallback|Visual Editor) |secretvalue/);
+    });
+
+    it('localessClient prints nothing for a token it refuses', async () => {
+      const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
+      const state = await import('./client.js');
+
+      expect(() => state.localessClient({ ...baseOptions, token: 'mgt_secretvalue' })).toThrow('[Localess]');
+      expect(group).not.toHaveBeenCalled();
+    });
+
     it('defineLocaless prints nothing when the Vite plugin printed it', async () => {
       const group = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
       const state = await import('./client.js');

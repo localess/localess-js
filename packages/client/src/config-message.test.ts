@@ -62,6 +62,26 @@ describe('logLocalessConfig', () => {
     expect(log.mock.calls[0][0]).not.toMatch(/ (Token|Version|Cache) /);
   });
 
+  it('leaves out the rows about rendering where only a client is created', () => {
+    const { components: _components, ...client } = base;
+    const log = vi.fn();
+    logLocalessConfig({ ...client, version: 'draft', cacheTTL: false }, log);
+
+    expect(log.mock.calls[0][0]).toBe(
+      [
+        `[Localess] @localess/react ${__LOCALESS_VERSION__} client`,
+        '',
+        '  Origin    https://cms.example.com',
+        '  Space     space-1',
+        '  Token     Public, published content only',
+        '  Version   draft',
+        '  Cache     disabled',
+        '  Debug     disabled (default)',
+        '',
+      ].join('\n')
+    );
+  });
+
   it('does not mark a value that was set, even to the default', () => {
     expect(row('Visual Editor', { enableSync: true })).toBe('enabled');
     expect(row('Visual Editor', { enableSync: false })).toBe('disabled');

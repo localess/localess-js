@@ -132,7 +132,7 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    **models** module (every client type the package needs, plus `LocalessApiError`), a **utils** module (every plain client function the
    package needs — not `localessClient`), and a **client** file (the one place that calls `localessClient(...)` and wraps it in the
    framework's idiom — a singleton in `src/client.ts` for vue, `src/lib/client.ts` for svelte, an injectable `services/client.service.ts`
-   for angular; react's `src/core/client.ts` creates none and only passes `localessClient` through to its entry points, since the app
+   for angular; react's `src/core/client.ts` creates none and only wraps `localessClient` so it prints how it is configured, since the app
    creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal file —
    including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`,
    `from '../utils'`, `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary at a small, fixed

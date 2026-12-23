@@ -1,11 +1,10 @@
+import { localessClient as createClient } from '@localess/client';
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 import type React from 'react';
 
-import type { EventToAppOf, EventToAppType, LocalessOptions } from './models/index.js';
+import type { EventToAppOf, EventToAppType, LocalessClient, LocalessClientOptions, LocalessOptions } from './models/index.js';
 import { logLocalessConfig } from './utils/config-message.js';
 import { buildAssetQueryString, createSyncController } from './utils/index.js';
-
-export { localessClient } from '@localess/client';
 
 /** `@localess/react/vite` sets it in the call it generates: it printed the configuration in the terminal. */
 type GeneratedOptions = { __configPrinted?: boolean };
@@ -15,6 +14,30 @@ let _components: Record<string, React.ElementType> = {};
 let _fallbackComponent: React.ElementType | false | undefined = undefined;
 const _sync = createSyncController('@localess/react');
 let _assetPathPrefix = '';
+
+/**
+ * Creates a client that fetches content, links and translations. It needs no {@link defineLocaless}.
+ *
+ * Call it once, in a file of its own: the cache belongs to the client. With a Preview token, which reads drafts, that
+ * is a file only the server loads. It throws for a token that cannot work.
+ *
+ * In development it prints how it is configured, once, as `defineLocaless` does: the token's type, never its value,
+ * the version it reads and its cache. `debug: true` prints it in production too.
+ *
+ * @param options - The space, the token, and how to fetch and cache.
+ * @returns The client.
+ *
+ * @example
+ * ```ts
+ * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * ```
+ */
+export function localessClient(options: LocalessClientOptions): LocalessClient {
+  const client = createClient(options);
+  const { origin, spaceId, token, version, cacheTTL, cache, fetchInit, debug } = options;
+  logLocalessConfig({ sdk: '@localess/react', origin, spaceId, token, version, cacheTTL, cache, fetchInit, debug });
+  return client;
+}
 
 /**
  * Sets up rendering: which component renders which schema, live editing in the Visual Editor, and the space asset URLs
