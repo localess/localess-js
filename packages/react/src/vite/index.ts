@@ -12,4 +12,3 @@
  */
 export type { LocalessOptions } from './localess.js';
 export { localess } from './localess.js';
-export type { LocalessInitOptions } from './vite-plugin-localess-init.js';

@@ -134,7 +134,7 @@ The Vite plugin lives in `src/vite/`:
   generated `defineLocaless()` call passes the internal `__configPrinted`, so it does not print again.
 - `localess.ts` — `localess()`, the public entry point combining the three plugins; validates `origin`/`spaceId`; `componentsDir` has no
   default (ADR 016).
-- `index.ts` — the `@localess/react/vite` entry (`localess`, `LocalessOptions`, `LocalessInitOptions`).
+- `index.ts` — the `@localess/react/vite` entry (`localess`, `LocalessOptions`).
 - `virtual-modules.d.ts` — the `@localess/react/vite/virtual-modules` entry: ambient `declare module` declarations so
   `import 'virtual:localess'` type-checks in consumers (added to their tsconfig `types`). A hand-written declaration file, not a build
   entry: the dts plugin copies it to `dist/vite/` (`copyDtsFiles: true`), and there is no JavaScript to load.
