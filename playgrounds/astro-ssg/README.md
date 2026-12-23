@@ -34,9 +34,9 @@ Open the local URL printed in the terminal (Astro's default is `http://localhost
 
 ## Point it at your own Localess space
 
-Replace `origin` and `spaceId` in `src/shared/utils/space.ts`, and `token` in `src/lib/localess.ts` (pre-filled with the mock Localess API's
-values), with your own. Since this is a static build, the token is only ever read at build time; in a real site, read it from
-`astro:env/server`.
+Replace `origin` and `spaceId` in `src/shared/utils/space.ts` with your own, and set your token in the `LOCALESS_API_TOKEN` variable when
+you build: without it, `astro.config.mjs` falls back to the mock Localess API's. `src/lib/localess.ts` reads it from `astro:env/server`, so
+the build fails if a `<script>` or a hydrated component imports that file, and the token is in no file of the site.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

@@ -1,5 +1,5 @@
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
 import { space } from './src/shared/utils/space.ts';
 
@@ -8,6 +8,12 @@ import react from '@astrojs/react';
 export default defineConfig({
   // Every page is under a locale: `/` goes to the space's default locale (SPACE_DEFAULT_LOCALE in src/shared/utils/locales.ts).
   redirects: { '/': '/en' },
+  env: {
+    schema: {
+      // Read while the site is built. The default is the mock Localess API's: set your own with the variable.
+      LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret', default: 'prv_E2ePreviewToken00000000000000000000000' }),
+    },
+  },
   integrations: [localess({
     ...space,
     debug: true,
