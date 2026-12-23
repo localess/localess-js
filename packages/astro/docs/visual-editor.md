@@ -26,31 +26,46 @@ preview is a production build too. That deployment also reads drafts, with a Pre
 ```js
 // astro.config.mjs
 import node from '@astrojs/node';
-import { defineConfig } from 'astro/config';
-import { loadEnv } from 'vite';
+import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
-
-const env = loadEnv(process.env.NODE_ENV, process.cwd(), '');
-const preview = env.LOCALESS_PREVIEW === 'true';
+import { space } from './src/lib/space.ts';
 
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  env: {
+    schema: {
+      LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }),
+      LOCALESS_PREVIEW: envField.boolean({ context: 'server', access: 'secret', default: false }),
+    },
+  },
   integrations: [
     localess({
-      origin: env.LOCALESS_ORIGIN,
-      spaceId: env.LOCALESS_SPACE_ID,
-      token: env.LOCALESS_API_TOKEN, // a Preview token on the preview deployment
-      version: preview ? 'draft' : undefined,
-      cacheTTL: preview ? false : 300,
+      ...space,
       componentsDir: 'src/components/localess',
-      livePreview: preview,
+      livePreview: process.env.LOCALESS_PREVIEW === 'true', // read when the site is built
     }),
   ],
 });
 ```
 
-The options are built in (`docs/setup.md`), so the preview deployment is a build of its own, with its own variables.
+```typescript
+// src/lib/localess.ts
+import { localessClient } from '@localess/astro';
+import { LOCALESS_API_TOKEN, LOCALESS_PREVIEW } from 'astro:env/server'; // read when the server starts
+import { space } from './space.ts';
+
+export const client = localessClient({
+  ...space,
+  token: LOCALESS_API_TOKEN, // a Preview token on the preview deployment
+  version: LOCALESS_PREVIEW ? 'draft' : undefined,
+  cacheTTL: LOCALESS_PREVIEW ? false : 300, // no cache, so a reload shows what was just saved
+});
+```
+
+`livePreview` and `enableSync` are built in, so set `LOCALESS_PREVIEW` for the preview deployment's build and for its server. To serve both
+deployments from one build, leave `livePreview: true` in both: outside an iframe it only adds a small script to each page, and the variables
+of each server choose the token and the drafts.
 
 ## `livePreview`: the page applies the draft
 
@@ -61,13 +76,14 @@ fetched:
 ```astro
 ---
 // src/pages/[...slug].astro
-import { applyLiveEdit, getLivePayload, getLocalessClient, LocalessApiError, type Content } from '@localess/astro';
+import { applyLiveEdit, getLivePayload, LocalessApiError, type Content } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
+import { client } from '../lib/localess.ts';
 import type { Page } from '../../.localess/localess';
 
 let content: Content<Page>;
 try {
-  content = await getLocalessClient().getContentBySlug<Page>(Astro.params.slug ?? 'home', { resolveLink: true });
+  content = await client.getContentBySlug<Page>(Astro.params.slug ?? 'home', { resolveLink: true });
 } catch (error) {
   if (error instanceof LocalessApiError && error.status === 404) {
     Astro.response.status = 404;

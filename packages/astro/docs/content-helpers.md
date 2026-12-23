@@ -56,8 +56,9 @@ schemas.
 
 ## Assets: `resolveAsset`
 
-An asset field holds `{ kind: 'asset', uri }`, not a URL. `resolveAsset(asset, params?)` builds the URL with the integration's client. It
-fetches nothing, so it is cheap to call while rendering, in frontmatter or the template; it runs on the server only.
+An asset field holds `{ kind: 'asset', uri }`, not a URL. `resolveAsset(asset, params?)` builds the URL from the `origin` and `spaceId` of
+`localess()`. It fetches nothing and needs no client or token, so call it while rendering, in an endpoint, in a `<script>` or in a hydrated
+component (`client:*`).
 
 ```astro
 ---

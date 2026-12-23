@@ -1,20 +1,13 @@
 import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 
-import type { LiveEdit, LocalessClient } from '../models/index.js';
+import type { LiveEdit } from '../models/index.js';
+import { buildAssetQueryString } from '../utils/index.js';
 
 /**
- * Returns the `LocalessClient` instance built by the `localess()` integration
- * from `astro.config.mjs` and exposed on `globalThis` via a `page-ssr`-only script.
- *
- * @throws {Error} If the `localess()` integration has not been configured.
+ * What every asset URL of the space starts with. The `localess()` integration defines it in the app's Vite build, so it is there
+ * wherever the app's code runs: pages, endpoints, middleware, `<script>` tags and hydrated components.
  */
-export function getLocalessClient(): LocalessClient {
-  if (!globalThis?.localessClientInstance) {
-    console.error('[Localess] No client found. Please check if the `localess()` integration is configured in astro.config.mjs.');
-    throw new Error('[Localess] No client found.');
-  }
-  return globalThis.localessClientInstance;
-}
+declare const __LOCALESS_ASTRO_ASSET_PATH__: string | undefined;
 
 /**
  * Retrieves the unsaved edit stashed into `Astro.locals` by the live-preview middleware
@@ -30,7 +23,7 @@ export function getLocalessClient(): LocalessClient {
  *
  * @example
  * ```ts
- * let content = await getLocalessClient().getContentBySlug('home', { resolveLink: true });
+ * let content = await client.getContentBySlug('home', { resolveLink: true });
  * const preview = await getLivePayload(Astro, content.id);
  * if (preview.data) content = applyLiveEdit(content, preview);
  * ```
@@ -43,9 +36,20 @@ export async function getLivePayload<T extends ContentData = ContentData>(
   return edits && Object.hasOwn(edits, documentId) ? edits[documentId] : {};
 }
 
+function assetPath(asset: ContentAsset | undefined, suffix: string): string {
+  const prefix = typeof __LOCALESS_ASTRO_ASSET_PATH__ === 'undefined' ? '' : __LOCALESS_ASTRO_ASSET_PATH__;
+  const uri: unknown = asset?.uri;
+  return prefix && typeof uri === 'string' && uri !== '' ? `${prefix}${encodeURIComponent(uri)}${suffix}` : '';
+}
+
 /**
- * Resolves a {@link ContentAsset} to its full URL, delegating to the initialized
- * client's `assetLink` method. `''` for an empty field: left out (`undefined`), or stored with no `uri`.
+ * Resolves a {@link ContentAsset} to its full URL, in the space of the `localess()` integration. It needs no client, and works on
+ * the server and in the browser.
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @param params - Transform parameters.
+ * @returns The URL, or `''` for an empty field: left out, or stored with no `uri`.
+ * @throws {TypeError} When `w`, `h` or `q` is not a whole number in range, for an empty field too.
  *
  * @example
  * ```astro
@@ -55,16 +59,18 @@ export async function getLivePayload<T extends ContentData = ContentData>(
  * ```
  */
 export function resolveAsset(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
-  return getLocalessClient().assetLink(asset, params);
+  const qs = buildAssetQueryString(params);
+  return assetPath(asset, qs ? `?${qs}` : '');
 }
 
 /**
- * Resolves a {@link ContentAsset} to the URL for its stored bytes exactly as uploaded, served
- * inline, delegating to the initialized client's `assetOriginalLink` method.
+ * Resolves a {@link ContentAsset} to the URL for its stored bytes exactly as uploaded, served inline.
  *
  * `resolveAsset` does **not** return these — a still raster is re-encoded at its format's default
  * quality even with no parameters, so a bare asset URL is a rendition. Takes no transform params.
- * `''` for an empty field.
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The URL, or `''` for an empty field.
  *
  * @example
  * ```astro
@@ -72,14 +78,16 @@ export function resolveAsset(asset: ContentAsset | undefined, params?: AssetTran
  * ```
  */
 export function resolveAssetOriginal(asset: ContentAsset | undefined): string {
-  return getLocalessClient().assetOriginalLink(asset);
+  return assetPath(asset, '/original');
 }
 
 /**
- * Resolves a {@link ContentAsset} to the URL for its stored bytes, served as an attachment,
- * delegating to the initialized client's `assetDownloadLink` method.
+ * Resolves a {@link ContentAsset} to the URL for its stored bytes, served as an attachment, so the browser saves the file.
  *
- * Replaces `resolveAsset(asset, { download: true })`, removed in v4. `''` for an empty field.
+ * Replaces `resolveAsset(asset, { download: true })`, removed in v4.
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The URL, or `''` for an empty field.
  *
  * @example
  * ```astro
@@ -87,9 +95,5 @@ export function resolveAssetOriginal(asset: ContentAsset | undefined): string {
  * ```
  */
 export function resolveAssetDownload(asset: ContentAsset | undefined): string {
-  return getLocalessClient().assetDownloadLink(asset);
-}
-
-declare global {
-  var localessClientInstance: LocalessClient | undefined;
+  return assetPath(asset, '/download');
 }

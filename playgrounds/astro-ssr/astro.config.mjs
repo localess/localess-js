@@ -1,7 +1,8 @@
 import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
+import { space } from './src/shared/utils/space.ts';
 
 import react from '@astrojs/react';
 
@@ -10,10 +11,14 @@ export default defineConfig({
   redirects: { '/': '/en' },
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  env: {
+    schema: {
+      // Set it to `true` for the deployment editors open in the Visual Editor: its server then shows drafts.
+      LOCALESS_PREVIEW: envField.boolean({ context: 'server', access: 'secret', default: false }),
+    },
+  },
   integrations: [localess({
-    origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
-    spaceId: 'e2e-space', // Replace it for your spaceId
-    token: 'prv_E2ePreviewToken00000000000000000000000', // Replace it for your token — server-side only
+    ...space,
     debug: true,
     livePreview: true,
     // Components are registered from this folder: Page.astro serves the schema Page.

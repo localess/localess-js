@@ -1,4 +1,3 @@
-import { localessClient } from '@localess/client';
 import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
@@ -105,7 +104,7 @@ describe('LocalessRichText images of an asset', () => {
   const content = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
 
   afterEach(() => {
-    globalThis.localessClientInstance = undefined;
+    vi.unstubAllGlobals();
   });
 
   for (const { title, input, expected } of richTextAssetFixtures) {
@@ -115,7 +114,7 @@ describe('LocalessRichText images of an asset', () => {
   }
 
   it('get their address in the space of the integration', async () => {
-    globalThis.localessClientInstance = localessClient({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'pub_token123' });
+    vi.stubGlobal('__LOCALESS_ASTRO_ASSET_PATH__', 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/');
     expect(domHtml(await render({ content }))).toBe('<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">');
   });
 

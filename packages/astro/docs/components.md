@@ -133,12 +133,12 @@ localess({
 });
 ```
 
-A block whose schema has no component renders a message, and logs it as a warning once per schema: "No component for schema **teaser-card**.
-Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`." With `fallbackComponent`, a path
-resolved like a `components` entry, your component renders instead, with no warning. It gets the same props as a schema component: type it
-with `LocalessSchemaProps`, and put `localessEditable(data)` on its element so an author can select the block in the Visual Editor. It is
-never registered for a schema, even inside `componentsDir`, and a path that does not resolve fails the build. Either way the page renders: a
-schema added in Localess after the build never fails it.
+A block whose schema has no component renders a message, which editors can select, and logs it as a warning once per schema: "No component
+for schema **teaser-card**. Add a **TeaserCard** component to `componentsDir`, or register one for **teaser-card** in `components`." With
+`fallbackComponent`, a path resolved like a `components` entry, your component renders instead, with no warning. It gets the same props as a
+schema component: type it with `LocalessSchemaProps`, and put `localessEditable(data)` on its element so an author can select the block in
+the Visual Editor. It is never registered for a schema, even inside `componentsDir`, and a path that does not resolve fails the build.
+Either way the page renders: a schema added in Localess after the build never fails it.
 
 `fallbackComponent: false` renders nothing for such a block, and logs no warning. To keep the message for the people who edit the site, set
 `false` in the public build only.

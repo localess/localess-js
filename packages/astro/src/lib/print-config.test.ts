@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocalessOptions } from '../models/index.js';
 import { localessIntegration } from './localess-integration.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'prv_secrettoken' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 describe('configuration message', () => {
   let dir: string;
@@ -41,13 +41,12 @@ describe('configuration message', () => {
     return info.mock.calls.map(([message]) => message);
   }
 
-  it("prints the settings, the token's type and the registered components", () => {
+  it("prints the settings and the registered components, and leaves the client's to the client", () => {
     const [message, ...rest] = printed({ componentsDir: 'src/blocks', components: { card: 'Hero' }, fallbackComponent: 'Fallback' });
 
     expect(rest).toEqual([]);
     expect(message).toMatch(/^\[Localess\] @localess\/astro /);
-    expect(message).toMatch(/ Token +Preview, can read drafts\n/);
-    expect(message).not.toContain('secrettoken');
+    expect(message).not.toMatch(/ (Token|Version|Cache) /);
     expect(message).toMatch(/ Components +2 from src\/blocks, 1 set by hand\n/);
     expect(message).toMatch(/ Fallback +Fallback\n/);
     expect(message).toMatch(/ Visual Editor +disabled \(default\)\n/);

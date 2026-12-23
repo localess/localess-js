@@ -6,30 +6,29 @@ Astro integration layer. Depends on `@localess/client`, `@localess/model`, `@loc
 ## Package boundaries
 
 `@localess/client` is an implementation detail of this package. Consumer-facing code (playgrounds, docs, examples, and the code this package
-_generates_ into the consumer's build — `virtual:localess-init`, `virtual:import-localess-components`, the injected `page` scripts) must
-only ever import from `@localess/astro` — never `@localess/client` directly. If a consumer needs something from `@localess/client` that
-isn't re-exported yet, add it to `src/index.ts`'s re-exports rather than telling consumers to import `@localess/client` themselves.
+_generates_ into the consumer's build — `virtual:import-localess-components`, the injected `page` scripts) must only ever import from
+`@localess/astro` — never `@localess/client` directly. If a consumer needs something from `@localess/client` that isn't re-exported yet, add
+it to `src/index.ts`'s re-exports rather than telling consumers to import `@localess/client` themselves.
 
-**The client-import boundary.** This package follows `CLAUDE.md` rule 7. Exactly three locations import `@localess/client` directly, and
-`src/import-boundary.test.ts` fails the build if a fourth appears:
+**The client-import boundary.** This package follows `CLAUDE.md` rule 7. Exactly four locations import `@localess/client` directly, and
+`src/import-boundary.test.ts` fails the build if a fifth appears:
 
-- `src/index.ts` — the public re-exports (`localessClient` and `LocalessApiError` from `@localess/client`; `loadLocalessSync`,
-  `applyLiveEdit`, `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from
-  `@localess/live-preview`). This is the sanctioned pass-through to consumers, and it is **load-bearing**: the generated
-  `virtual:localess-init` module imports `localessClient` from `@localess/astro`, so this re-export must not be "cleaned up". There is a
-  test asserting the generated code never references `@localess/client`.
+- `src/index.ts` — the public re-exports (`LocalessApiError` from `@localess/client`; `loadLocalessSync`, `applyLiveEdit`,
+  `localessEditable`, `localessEditableField`, `isBrowser`, `isIframe`, and the sync event types from `@localess/live-preview`). This is the
+  sanctioned pass-through to consumers.
+- `src/client.ts` — the client file: `localessClient`, which wraps the one of `@localess/client` so it prints how it is configured. The app
+  creates its own client with it; this package creates none.
 - `src/models/**` — the models module. `src/models/index.ts` re-exports what the package needs from the client (the `LocalessClient` and
-  `LocalessClientOptions` types) and `EventToApp` and `LiveEdit` from `@localess/live-preview`; `src/models/client.ts` builds
-  `LocalessOptions` on top of `LocalessClientOptions`. **Model types come from `@localess/model`**, imported by whichever file needs them,
-  never via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all with
+  `LocalessClientOptions` types) and `EventToApp` and `LiveEdit` from `@localess/live-preview`; `src/models/client.ts` holds
+  `LocalessOptions`, which has no client option. **Model types come from `@localess/model`**, imported by whichever file needs them, never
+  via the client's re-export — the guard test checks this separately; `src/index.ts` re-exports them all with
   `export type * from '@localess/model'`.
-- `src/utils/index.ts` — the utils module, for the client functions this package's own files need: `logLocalessConfig`.
+- `src/utils/index.ts` — the utils module, for the client functions this package's own files need: `buildAssetQueryString` and
+  `logLocalessConfig`.
 
 Everything else reaches the client through `'../models/index.js'` (types) or `'../utils/index.js'` (functions). Relative imports in
 TypeScript source carry a `.js` extension: the package is ESM-only (ADR 015), and its declarations must resolve under
-`moduleResolution: nodenext`. Note the package uses two of rule 7's three roles: there is no client file, because there is no
-`localessClient(...)` call in TypeScript source — the client is constructed inside the generated `virtual:localess-init` module. The
-`.astro` components import `localessEditable` from `'../'` and types from `'../models'`.
+`moduleResolution: nodenext`. The `.astro` components import `localessEditable` from `'../'` and types from `'../models'`.
 
 For `@localess/richtext` (ADR 007), exactly two files import it: **`src/richtext.ts`** (`buildRichTextTree`, `renderRichTextToHtml` with its
 `renderLocalessRichTextToHtml` alias, the escape helpers, and the types of the `components` prop, which it builds) and
@@ -73,7 +72,7 @@ Rules:
   (harmless no-op when sync is disabled).
 - Always spread `{...restProps}` on the root element so `class`, etc. pass through.
 - Accept `links`, `references`, `assets` and `locale` as optional props and forward them to any nested `LocalessComponent` instances.
-- Never call `getLocalessClient()` or fetch data inside a component.
+- Never fetch data inside a component.
 - Type props with `LocalessSchemaProps<T>` from `../models` (same generic shape `@localess/react` uses), passing a real content type as `T`
   — never `unknown` or an ad hoc inline shape. Reserve `LocalessComponentProps` for the built-in `LocalessComponent` renderer itself. A
   component's props are the contract for what data it expects; typing them loosely just pushes the "what shape is this?" question onto every
@@ -124,10 +123,10 @@ docs" below).
 1. Add the field (with JSDoc and `@default`) to `LocalessOptions` in `src/models/client.ts`.
 2. Resolve its default in `localessIntegration()` (`src/lib/localess-integration.ts`) and thread it to the relevant Vite plugin or injected
    script.
-3. **Never** pass `token` (or the whole `resolvedOptions`) into `vitePluginLocalessOptions` — `virtual:localess-options` is read by `.astro`
-   frontmatter and the live-preview middleware. Only `clientOptions` may carry the token, and only into `vitePluginLocalessInit`, whose
-   module is injected exclusively via the `page-ssr` stage (ADR 001; this package's token is secret-only, not yet reworked for public
-   tokens). Anything that must reach the browser (currently `origin`, `spaceId`) goes through the injected `page` script as a JSON literal.
+3. Name each option you pass on, never the whole options object: a 4.x configuration may still hold a `token`, which must reach no generated
+   code (a test checks it). An option that fetching needs belongs to `localessClient()`, not here (ADR 001). What app code reads anywhere,
+   such as the start of every asset URL, is a Vite `define` (`__LOCALESS_ASTRO_ASSET_PATH__`): a `page-ssr` script runs for pages only, not
+   for endpoints, middleware or hydrated components.
 4. Document it in the options table of `docs/setup.md`, and in the doc of its topic.
 
 ## Adding a New Entrypoint (middleware / toolbar style)

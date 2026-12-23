@@ -1,7 +1,8 @@
 ---
-import {applyLiveEdit, getLivePayload, getLocalessClient, LocalessApiError, type Content} from '@localess/astro';
+import {applyLiveEdit, getLivePayload, LocalessApiError, type Content} from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../../layouts/Layout.astro';
+import {client} from '@/lib/localess.ts';
 import {resolveLocaleAndSlug} from '@/shared/utils/route.ts';
 
 const {locale, slug} = resolveLocaleAndSlug(Astro.params.path);
@@ -12,7 +13,7 @@ if (!locale) {
 
 let document: Content;
 try {
-  document = await getLocalessClient().getContentBySlug(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
+  document = await client.getContentBySlug(slug, {locale, resolveLink: true, resolveReference: true, resolveAsset: true});
 } catch (error) {
   if (error instanceof LocalessApiError && error.status === 404) {
     Astro.response.status = 404;

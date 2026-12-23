@@ -1,14 +1,14 @@
 # Check drafts (`version: 'draft'`) in the SSR playgrounds
 
-**Status:** In progress: React, Svelte and Nuxt are done · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:**
-2026-12-21, from the review of what the e2e mock covers.
+**Status:** In progress: React, Svelte, Nuxt and Astro are done · **Spans:** SDK (this repo) only, so it has no platform F-number
+**Recorded:** 2026-12-21, from the review of what the e2e mock covers.
 
 ## Problem
 
 The mock serves drafts to a Preview token (`version=draft`), and `e2e/client.test.mts` reads them with `@localess/client`. Before this, no
 playground read them: every one built and served published content, and `npm run test:playgrounds` only checked that no draft text appeared.
-So no framework package's draft path ran end to end, which is still so for Astro and Angular: a framework's option that forwards `version`,
-a Preview token on its server, or the token staying out of the browser while drafts are read.
+So no framework package's draft path ran end to end, which is still so for Angular: a framework's option that forwards `version`, a Preview
+token on its server, or the token staying out of the browser while drafts are read.
 
 ## How the packages show drafts
 
@@ -21,14 +21,14 @@ Static sites never show drafts, which would end up in public HTML.
 
 The same SSR playground, started a second time in preview mode. The React and SvelteKit playgrounds read their settings when the server
 starts, so one build serves both. Nuxt's module options are runtime config, which variables replace when the server starts, so its one build
-serves both too. Where a framework writes its settings into the build (Astro), it needs a second build.
+serves both too. Astro's client reads its settings when the server starts, too.
 
 | Playground                                           | Server token today           | Preview mode                                                                                                                                                                                 |
 | ---------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `next-ssr`, `react-router-ssr`, `tanstack-start-ssr` | Preview, server-only         | **Done:** switch `version` and `cacheTTL` where the client is created                                                                                                                        |
 | `nuxt-ssr`                                           | Preview (`token`)            | **Done:** the server starts with `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, with no code in the playground                                                           |
 | `svelte-kit-ssr`                                     | Preview, in `src/lib/server` | **Done:** the same, with the variable declared in `src/env.ts`, as SvelteKit 3 asks                                                                                                          |
-| `astro-ssr`                                          | Preview, server-only         | The same, in the integration options                                                                                                                                                         |
+| `astro-ssr`                                          | Preview, server-only         | **Done:** the same, with the variable declared in `env.schema`, read from `astro:env/server`                                                                                                 |
 | `angular-ssr`                                        | Public                       | A second `provideLocaless()` in `app.config.server.ts` with the Preview token and `version: 'draft'` (`packages/angular/docs/rendering-modes.md`); the browser config keeps the Public token |
 | `analog-ssr`                                         | Public                       | The same, in its server config                                                                                                                                                               |
 
@@ -60,7 +60,7 @@ Each of these five servers takes about a second.
 
 ## Left
 
-`astro-ssr`, `angular-ssr` and `analog-ssr`, each when its package is reviewed.
+`angular-ssr` and `analog-ssr`, when `@localess/angular` is reviewed.
 
 ## Out of scope
 

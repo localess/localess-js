@@ -1,8 +1,8 @@
 # Fetching content
 
-Fetch in a page's frontmatter (or in `getStaticPaths`, an endpoint or middleware) with the client from `getLocalessClient()`. It runs on the
-server, or at build time under static output: the token never reaches the browser. Components never fetch: they get what the page fetched as
-props.
+Fetch in a page's frontmatter (or in `getStaticPaths`, an endpoint or middleware) with the client your app creates in `src/lib/localess.ts`
+(`docs/setup.md`). It runs on the server, or at build time under static output: the token never reaches the browser. Components never fetch:
+they get what the page fetched as props.
 
 ## A page rendered on request
 
@@ -11,16 +11,17 @@ Under `output: 'server'`, or for a page with `export const prerender = false`, f
 ```astro
 ---
 // src/pages/[...slug].astro
-import { getLocalessClient, LocalessApiError, type Content } from '@localess/astro';
+import { LocalessApiError, type Content } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../layouts/Layout.astro';
+import { client } from '../lib/localess.ts';
 import type { Page } from '../../.localess/localess';
 
 const slug = Astro.params.slug ?? 'home';
 
 let content: Content<Page>;
 try {
-  content = await getLocalessClient().getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
+  content = await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
 } catch (error) {
   if (error instanceof LocalessApiError && error.status === 404) {
     Astro.response.status = 404;
@@ -45,13 +46,14 @@ Under static output (the default), list the pages in `getStaticPaths`. `getLinks
 ```astro
 ---
 // src/pages/[...slug].astro
-import { getLocalessClient, type Content } from '@localess/astro';
+import type { Content } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../layouts/Layout.astro';
+import { client } from '../lib/localess.ts';
 import type { Page } from '../../.localess/localess';
 
 export async function getStaticPaths() {
-  const links = await getLocalessClient().getLinks({ kind: 'document' });
+  const links = await client.getLinks({ kind: 'document' });
   return Object.values(links).map(link => ({
     params: { slug: link.fullSlug === 'home' ? undefined : link.fullSlug },
     props: { slug: link.fullSlug },
@@ -59,7 +61,7 @@ export async function getStaticPaths() {
 }
 
 const { slug } = Astro.props as { slug: string };
-const content: Content<Page> = await getLocalessClient().getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
+const content: Content<Page> = await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
 ---
 
 <Layout>
@@ -91,9 +93,9 @@ const content: Content<Page> = await getLocalessClient().getContentBySlug<Page>(
 
 ```astro
 ---
-import { getLocalessClient } from '@localess/astro';
+import { client } from '../lib/localess.ts';
 
-const t = await getLocalessClient().getTranslations('en');
+const t = await client.getTranslations('en');
 ---
 
 <button>{t['cart.checkout'] ?? 'Checkout'}</button>
@@ -101,8 +103,8 @@ const t = await getLocalessClient().getTranslations('en');
 
 ## Drafts and caching
 
-- **Drafts:** `version: 'draft'` in `localess()` fetches the latest drafts everywhere, with a Preview token. A single fetch can override it
-  either way with its own `version` (`{ version: 'published' }`, for instance). Use drafts only on the deployment editors use
+- **Drafts:** `version: 'draft'` in `localessClient()` fetches the latest drafts everywhere, with a Preview token. A single fetch can
+  override it either way with its own `version` (`{ version: 'published' }`, for instance). Use drafts only on the deployment editors use
   (`docs/visual-editor.md`).
 - **Cache:** the client keeps each response for `cacheTTL` seconds (300 by default), in memory, per server process. A long-running server
   shows a published change up to five minutes late; set `cacheTTL: false` on a preview deployment, or a lower value where that matters.

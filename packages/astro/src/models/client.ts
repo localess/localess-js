@@ -1,18 +1,18 @@
-import type { LocalessClientOptions } from '@localess/client';
-
 /**
- * Configuration for the `localess()` Astro integration.
- *
- * Extends {@link LocalessClientOptions} (origin, spaceId, token, version, debug, cacheTTL,
- * timeoutMs, retry, fetchInit) with Astro-specific settings for component mapping, fallback
- * rendering, and Visual Editor sync.
- *
- * `fetch` and `cache` are deliberately excluded. The client options are serialized with
- * `JSON.stringify` into the generated `virtual:localess-init` module: a function cannot survive that
- * at all, and an `ICache` arrives as `{}` with its methods gone, which would throw on first use.
- * Omitting them makes passing either a compile error rather than a runtime surprise.
+ * Options of the `localess()` integration: the space, the components and Visual Editor sync. The token, the content version and
+ * the cache belong to the client that fetches, `localessClient()`.
  */
-export type LocalessOptions = Omit<LocalessClientOptions, 'fetch' | 'cache'> & {
+export type LocalessOptions = {
+  /** Address of your Localess instance, with protocol, such as `https://my-localess.web.app`. */
+  origin: string;
+  /** Localess space ID, from the space's settings. */
+  spaceId: string;
+  /**
+   * Turns on the sync script's own messages in the browser.
+   *
+   * @default false
+   */
+  debug?: boolean;
   /**
    * Folder, from the project root, whose `.astro` files are registered as schema components,
    * subfolders included, e.g. `"src/components/localess"`. A file serves the schema whose name
@@ -28,8 +28,7 @@ export type LocalessOptions = Omit<LocalessClientOptions, 'fetch' | 'cache'> & {
    * without one (the `.astro` extension is optional). An entry always wins over a file found in
    * `componentsDir`, and a path that does not resolve fails the build.
    *
-   * Paths, not imported components: these options are serialized with `JSON.stringify` into the
-   * generated virtual module.
+   * Paths, not imported components: `astro.config.mjs` cannot import an `.astro` file.
    *
    * @example
    * ```js

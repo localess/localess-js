@@ -6,25 +6,29 @@ playground exercises.
 
 ## What this demonstrates
 
-- The `localess({...})` integration registered in `astro.config.mjs`, with components registered from `componentsDir`, and `Fallback.astro`
-  from the same folder as `fallbackComponent`, for a block whose schema has no component
+- **Two calls**: the `localess({...})` integration in `astro.config.mjs` sets up rendering and takes no token; `localessClient()` in
+  `src/lib/localess.ts` fetches, on the server only
+- The components registered from `componentsDir`, and `Fallback.astro` from the same folder as `fallbackComponent`, for a block whose schema
+  has no component
 - A `[...path]` catch-all route resolving any CMS slug per-request
 - Live Visual Editor preview (`livePreview: true`) via the integration's live-preview middleware, with the catch-all route calling
   `getLivePayload(Astro, document.id)` and `applyLiveEdit` to render the unsaved edit of the document being edited (the integration's
   dev-toolbar "Localess" app is a links panel, unrelated to preview)
-- Rich text rendering and `resolveAsset()` (`richtext-test.astro`)
+- Rich text rendering and `resolveAsset()` (`richtext-test.astro`), which also works in a hydrated React component
+  (`src/components/ui/asset-width.tsx`)
+- An API route, `src/pages/api/home.json.ts`, that fetches with the same `client`
 - Locale-aware routing and a light/dark theme toggle wired up in `src/layouts/Layout.astro` — UX patterns on top of the integration, not
   part of its API
-- **Translations** for interface text: `src/layouts/Layout.astro` fetches `getLocalessClient().getTranslations()` for the page's locale, and
-  the nav names each locale from the `locale.<id>` keys (`localeName()` in `src/shared/utils/locales.ts`).
+- **Translations** for interface text: `src/layouts/Layout.astro` fetches `client.getTranslations()` for the page's locale, and the nav
+  names each locale from the `locale.<id>` keys (`localeName()` in `src/shared/utils/locales.ts`).
 - **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` with `redirects` in `astro.config.mjs`, a
   path outside every locale is a 404, and content links keep the page's locale (`localeHref()` in `src/shared/utils/route.ts` prefixes what
   `findLink` returns)
 
 ## Run it
 
-Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground's config points at
-it (`http://127.0.0.1:4400`, space `e2e-space`, token `pub_E2ePublicToken000000000000000000000000`), so it runs with no real space, token or
+Start the mock Localess API first, from the repository root and in its own terminal: `npm run e2e:mock`. This playground points at it
+(`http://127.0.0.1:4400`, space `e2e-space`, token `prv_E2ePreviewToken00000000000000000000000`), so it runs with no real space, token or
 network. The content is the mock's fixtures ([`e2e/`](../../e2e/README.md)). In CI, `npm run test:playgrounds` builds it, starts its server
 and checks every page it answers.
 
@@ -36,10 +40,25 @@ npm run dev
 Open the local URL printed in the terminal (Astro's default is `http://localhost:4321`). Run `npm run build && npm start` to try the built
 Node server.
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. This playground reads `LOCALESS_PREVIEW` when its server starts, so one build can serve as either:
+
+```bash
+npm run build
+LOCALESS_PREVIEW=true npm start
+```
+
+`src/lib/localess.ts` then reads drafts (`version: 'draft'`) and keeps no cache, so a reload shows what was just saved. With the mock,
+Home's title ends in "(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. Drafts need a Preview token.
+This playground uses one for both; a real public site can use a Public token. The variable is declared in `env.schema` in
+`astro.config.mjs`.
+
 ## Point it at your own Localess space
 
-Edit the `localess({...})` options in `astro.config.mjs` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's
-values) with your own.
+Replace `origin` and `spaceId` in `src/shared/utils/space.ts`, and `token` in `src/lib/localess.ts` (pre-filled with the mock Localess API's
+values), with your own. In a real site, read the token from `astro:env/server` too.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -49,7 +68,9 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 | File                              | Shows                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `astro.config.mjs`                | `localess()` integration setup                                                                                                                                                                                                                                                                                                                                           |
-| `src/pages/[...path]/index.astro` | `getLivePayload`, `applyLiveEdit`, `getLocalessClient().getContentBySlug`, `LocalessApiError` 404 handling, `LocalessDocument`                                                                                                                                                                                                                                           |
+| `src/lib/localess.ts`             | `localessClient()` with a Preview token, and drafts with `LOCALESS_PREVIEW`                                                                                                                                                                                                                                                                                              |
+| `src/shared/utils/space.ts`       | `origin` and `spaceId`, which `localess()` and `localessClient()` share                                                                                                                                                                                                                                                                                                  |
+| `src/pages/[...path]/index.astro` | `getLivePayload`, `applyLiveEdit`, `client.getContentBySlug`, `LocalessApiError` 404 handling, `LocalessDocument`                                                                                                                                                                                                                                                        |
 | `src/shared/utils/route.ts`       | `resolveLocaleAndSlug`, and `localeHref()`, which gives content links the page's locale                                                                                                                                                                                                                                                                                  |
 | `src/layouts/Layout.astro`        | Theme toggle, locale nav links                                                                                                                                                                                                                                                                                                                                           |
 | `src/pages/richtext-test.astro`   | `LocalessRichText` and `resolveAsset()`                                                                                                                                                                                                                                                                                                                                  |

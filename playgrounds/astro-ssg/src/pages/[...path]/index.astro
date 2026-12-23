@@ -1,11 +1,10 @@
 ---
-import { getLocalessClient } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../../layouts/Layout.astro';
+import { client } from '@/lib/localess.ts';
 import { LOCALES } from '@/shared/utils/locales.ts';
 
 export async function getStaticPaths() {
-  const client = getLocalessClient();
   const links = await client.getLinks({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
 
@@ -23,7 +22,6 @@ export async function getStaticPaths() {
 }
 
 const { locale, slug } = Astro.props as { locale?: string; slug: string };
-const client = getLocalessClient();
 const document = await client.getContentBySlug(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
 ---
 

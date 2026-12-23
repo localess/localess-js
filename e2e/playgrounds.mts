@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { space } from './mock-server/fixtures/space.mts';
+
 /** The repository's root. */
 export const ROOT = join(import.meta.dirname, '..');
 
@@ -39,6 +41,11 @@ export type Playground = {
    * use would. The harness starts it a second time to check that.
    */
   preview?: Record<string, string>;
+  /**
+   * API routes the served app has, each with a text its answer must hold. They are the server's first requests, before any
+   * page: code only a page sets up is not there yet.
+   */
+  endpoints?: Record<string, string>;
   /** How the `components` page renders its blocks. Required with {@link Playground.pages}, {@link Playground.serve} and {@link Playground.spa}. */
   blocks?: Blocks;
   /** Text the build's output must contain, such as a warning. */
@@ -177,6 +184,8 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'astro-ssr',
     public: ['dist/client'],
     serve: ['node', 'dist/server/entry.mjs'],
+    preview: PREVIEW_ENV,
+    endpoints: { 'api/home.json': `/api/cdn/v1/spaces/${space.id}/assets/images%2Flogo.png?w=800` },
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder', fallback: 'component' },
     saveEvents: 'reload',
@@ -186,7 +195,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['dist'],
     pages: 'dist',
     output: [configMessage('src/components/localess')],
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', selectableMessage: true },
     liveEditing: 'reload',
     saveEvents: 'reload',
   },

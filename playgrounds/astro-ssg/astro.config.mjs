@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { localess } from '@localess/astro';
+import { space } from './src/shared/utils/space.ts';
 
 import react from '@astrojs/react';
 
@@ -8,9 +9,7 @@ export default defineConfig({
   // Every page is under a locale: `/` goes to the space's default locale (SPACE_DEFAULT_LOCALE in src/shared/utils/locales.ts).
   redirects: { '/': '/en' },
   integrations: [localess({
-    origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
-    spaceId: 'e2e-space', // Replace it for your spaceId
-    token: 'prv_E2ePreviewToken00000000000000000000000', // Replace it for your token — server-side only
+    ...space,
     debug: true,
     // livePreview, which shows each edit as it is typed, needs output: 'server'. Under static output, enableSync loads the sync
     // script in the Visual Editor, so editors can select blocks, and reloads the page on a save; the page shows the prerendered

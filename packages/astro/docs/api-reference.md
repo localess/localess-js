@@ -6,11 +6,12 @@ Functions and types, for `astro.config.mjs`, frontmatter, `<script>` tags and `.
 
 ```typescript
 // Setup and fetching (docs/setup.md, docs/fetching.md)
-export { localess, localessIntegration }; // (options: LocalessOptions) => AstroIntegration; in astro.config.mjs
-export { getLocalessClient }; // () => LocalessClient: the integration's client, on the server; throws without the integration
+export { localess, localessIntegration }; // (options: LocalessOptions) => AstroIntegration; in astro.config.mjs; takes no token
+export { localessClient }; // (options: LocalessClientOptions) => LocalessClient; in a file only the server loads
+
 export { LocalessApiError }; // status, statusText, url, body, hint, attempts
-export { localessClient }; // used by the integration's generated code; call getLocalessClient() instead
-export type { LocalessOptions }; // the client options without fetch and cache + the Astro options
+
+export type { LocalessOptions }; // localess()'s options: the space, the components, Visual Editor sync
 export type { LocalessClient, LocalessClientOptions }; // from @localess/client
 
 // Rendering (docs/components.md)
@@ -24,7 +25,7 @@ export type { LocalessComponentProps }; // LocalessComponent's own props
 export { findLink }; // (links, link) => string; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined; from @localess/model
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined; from @localess/model
-export { resolveAsset }; // (asset, params?) => string: a rendition URL, on the server
+export { resolveAsset }; // (asset, params?) => string: a rendition URL, on the server and in the browser
 export { resolveAssetOriginal }; // (asset) => string: the uploaded bytes, inline
 export { resolveAssetDownload }; // (asset) => string: the uploaded bytes, as a download
 export { renderRichTextToHtml }; // (content, { renderers?, attributes?, assetLink? }) => string
@@ -54,7 +55,7 @@ It also exports every type of `@localess/model`, unchanged: `Content`, `ContentD
 `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
 `AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
 
-The client `getLocalessClient()` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
+The client `localessClient()` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
 `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are those of `@localess/client`,
 whose own docs ship in its package.
 

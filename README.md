@@ -232,22 +232,33 @@ npm install @localess/astro
 ```
 
 ```js
-// astro.config.mjs
-import { defineConfig } from 'astro/config';
-import { loadEnv } from 'vite';
+// astro.config.mjs: which component renders which schema. No token.
+import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
 
-const env = loadEnv(process.env.NODE_ENV, process.cwd(), '');
-
 export default defineConfig({
+  env: {
+    schema: { LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }) },
+  },
   integrations: [
     localess({
-      origin: env.LOCALESS_ORIGIN,
-      spaceId: env.LOCALESS_SPACE_ID,
-      token: env.LOCALESS_API_TOKEN, // stays on the server
+      origin: 'https://my-localess.web.app',
+      spaceId: 'YOUR_SPACE_ID',
       componentsDir: 'src/components/localess',
     }),
   ],
+});
+```
+
+```ts
+// src/lib/localess.ts: fetches, on the server
+import { localessClient } from '@localess/astro';
+import { LOCALESS_API_TOKEN } from 'astro:env/server';
+
+export const client = localessClient({
+  origin: 'https://my-localess.web.app',
+  spaceId: 'YOUR_SPACE_ID',
+  token: LOCALESS_API_TOKEN,
 });
 ```
 

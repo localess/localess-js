@@ -23,6 +23,6 @@ const Component: AstroComponentFactory | undefined = loader ? await loader() : u
   Component ? (
     <Component data={data} links={links} references={references} assets={assets} locale={locale} {...localessEditable(data)} {...restProps} />
   ) : (
-    missing && <p>No component for schema <b>{missing.schema}</b>. Add a <b>{missing.typeName}</b> component to <code>componentsDir</code>, or register one for <b>{missing.schema}</b> in <code>components</code>.</p>
+    missing && <p {...localessEditable(data)}>No component for schema <b>{missing.schema}</b>. Add a <b>{missing.typeName}</b> component to <code>componentsDir</code>, or register one for <b>{missing.schema}</b> in <code>components</code>.</p>
   )
 }

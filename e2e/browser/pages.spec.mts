@@ -167,6 +167,21 @@ test.describe('in a browser', () => {
     });
   }
 
+  test('builds an asset address in a hydrated component, on the server and in the browser', async ({ page }) => {
+    test.skip(test.info().project.name !== 'astro-ssr', 'the other playgrounds hydrate the whole page, with the asset fields in it');
+    const watched = watch(page);
+    const address = (width: number) => `${MOCK_API}cdn/v1/spaces/${space.id}/assets/images%2Flogo.png?w=${width}`;
+    await page.goto('/richtext-test');
+    await settle(page);
+    const button = page.locator('[data-e2e="asset-width"]');
+    await expect(button).toHaveText(address(400));
+
+    await button.click();
+
+    await expect(button).toHaveText(address(800));
+    expect(watched.errors, 'console errors').toEqual([]);
+  });
+
   test("switches locale from the header, with the new locale's content and translations", async ({ page }) => {
     const watched = watch(page);
     await page.goto('/de/home');

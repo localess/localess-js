@@ -7,6 +7,7 @@ import {
   type LocalessRichTextAttributes,
   type LocalessRichTextInput,
 } from '../richtext';
+import { resolveAsset } from '../';
 import RichTextNodes from './RichTextNodes.astro';
 
 export interface Props {
@@ -17,7 +18,7 @@ export interface Props {
   assetLink?: LocalessRichTextAssetLink;
 }
 
-const { content, components, attributes, assetLink = globalThis.localessClientInstance?.assetLink } = Astro.props;
+const { content, components, attributes, assetLink = asset => resolveAsset(asset) } = Astro.props;
 const nodes = buildRichTextTree<LocalessAstroRichTextComponent>(content, { components, attributes, assetLink });
 ---
 

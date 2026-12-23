@@ -40,14 +40,14 @@ describe('LocalessComponent', () => {
     expect(probed(html)).toEqual({ ...props, 'data-ll-id': '1', 'data-ll-schema': 'NewBlock' });
   });
 
-  it('renders a message instead of failing the page when no component and no fallback match the schema', async () => {
+  it('renders a message editors can select instead of failing the page when no component and no fallback match the schema', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const container = await AstroContainer.create();
 
     const html = await container.renderToString(LocalessComponent, { props: { data: { _id: '1', _schema: 'NewBlock' } } });
 
     expect(html).toContain(
-      '<p>No component for schema <b>NewBlock</b>. Add a <b>NewBlock</b> component to <code>componentsDir</code>, or register one for <b>NewBlock</b> in <code>components</code>.</p>'
+      '<p data-ll-id="1" data-ll-schema="NewBlock">No component for schema <b>NewBlock</b>. Add a <b>NewBlock</b> component to <code>componentsDir</code>, or register one for <b>NewBlock</b> in <code>components</code>.</p>'
     );
     expect(warn).toHaveBeenCalledWith(
       '[Localess] No component for schema "NewBlock". Add a NewBlock component to componentsDir, or register one for "NewBlock" in components.'

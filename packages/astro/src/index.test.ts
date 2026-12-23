@@ -50,6 +50,7 @@ describe('index barrel', () => {
   it('no longer exports the removed plain-library API', async () => {
     const barrel = await import('./index.js');
     expect((barrel as any).localessInit).toBeUndefined();
+    expect((barrel as any).getLocalessClient).toBeUndefined();
     expect((barrel as any).registerComponent).toBeUndefined();
     expect((barrel as any).setComponents).toBeUndefined();
     expect((barrel as any).setFallbackComponent).toBeUndefined();

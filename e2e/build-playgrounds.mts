@@ -211,6 +211,20 @@ async function servedFaultProblems(base: string, playground: Playground): Promis
   return problems;
 }
 
+/** What is wrong with the {@link Playground.endpoints} of a server that has rendered no page yet. */
+async function endpointProblems(base: string, playground: Playground): Promise<string[]> {
+  const problems: string[] = [];
+  for (const [path, text] of Object.entries(playground.endpoints ?? {})) {
+    const response = await fetch(new URL(path, base));
+    const body = await response.text();
+    if (response.status !== 200) problems.push(`/${path}: answered ${response.status} before any page was rendered, expected 200`);
+    else if (!body.includes(text)) problems.push(`/${path}: the answer lacks ${JSON.stringify(text)}`);
+    const token = tokenIn(body, playground);
+    if (token) problems.push(`/${path}: the answer contains ${token}`);
+  }
+  return problems;
+}
+
 /** What is wrong with the pages a running SSR server answers, and how many URLs it was asked for. */
 async function servedProblems(base: string, playground: Playground, blocks: Blocks): Promise<{ problems: string[]; urls: number }> {
   const transferState = playground.transferState ?? false;
@@ -468,6 +482,7 @@ for (const playground of selected) {
       if (!values.verbose) console.error(server.output.split('\n').slice(-60).join('\n'));
     } else {
       try {
+        problems.push(...(await endpointProblems(server.url, playground)));
         problems.push(...(await servedFaultProblems(server.url, playground)));
         const result = await servedProblems(server.url, playground, playground.blocks);
         problems.push(...result.problems, ...requestProblems(mock.requests.slice(buildRequests)));

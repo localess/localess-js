@@ -1,6 +1,7 @@
 ---
 import { resolveAsset } from '@localess/astro';
 import LocalessRichText from '@localess/astro/LocalessRichText.astro';
+import { AssetWidth } from '../components/ui/asset-width.tsx';
 import Layout from '../layouts/Layout.astro';
 import type { ContentRichText } from '@localess/astro';
 
@@ -42,4 +43,5 @@ const asset = resolveAsset({ kind: 'asset', uri: 'images/logo.png' }, { w: 800 }
 <Layout title="Localess Astro Playground — Rich Text & Assets">
   <LocalessRichText content={content} />
   <p>resolveAsset() output: <code>{asset}</code></p>
+  <p>In a hydrated React component, click for another width: <AssetWidth client:load uri="images/logo.png" /></p>
 </Layout>

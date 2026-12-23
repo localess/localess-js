@@ -1,4 +1,4 @@
-# Setup
+# Setup: `localess()`, `localessClient()` and tokens
 
 ## Install
 
@@ -9,108 +9,64 @@ npm install @localess/astro
 Node.js 24 or later, Astro 6 or 7 (`astro@^6.0.0 || ^7.0.0`, a peer dependency). Works under Astro's static output and under server output
 (`output: 'server'` with an adapter).
 
-## Tokens
+## Two calls: one renders, one fetches
 
-Create tokens in the space's settings in Localess, under Tokens.
+|               | `localess()`                                                                  | `localessClient()`                                            |
+| ------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Does          | sets which component renders which schema, live editing, and where assets are | returns a client that fetches content, links and translations |
+| Takes a token | no                                                                            | yes                                                           |
+| Call it       | in `integrations`, in `astro.config.mjs`                                      | once, in a file of its own that only the server loads         |
+| Returns       | the Astro integration                                                         | the `LocalessClient`                                          |
 
-| Token                | Reads                               | Use it for                                       |
-| -------------------- | ----------------------------------- | ------------------------------------------------ |
-| Public               | published content and translations  | a production site                                |
-| Preview              | drafts as well (`version: 'draft'`) | the deployment editors open in the Visual Editor |
-| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                             |
+Neither needs the other. Both need the space, so keep it in one file:
 
-The integration keeps the token on the server, whichever kind it is. It builds the client in a module that Astro runs only while rendering
-on the server (the `page-ssr` stage), never in a browser script, and the token is not in the options `.astro` files and the middleware read.
-Only `origin` and `spaceId` reach the browser, for the Visual Editor.
-
-- **The token is built in.** The options are written into the build as a literal, so under server output the token is in the server bundle
-  (`dist/server/`), and changing it means building again. Under static output, with no page rendered on demand, it is read at build time
-  only and is in no output file.
-- **Never pass the token to browser code** yourself, such as a `<script>` or a client-side framework component: `@localess/astro` has no
-  client for the browser.
-
-`localess()` throws for a Management token, a token without a prefix, and `version: 'draft'` with a Public token, which reads published
-content only.
-
-Keep the app's token out of the `LOCALESS_TOKEN` variable: `@localess/cli` reads it, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
-Management token. These docs use `LOCALESS_API_TOKEN`.
-
-## `localess()`
-
-Add the integration to `astro.config.mjs`. Astro reads the config before it loads `.env` files, so load them with Vite's `loadEnv` (with
-pnpm, add `vite` to your dev dependencies first):
+```typescript
+// src/lib/space.ts
+export const space = { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID' }; // not secret
+```
 
 ```js
 // astro.config.mjs
-import { defineConfig } from 'astro/config';
-import { loadEnv } from 'vite';
+import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
-
-const env = loadEnv(process.env.NODE_ENV, process.cwd(), '');
-const preview = env.LOCALESS_PREVIEW === 'true'; // set only on the deployment editors use
+import { space } from './src/lib/space.ts';
 
 export default defineConfig({
-  integrations: [
-    localess({
-      origin: env.LOCALESS_ORIGIN,
-      spaceId: env.LOCALESS_SPACE_ID,
-      token: env.LOCALESS_API_TOKEN, // a Preview token where preview is true, a Public token elsewhere
-      version: preview ? 'draft' : undefined,
-      componentsDir: 'src/components/localess',
-      enableSync: preview, // docs/visual-editor.md
-    }),
-  ],
+  env: {
+    schema: { LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }) },
+  },
+  integrations: [localess({ ...space, componentsDir: 'src/components/localess' })],
 });
 ```
 
-`localessIntegration` is the same function under another name.
+```typescript
+// src/lib/localess.ts
+import { localessClient } from '@localess/astro';
+import { LOCALESS_API_TOKEN } from 'astro:env/server';
+import { space } from './space.ts';
 
-### Options
-
-`localess()` takes `LocalessOptions`: the `localessClient` options of `@localess/client`, without `fetch` and `cache`, plus the Astro ones.
-
-| Option              | Type                            | Default    | What it does                                                                                                                 |
-| ------------------- | ------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `origin`            | `string`                        | required   | The Localess instance URL, with protocol                                                                                     |
-| `spaceId`           | `string`                        | required   | The space ID. Not a secret                                                                                                   |
-| `token`             | `string`                        | required   | The API token, kept on the server (above)                                                                                    |
-| `version`           | `'draft'`                       | published  | Fetch the latest drafts; needs a Preview token                                                                               |
-| `debug`             | `boolean`                       | `false`    | Log requests; also turns on the sync script's messages                                                                       |
-| `cacheTTL`          | `number \| false`               | `300`      | Seconds a response is cached; `false` turns the cache off                                                                    |
-| `timeoutMs`         | `number \| false`               | `15000`    | Time limit per request attempt, in milliseconds                                                                              |
-| `retry`             | `LocalessRetryOptions \| false` | 3 attempts | Retries of a failed request                                                                                                  |
-| `fetchInit`         | `LocalessFetchInit`             |            | `fetch`'s `cache` mode (or Next.js `next`) for every request; setting it turns the client's own cache off                    |
-| `componentsDir`     | `string`                        | none       | The folder whose `.astro` files are registered as schema components; unset, no folder is read                                |
-| `components`        | `Record<string, string>`        |            | Components registered by hand, by path relative to `componentsDir` (or the project root)                                     |
-| `fallbackComponent` | `string \| false`               |            | Path, as in `components`, of the component a schema with no component renders, instead of a message; `false` renders nothing |
-| `enableSync`        | `boolean`                       | `false`    | Visual Editor: reload after a save or publish                                                                                |
-| `livePreview`       | `boolean`                       | `false`    | Visual Editor: show edits as they are typed; needs `output: 'server'`                                                        |
-
-Every option is written into the build with `JSON.stringify`, so each value must survive it: no functions, no class instances. That is why
-`fetch` and `cache` are not accepted. The registry options are in `docs/components.md`, the sync options in `docs/visual-editor.md`.
-
-### Check the configuration
-
-When `astro dev` or a build starts, the integration prints how it is configured in the terminal, so a build log shows which token type and
-fallback a deployment used:
-
-```
-[Localess] @localess/astro 5.0.0
-
-  Origin          https://my-localess.web.app
-  Space           your-space-id
-  Token           Preview, can read drafts
-  Version         draft
-  Components      12 from src/components/localess, 3 set by hand
-  Fallback        message naming the schema (default)
-  Visual Editor   enabled, edits show as they are typed
-  Cache           5 minutes (default)
-  Debug           disabled (default)
+export const client = localessClient({ ...space, token: LOCALESS_API_TOKEN });
 ```
 
-`(default)` marks what you did not set, and `⚠` a likely mistake, such as a `componentsDir` that does not exist. A token's type is shown,
-never its value. `Visual Editor` says which option is on: `livePreview` (above) or `enableSync`, `enabled, the page reloads after a save`.
-The browser's console does not get the message.
+No token is then in a file a visitor downloads, and live editing needs none: the Visual Editor sends the edits to the page.
+
+## `localess()`
+
+The integration sets up rendering. `localessIntegration` is the same function under another name.
+
+| Option (`LocalessOptions`) | Default  | What it does                                                                                                                 |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                   | required | The Localess instance URL, with protocol                                                                                     |
+| `spaceId`                  | required | The space ID. Not a secret                                                                                                   |
+| `componentsDir`            | none     | The folder whose `.astro` files are registered as schema components; unset, no folder is read                                |
+| `components`               | none     | Components registered by hand, by path relative to `componentsDir` (or the project root)                                     |
+| `fallbackComponent`        | none     | Path, as in `components`, of the component a schema with no component renders, instead of a message; `false` renders nothing |
+| `enableSync`               | `false`  | Visual Editor: reload after a save or publish                                                                                |
+| `livePreview`              | `false`  | Visual Editor: show edits as they are typed; needs `output: 'server'`                                                        |
+| `debug`                    | `false`  | Turns on the sync script's messages                                                                                          |
+
+They are read when `astro dev` or a build starts, so changing one means building again. The registry options are in `docs/components.md`,
+the sync options in `docs/visual-editor.md`. Without `origin` or `spaceId` it throws.
 
 ### `componentsDir`
 
@@ -118,21 +74,82 @@ Every `.astro` file under `componentsDir`, at any depth, is registered as the re
 (`hero-section.astro` serves `HeroSection`). It has no default: point it at a folder that holds schema components only, such as
 `'src/components/localess'`.
 
-## `getLocalessClient()`
+## `localessClient()`
 
-Returns the `LocalessClient` that `localess()` built, in frontmatter, endpoints, middleware and `getStaticPaths`. It throws when the
-integration is not in `astro.config.mjs`. It exists on the server only.
+Creates the client. Import it from your file wherever the server runs: frontmatter, `getStaticPaths`, endpoints, middleware and actions.
 
 ```astro
 ---
-import { getLocalessClient } from '@localess/astro';
+import { client } from '../lib/localess.ts';
 
-const content = await getLocalessClient().getContentBySlug('home');
+const content = await client.getContentBySlug('home');
 ---
 ```
 
-It is one client for the whole server, so its response cache is shared between requests. Fetching with it: `docs/fetching.md`.
-`localessClient` is re-exported too, for the integration's generated code: do not call it in the app, or the token reaches a second place.
+Create it once: its response cache belongs to it, and is shared between requests. Fetching with it: `docs/fetching.md`.
+
+| Option (`LocalessClientOptions`) | Default        | What it does                                                                                |
+| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------- |
+| `origin`, `spaceId`              | required       | As in `localess()`                                                                          |
+| `token`                          | required       | A Public or a Preview token (below)                                                         |
+| `version`                        | published      | `'draft'` fetches the latest drafts; needs a Preview token                                  |
+| `cacheTTL`                       | `300`          | Seconds a response is cached; `false` turns the cache off                                   |
+| `cache`                          | in memory      | Your own store, such as Redis: `get`, `set`, `has`                                          |
+| `timeoutMs`                      | `15000`        | Time limit per request attempt, in milliseconds; `false` for none                           |
+| `retry`                          | 3 attempts     | Retries of a failed request; `false` for none                                               |
+| `fetch`, `fetchInit`             | global `fetch` | Your own `fetch`; the `cache` mode of every request, which turns the client's own cache off |
+| `debug`                          | `false`        | Logs each request                                                                           |
+
+### Tokens
+
+Create tokens in the space's settings in Localess, under Tokens.
+
+| Token                | Reads                               | Use it for                                       |
+| -------------------- | ----------------------------------- | ------------------------------------------------ |
+| Public (`pub_…`)     | published content and translations  | a production site                                |
+| Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | the deployment editors open in the Visual Editor |
+| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                             |
+
+`localessClient()` throws for a Management token, a token without a prefix, and `version: 'draft'` with a Public token.
+
+- **Read it from `astro:env/server`.** The build fails when a `<script>` or a hydrated component (`client:*`) imports a file that imports
+  it, so the token cannot reach a browser by mistake.
+- **Under server output** the token is read when the server starts, and is not in the build. Set `LOCALESS_API_TOKEN` where the server runs:
+  a built server reads no `.env` file by itself (`node --env-file=.env dist/server/entry.mjs` does).
+- **Under static output** it is read while the site is built, from `.env` or the build's environment, and is in no output file.
+- **Not `LOCALESS_TOKEN`:** `@localess/cli` reads that variable as its Management token, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`.
+
+## Check the configuration
+
+`astro dev` and a build print how `localess()` is configured:
+
+```
+[Localess] @localess/astro 5.0.0
+
+  Origin          https://my-localess.web.app
+  Space           your-space-id
+  Components      12 from src/components/localess, 3 set by hand
+  Fallback        message naming the schema (default)
+  Visual Editor   enabled, edits show as they are typed
+  Debug           disabled (default)
+```
+
+`localessClient()` prints its own part once, when the first page that fetches loads in `astro dev`; `debug: true` prints it in production
+too:
+
+```
+[Localess] @localess/astro 5.0.0 client
+
+  Origin    https://my-localess.web.app
+  Space     your-space-id
+  Token     Preview, can read drafts
+  Version   draft
+  Cache     5 minutes (default)
+  Debug     disabled (default)
+```
+
+`(default)` marks what you did not set, and `⚠` a likely mistake, such as a `componentsDir` that does not exist. A token's type is shown,
+never its value. `Visual Editor` says which option is on: `livePreview` (above) or `enableSync`, `enabled, the page reloads after a save`.
 
 ## Generated types
 

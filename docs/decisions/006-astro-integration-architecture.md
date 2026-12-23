@@ -24,16 +24,18 @@ DOM patching. `localessInit()`, `registerComponent()`, `unregisterComponent()`, 
 - **Token secrecy (ADR 001).** `@localess/client`'s token is treated as a secret here, unlike Storyblok's public CDN access token.
   `virtual:localess-init` is injected only via Astro's `page-ssr` script stage, never `page` — `page-ssr` scripts run server-side only and
   are never bundled into client-shipped JS. (ADR 001 now also documents a public-token exception, but `@localess/astro` hasn't been reworked
-  to use it yet — this package's token stays secret-only until it is.)
+  to use it yet — this package's token stays secret-only until it is.) _Superseded (2026-12-23) by [ADR 001](./001-server-side-only.md)'s
+  last amendment:_ `localess()` takes no token, `virtual:localess-init` and `getLocalessClient()` are removed, and the app creates its own
+  client.
 - **No URL-based editor-request signal.** Storyblok's `isEditorRequest` checks `_storyblok*` query parameters the Storyblok editor appends
   to its preview iframe URL. The Localess editor's preview iframe URL carries none (confirmed against
   `localess/src/app/features/spaces/contents/content-preview/content-preview.component.ts`). `live-preview/middleware.ts` instead validates
   same-origin (`Sec-Fetch-Site: same-origin`) plus a `spaceId` match, read via `virtual:localess-options` rather than `import.meta.env` — an
   early implementation used an environment variable, but `import.meta.env.X` gets statically inlined (and, since it evaluated to
   `undefined`, dead-code-eliminated) at `@localess/astro`'s own build time rather than the consumer's, because this package ships pre-built
-  code. The virtual-module mechanism (already used for `virtual:localess-init`) defers resolution to the consumer's own Vite build, which is
-  the only place that actually knows the configured `spaceId`. Caught via manual end-to-end verification against a real deployed space, not
-  by unit tests — vitest's module resolution doesn't reproduce the same build-time inlining a production `vite build` does.
+  code. The virtual-module mechanism (then also used for `virtual:localess-init`) defers resolution to the consumer's own Vite build, which
+  is the only place that actually knows the configured `spaceId`. Caught via manual end-to-end verification against a real deployed space,
+  not by unit tests — vitest's module resolution doesn't reproduce the same build-time inlining a production `vite build` does.
 - **Simpler rich text.** At the time of this decision, `@localess/react`'s rich text renderer used a fixed TipTap extension set with no
   per-node customization, unlike `@storyblok/richtext`'s fully overridable node tree, and `LocalessRichText.astro` matched react's fixed set
   via `@tiptap/static-renderer`'s framework-agnostic HTML-string renderer. _Superseded by [ADR 007](./007-shared-richtext-package.md):_

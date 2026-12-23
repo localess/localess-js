@@ -33,34 +33,50 @@ pnpm add @localess/astro
 
 ## Setup
 
-Add the integration to `astro.config.mjs`. From the [Astro playground](../../playgrounds/astro-ssr):
+Two calls: `localess()` sets up rendering, and takes no token. `localessClient()` fetches, on the server. Both need the space:
+
+```ts
+// src/lib/space.ts
+export const space = { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID' };
+```
 
 ```js
-import { defineConfig } from 'astro/config';
+// astro.config.mjs
+import { defineConfig, envField } from 'astro/config';
 import node from '@astrojs/node';
 import { localess } from '@localess/astro';
+import { space } from './src/lib/space.ts';
 
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  env: {
+    schema: { LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }) },
+  },
   integrations: [
     localess({
-      origin: 'https://demo.localess.org',
-      spaceId: 'MmaT4DL0kJ6nXIILUcQF',
-      token: 'Y4rvboPnyzVeC7LddEK5',
+      ...space,
       componentsDir: 'src/components/localess',
       livePreview: true,
-      debug: true,
     }),
   ],
 });
 ```
 
+```ts
+// src/lib/localess.ts
+import { localessClient } from '@localess/astro';
+import { LOCALESS_API_TOKEN } from 'astro:env/server';
+import { space } from './space.ts';
+
+export const client = localessClient({ ...space, token: LOCALESS_API_TOKEN });
+```
+
 Every `.astro` file under `componentsDir` is registered for the schema its file name gives (`hero-section.astro` serves `HeroSection`) — no
 manual registry to keep in sync. `components` registers individual components by path, and always wins over a file of the same name.
 
-> **Security:** the integration keeps the `token` on the server, under static and server output alike: never pass it to browser code
-> yourself. Read it from an environment variable, with Vite's `loadEnv` in `astro.config.mjs` — see [setup.md](./docs/setup.md#tokens).
+> **Security:** read the token from `astro:env/server`, as above. Astro then refuses to build browser code that imports the client, and the
+> server reads the token when it starts, so it is not in the build either — see [setup.md](./docs/setup.md#tokens).
 
 | Option              | Default | Purpose                                                                                                                                         |
 | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,7 +85,7 @@ manual registry to keep in sync. `components` registers individual components by
 | `enableSync`        | `false` | Visual Editor sync: click-to-select, reload after save/publish                                                                                  |
 | `livePreview`       | `false` | Visual Editor: each edit shown as it is typed, via `getLivePayload` (needs `output: 'server'`)                                                  |
 
-Every option is in [setup.md](./docs/setup.md#options).
+Every option is in [setup.md](./docs/setup.md#localess).
 
 ---
 
@@ -78,13 +94,14 @@ Every option is in [setup.md](./docs/setup.md#options).
 ```astro
 ---
 // src/pages/[...path]/index.astro
-import { getLocalessClient, LocalessApiError } from '@localess/astro';
+import { LocalessApiError } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
 import Layout from '../../layouts/Layout.astro';
+import { client } from '../../lib/localess.ts';
 
 let document;
 try {
-  document = await getLocalessClient().getContentBySlug('home', { locale: 'en', resolveLink: true });
+  document = await client.getContentBySlug('home', { locale: 'en', resolveLink: true });
 } catch (error) {
   if (error instanceof LocalessApiError && error.status === 404) {
     Astro.response.status = 404;
@@ -99,8 +116,7 @@ try {
 </Layout>
 ```
 
-`getLocalessClient()` returns the client the integration configured — there's no second initialization step. `LocalessApiError.status` is
-how you tell a missing slug from a real failure.
+`LocalessApiError.status` is how you tell a missing slug from a real failure.
 
 Note that components are imported from their own paths (`@localess/astro/LocalessDocument.astro`), while functions and types come from the
 package root.
@@ -158,10 +174,11 @@ loaded, so pass the rendered document's `id` and apply the edit to the content y
 
 ```astro
 ---
-import { applyLiveEdit, getLivePayload, getLocalessClient } from '@localess/astro';
+import { applyLiveEdit, getLivePayload } from '@localess/astro';
 import LocalessDocument from '@localess/astro/LocalessDocument.astro';
+import { client } from '../lib/localess.ts';
 
-let content = await getLocalessClient().getContentBySlug(slug, { locale, resolveLink: true });
+let content = await client.getContentBySlug(slug, { locale, resolveLink: true });
 const preview = await getLivePayload(Astro, content.id);
 if (preview.data) content = applyLiveEdit(content, preview);
 ---
@@ -181,8 +198,8 @@ resolveAssetOriginal(data.heroImage); // the uploaded bytes, inline
 resolveAssetDownload(data.brochure); // the uploaded bytes, as an attachment
 ```
 
-`resolveAsset` always returns a rendition — a still raster is re-encoded even with no parameters. `resolveAssetOriginal` is the only way to
-get the original file back.
+They need no client, and also work in the browser, such as in a hydrated component. `resolveAsset` always returns a rendition — a still
+raster is re-encoded even with no parameters. `resolveAssetOriginal` is the only way to get the original file back.
 
 ---
 
@@ -190,7 +207,7 @@ get the original file back.
 
 | File                                            | Covers                                                                                                                                   |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | Tokens, `localess()` and its options, `getLocalessClient()`, generated types                                                             |
+| [setup.md](./docs/setup.md)                     | `localess()`, `localessClient()` and their options, tokens, generated types                                                              |
 | [fetching.md](./docs/fetching.md)               | Pages rendered on request or built ahead of time, locales, translations, missing pages, drafts and caching                               |
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, the component registry and which schema a file serves, writing a schema component, the fallback |
 | [visual-editor.md](./docs/visual-editor.md)     | `livePreview` and `enableSync`, `getLivePayload`, a preview deployment, letting the editor frame your site                               |

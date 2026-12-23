@@ -186,8 +186,8 @@ each playground with `npm run build`, one after another, and checks:
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
   `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React, SvelteKit,
-  Vue and Nuxt playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which
-  set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
+  Vue, Nuxt and Astro playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`,
+  which set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
   `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg`
   also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps
   the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those
@@ -224,17 +224,19 @@ each playground with `npm run build`, one after another, and checks:
   `/blog/hello-world`, `/fields/plain`), an unknown slug (`/en/does-not-exist`) and an unpublished document (`/en/blog/upcoming`) must
   answer `404`. No answer may contain a token the playground's browser must not hold, and the mock must answer none of the server's requests
   with `401`, `403` or a `5xx`. The server is stopped afterwards, its whole process group, also when the script fails or is interrupted.
+- **An API route as the server's first request** (`endpoints` in `playgrounds.mts`: `astro-ssr`'s `/api/home.json`): it fetches content and
+  builds an asset's address before any page is rendered, so nothing it uses may be set up by a page.
 - **The SSR servers while Localess fails**, before any page is in their cache: with Localess answering `503` to every read of
   `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
   the client retried. No error page may contain such a token.
 - **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `nuxt-ssr`,
-  `svelte-kit-ssr`): the server of the same build is started again with the variables its `preview` lists, `LOCALESS_PREVIEW=true`, or
-  Nuxt's own `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, and asked for every page. The harness passes no other
-  variable of these names on. Each must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which
-  were never published, and a link and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for
-  again must be read again, since an editor who reloads expects what was just saved, and no answer may contain a token the browser must not
-  hold.
+  `svelte-kit-ssr`, `astro-ssr`): the server of the same build is started again with the variables its `preview` lists,
+  `LOCALESS_PREVIEW=true`, or Nuxt's own `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, and asked for every page. The
+  harness passes no other variable of these names on. Each must show its draft: the draft titles and translations, `blog/upcoming` and
+  `targets/draft-only`, which were never published, and a link and a reference to the latter that resolve. Every read must ask for
+  `version=draft`, a page asked for again must be read again, since an editor who reloads expects what was just saved, and no answer may
+  contain a token the browser must not hold.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
@@ -258,7 +260,7 @@ npm run test:playgrounds -- --faults                   # also build each static 
 npm run test:playgrounds -- --verbose                  # stream every build's and server's output
 ```
 
-Not covered yet: drafts in `astro-ssr`, `angular-ssr` and `analog-ssr` ([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)).
+Not covered yet: drafts in `angular-ssr` and `analog-ssr` ([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)).
 
 ## In a browser
 
@@ -284,6 +286,8 @@ all nineteen run in parallel. Locally an already running mock is reused; in CI t
 - **Hydration**: `/de/home` and `/de/fields/plain` show their content and read nothing from Localess in the browser, with no console error,
   no request carrying a Preview token, and no load of the sync script outside the Visual Editor. The browser-only apps skip it: they read
   every page in the browser.
+- **A hydrated component in Astro** (`astro-ssr`): a React component on `/richtext-test` builds an asset's address with `resolveAsset()` on
+  the server, and another in the browser on a click.
 - **Rich text and markdown**: once hydrated, the elements showing them on `/de/fields/plain` and `/de/home` hold exactly the expected HTML,
   and no script in the content ran.
 - **Images**: the asset field's `<img>` loads from the mock at the fixture's size.

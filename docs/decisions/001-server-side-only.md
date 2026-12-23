@@ -140,15 +140,15 @@ recommendation of this ADR is unchanged; only its enforcement is.
 
 Refusing a Preview token in the browser is planned again for later: [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
 
-## Amendment (2026-12-23): in React, Svelte, Vue and Nuxt, the setup and the client are two calls
+## Amendment (2026-12-23): in React, Svelte, Vue, Nuxt and Astro, the setup and the client are two calls
 
 One `localessInit()` registered the components and created the client. The browser needs the first in every app that hydrates and the second
 only where it fetches, so every such app shipped a token nothing there used. This replaces what is said above about `@localess/react`, its
-Vite plugin, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`.
+Vite plugin, `@localess/svelte`, `@localess/vue`, `@localess/nuxt` and `@localess/astro`.
 
-**Rule.** `defineLocaless()`, the new name of `localessInit()`, and `@localess/react/vite`'s `localess()` set up rendering: the space, the
-components, live editing. They take no token and no client, and return nothing. `localessClient()` fetches and always takes a token; the app
-creates it, in a server-only file, or in the browser when the app has no server.
+**Rule.** `defineLocaless()`, the new name of `localessInit()`, and the `localess()` of `@localess/react/vite` and of `@localess/astro` set
+up rendering: the space, the components, live editing. They take no token and no client, and return nothing. `localessClient()` fetches and
+always takes a token; the app creates it, in a server-only file, or in the browser when the app has no server.
 
 **Consequences.**
 
@@ -166,3 +166,6 @@ creates it, in a server-only file, or in the browser when the app has no server.
 - `@localess/nuxt` calls `defineLocaless()` for the app. Its one `token`, called `serverToken` before, stays in the private runtime config,
   and the public token it had next to it is removed: an app that fetches in the browser creates its own `localessClient()` with a Public
   token.
+- `@localess/astro`'s token was never in the browser, but `localess()` wrote it into the server bundle, so whoever had the build had the
+  token, and changing it meant building again. `getLocalessClient()` is removed: the app creates its client with a token from
+  `astro:env/server`, which is read when the server starts and which Astro refuses to bundle for a browser.

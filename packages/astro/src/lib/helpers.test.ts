@@ -1,27 +1,8 @@
 import { applyLiveEdit } from '@localess/live-preview';
 import type { Content } from '@localess/model';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getLivePayload, getLocalessClient, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './helpers.js';
-
-describe('getLocalessClient', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
-    vi.restoreAllMocks();
-  });
-
-  it('throws when no client has been initialized', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => getLocalessClient()).toThrow('[Localess] No client found.');
-  });
-
-  it('returns the client set on globalThis by virtual:localess-init', () => {
-    const fakeClient = { getContentBySlug: vi.fn() } as any;
-    (globalThis as any).localessClientInstance = fakeClient;
-
-    expect(getLocalessClient()).toBe(fakeClient);
-  });
-});
+import { getLivePayload, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './helpers.js';
 
 describe('getLivePayload', () => {
   it('returns the edit of the document, with its links, references and assets', async () => {
@@ -72,53 +53,39 @@ describe('getLivePayload', () => {
   });
 });
 
-describe('resolveAsset', () => {
+describe('asset URLs', () => {
+  const asset = { kind: 'asset' as const, uri: 'a/b' };
+  const base = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/';
+
+  beforeEach(() => {
+    vi.stubGlobal('__LOCALESS_ASTRO_ASSET_PATH__', base);
+  });
+
   afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+    vi.unstubAllGlobals();
   });
 
-  it("delegates to the client's assetLink method", () => {
-    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png?w=200');
-    (globalThis as any).localessClientInstance = { assetLink };
-
-    const asset = { kind: 'asset' as const, uri: 'logo.png' };
-    const url = resolveAsset(asset, { w: 200 });
-
-    expect(assetLink).toHaveBeenCalledWith(asset, { w: 200 });
-    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png?w=200');
-  });
-});
-
-describe('resolveAssetOriginal', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+  it('point to the space of the integration', () => {
+    expect(resolveAsset(asset)).toBe(`${base}a%2Fb`);
+    expect(resolveAsset(asset, { w: 800 })).toBe(`${base}a%2Fb?w=800`);
+    expect(resolveAssetOriginal(asset)).toBe(`${base}a%2Fb/original`);
+    expect(resolveAssetDownload(asset)).toBe(`${base}a%2Fb/download`);
   });
 
-  it("delegates to the client's assetOriginalLink method", () => {
-    const assetOriginalLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/original');
-    (globalThis as any).localessClientInstance = { assetOriginalLink };
-
-    const asset = { kind: 'asset' as const, uri: 'logo.png' };
-    const url = resolveAssetOriginal(asset);
-
-    expect(assetOriginalLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/original');
-  });
-});
-
-describe('resolveAssetDownload', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+  it.each([undefined, { kind: 'asset' }, { kind: 'asset', uri: '' }])('are empty for an empty field: %o', empty => {
+    expect(resolveAsset(empty as any)).toBe('');
+    expect(resolveAsset(empty as any, { w: 800 })).toBe('');
+    expect(resolveAssetOriginal(empty as any)).toBe('');
+    expect(resolveAssetDownload(empty as any)).toBe('');
   });
 
-  it("delegates to the client's assetDownloadLink method", () => {
-    const assetDownloadLink = vi.fn().mockReturnValue('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/download');
-    (globalThis as any).localessClientInstance = { assetDownloadLink };
+  it('refuse a size that is not a whole number in range', () => {
+    expect(() => resolveAsset(asset, { w: 0 })).toThrow(TypeError);
+  });
 
-    const asset = { kind: 'asset' as const, uri: 'logo.png' };
-    const url = resolveAssetDownload(asset);
+  it('are empty without the integration', () => {
+    vi.unstubAllGlobals();
 
-    expect(assetDownloadLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/cdn/v1/spaces/space-1/assets/logo.png/download');
+    expect(resolveAsset(asset)).toBe('');
   });
 });

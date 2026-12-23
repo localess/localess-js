@@ -24,17 +24,21 @@ function countComponentFiles(rootUrl: URL, componentsDir: string, fallbackCompon
  * @param log where to print
  */
 export function printConfig(options: LocalessOptions, root: URL, log: (message: string) => void): void {
-  const { componentsDir, components, ...settings } = options;
+  const { origin, spaceId, debug, componentsDir, components, fallbackComponent, enableSync, livePreview } = options;
   logLocalessConfig(
     {
-      ...settings,
       sdk: '@localess/astro',
-      livePreview: options.livePreview,
+      origin,
+      spaceId,
+      debug,
+      enableSync,
+      livePreview,
+      fallbackComponent,
       components: {
         registered: Object.keys(components ?? {}).length,
         ...(componentsDir && {
           dir: componentsDir,
-          files: countComponentFiles(root, componentsDir, options.fallbackComponent),
+          files: countComponentFiles(root, componentsDir, fallbackComponent),
         }),
       },
     },

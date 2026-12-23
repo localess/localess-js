@@ -30,15 +30,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
   Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
   New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
-  - `@localess/nuxt` and `@localess/astro`'s `localess()` run the same check at build time, and `@localess/angular`'s `provideLocaless()` at
-    startup.
+  - `@localess/nuxt` runs the same check at build time, and `@localess/angular`'s `provideLocaless()` at startup.
   - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
     for app builds.
 - **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
   `@localess/react/vite`, `import 'virtual:localess-init'` is now `import 'virtual:localess'`.
-- **`@localess/react`, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`: setting up rendering and fetching are two calls, and only
-  the one that fetches takes a token.** `localessInit()`, and Vue's `Localess` plugin, did both, so every app that hydrates shipped its
-  token to the browser, where nothing used it.
+- **`@localess/react`, `@localess/svelte`, `@localess/vue`, `@localess/nuxt` and `@localess/astro`: setting up rendering and fetching are
+  two calls, and only the one that fetches takes a token.** `localessInit()`, and Vue's `Localess` plugin, did both, so every app that
+  hydrates shipped its token to the browser, where nothing used it. Astro's `localess()` wrote it into the server bundle.
   - `defineLocaless()`, the new name of `localessInit()`, takes `origin`, `spaceId`, `components`, `fallbackComponent`, `enableSync` and
     `debug`. It has no `token`, `version`, `cacheTTL`, `cache`, `fetch`, `fetchInit`, `retry` or `timeoutMs`, and returns nothing.
   - Fetch with a client you create: `export const client = localessClient({ origin, spaceId, token })`, now exported by `@localess/react`
@@ -60,6 +59,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     the public token of 4.x, which is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`. An app that fetches
     in the browser creates its own `localessClient()` with a Public token: see `docs/fetching.md` in the package. `resolveAsset()`,
     `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
+  - `@localess/astro`: `localess()` has no `token`, `version`, `cacheTTL`, `timeoutMs`, `retry` or `fetchInit`, and `getLocalessClient()` is
+    removed. Create the client in a file of your own, such as `src/lib/localess.ts`, with a token from `astro:env/server`, and import it in
+    pages, endpoints and middleware. The token is then read when the server starts and is in no build output. `localessClient()` also takes
+    `fetch` and `cache`, which `localess()` could not. Asset URLs keep `resolveAsset()`. `localess()` throws without `origin` or `spaceId`.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7
@@ -294,9 +297,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   read "could not found"). The same text is logged with `console.warn`, once per schema, and only when no fallback renders: React and
   Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing.
   **`@localess/angular` now renders the message** (`<ll-missing-component>`) where it rendered nothing.
-- **Editors can select a block that has no component** in `@localess/react`, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`. The
-  message and the fallback component get the block's `data-ll-id` and `data-ll-schema`, as a registered component does; the message had
-  neither, and `@localess/vue`'s fallback did not either.
+- **Editors can select a block that has no component** in `@localess/react`, `@localess/svelte`, `@localess/vue`, `@localess/nuxt` and
+  `@localess/astro`. The message and the fallback component get the block's `data-ll-id` and `data-ll-schema`, as a registered component
+  does; the message had neither, and `@localess/vue`'s fallback did not either.
 - **The packages are built with TypeScript 6.0** (was 5.9). A project on TypeScript 5.9 still type-checks against their declarations.
 - **The packages are tested with Vitest 5, and on SvelteKit 3, AnalogJS 3, Next.js 16.5 and Astro 7.5.** No peer range changes:
   `@localess/svelte` does not depend on SvelteKit, so SvelteKit 2 apps keep working. The docs follow the new majors: SvelteKit 3's `#lib`
@@ -479,10 +482,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Every framework package prints how it is configured**: origin, space, the token's type (never its value), version, components, fallback,
   Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a likely mistake such as no component
-  registered. `defineLocaless()` of React, Svelte and Vue, `localessClient()` of the same packages with the client's part, and Angular's
-  `provideLocaless()` print it once in development, in the terminal on a server and collapsed in the browser's console, and in production
-  with `debug: true` only. `@localess/react/vite`, the Nuxt module and the Astro integration print it in the terminal when the dev server or
-  a build starts.
+  registered. `defineLocaless()` of React, Svelte and Vue, `localessClient()` of the same packages and Astro with the client's part, and
+  Angular's `provideLocaless()` print it once in development, in the terminal on a server and collapsed in the browser's console, and in
+  production with `debug: true` only. `@localess/react/vite`, the Nuxt module and the Astro integration print it in the terminal when the
+  dev server or a build starts.
 - **`@localess/client`: `logLocalessConfig()`** and its type `LocalessConfigMessage`, the message above, for framework packages.
 - **`@localess/live-preview`: live edits carry what they point to.** The Visual Editor of Localess 5 sends each `input` and `change` with
   the `links`, `references` and `assets` of the edited data, so a link, reference or image picked in the editor can resolve before it is
@@ -763,11 +766,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   (Vue rendered a space), and a `content` that is not an array renders nothing (a string was walked character by character). The guards are
   in the shared helpers: `normalizeInput` drops entries that are not nodes (at every depth with `withKeys: true`, where it also makes
   `content` an array), and `buildMarkTree` reads a missing `text` as `''` and drops marks that are not marks.
+- **`@localess/astro`: `resolveAsset()` threw "No client found" in a hydrated component** (`client:*`), which then disappeared from the
+  page, and in a `<script>`. It now works on the server and in the browser.
+- **`@localess/astro`: no client in an endpoint until a page had been rendered.** `getLocalessClient()` threw "No client found" when an API
+  route was the server's first request. The client your app creates is there in every server file.
 - **`@localess/astro`: the `components` option rejected the paths it reads.** It was typed `Record<string, AstroComponentFactory>`, while
   the integration reads each value as a component path relative to `componentsDir`, as the docs say, so
   `components: { HeroSection: 'sections/Hero' }` failed type-checking in an `astro.config.mjs` with `// @ts-check` (as Astro's templates
-  have) or an `astro.config.ts`. It is now `Record<string, string>`. An imported component never worked there: the options are serialized
-  with `JSON.stringify` into a virtual module.
+  have) or an `astro.config.ts`. It is now `Record<string, string>`. An imported component never worked there: a config file cannot import
+  an `.astro` file.
 - **`@localess/nuxt`: an invalid `cacheTTL` was dropped silently.** A value that is neither seconds nor `false` (such as
   `NUXT_LOCALESS_CACHE_TTL=off`, or a negative number) left the server client caching for the default 300 seconds without a word. It now
   warns, naming the value. The docs said a `NUXT_` variable cannot set `cacheTTL` to `false`; it can, because Nuxt parses

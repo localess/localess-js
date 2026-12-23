@@ -73,7 +73,8 @@ the caller's signal is the one that aborted.
 - An injectable `fetch` makes instrumentation possible and gives tests a seam that does not require patching a global.
 - **`@localess/astro` cannot accept `fetch`.** Its client options are serialized with `JSON.stringify` into the generated
   `virtual:localess-init` module, and a function cannot survive that. `LocalessOptions` omits the field so passing it is a compile error
-  rather than a silent drop. Any future non-serializable client option hits the same wall and needs the same treatment.
+  rather than a silent drop. Any future non-serializable client option hits the same wall and needs the same treatment. _No longer so
+  (2026-12-23):_ the app calls `localessClient()` itself, which takes `fetch` and `cache`.
 
 ## Alternatives rejected
 

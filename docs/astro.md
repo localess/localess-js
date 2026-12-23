@@ -1,9 +1,9 @@
 # @localess/astro — contributor notes
 
-Astro integration for Localess: the `localess()` integration (client, component registry, Visual Editor sync), the `.astro` components
-`LocalessDocument`, `LocalessComponent` and `LocalessRichText`, asset and live-preview helpers, and rich text. Built with Vite in library
-mode; the `.astro` files are copied to `dist/components/` as they are. Peer dependency: Astro `^6.0.0 || ^7.0.0`. Its architecture follows
-`@storyblok/astro`'s ([ADR 006](decisions/006-astro-integration-architecture.md)).
+Astro integration for Localess: the `localess()` integration (component registry, asset URLs, Visual Editor sync), `localessClient()`, the
+`.astro` components `LocalessDocument`, `LocalessComponent` and `LocalessRichText`, asset and live-preview helpers, and rich text. Built
+with Vite in library mode; the `.astro` files are copied to `dist/components/` as they are. Peer dependency: Astro `^6.0.0 || ^7.0.0`. Its
+architecture follows `@storyblok/astro`'s ([ADR 006](decisions/006-astro-integration-architecture.md)).
 
 **The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/astro/docs/`](../packages/astro/docs),
 indexed by [`packages/astro/AGENTS.md`](../packages/astro/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
@@ -11,7 +11,7 @@ copy:
 
 | Topic                                                                                                             | File                                                              |
 | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Tokens, `localess()` and its options, `getLocalessClient()`, generated types                                      | [`setup.md`](../packages/astro/docs/setup.md)                     |
+| `localess()`, `localessClient()` and their options, tokens, generated types                                       | [`setup.md`](../packages/astro/docs/setup.md)                     |
 | Server and static output, locales, translations, missing pages, drafts, caching                                   | [`fetching.md`](../packages/astro/docs/fetching.md)               |
 | `LocalessDocument`, `LocalessComponent`, the registry and which schema a file serves, schema components, fallback | [`components.md`](../packages/astro/docs/components.md)           |
 | `livePreview`, `enableSync`, `getLivePayload`, framing, the dev toolbar                                           | [`visual-editor.md`](../packages/astro/docs/visual-editor.md)     |
@@ -24,33 +24,36 @@ never named.
 
 ## Source layout
 
-| Path                              | What it is                                                                                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `localessClient`, `LocalessApiError` and the `@localess/live-preview` utilities |
-| `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: resolves defaults, registers the Vite plugins, injects scripts, adds the middleware and the toolbar app       |
-| `src/lib/print-config.ts`         | Prints the configuration in the terminal for `astro dev` and a build, without a `node:` import: Vite reads the package for the browser too            |
-| `src/lib/helpers.ts`              | `getLocalessClient`, `getLivePayload`, `resolveAsset*`                                                                                                |
-| `src/vite-plugins/`               | `virtual:localess-init` (the client, with the token), `virtual:localess-options` (no token), `virtual:import-localess-components` (the registry)      |
-| `src/components/`                 | The four `.astro` components                                                                                                                          |
-| `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                          |
-| `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                          |
-| `src/utils/`                      | `index.ts`, the client functions this package's own files need, and the path helpers                                                                  |
-| `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                      |
-| `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                              |
-| `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                          |
+| Path                              | What it is                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`                    | The `@localess/astro` entry point, and the sanctioned pass-through of `LocalessApiError` and the `@localess/live-preview` utilities                    |
+| `src/client.ts`                   | `localessClient()`: the client's own, printing how it is configured                                                                                    |
+| `src/lib/localess-integration.ts` | `localess()` / `localessIntegration()`: registers the Vite plugins, defines where assets are, injects scripts, adds the middleware and the toolbar app |
+| `src/lib/print-config.ts`         | Prints the configuration in the terminal for `astro dev` and a build, without a `node:` import: Vite reads the package for the browser too             |
+| `src/lib/helpers.ts`              | `getLivePayload`, `resolveAsset*`                                                                                                                      |
+| `src/vite-plugins/`               | `virtual:localess-options` (the `spaceId`, for the middleware), `virtual:import-localess-components` (the registry)                                    |
+| `src/components/`                 | The four `.astro` components                                                                                                                           |
+| `src/live-preview/`               | `handleLocalessMessage` (browser, morphdom) and the `@localess/astro/middleware` entry point                                                           |
+| `src/dev-toolbar/`                | The `@localess/astro/toolbarApp` entry point                                                                                                           |
+| `src/utils/`                      | `index.ts`, the client functions this package's own files need, and the path helpers                                                                   |
+| `src/models/`                     | The type boundary to the root packages, and `LocalessOptions` (CLAUDE.md rule 7)                                                                       |
+| `src/richtext.ts`                 | The package's one runtime import of `@localess/richtext`                                                                                               |
+| `src/import-boundary.test.ts`     | Fails when a new file imports `@localess/client`, or a model type through it                                                                           |
 
 Import boundaries and the step-by-step for adding a component, an integration option or an entry point are in
 [`packages/astro/CONTRIBUTING.md`](../packages/astro/CONTRIBUTING.md).
 
 ## Design decisions
 
-- **The token never leaves the server.** `virtual:localess-init` builds the client from the options, serialized with `JSON.stringify`, and
-  is injected only through the `page-ssr` script stage. `virtual:localess-options`, which `.astro` frontmatter and the middleware read, gets
-  a narrow object (`componentsDir`, `spaceId`), never `resolvedOptions`. Only `origin` and `spaceId` reach the browser, as literals in the
-  injected `page` script. The token is treated as secret-only; the public-token rework other packages had is not done here yet.
-- **Options must survive `JSON.stringify`.** Hence `LocalessOptions` omits `fetch` and `cache`, and components are given as paths.
+- **The setup and the client are two calls** (since 5.0.0, [ADR 001](decisions/001-server-side-only.md)). `localess()` takes no token. The
+  app creates its client in a file of its own, with a token from `astro:env/server`: read when the server starts, in no build output, and
+  Astro fails a build whose browser code imports it. Before, `localess()` wrote the client and its token into the server bundle, and set it
+  on `globalThis` in a `page-ssr` script, which only pages run: an endpoint had no client until some page had been rendered.
+- **`resolveAsset()` reads a Vite `define`**, `__LOCALESS_ASTRO_ASSET_PATH__`, set by the integration. It is there in every place the app's
+  code runs, whatever runs first: pages, endpoints, middleware, `<script>` tags and hydrated components, for which it threw before. In
+  `astro dev`, Vite sets it as a global of the page, since it does not replace it in the packages it bundles ahead.
 - **Generated code imports `@localess/astro` only**, never `@localess/client`: it runs in the consumer's project, where a strict package
-  manager may not resolve a transitive dependency. A test asserts it.
+  manager may not resolve a transitive dependency.
 - **`componentsDir` has no default; files match by schema type name** (ADR 016,
   [decisions/016-component-folders.md](decisions/016-component-folders.md)). The plugin globs `<componentsDir>/**/*.astro` eagerly, `.astro`
   only: a framework component rendered through a variable cannot take `client:*`. The registry is a `Proxy` that looks every key up through
