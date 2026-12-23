@@ -125,4 +125,5 @@ const t = await client.getTranslations('en');
   (`docs/visual-editor.md`).
 - **Cache:** the client keeps each response for `cacheTTL` seconds (300 by default), in memory, per server process. A long-running server
   shows a published change up to five minutes late; set `cacheTTL: false` on a preview deployment, or a lower value where that matters.
-  Under static output the cache only saves requests during the build.
+  Under static output the cache only saves requests during the build. Never change what a fetch returns: the cache gives every request the
+  same object, so the next visitor would see the change. Copy it first, with `structuredClone()`.

@@ -34,6 +34,9 @@ export const routes: Routes = [{ path: '**', component: SlugComponent, resolve: 
 With `withComponentInputBinding()` in `provideRouter()`, the resolved value arrives as the component's `content` input, ready for
 `<ll-document>` (`docs/components.md`).
 
+On the server, the client caches responses (`cacheTTL`). Never change what a fetch returns: the cache gives every request the same object,
+so the next visitor would see the change. Copy it first, with `structuredClone()`.
+
 | Method                            | Returns                                                          |
 | --------------------------------- | ---------------------------------------------------------------- |
 | `contentBySlug<T>(slug, params?)` | `Promise<Content<T>>`: one document by its full slug             |

@@ -40,8 +40,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   server's status in the resolver, `404` for it and `500` for any other error, which must not throw
   there: `inject(RESPONSE_INIT)` (AnalogJS: `injectResponse()`) before the first `await`. In the
   browser, rethrow the others. A slug starts and ends without `/`.
-- **Turn on `enableSync` on the deployment editors use, with a flag of your own**, not
-  `isDevMode()`: a deployed preview is a production build too.
+- **Turn on `enableSync` on the deployment editors use, with a flag of your own set by the build**
+  (`fileReplacements`): `process.env` in `app.config.ts` crashes the browser. Not `isDevMode()`: a
+  deployed preview is a production build too.
 - **Build asset URLs with `llAsset`, `assetUrl()` or `LocalessAssetService`**, never by hand.
   `NgOptimizedImage` resizes Localess assets with no setup.
 - **Type content from one source:** `npx @localess/cli type generate` writes

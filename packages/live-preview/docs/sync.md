@@ -9,12 +9,15 @@ listening to it. A framework package does all of this for you.
 Live editing belongs on the deployment editors use, and only there. Turn it on with a flag of your own:
 
 ```typescript
-const enableSync = import.meta.env.LOCALESS_PREVIEW === 'true';
+const enableSync = import.meta.env.VITE_LOCALESS_PREVIEW === 'true'; // Vite gives the browser VITE_* variables only
 ```
 
-Not `NODE_ENV !== 'production'`: a deployed preview is a production build too, so that turns sync off exactly where editors need it. The
-same deployment fetches drafts (`version: 'draft'`) with a Preview token on the server, so the page the editor shows starts from the draft
-that the edits apply to.
+Not `NODE_ENV !== 'production'`: a deployed preview is a production build too, so that turns sync off exactly where editors need it. With
+another bundler, use its prefix for browser variables: without it the flag is always false, and nothing tells you.
+
+If a server renders that deployment, it fetches drafts (`version: 'draft'`) with a Preview token, so the page starts from the draft that the
+edits apply to. A browser-only page keeps its Public token: it shows the published version first, and the editor sends the current draft as
+soon as it connects. Only a document that was never published is not found.
 
 ## The sync controller
 

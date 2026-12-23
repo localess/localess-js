@@ -28,7 +28,8 @@ export default defineEventHandler(async event => {
 - **It reads the module's `version`:** published content by default, the latest drafts with `version: 'draft'` in `nuxt.config.ts`, which
   needs a Preview token as `token`. A call's own `version` overrides it.
 - **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Set
-  `cacheTTL: false` on the preview deployment.
+  `cacheTTL: false` on the preview deployment. Never change what a fetch returns: the cache gives every request the same object, so the next
+  visitor would see the change. Copy it first, with `structuredClone()`.
 - **It throws** when called in the browser, or when `token` is not set, with a message naming the cause.
 
 Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,

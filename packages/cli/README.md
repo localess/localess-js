@@ -419,7 +419,7 @@ Validates, diffs, checks, then pushes the entry's schemas to the space. The push
 same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
+localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent: it names schemas, not the fields that change
 localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 

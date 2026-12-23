@@ -30,8 +30,9 @@ export const localess = localessClient({
 });
 ```
 
-Create it once per server process and reuse it: its cache belongs to the instance. Never import this file from a component: a file a
-component imports can end up in the browser bundle, token included.
+Create it once per server process and reuse it: its cache belongs to the instance. Never change what a fetch returns: the cache gives every
+request the same object, so the next visitor would see the change. Copy it first, with `structuredClone()`. Never import this file from a
+component: a file a component imports can end up in the browser bundle, token included.
 
 ## Nuxt without `@localess/nuxt`
 

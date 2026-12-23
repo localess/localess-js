@@ -28,7 +28,11 @@ preview is a production build too. That deployment also reads drafts, with a Pre
 import node from '@astrojs/node';
 import { defineConfig, envField } from 'astro/config';
 import { localess } from '@localess/astro';
+import { loadEnv } from 'vite';
 import { space } from './src/lib/space.ts';
+
+// This file does not get the values of .env in process.env. A variable of the environment wins over .env.
+const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'LOCALESS_');
 
 export default defineConfig({
   output: 'server',
@@ -43,7 +47,7 @@ export default defineConfig({
     localess({
       ...space,
       componentsDir: 'src/components/localess',
-      livePreview: process.env.LOCALESS_PREVIEW === 'true', // read when the site is built
+      livePreview: env.LOCALESS_PREVIEW === 'true', // read when the site is built
     }),
   ],
 });

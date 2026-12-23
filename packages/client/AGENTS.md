@@ -32,6 +32,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **The fetching methods throw, never return empty data:** `LocalessApiError` for an HTTP error
   (`status === 404` for a missing slug: render your not-found page, rethrow the rest),
   `LocalessNetworkError` when the API is unreachable or the call was aborted (`aborted === true`).
+- **Never change a fetched object** (`sort()`, `delete`, a new field): the cache gives every caller the
+  same one, so the next visitor sees it. Copy it first, with `structuredClone()`.
 - **`cacheTTL` is in seconds**, not milliseconds. A preview deployment uses `version: 'draft'` and
   `cacheTTL: false`. Never share one `cache` instance between a Public and a Preview client: the
   Public one would read cached drafts.

@@ -12,14 +12,38 @@ Outside an iframe, or on the server, nothing loads and they do nothing.
 The script loads once the application is stable (`ApplicationRef.whenStable()`), not at bootstrap: it hooks the editable elements present
 when the editor answers, so it waits for lazily registered components to render first. It does under zoneless change detection too.
 
-Turn it on only on the deployment editors use, with a flag of your own, for instance from an environment file of a preview build
-configuration. Not `isDevMode()`: a deployed preview is a production build too.
+Turn it on only on the deployment editors use, with a flag of your own, not `isDevMode()`: a deployed preview is a production build too. Set
+the flag when you build. `app.config.ts` runs in the browser too, where `process.env` does not exist: reading it there stops the app with
+`process is not defined`. Use an environment file:
+
+```typescript
+// src/environments/environment.ts
+export const environment = { preview: false };
+```
+
+```typescript
+// src/environments/environment.preview.ts
+export const environment = { preview: true };
+```
+
+```json
+// angular.json, in the "configurations" of the "build" target
+"preview": {
+  "fileReplacements": [
+    { "replace": "src/environments/environment.ts", "with": "src/environments/environment.preview.ts" }
+  ]
+}
+```
+
+In `app.config.ts`, set `enableSync: environment.preview`, and build the editors' deployment with
+`ng build --configuration production,preview`. In AnalogJS, which builds with Vite, use
+`enableSync: import.meta.env['VITE_LOCALESS_PREVIEW'] === 'true'` instead, with the variable set during the build.
 
 ## Drafts
 
 An app with server rendering can render drafts from the first byte, on a deployment of its own for editors: the client of
-`app.config.server.ts` fetches them, with a Preview token. Choose with a variable of your own, read when the server starts, so one build
-serves both deployments:
+`app.config.server.ts` fetches them, with a Preview token. That file runs on the server only, so it can read a variable when the server
+starts:
 
 ```typescript
 // app.config.server.ts

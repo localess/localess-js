@@ -42,7 +42,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Visual Editor:** `livePreview` (needs `output: 'server'`) shows edits as they are typed, with
   `getLivePayload(Astro, content.id)` and `applyLiveEdit(content, preview)`, never the new `data`
   alone; `enableSync` reloads after a save. Only on the deployment editors use, with a variable of
-  your own.
+  your own. `astro.config.mjs` has no `.env` values in `process.env`: read it with Vite's `loadEnv`.
 - **Asset URLs:** `resolveAsset(field, params)`, on the server and in the browser; not the
   `resolveAsset: true` fetch option.
 - **Rich text:** `<LocalessRichText>`, not `set:html` of your own HTML. `attributes` adds a class to its

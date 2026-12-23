@@ -237,8 +237,9 @@ The client's methods:
 `LinksFetchParams`: `kind` (`'document'` or `'folder'`, default both), `parentSlug`, `excludeChildren`, `version`. Locales of the space are
 not listed by the client: keep them in your app's config.
 
-Responses are cached in memory for `cacheTTL` seconds (default 300). On a deployment editors preview, set `cacheTTL: false` so a reload
-shows a saved change at once. In Next.js, prefer its data cache: [Caching in Next.js](#caching-in-nextjs).
+Responses are cached in memory for `cacheTTL` seconds (default 300). Never change what a fetch returns: the cache gives every request the
+same object, so the next visitor would see the change. Copy it first, with `structuredClone()`. On a deployment editors preview, set
+`cacheTTL: false` so a reload shows a saved change at once. In Next.js, prefer its data cache: [Caching in Next.js](#caching-in-nextjs).
 
 Fetch on the server where there is one: in Server Components, route handlers, loaders and server functions. A browser-only app fetches in
 the browser, with a Public token: [browser-fetching.md](browser-fetching.md).

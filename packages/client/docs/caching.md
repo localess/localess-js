@@ -20,6 +20,16 @@ later.
 - The cache key is the request URL without the token, its parameters sorted. `version`, `locale` and the `resolve*` flags are part of it.
 - A response that failed is not cached.
 
+**Never change what a fetch returns.** Every caller gets the same object from the cache, so a `sort()`, a `delete` or a field you add stays
+there until the response expires, and the next visitor's page shows it. Change a copy:
+
+```typescript
+const content = structuredClone(await client.getContentBySlug<Page>('home'));
+content.data!.items.sort(byDate); // or, without cloning: [...items].sort(byDate)
+```
+
+It is the same with a `cache` of your own that keeps objects in memory.
+
 ## Your own cache: `cache`
 
 Pass any object with `get`, `set` and `has` (`ICache`). Its methods may return promises, so a Redis or KV store needs no wrapper. The client

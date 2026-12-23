@@ -44,7 +44,8 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `verbatimModuleSyntax` keeps can put the schema files in the bundle. Make it a dependency only when app
   code reads a definition at run time (`Size.values`).
 - **A push sends each schema whole and never deletes a schema**: a field removed in code leaves the
-  schema, a renamed one is a new, empty field, and no content is migrated. Run `schema diff` first;
+  schema, a renamed one is a new, empty field, and no content is migrated. `schema diff` and `--dry-run` name
+  schemas, not fields, and `schema push` never asks: read `git diff` of the schema files first;
   with pulled files, `schema pull` first.
 
 ## Docs

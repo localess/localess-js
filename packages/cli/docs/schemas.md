@@ -116,6 +116,11 @@ localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
 localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
+**Look for removed and renamed fields before you push.** The report names schemas, not fields: a schema you removed a field from shows only
+as `~ <id>`. And `schema push` asks for no confirmation. Both remove the field from the schema, and a renamed one starts empty. Read
+`git diff` of the schema files. If someone may also have changed a schema in the app, pull what the space holds into another folder
+(`localess schema pull --path /tmp/space-schemas`) and compare.
+
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
 - Schemas on the server but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many

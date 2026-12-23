@@ -24,15 +24,17 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `localessEditableField<Block>('name')`. `block` is the object as fetched, with `_id` and `_schema`.
   The attributes do nothing outside the editor, so emit them always.
 - **Turn sync on only on the preview deployment**, with a flag of your own
-  (`LOCALESS_PREVIEW === 'true'`), not `NODE_ENV`: a preview is a production build too.
+  (in a Vite app `VITE_LOCALESS_PREVIEW`: it hides other names from the browser), not `NODE_ENV`: a
+  preview is a production build too.
 - **One controller per app:** `createSyncController()` once, `init(origin, enabled)` once at
   startup, never per component. It is a factory so that separate bundles get separate instances.
 - **Apply edits with `sync.onDocument(content.id, (_data, event) => …)` and
   `current = applyLiveEdit(current, event)`:** the first filters by document and catches a late
   subscriber up, the second replaces the data and the `links`, `references` and `assets` it points to.
   `on` and `onChange` get every document's events. Call the returned function on unmount.
-- **Edits are drafts:** the page they patch must have been fetched with `version: 'draft'`, which
-  needs a Preview token, on the server.
+- **Edits are drafts.** A preview rendered on a server fetches with `version: 'draft'` and a Preview
+  token, which stays there. A browser-only page keeps its Public token: the editor sends the draft
+  when it connects.
 - **The editor frames your site** and loads `<origin>/scripts/sync-v1.js` into it: no
   `X-Frame-Options`, and the Localess origin in CSP `frame-ancestors` and `script-src`.
 - **`isIframe()` is `true` in any iframe**, not only the editor's. `window.localess.inEditor` tells
