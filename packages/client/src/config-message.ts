@@ -13,8 +13,6 @@ export type LocalessConfigMessage = Pick<
    * `Token`, `Version` and `Cache`, are then left out.
    */
   token?: string;
-  /** The token a server reads with, where a package takes one apart from `token`. Only its type is printed. */
-  serverToken?: string;
   /** What to print for a token that is not set, `not set` by default: a build, for one, cannot see a token set at run time. */
   unsetToken?: string;
   /** Whether the Visual Editor sync script loads. */
@@ -122,7 +120,6 @@ function configRows(config: LocalessConfigMessage): ConfigRow[] {
     ['Origin', config.origin],
     ['Space', config.spaceId],
     ...rowsIf(fetches, ['Token', tokenLabel(config.token, config.unsetToken)]),
-    ...rowsIf('serverToken' in config, ['Server token', tokenLabel(config.serverToken, config.unsetToken)]),
     ...rowsIf(fetches, ['Version', config.version ?? 'published (default)']),
     ...(config.components
       ? ([

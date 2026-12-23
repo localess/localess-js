@@ -14,8 +14,10 @@ export default defineNuxtConfig({
   localess: {
     origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
     spaceId: 'e2e-space', // Replace it for your spaceId
-    // Stays on the server, read only by useLocalessServerClient(). No `token`: nothing fetches in the browser.
-    serverToken: process.env.LOCALESS_TOKEN || 'prv_E2ePreviewToken00000000000000000000000',
+    // Stays on the server, read only by useLocalessServerClient().
+    serverToken: process.env.LOCALESS_API_TOKEN || 'prv_E2ePreviewToken00000000000000000000000',
+    // Published content is read. A preview deployment, the one editors open, starts the same build with NUXT_LOCALESS_VERSION=draft
+    // and NUXT_LOCALESS_CACHE_TTL=false.
     // Components are registered from this folder: Page.vue serves the schema Page.
     componentsDir: '~/components/localess',
     // A schema whose name no file takes, or that shares a component: paths are relative to componentsDir.

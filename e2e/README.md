@@ -185,9 +185,9 @@ each playground with `npm run build`, one after another, and checks:
   in Angular's `TransferState` (`<script id="ng-state">`), and no other locale's, so the browser does not fetch them again.
 - **The components.** The same playgrounds prerendered the `components` page. Those with a `componentsDir` (`react-router-ssg`,
   `tanstack-start-ssg`, `nuxt-ssg`, `astro-ssg`) render `teaser-card` with their `TeaserCard` component; the others register `Page` and
-  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React and SvelteKit
-  playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set
-  `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
+  `Button` only. A block with no component shows the "No component for schema" message with its schema name, and in the React, SvelteKit,
+  Vue and Nuxt playgrounds with its `data-ll-*` attributes (`selectableMessage`); in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which
+  set `fallbackComponent`, it shows that component instead, with the block's `data-ll-*` attributes, and never the message; in
   `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it shows nothing, neither the message nor the schema name. `nuxt-ssg`
   also renders `ClientNote.client.vue` as an empty placeholder that keeps its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps
   the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt builds must print the warning about `Chart.server.vue`. Those
@@ -228,11 +228,13 @@ each playground with `npm run build`, one after another, and checks:
   `de/blog/hello-world`, the page answers a `5xx` (not `200`, and not `404`, which would tell crawlers it is gone) after the client's three
   attempts, and `200` as soon as Localess is back, so the failure was not kept; after a single `503` for `fr/home`, it answers `200`, since
   the client retried. No error page may contain such a token.
-- **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `svelte-kit-ssr`): the
-  server of the same build is started again with `LOCALESS_PREVIEW=true`, the only `LOCALESS_*` variable the harness passes on, and asked
-  for every page. Each must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which were never
-  published, and a link and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for again must be
-  read again, since an editor who reloads expects what was just saved, and no answer may contain a token the browser must not hold.
+- **The preview deployment** (`preview` in `playgrounds.mts`: `next-ssr`, `react-router-ssr`, `tanstack-start-ssr`, `nuxt-ssr`,
+  `svelte-kit-ssr`): the server of the same build is started again with the variables its `preview` lists, `LOCALESS_PREVIEW=true`, or
+  Nuxt's own `NUXT_LOCALESS_VERSION=draft` and `NUXT_LOCALESS_CACHE_TTL=false`, and asked for every page. The harness passes no other
+  variable of these names on. Each must show its draft: the draft titles and translations, `blog/upcoming` and `targets/draft-only`, which
+  were never published, and a link and a reference to the latter that resolve. Every read must ask for `version=draft`, a page asked for
+  again must be read again, since an editor who reloads expects what was just saved, and no answer may contain a token the browser must not
+  hold.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
@@ -256,9 +258,7 @@ npm run test:playgrounds -- --faults                   # also build each static 
 npm run test:playgrounds -- --verbose                  # stream every build's and server's output
 ```
 
-Not covered yet, each with a roadmap entry: drafts in the playgrounds, which all read published content
-([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)), and the Management API that `@localess/cli` calls, which the mock does not
-serve ([`management-api-mock.md`](../docs/roadmap/management-api-mock.md)).
+Not covered yet: drafts in `astro-ssr`, `angular-ssr` and `analog-ssr` ([`playground-drafts.md`](../docs/roadmap/playground-drafts.md)).
 
 ## In a browser
 

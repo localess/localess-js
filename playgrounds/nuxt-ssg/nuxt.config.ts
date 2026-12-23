@@ -7,7 +7,7 @@ const LOCALESS = {
   origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
   spaceId: 'e2e-space', // Replace it for your spaceId
   // Read at build time only: `nuxt generate` runs server/api/content.ts while it prerenders, and no server is deployed.
-  serverToken: process.env.LOCALESS_TOKEN || 'prv_E2ePreviewToken00000000000000000000000',
+  serverToken: process.env.LOCALESS_API_TOKEN || 'prv_E2ePreviewToken00000000000000000000000',
 };
 
 /**

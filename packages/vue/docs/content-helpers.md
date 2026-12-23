@@ -55,33 +55,33 @@ schemas.
 
 ## Assets
 
-An asset field holds `{ kind: 'asset', uri }`, not a URL. Build the URL with `useLocalessAssets()`: it fetches nothing, so it is cheap to
-call while rendering, and it needs no token, so it works when the plugin has none. The client's `assetLink` builds the same URLs.
+An asset field holds `{ kind: 'asset', uri }`, not a URL. Build the URL with `resolveAsset()`: it uses the `origin` and `spaceId` given to
+`defineLocaless()`, fetches nothing and needs no token. The client's `assetLink` builds the same URLs, for code that runs without
+`defineLocaless()`, such as a server route.
 
 ```vue
 <script setup lang="ts">
-import { findAsset, useLocalessAssets, type LocalessSchemaProps } from '@localess/vue';
+import { findAsset, resolveAsset, type LocalessSchemaProps } from '@localess/vue';
 import type { Hero } from '../../.localess/localess';
 
 const props = defineProps<LocalessSchemaProps<Hero>>();
-const assets = useLocalessAssets();
 const meta = findAsset(props.assets, props.data.image); // fetched with resolveAsset: true
 </script>
 
 <template>
   <img
     v-if="props.data.image?.uri"
-    :src="assets.assetLink(props.data.image, { w: 1200, f: 'webp' })"
+    :src="resolveAsset(props.data.image, { w: 1200, f: 'webp' })"
     :alt="meta?.alt ?? ''"
     :width="meta?.width"
     :height="meta?.height" />
 </template>
 ```
 
-- `assetLink(asset, params?)` returns a re-encoded rendition. Parameters: `w`, `h` (whole pixels, 1-8192), `q` (1-100), `f`
+- `resolveAsset(asset, params?)` returns a re-encoded rendition. Parameters: `w`, `h` (whole pixels, 1-8192), `q` (1-100), `f`
   (`'webp' | 'jpeg' | 'png' | 'avif'`), `fit` (`'cover' | 'contain' | 'inside' | 'outside' | 'fill'`, when both `w` and `h` are set),
   `thumbnail`. A value that is not a whole number in range throws a `TypeError`.
-- `assetOriginalLink(asset)` returns the uploaded bytes; `assetDownloadLink(asset)` makes the browser save the file. Neither takes
+- `resolveAssetOriginal(asset)` returns the uploaded bytes; `resolveAssetDownload(asset)` makes the browser save the file. Neither takes
   parameters.
 - Each gives `''` for an empty field: one left out, and one stored with no `uri`, as Localess served an empty field until it began to leave
   it out. To render nothing for it, check `uri`, as above.
@@ -167,22 +167,20 @@ to the default elements.
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It
-gets its address in the space of the `Localess` plugin, with or without a token. To change the address, pass `assetLink`:
+gets its address from `resolveAsset()`. To change the address, pass `assetLink`:
 
 ```vue
 <script setup lang="ts">
-import { LocalessRichText, useLocalessAssets } from '@localess/vue';
-
-const assets = useLocalessAssets();
+import { LocalessRichText, resolveAsset } from '@localess/vue';
 </script>
 
 <template>
-  <LocalessRichText :content="props.data.body" :asset-link="asset => assets.assetLink(asset, { w: 1200, f: 'webp' })" />
+  <LocalessRichText :content="props.data.body" :asset-link="asset => resolveAsset(asset, { w: 1200, f: 'webp' })" />
 </template>
 ```
 
-The composables below use the same address, and take `assetLink` in their options. `renderRichText` and `renderRichTextToHtml` have no
-default: pass `{ assetLink: assets.assetLink }`. An image without an address renders as its `alt` text, with a warning in development.
+The forms below use the same address, and take `assetLink` in their options. Only `renderRichTextToHtml` has no default: pass
+`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in development.
 
 A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. Declare `asset` as a prop, or it lands on the root element.

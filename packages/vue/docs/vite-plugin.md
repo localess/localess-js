@@ -16,10 +16,10 @@ export default defineConfig({
 
 ```typescript
 // main.ts
-import { Localess } from '@localess/vue';
+import { defineLocaless } from '@localess/vue';
 import { localessComponents } from 'virtual:localess-vue-components';
 
-app.use(Localess, { origin, spaceId, token, components: localessComponents });
+defineLocaless({ origin, spaceId, components: localessComponents });
 ```
 
 TypeScript learns the virtual module from `@localess/vue/vite/virtual-modules`, a types-only entry. Add it to your `tsconfig.json` the way
@@ -38,7 +38,7 @@ you add `vite/client`:
 
 `VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID` is the module id, `'virtual:localess-vue-components'`.
 
-The plugin has no fallback option: pass `fallbackComponent` to `app.use(Localess, …)` with the registry.
+The plugin has no fallback option: pass `fallbackComponent` to `defineLocaless()` with the registry.
 
 ## Which schema a file serves
 

@@ -21,7 +21,7 @@ export default defineNuxtConfig({
   localess: {
     origin: process.env.LOCALESS_ORIGIN,
     spaceId: process.env.LOCALESS_SPACE_ID,
-    serverToken: process.env.LOCALESS_TOKEN, // stays on the server
+    serverToken: process.env.LOCALESS_API_TOKEN, // stays on the server
     version: preview ? 'draft' : undefined, // drafts on the preview deployment only
     enableSync: preview,
     cacheTTL: preview ? false : 300,
@@ -29,8 +29,8 @@ export default defineNuxtConfig({
 });
 ```
 
-That is the whole setup. Do not also write a Nuxt plugin that calls `Localess` from `@localess/vue`: the module installs it, and a second
-install initializes everything twice.
+That is the whole setup. Do not also call `defineLocaless()` from `@localess/vue`: the module does, on the server and in the browser, and a
+second call replaces its components.
 
 ## Options
 
@@ -40,32 +40,30 @@ Under the `localess` key.
 | ------------------- | ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `origin`            | `string`                 | required  | Address of your Localess instance, with protocol                                                                                             |
 | `spaceId`           | `string`                 | required  | The space's id, from its settings                                                                                                            |
-| `token`             | `string`                 |           | Token of the browser, a Public one (`pub_…`) on a public site, only if the browser fetches through `useLocaless()` (below)                   |
-| `serverToken`       | `string`                 |           | Token of the server, Public or Preview (`prv_…`), read only by `useLocalessServerClient()`                                                   |
+| `serverToken`       | `string`                 |           | Token `useLocalessServerClient()` fetches with: Preview (`prv_…`), or Public (`pub_…`) for published content only (below)                    |
 | `version`           | `'draft'`                | published | Content version the server client reads; `'draft'` needs a Preview `serverToken` (`docs/visual-editor.md`)                                   |
 | `componentsDir`     | `string`                 | none      | Folder of schema components, e.g. `'~/components/localess'` (`~` is the app folder, `app/`); unset, no folder is read (`docs/components.md`) |
 | `components`        | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root; always wins over a file (`docs/components.md`)               |
 | `fallbackComponent` | `string \| false`        |           | Path, as in `components`, of the component a block with no component renders; `false` renders nothing (`docs/components.md`)                 |
 | `enableSync`        | `boolean`                | `false`   | Live editing inside the Visual Editor (`docs/visual-editor.md`)                                                                              |
 | `cacheTTL`          | `number \| false`        | `300`     | Lifetime of the server client's cached responses, in **seconds**; `false` turns the cache off                                                |
-| `debug`             | `boolean`                | `false`   | Logs each client's requests to the console                                                                                                   |
+| `debug`             | `boolean`                | `false`   | Logs the server client's requests, and turns on the sync script's messages                                                                   |
 | `devtools`          | `boolean`                | `true`    | A Localess tab in Nuxt DevTools, in development only (`docs/components.md`)                                                                  |
 
-The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. With neither token set it only warns, because a
-token can arrive at run time (below); `useLocalessServerClient()` throws if it is still missing when called.
+The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. A missing `serverToken` does not fail it, because
+the token can arrive at run time (below): `useLocalessServerClient()` throws if it is still missing when called.
 
 ## Check the configuration
 
-When `nuxt dev` or a build starts, the module prints how it is configured in the terminal, so a build log shows which token types and
-fallback a deployment used:
+When `nuxt dev` or a build starts, the module prints how it is configured in the terminal, so a build log shows which type of token and
+which fallback a deployment used:
 
 ```
 [Localess] @localess/nuxt 5.0.0
 
   Origin          https://my-localess.web.app
   Space           your-space-id
-  Token           not set
-  Server token    Preview, can read drafts
+  Token           Preview, can read drafts
   Version         draft
   Components      12 from ~/components/localess, 3 set by hand
   Fallback        Fallback.vue
@@ -75,36 +73,30 @@ fallback a deployment used:
 ```
 
 `(default)` marks what you did not set, and `⚠` a likely mistake, such as a `componentsDir` that does not exist. A token's type is shown,
-never its value. A build says `not set at build time` for a token left out of `nuxt.config.ts`: it may still arrive at run time (below).
-`Version` and `Cache` are the server client's. The browser's console does not get the message.
+never its value. A build says `not set at build time` for a `serverToken` left out of `nuxt.config.ts`: it may still arrive at run time
+(below). `Token`, `Version` and `Cache` are the server client's. The browser's console does not get the message.
 
-## The two tokens
+## The token
 
-Nuxt hands one config to the server and the browser, so the module takes two tokens under different names rather than guessing where one
-belongs:
+Create tokens in the space's settings in Localess, under Tokens.
 
-|                     | `token`                             | `serverToken`                                                     |
-| ------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| Use                 | Public (`pub_…`) on a public site   | Preview (`prv_…`), or Public for published content only           |
-| Written to          | `runtimeConfig.public.localess`     | `runtimeConfig.localess`                                          |
-| Reaches the browser | **yes**, visible in the page source | no                                                                |
-| Read by             | `useLocaless()`                     | `useLocalessServerClient()`                                       |
-| Reads drafts        | not with a Public token             | yes, with a Preview token and `version: 'draft'` (option or call) |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
-**Set `serverToken` alone unless the browser fetches.** Server routes fetch the content and the page renders it on the server, so no token
-reaches the browser. Without `token` the module still installs `@localess/vue`'s plugin, which holds the component registry, so every
-`LocalessComponent` renders; only `useLocaless()` throws, naming the cause. Asset URLs need no token: build them with `useLocalessAssets()`.
+`serverToken` takes a Public or a Preview token. The module writes it to `runtimeConfig.localess`, which Nuxt never sends to the browser,
+and only `useLocalessServerClient()` reads it. The rest of the setup needs no token: components, asset URLs and live editing work without
+one, so nothing in what a visitor downloads can read your space.
 
-Add `token` only for data fetched in the browser after the page loads (`docs/fetching.md`). Even a Public token is then readable by anyone:
-it reads published content and translations only, but anyone can use it to make requests against your space.
+The build fails, naming the fix, for a Management token, for a value without a prefix (a token from before Localess 5.0.0), and for
+`version: 'draft'` with a Public token.
 
-Both options accept a Public or a Preview token. A Preview token as `token` works, and the browser console shows a warning, but nothing
-stops it: every visitor can read the token in the page and use it to read every draft of the space. Use one only on a deployment that is not
-public, such as an internal preview site behind a login or a VPN.
+An app that fetches in the browser after the page loads creates a client of its own, with a Public token: `docs/fetching.md`.
 
-The build fails, naming the fix, for a Management token (`mgt_…`) or a value without a prefix in either option, and for `version: 'draft'`
-with a Public `serverToken`. A `token` set at run time with `NUXT_PUBLIC_LOCALESS_TOKEN` is checked by the module's plugin instead, and
-fails the first server render.
+Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
+Management token. These docs use `LOCALESS_API_TOKEN`.
 
 ## Runtime config and environment variables
 
@@ -113,18 +105,18 @@ from a matching `NUXT_` variable, so one build can serve more than one deploymen
 
 | Option                | Variable at run time                                             |
 | --------------------- | ---------------------------------------------------------------- |
-| `token`               | `NUXT_PUBLIC_LOCALESS_TOKEN`                                     |
 | `origin`, `spaceId`   | `NUXT_PUBLIC_LOCALESS_ORIGIN`, `NUXT_PUBLIC_LOCALESS_SPACE_ID`   |
 | `enableSync`, `debug` | `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC`, `NUXT_PUBLIC_LOCALESS_DEBUG` |
 | `serverToken`         | `NUXT_LOCALESS_SERVER_TOKEN`                                     |
+| `version`             | `NUXT_LOCALESS_VERSION`: `draft`, or empty for published content |
 | `cacheTTL`            | `NUXT_LOCALESS_CACHE_TTL`: seconds, or `false`                   |
 
 Nuxt parses each value, so `NUXT_LOCALESS_CACHE_TTL=false` turns the cache off and `60` sets a minute. A `cacheTTL` that is neither a number
 of seconds (0 or more) nor `false` is ignored with a warning, and the server client caches for the default 300 seconds. The component
 options (`componentsDir`, `components`, `fallbackComponent`) are build time only.
 
-Because the build output holds the tokens it was built with, keep it as private as the tokens, or build without `serverToken` and set it
-with `NUXT_LOCALESS_SERVER_TOKEN` where the server runs: the build then only warns.
+Because the build output holds the token it was built with, keep it as private as the token, or build without `serverToken` and set it with
+`NUXT_LOCALESS_SERVER_TOKEN` where the server runs.
 
 ## Generated types
 

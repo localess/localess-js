@@ -32,12 +32,10 @@ describe('useLocalessServerClient', () => {
     );
   });
 
-  it('never uses the public token', () => {
-    runtimeConfig.public.localess.token = 'pub_publictoken';
-
+  it('leaves the configuration message to the module, which printed it', () => {
     useLocalessServerClient();
 
-    expect(localessClient).not.toHaveBeenCalledWith(expect.objectContaining({ token: 'pub_publictoken' }));
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ __configPrinted: true }));
   });
 
   it('memoises the client across calls', () => {

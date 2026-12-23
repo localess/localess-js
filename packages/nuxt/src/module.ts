@@ -33,8 +33,9 @@ const AUTO_IMPORTED_COMPOSABLES = [
   'findAsset',
   'findLink',
   'findReference',
-  'useLocaless',
-  'useLocalessAssets',
+  'resolveAsset',
+  'resolveAssetOriginal',
+  'resolveAssetDownload',
   'useLocalessSync',
   'useLocalessRichText',
   'useLocalessRichTextHtml',
@@ -104,7 +105,7 @@ function toModuleSpecifier(path: string): string {
  * `.client.vue` component is wrapped with Nuxt's `createClientOnly`, as Nuxt's own loader does.
  *
  * The exported registry looks every key up through `schemaTypeName`, so `data._schema` finds its
- * component however the schema id is spelled, and the Vue plugin's `Object.hasOwn` probe still works.
+ * component however the schema id is spelled, and `@localess/vue`'s `Object.hasOwn` probe still works.
  *
  * Static imports rather than `import.meta.glob` because the glob pattern the `@localess/vue/vite` plugin
  * emits is resolved relative to the Vite root, which differs between Nuxt's client and Nitro builds and
@@ -178,24 +179,14 @@ export default defineNuxtModule<ModuleOptions>({
     if (!options.origin || !options.spaceId) {
       throw new Error('[@localess/nuxt] `origin` and `spaceId` are required. Set them under the `localess` key in nuxt.config.ts.');
     }
-    if (options.token) {
-      const problem = localessTokenProblem(options.token);
-      if (problem) throw new Error(`[@localess/nuxt] \`token\`: ${problem}`);
-    }
     if (options.serverToken) {
       const problem = localessTokenProblem(options.serverToken, { version: options.version });
       if (problem) throw new Error(`[@localess/nuxt] \`serverToken\`: ${problem}`);
-    }
-    if (!options.token && !options.serverToken) {
-      console.warn(
-        '[@localess/nuxt] Neither `token` nor `serverToken` is set at build time. Set `NUXT_LOCALESS_SERVER_TOKEN` where the server runs (or `NUXT_PUBLIC_LOCALESS_TOKEN` for `useLocaless()`): without a token, `useLocalessServerClient()` throws when it is called.'
-      );
     }
 
     const publicOptions: PublicModuleOptions = {
       origin: options.origin,
       spaceId: options.spaceId,
-      token: options.token,
       enableSync: options.enableSync ?? false,
       debug: options.debug ?? false,
     };
@@ -250,14 +241,13 @@ export default defineNuxtModule<ModuleOptions>({
       if (nuxt.options._prepare || process.env.VITEST) return;
       const files = await findComponentFiles();
       const { serverFiles } = resolveComponentRegistry(files, overrides);
-      const { token, serverToken, ...settings } = options;
+      const { serverToken, ...settings } = options;
       logLocalessConfig(
         {
           ...settings,
           sdk: '@localess/nuxt',
-          token,
-          serverToken,
-          unsetToken: nuxt.options.dev ? undefined : 'not set at build time',
+          token: serverToken,
+          unsetToken: nuxt.options.dev ? undefined : 'not set at build time: `NUXT_LOCALESS_SERVER_TOKEN` sets it at run time',
           components: {
             registered: overrides.length,
             ...(componentsDir && {
@@ -317,7 +307,6 @@ export default defineNuxtModule<ModuleOptions>({
             buildDevtoolsPayload({
               origin: options.origin,
               spaceId: options.spaceId,
-              token: options.token,
               serverToken: options.serverToken,
               componentsDir,
               files: await findComponentFiles(),

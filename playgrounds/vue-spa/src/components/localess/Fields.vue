@@ -9,7 +9,7 @@ import {
   type LocalessSchemaProps,
   localessEditable,
   localessEditableField,
-  useLocalessAssets,
+  resolveAsset,
 } from '@localess/vue';
 import { computed } from 'vue';
 
@@ -20,7 +20,6 @@ import { localeHref } from '@/utils/route';
 
 /** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
 const props = defineProps<LocalessSchemaProps<Fieldsplain | Fieldsi18n>>();
-const assetLinks = useLocalessAssets();
 const title = (uri: Parameters<typeof findReference>[1]) => findReference<Target>(props.references, uri)?.data?.title ?? 'none';
 const asset = computed(() => findAsset(props.assets, props.data.asset));
 const markdown = computed(() => parseMarkdownToRichText(props.data.markdown).doc);
@@ -49,7 +48,7 @@ const markdown = computed(() => parseMarkdownToRichText(props.data.markdown).doc
       <li v-for="(item, index) in props.data.references" :key="index" data-e2e="references">{{ title(item) }}</li>
     </ul>
     <figure v-if="props.data.asset">
-      <img data-e2e="asset" :src="assetLinks.assetLink(props.data.asset)" :alt="asset?.alt ?? ''" :width="asset?.width" :height="asset?.height" />
+      <img data-e2e="asset" :src="resolveAsset(props.data.asset)" :alt="asset?.alt ?? ''" :width="asset?.width" :height="asset?.height" />
       <figcaption data-e2e="asset-name">{{ asset?.name ?? 'none' }}</figcaption>
     </figure>
     <ul>

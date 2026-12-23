@@ -1,11 +1,11 @@
 import { richTextAssetFixtures, richTextAssetLink, richTextAttributesFixtures, richTextFixtures } from '@localess/richtext/test-utils';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 
+import { defineLocaless, resetClientForTest } from './client.js';
 import { LocalessRichText } from './components/localess-rich-text.js';
 import { useLocalessRichText, useLocalessRichTextHtml } from './composables/use-localess-rich-text.js';
-import { Localess } from './plugin/localess-plugin.js';
 import { renderRichText } from './richtext.js';
 
 function renderedHtml(input: any, components?: any): string {
@@ -153,18 +153,21 @@ describe('attributes', () => {
 describe('images of an asset (vue)', () => {
   const content: any = { type: 'image', attrs: { asset: { kind: 'asset', uri: 'one' }, alt: 'One' } };
   const expected = '<img src="https://cms.example.com/api/cdn/v1/spaces/space-1/assets/one" alt="One">';
-  const global = { plugins: [[Localess, { origin: 'https://cms.example.com', spaceId: 'space-1' }]] as any };
+
+  beforeEach(() => defineLocaless({ origin: 'https://cms.example.com', spaceId: 'space-1' }));
+  afterEach(() => resetClientForTest());
 
   for (const { title, input, expected } of richTextAssetFixtures) {
     it(title, () => {
-      const wrapper = mount(() => h('div', h(LocalessRichText, { content: input, assetLink: richTextAssetLink })), { global });
+      const wrapper = mount(() => h('div', h(LocalessRichText, { content: input, assetLink: richTextAssetLink })));
       expect(wrapper.element.innerHTML).toBe(domNormalize(expected));
     });
   }
 
-  it('get their address in the space of the plugin, without a token too', () => {
-    const wrapper = mount(() => h('div', h(LocalessRichText, { content })), { global });
+  it('get their address in the space of defineLocaless', () => {
+    const wrapper = mount(() => h('div', h(LocalessRichText, { content })));
     expect(wrapper.element.innerHTML).toBe(expected);
+    expect(renderedHtml(content)).toBe(expected);
   });
 
   it('get it from the composables', () => {
@@ -176,10 +179,11 @@ describe('images of an asset (vue)', () => {
         return () => h('div', [h('p', [nodes.value]), h('p', { innerHTML: html.value }), h('p', { innerHTML: own.value })]);
       },
     };
-    expect(mount(Page, { global }).element.innerHTML).toBe(`<p>${expected}</p><p>${expected}</p><p><img src="/own" alt="One"></p>`);
+    expect(mount(Page).element.innerHTML).toBe(`<p>${expected}</p><p>${expected}</p><p><img src="/own" alt="One"></p>`);
   });
 
-  it('render as their alt text without the plugin', () => {
+  it('render as their alt text before defineLocaless', () => {
+    resetClientForTest();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(mount(() => h('div', h(LocalessRichText, { content }))).element.innerHTML).toBe('<p>One</p>');
     expect(warn).toHaveBeenCalledTimes(1);

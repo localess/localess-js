@@ -100,15 +100,12 @@ describe('logLocalessConfig', () => {
   });
 
   it('never prints a token, only its type', () => {
-    const text = printed({ token: 'prv_secretvalue', serverToken: 'pub_secretvalue' });
+    const text = printed({ token: 'prv_secretvalue' });
 
     expect(text).not.toContain('secretvalue');
     expect(text).toMatch(/ Token +Preview, can read drafts/);
-    expect(text).toMatch(/ Server token +Public, published content only/);
     expect(row('Token', { token: undefined })).toBe('not set');
     expect(row('Token', { token: 'old-secretvalue' })).toBe('⚠ not a Localess API token');
-    expect(row('Server token', { serverToken: undefined })).toBe('not set');
-    expect(row('Server token')).toBeUndefined();
     expect(row('Token', { token: '', unsetToken: 'not set at build time' })).toBe('not set at build time');
   });
 

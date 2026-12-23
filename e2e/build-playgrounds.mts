@@ -11,7 +11,7 @@ import { ANY_SECRET_TOKEN, ANY_TOKEN, space } from './mock-server/fixtures/space
 import { type Fault, type RecordedRequest, startMockServer } from './mock-server/server.mts';
 import { contentProblems, LOCALES, MISSING_DRAFT_PATHS, MISSING_PATHS, pageChecks } from './page-checks.mts';
 import { generateTypes, staleTypes } from './playground-types.mts';
-import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, PREVIEW_ENV, resolveProgram } from './playgrounds.mts';
+import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, resolveProgram } from './playgrounds.mts';
 
 const SERVER_CODE = new Set(['.js', '.mjs', '.cjs', '.map', '.json']);
 
@@ -484,7 +484,7 @@ for (const playground of selected) {
   if (problems.length === 0 && playground.serve && playground.preview && !values['no-serve']) {
     if (!playground.blocks) throw new Error(`${playground.name} has preview but no blocks`);
     const previewStarted = Date.now();
-    const server = await startServer(dir, playground.serve, PREVIEW_ENV);
+    const server = await startServer(dir, playground.serve, playground.preview);
     if ('problem' in server) {
       problems.push(`in preview mode, ${server.problem}`);
       if (!values.verbose) console.error(server.output.split('\n').slice(-60).join('\n'));

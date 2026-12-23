@@ -6,7 +6,7 @@ import {
   LocalessComponent,
   type LocalessSchemaProps,
   localessEditable,
-  useLocalessAssets,
+  resolveAsset,
 } from '@localess/vue';
 import { computed } from 'vue';
 
@@ -22,7 +22,6 @@ const LINKS = ['emptyLink', 'emptyContentLink', 'folderLink', 'unpublishedLink',
 const REFERENCES = ['emptyReference', 'unpublishedReference', 'deletedReference', 'nestedReference'] as const;
 const ASSETS = ['emptyAsset', 'deletedAsset'] as const;
 
-const assetLinks = useLocalessAssets();
 const nested = computed(() => findReference<Targetref>(props.references, props.data.nestedReference));
 const title = (key: (typeof REFERENCES)[number]) => findReference<Target>(props.references, props.data[key])?.data?.title ?? 'none';
 const name = (key: (typeof ASSETS)[number]) => findAsset(props.assets, props.data[key])?.name ?? 'none';
@@ -40,7 +39,7 @@ const name = (key: (typeof ASSETS)[number]) => findAsset(props.assets, props.dat
       <li v-for="key in REFERENCES" :key="key" :data-e2e="key">{{ title(key) }}</li>
     </ul>
     <ul>
-      <li v-for="key in ASSETS" :key="key" :data-e2e="key" :data-url="assetLinks.assetLink(props.data[key])">{{ name(key) }}</li>
+      <li v-for="key in ASSETS" :key="key" :data-e2e="key" :data-url="resolveAsset(props.data[key])">{{ name(key) }}</li>
     </ul>
     <LocalessComponent
       v-if="nested?.data"

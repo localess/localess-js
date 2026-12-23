@@ -62,6 +62,14 @@ describe('LocalessComponent', () => {
     expect(wrapper.find('.references-keys').text()).toBe('r1');
   });
 
+  it('renders the fallback with the props and the editable attributes of a registered component', () => {
+    const options = { origin: 'https://cms.example.com', spaceId: 'space-1' };
+    defineLocaless({ ...options, fallbackComponent: LocaleProbe });
+    const wrapper = mount(LocalessComponent, { props: { data: { _id: 'abc', _schema: 'teaser-card', title: 'Hello' }, locale: 'de' } });
+    expect(wrapper.html()).toBe('<h1 data-ll-id="abc" data-ll-schema="teaser-card">Hello (de)</h1>');
+    defineLocaless(options);
+  });
+
   it('renders nothing, without a warning, for an unregistered schema when the fallback is false', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const options = { origin: 'https://cms.example.com', spaceId: 'space-1' };
@@ -75,14 +83,14 @@ describe('LocalessComponent', () => {
     warnSpy.mockRestore();
   });
 
-  it('names the missing component, and warns once per schema, when the schema is unregistered and there is no fallback', () => {
+  it('names the missing component in an element editors can select, and warns once per schema, when the schema is unregistered and there is no fallback', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setComponentsForTest({});
     const props = { data: { _id: 'abc', _schema: 'teaser-card' } };
     const wrapper = mount(LocalessComponent, { props });
     mount(LocalessComponent, { props });
     expect(wrapper.find('p').html()).toBe(
-      '<p>No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.</p>'
+      '<p data-ll-id="abc" data-ll-schema="teaser-card">No component for schema <b>teaser-card</b>. Add a <b>TeaserCard</b> component to <code>componentsDir</code>, or register one for <b>teaser-card</b> in <code>components</code>.</p>'
     );
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledWith(

@@ -4,13 +4,14 @@ import * as pkg from './index.js';
 
 describe('@localess/vue public API', () => {
   it('exports the expected surface', () => {
-    expect(pkg.Localess).toBeDefined();
+    expect(pkg.defineLocaless).toBeDefined();
+    expect(pkg.localessClient).toBeDefined();
+    expect(pkg.resolveAsset).toBeDefined();
+    expect(pkg.resolveAssetOriginal).toBeDefined();
+    expect(pkg.resolveAssetDownload).toBeDefined();
     expect(pkg.LocalessComponent).toBeDefined();
     expect(pkg.localessEditable).toBeDefined();
     expect(pkg.localessEditableField).toBeDefined();
-    expect(pkg.useLocaless).toBeDefined();
-    expect(pkg.useLocalessAssets).toBeDefined();
-    expect(pkg.LOCALESS_ASSETS_INJECTION_KEY).toBeDefined();
     expect(pkg.useLocalessSync).toBeDefined();
     expect(pkg.useLocalessRichText).toBeDefined();
     expect(pkg.LocalessApiError).toBeDefined();

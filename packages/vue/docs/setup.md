@@ -1,4 +1,4 @@
-# Setup
+# Setup: `defineLocaless()`, `localessClient()` and the component registry
 
 ## Install
 
@@ -6,93 +6,133 @@
 npm install @localess/vue vue
 ```
 
-Node.js 24 or later, Vue 3.4 or later. Vite 5 to 8 only for the `@localess/vue/vite` plugin.
+Node.js 24 or later, Vue 3.4 or later. ESM only. Vite 5 to 8 only for the `@localess/vue/vite` plugin.
 
-For a Nuxt app, install `@localess/nuxt` instead: it wraps this package, configures it from `nuxt.config.ts`, and keeps the secret token on
-the server.
+For a Nuxt app, install `@localess/nuxt` instead: it wraps this package, configures it from `nuxt.config.ts`, and keeps the token on the
+server.
 
-## Tokens
+## Two calls: one renders, one fetches
+
+|               | `defineLocaless()`                                                            | `localessClient()`                                            |
+| ------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Does          | sets which component renders which schema, live editing, and where assets are | returns a client that fetches content, links and translations |
+| Takes a token | no                                                                            | yes                                                           |
+| Call it       | in `main.ts`, before the app mounts                                           | once, in a file of its own, on the side that fetches          |
+| Returns       | nothing                                                                       | the `LocalessClient`                                          |
+
+Neither needs the other. Live editing needs no token either: the Visual Editor sends the edits to the page.
+
+| App                              | `defineLocaless()`               | `localessClient()`                        |
+| -------------------------------- | -------------------------------- | ----------------------------------------- |
+| Browser only, such as a Vite SPA | in `main.ts`                     | in `src/localess.ts`, with a Public token |
+| Rendered on a server             | on the server and in the browser | in a server-only file (`docs/ssr.md`)     |
+
+## `defineLocaless()`
+
+```typescript
+// src/main.ts
+import { defineLocaless } from '@localess/vue';
+import { createApp } from 'vue';
+import App from './App.vue';
+import Hero from './components/localess/Hero.vue';
+import Page from './components/localess/Page.vue';
+
+defineLocaless({
+  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
+  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
+  components: { Page, Hero },
+  enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true', // only on the deployment editors use: docs/visual-editor.md
+});
+
+createApp(App).mount('#app');
+```
+
+- **Before anything renders:** without it, every block shows the "No component for schema …" message.
+- **It is not a Vue plugin:** there is no `app.use()`. The settings belong to the module, so there is one set per page, and one per server
+  process. An app rendered on a server calls it on both sides with the same options.
+- Calling it again replaces the components and settings.
+
+| Option (`LocalessOptions`) | Default  | What it does                                                                                                                             |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                   | required | The Localess origin, with protocol: `https://my-localess.web.app`                                                                        |
+| `spaceId`                  | required | The space ID, from the space settings                                                                                                    |
+| `components`               | none     | The registry: schema id to the component that renders it                                                                                 |
+| `fallbackComponent`        | none     | Rendered for a schema with no component, instead of the "No component for schema …" message; `false` renders nothing and logs no warning |
+| `enableSync`               | `false`  | Loads the Visual Editor sync script, in the browser inside an iframe (`docs/visual-editor.md`)                                           |
+| `debug`                    | `false`  | Turns on the sync script's messages, and prints the configuration in production too                                                      |
+
+## `localessClient()`
+
+```typescript
+// src/localess.ts
+import { localessClient } from '@localess/vue';
+
+export const client = localessClient({
+  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
+  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
+  token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN, // in the browser: a Public token
+});
+```
+
+Create one client and share it: each has its own cache. It fetches nothing until you call it. It takes every option of `@localess/client`
+(`LocalessClientOptions`): `origin`, `spaceId`, `token`, `version`, `cacheTTL`, `cache`, `fetchInit`, `timeoutMs`, `retry`, `fetch` and
+`debug`, which logs each request.
+
+Keep the values in environment variables. With Vite, a variable reaches the browser only with the `VITE_` prefix: never give that prefix to
+a Preview token.
+
+## The token
 
 Create tokens in the space's settings in Localess, under Tokens.
 
-| Token                | Reads                               | Where it may go                                                      |
-| -------------------- | ----------------------------------- | -------------------------------------------------------------------- |
-| Public (`pub_…`)     | published content and translations  | the browser: the `Localess` plugin's `token`                         |
-| Preview (`prv_…`)    | drafts as well (`version: 'draft'`) | server-only files, with their own `localessClient()` (`docs/ssr.md`) |
-| Management (`mgt_…`) | nothing through this SDK            | `@localess/cli` only                                                 |
+| Token                | Reads                                   | Where to use it                                                |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Public (`pub_…`)     | published content and translations only | anywhere, the browser included                                 |
+| Preview (`prv_…`)    | drafts and published content            | on the server only: in the browser, every visitor reads drafts |
+| Management (`mgt_…`) | nothing this SDK uses                   | `@localess/cli` only, never an app                             |
 
-The `Localess` plugin's options end up in the browser bundle, where every visitor can read the token, so on a public site use a Public
-token. A Preview token works too, and the client logs a warning once in the browser, but nothing stops it: every visitor can then read every
-draft of the space. Keep the values in environment variables; with Vite, a variable reaches the browser only with the `VITE_` prefix.
+The token is in the browser only when the browser fetches: it is then in the JavaScript every visitor downloads, so use a Public token. A
+Preview token works there too, and the client logs a warning once, but nothing stops it: every visitor can then read every draft of the
+space.
 
-`localessClient()`, and so the plugin, throws for a Management token, for one from before Localess 5.0.0, which has no prefix, and for
-`version: 'draft'` with a Public token. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
+`localessClient()` throws for a token that cannot work: a Management token, one from before Localess 5.0.0, which has no prefix, and a
+Public token with `version: 'draft'`. `localessTokenType(token)` and `localessTokenProblem(token, { version })` run the same check in code
 of your own.
 
-## Install the plugin
-
-Install `Localess` once, where the app is created, with the components that render your schemas:
-
-```typescript
-// main.ts
-import { createApp } from 'vue';
-import { Localess } from '@localess/vue';
-import App from './App.vue';
-import Page from './components/localess/Page.vue';
-import Hero from './components/localess/Hero.vue';
-
-const app = createApp(App);
-
-app.use(Localess, {
-  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-  token: import.meta.env.VITE_LOCALESS_TOKEN, // a Public token
-  components: { Page, Hero },
-  enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true',
-});
-
-app.mount('#app');
-```
-
-Install it in a server-rendered app too: the plugin holds the component registry `LocalessComponent` reads, wherever it renders. Without it
-every block renders the "No component for schema …" message.
-
-### Options
-
-Every `localessClient` option of `@localess/client` (`origin`, `spaceId`, `token`, `version`, `cacheTTL`, `fetchInit`, `timeoutMs`, `retry`,
-`fetch`, `debug`, `cache`), plus the ones below. `token` is optional here: without it the plugin registers the components and the sync but
-creates no client, and `useLocaless()` throws, naming the cause. `useLocalessAssets()` still builds asset URLs: they need no token.
-
-| Option              | Type                        | What it does                                                                                                                       |
-| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `components`        | `Record<string, Component>` | The registry: schema id to the component that renders it                                                                           |
-| `fallbackComponent` | `Component \| false`        | Renders a block whose schema has no component, instead of a message naming the schema; `false` renders nothing and logs no warning |
-| `enableSync`        | `boolean`                   | Loads the Visual Editor sync script inside the editor's iframe and turns on live edits (`docs/visual-editor.md`)                   |
-
-The registry, the client and the sync state are module-level: one per app, and one per server process in SSR. Install the plugin with the
-same options on the server and in the browser.
+Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
+Management token. These docs use `LOCALESS_API_TOKEN` on a server.
 
 ## Check the configuration
 
-In development, the plugin prints how it is configured, with `(default)` on what you did not set and `⚠` on a likely mistake, such as no
-component registered:
+In development, `defineLocaless()` prints how it is configured, with `(default)` on what you did not set and `⚠` on a likely mistake, such
+as no component registered:
 
 ```
 [Localess] @localess/vue 5.0.0
 
   Origin          https://my-localess.web.app
   Space           your-space-id
-  Token           Public, published content only
-  Version         published (default)
   Components      12 registered
   Fallback        message naming the schema (default)
   Visual Editor   enabled
-  Cache           5 minutes (default)
   Debug           disabled (default)
 ```
 
-It prints once where the app runs: as a collapsed group in the browser's console, and in the terminal on a server. It shows the token's
-type, never its value. In production it prints with `debug: true` only.
+`localessClient()` prints its own part, with the token's type and never its value:
+
+```
+[Localess] @localess/vue 5.0.0 client
+
+  Origin    https://my-localess.web.app
+  Space     your-space-id
+  Token     Public, published content only
+  Version   published (default)
+  Cache     5 minutes (default)
+  Debug     disabled (default)
+```
+
+Each prints once where the call runs: as a collapsed group in the browser's console, and in the terminal on a server. In production they
+print with `debug: true` only.
 
 ## Register components
 
@@ -115,16 +155,16 @@ Each schema becomes a type named after its id (`HeroBanner`). Import schema type
 
 ## Fetch content in the browser
 
-`useLocaless()` returns the plugin's client. Call it in `setup`:
+In an app with no server, import the client of `src/localess.ts` where you fetch:
 
 ```vue
 <script setup lang="ts">
-import { LocalessApiError, LocalessDocument, useLocaless, type Content } from '@localess/vue';
+import { LocalessApiError, LocalessDocument, type Content } from '@localess/vue';
 import { ref } from 'vue';
 import type { Page } from '../.localess/localess';
+import { client } from './localess';
 
 const props = defineProps<{ slug: string; locale: string }>();
-const client = useLocaless();
 const content = ref<Content<Page>>();
 const notFound = ref(false);
 
@@ -150,6 +190,3 @@ A top-level `await` in `<script setup>` makes the component async: render it ins
 - **Missing page:** `LocalessApiError` with `status === 404`. Rethrow anything else: `LocalessNetworkError` means the API could not be
   reached.
 - **Translations:** `client.getTranslations(locale)` returns a flat key-to-text map.
-
-`useLocaless()` throws when the plugin is not installed. Outside a component, keep a client of your own: `localessClient()`, re-exported
-from `@localess/vue`.

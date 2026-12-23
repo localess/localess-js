@@ -1,6 +1,5 @@
-import { defineComponent, inject, type PropType } from 'vue';
+import { defineComponent, type PropType } from 'vue';
 
-import { LOCALESS_ASSETS_INJECTION_KEY } from '../plugin/localess-symbol.js';
 import {
   type LocalessRichTextAssetLink,
   type LocalessRichTextInput,
@@ -23,16 +22,15 @@ export const LocalessRichText = defineComponent({
     content: { type: [Object, Array] as PropType<LocalessRichTextInput>, default: undefined },
     components: { type: Object as PropType<LocalessVueRichTextComponents>, default: undefined },
     attributes: { type: Object as PropType<LocalessVueRichTextAttributes>, default: undefined },
-    /** Builds the `src` of the images that show an asset, by default their address in the plugin's space. */
+    /** Builds the `src` of the images that show an asset, by default `resolveAsset`. */
     assetLink: { type: Function as PropType<LocalessRichTextAssetLink>, default: undefined },
   },
   setup(props) {
-    const assets = inject(LOCALESS_ASSETS_INJECTION_KEY, null);
     return () =>
       renderRichText(props.content, {
         components: props.components,
         attributes: props.attributes,
-        assetLink: props.assetLink ?? assets?.assetLink,
+        assetLink: props.assetLink,
       });
   },
 });

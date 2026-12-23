@@ -62,3 +62,7 @@ secrecy depends on a flag declared elsewhere.
 `runtimeConfig.localess`). The module never relocates a token based on a mode flag, so no single boolean can move a secret into the browser.
 This upholds rule 2 in `CLAUDE.md`, and is asserted by tests in `packages/nuxt/src/module.setup.test.ts` that fail if `serverToken` ever
 appears under `runtimeConfig.public`.
+
+_Update (2026-12-23):_ the public `token` is gone, and `serverToken` is the module's only token. `@localess/vue`'s setup takes no token any
+more ([ADR 001](001-server-side-only.md)), so nothing in the module needs one in the browser. The point above still holds, and more simply:
+no option of this module can put a token there. An app that fetches in the browser declares a Public token in its own public runtime config.

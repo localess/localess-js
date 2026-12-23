@@ -27,8 +27,8 @@ export default defineEventHandler(async event => {
   caller uses the same token.
 - **It reads the module's `version`:** published content by default, the latest drafts with `version: 'draft'` in `nuxt.config.ts`, which
   needs a Preview token as `serverToken`. A call's own `version` overrides it.
-- **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Build the
-  preview deployment with `cacheTTL: false`.
+- **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Set
+  `cacheTTL: false` on the preview deployment.
 - **It throws** when called in the browser, or when `serverToken` is not set, with a message naming the cause.
 
 Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
@@ -95,7 +95,7 @@ import { localessClient } from '@localess/vue';
 const LOCALESS = {
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
-  serverToken: process.env.LOCALESS_TOKEN!, // read by the build only
+  serverToken: process.env.LOCALESS_API_TOKEN!, // read by the build only
 };
 
 export default defineNuxtConfig({
@@ -114,15 +114,36 @@ export default defineNuxtConfig({
 
 A static page shows published content only: leave `enableSync` off, since there is no server to fetch the Visual Editor's drafts.
 
-## In the browser: `useLocaless()`
+## In the browser
 
-Auto-imported. Returns the Vue plugin's client, which has the Public `token`: published content and translations only. It throws when
-`token` is not set, and that is the recommended setup: setting `token` writes it into the page (`docs/setup.md`).
+The module gives the browser no client and no token. An app that has to fetch there, such as a search as you type, creates its own client
+with a **Public** token: it is in the page every visitor downloads. Declare the token in the public runtime config:
 
 ```typescript
-const client = useLocaless();
-const t = await client.getTranslations('en');
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@localess/nuxt'],
+  runtimeConfig: { public: { localessToken: '' } }, // NUXT_PUBLIC_LOCALESS_TOKEN sets it: a Public token (pub_…)
+});
 ```
 
-Prefer the server route for page content: the Public token cannot read drafts, the page is rendered on the server anyway, and no token
-reaches the browser. The browser client fits data fetched after the page loads that cannot go through a server route of your own.
+```typescript
+// app/composables/useBrowserClient.ts
+import { localessClient, type LocalessClient } from '@localess/vue';
+
+let client: LocalessClient | undefined;
+
+export function useBrowserClient(): LocalessClient {
+  const { localess, localessToken } = useRuntimeConfig().public;
+  return (client ??= localessClient({ origin: localess.origin, spaceId: localess.spaceId, token: localessToken }));
+}
+```
+
+```typescript
+const client = useBrowserClient();
+onMounted(async () => {
+  translations.value = await client.getTranslations('en');
+});
+```
+
+Prefer a server route for page content: the page renders on the server anyway, its token can read drafts, and no token reaches the browser.

@@ -1,7 +1,7 @@
 {
   "name": "@localess/nuxt",
   "version": "5.0.0",
-  "description": "Nuxt module for the Localess headless CMS, wrapping @localess/vue: config-driven setup, component auto-registration, public and secret token split, and a server client.",
+  "description": "Nuxt module for the Localess headless CMS, wrapping @localess/vue: config-driven setup, component auto-registration, a token that stays on the server, and a server client.",
   "keywords": [
     "localess",
     "cms",

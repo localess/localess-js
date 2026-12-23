@@ -1,7 +1,7 @@
 # `@localess/nuxt`: guide for coding agents
 
 Nuxt 4 module for the Localess headless CMS: configured from `nuxt.config.ts`, it registers your
-schema components from a folder, gives server code a client with a secret token, and turns on live
+schema components from a folder, gives server code a client that fetches, and turns on live
 editing in the Localess Visual Editor. The components and composables it registers are
 `@localess/vue`'s. This guide and the `docs/` folder next to it ship with the package, so they
 describe the installed version. Prefer them to what you remember. Paths in this file, such as
@@ -15,19 +15,18 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 | You need | Import from |
 |---|---|
 | The module | `modules: ['@localess/nuxt']` and the `localess` key in `nuxt.config.ts` |
-| `LocalessDocument`, `LocalessComponent`, `LocalessRichText`, `useLocaless`, `useLocalessSync`, `localessEditable`, `localessEditableField`, `findLink`, `findReference`, `findAsset`, rich text composables | nothing: auto-imported |
-| The secret-token client in `server/` code | `useLocalessServerClient` from `#localess/server` |
-| `localessSyncOnDocument`, `LocalessApiError`, `LocalessSchemaProps`, `Content` and other types | `@localess/vue`, installed next to this module |
+| `LocalessDocument`, `LocalessComponent`, `LocalessRichText`, `useLocalessSync`, `resolveAsset`, `localessEditable`, `localessEditableField`, `findLink`, `findReference`, `findAsset`, rich text composables | nothing: auto-imported |
+| The client that fetches, in `server/` code | `useLocalessServerClient` from `#localess/server` |
+| `localessClient`, `localessSyncOnDocument`, `LocalessApiError`, `LocalessSchemaProps`, `Content` and other types | `@localess/vue`, installed next to this module |
 
 ## Rules
 
-- **Set `serverToken` only, and fetch on the server.** It stays on the server and is read only by
-  `useLocalessServerClient()`. Add `token`, a Public token, only for code that fetches in the
-  browser through `useLocaless()`: it is written into the page. Both options accept a Public
-  (`pub_…`) or Preview (`prv_…`) token, so nothing stops a leak: a Preview `token` lets every
-  visitor read drafts. The build fails for a Management token (`mgt_…`, `@localess/cli` only) and
-  for `version: 'draft'` with a Public `serverToken`.
-- **Do not write a Nuxt plugin calling `Localess` from `@localess/vue`:** the module does it.
+- **Set `serverToken` and fetch on the server.** Only `useLocalessServerClient()` reads it, so it can be
+  a Preview token (`prv_…`), which reads drafts. The module gives the browser no token. Only an app
+  that has to fetch there creates its own `localessClient()` with a Public token (`pub_…`). The build
+  fails for a Management token (`mgt_…`, `@localess/cli` only) and for `version: 'draft'` with a Public
+  token.
+- **Do not call `defineLocaless()` from `@localess/vue`:** the module does it.
 - **Fetch in a server route with `useLocalessServerClient()`**, then `useFetch` or `useAsyncData` in
   the page. Never call it in components that run in the browser: it throws there.
 - **A schema component is a `.vue` file in `componentsDir`** (set it: no default), matched by type
@@ -41,7 +40,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **The preview deployment** (the one the Visual Editor opens) sets `version: 'draft'`,
   `enableSync: true` and `cacheTTL: false` in `nuxt.config.ts`; server routes pass no `version`.
   Switch on a variable of your own, not `NODE_ENV`.
-- **Build asset URLs with `useLocalessAssets().assetLink(...)`** in components, never by hand: it needs no token.
+- **Asset URLs:** `resolveAsset(data.image)` in components, for an `asset` field; it needs no token.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
 
@@ -51,7 +50,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | install; every module option; the token split; runtime config and environment variables |
+| `docs/setup.md` | install; every module option; the token; runtime config and environment variables |
 | `docs/fetching.md` | fetch with `useLocalessServerClient()` in a server route; pages, locales, 404s, caching; fetching in the browser |
 | `docs/components.md` | register schema components and which schema a file serves, overrides, a fallback; render with `LocalessDocument`; write a schema component; DevTools |
 | `docs/content-helpers.md` | resolve links with `findLink`; `findReference`; asset URLs and `findAsset`; rich text, Markdown |

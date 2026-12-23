@@ -68,10 +68,10 @@ and the build fails when it does not exist.
 
 ### DevTools
 
-In `nuxt dev`, Nuxt DevTools has a **Localess** tab: the origin and space, which tokens are set (never their values), the `componentsDir`,
-and every file and `components` entry with the schema name it serves, with files left out by a collision, or as server components, marked
-"not registered". When a block renders "No component for schema …", that table shows why. Turn it off with `devtools: false`; it is never in
-a production build.
+In `nuxt dev`, Nuxt DevTools has a **Localess** tab: the origin and space, whether `serverToken` is set (never its value), the
+`componentsDir`, and every file and `components` entry with the schema name it serves, with files left out by a collision, or as server
+components, marked "not registered". When a block renders "No component for schema …", that table shows why. Turn it off with
+`devtools: false`; it is never in a production build.
 
 ## Rendering a page: `LocalessDocument`
 
@@ -98,7 +98,8 @@ Auto-imported. Renders the component registered for `data._schema`, with these p
 | `locale`     | `content.locale`, the locale served        |
 
 It adds `data-ll-id` and `data-ll-schema` to the component's root element, so the editor can select the block. A schema with no component
-renders an error message naming it.
+renders `fallbackComponent` if you set one, nothing if it is `false`, or else a message naming the schema, also logged as a warning. The
+fallback and the message get the same attributes, so an editor can select that block too.
 
 ## A schema component
 

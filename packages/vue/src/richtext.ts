@@ -23,6 +23,8 @@ import {
 } from '@localess/richtext';
 import { type Component, createTextVNode, Fragment, h, mergeProps, type VNodeChild } from 'vue';
 
+import { resolveAsset } from './client.js';
+
 type KnownComponents = { [K in keyof LocalessRichTextComponentProps]?: Component };
 
 /**
@@ -47,10 +49,7 @@ export interface LocalessVueRichTextOptions {
   components?: LocalessVueRichTextComponents;
   /** Attributes to add to the default elements, per type. */
   attributes?: LocalessVueRichTextAttributes;
-  /**
-   * Builds the `src` of the images that show an asset. `LocalessRichText` and the composables use the plugin's by
-   * default; `renderRichText` has no default, and without one these images render as their `alt` text.
-   */
+  /** Builds the `src` of the images that show an asset, by default `resolveAsset`. */
   assetLink?: LocalessRichTextAssetLink;
 }
 
@@ -81,7 +80,7 @@ export {
  * ```
  */
 export function renderRichText(content: LocalessRichTextInput, options: LocalessVueRichTextOptions = {}): VNodeChild {
-  const nodes = normalizeInput(content, { withKeys: true, assetLink: options.assetLink });
+  const nodes = normalizeInput(content, { withKeys: true, assetLink: options.assetLink ?? resolveAsset });
   if (nodes.length === 0) return null;
   return renderNodes(nodes, { components: options.components, attributes: options.attributes, warned: new Set() });
 }

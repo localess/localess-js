@@ -8,12 +8,11 @@ import type { PrivateModuleOptions, PublicModuleOptions } from '../../types';
 let client: LocalessClient | undefined = undefined;
 
 /**
- * Returns a Localess client authenticated with the **secret** `serverToken`.
+ * Returns the Localess client that fetches with `serverToken`.
  *
  * Only callable from server code — Nitro routes, server-side `useAsyncData`,
  * and `server/` utilities. The token lives in `runtimeConfig.localess`, which
- * Nuxt never exposes to the client, so this is the only way to read draft or
- * unpublished content in a Nuxt app.
+ * Nuxt never sends to the browser, so it can be a Preview token, which reads drafts.
  *
  * The client is memoised for the lifetime of the server process, so its
  * in-memory cache is shared across requests. That is safe because every caller
@@ -24,7 +23,7 @@ let client: LocalessClient | undefined = undefined;
 export function useLocalessServerClient(): LocalessClient {
   if (typeof window !== 'undefined') {
     throw new Error(
-      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads the secret `serverToken`, so it must only run on the server — move this call into a Nitro route, a `server/` utility, or a server-only branch. For client-side reads use useLocaless().'
+      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads `serverToken`, which only the server has: move this call into a Nitro route, a `server/` utility, or a server-only branch. To fetch in the browser, create a client with a Public token: localessClient({ origin, spaceId, token }) from @localess/vue.'
     );
   }
 
@@ -40,14 +39,16 @@ export function useLocalessServerClient(): LocalessClient {
     );
   }
 
-  client = localessClient({
+  const options = {
     origin,
     spaceId,
     token: serverToken,
-    version: version === 'draft' ? 'draft' : undefined,
+    version: version === 'draft' ? version : undefined,
     debug,
     cacheTTL: resolveCacheTTL(cacheTTL),
-  });
+    __configPrinted: true,
+  };
+  client = localessClient(options);
   return client;
 }
 

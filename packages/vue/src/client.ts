@@ -1,84 +1,96 @@
-import { localessClient } from '@localess/client';
+import { localessClient as createClient } from '@localess/client';
+import type { AssetTransformParams, ContentAsset, ContentData } from '@localess/model';
 import type { Component } from 'vue';
 
-export { localessClient };
+import type { EventToAppOf, EventToAppType, LocalessClient, LocalessClientOptions, LocalessOptions } from './models/index.js';
+import { buildAssetQueryString, createSyncController, logLocalessConfig } from './utils/index.js';
 
-import type { ContentData } from '@localess/model';
-
-import { type EventToAppOf, type EventToAppType, type LocalessClient, type LocalessClientOptions } from './models/index.js';
-import { createSyncController, logLocalessConfig } from './utils/index.js';
-
-/**
- * Options of the `Localess` plugin: the client options, with `token` optional, plus the component registry and
- * Visual Editor sync.
- *
- * Without `token` the plugin registers the components and sync but creates no client, so `useLocaless()` throws:
- * for an app that fetches only on the server. With one, it must be a Public token, since it reaches the browser.
- */
-export type LocalessVueInitOptions = Omit<LocalessClientOptions, 'token'> & {
-  token?: string;
-  components?: Record<string, Component>;
-  /**
-   * What a block renders when its schema has no component in `components`, such as a schema added in Localess
-   * after the app was built:
-   *
-   * - **a component**: that component, with the same props as a schema component (`data`, `links`, `references`,
-   *   `assets` and `locale`);
-   * - **`false`**: nothing, and no warning is logged;
-   * - **not set**: a message naming the schema, also logged as a warning.
-   *
-   * `@localess/nuxt` takes the path of the component's file instead of the component.
-   */
-  fallbackComponent?: Component | false;
-  enableSync?: boolean;
-};
-
-/** `@localess/nuxt` sets it when it installs the plugin: it printed the configuration in the terminal. */
-type WrapperOptions = { __configPrinted?: boolean };
-
-let _client: LocalessClient | undefined = undefined;
-let _initialized = false;
 let _components: Record<string, Component> = {};
 let _fallbackComponent: Component | false | undefined = undefined;
 const _sync = createSyncController('@localess/vue');
+let _assetPathPrefix = '';
+
+/** `@localess/nuxt` sets it: its module printed the configuration in the terminal. */
+type WrapperOptions = { __configPrinted?: boolean };
 
 function componentName(component: Component): string {
   const { displayName, name, __name } = component as { displayName?: string; name?: string; __name?: string };
   return displayName || name || __name || 'your component';
 }
 
-export function defineLocaless(options: LocalessVueInitOptions): LocalessClient | undefined {
-  const { components, fallbackComponent, enableSync, token, __configPrinted, ...restOptions } = options as LocalessVueInitOptions &
+/**
+ * Creates a client that fetches content, links and translations. It needs no {@link defineLocaless}.
+ *
+ * Call it once, in a file of its own: the cache belongs to the client. With a Preview token, which reads drafts, that
+ * is a file only the server loads; in an app that fetches in the browser, give it a Public token. It throws for a token that
+ * cannot work.
+ *
+ * In development it prints how it is configured, once, as `defineLocaless` does: the token's type, never its value,
+ * the version it reads and its cache. `debug: true` prints it in production too.
+ *
+ * @param options - The space, the token, and how to fetch and cache.
+ * @returns The client.
+ *
+ * @example
+ * ```ts
+ * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * ```
+ */
+export function localessClient(options: LocalessClientOptions): LocalessClient {
+  const { __configPrinted, ...clientOptions } = options as LocalessClientOptions & WrapperOptions;
+  const client = createClient(clientOptions);
+  const { origin, spaceId, token, version, cacheTTL, cache, fetchInit, debug } = clientOptions;
+  if (!__configPrinted) logLocalessConfig({ sdk: '@localess/vue', origin, spaceId, token, version, cacheTTL, cache, fetchInit, debug });
+  return client;
+}
+
+/**
+ * Sets up rendering: which component renders which schema, live editing in the Visual Editor, and the space asset URLs
+ * point to.
+ *
+ * It fetches nothing and takes no token: fetch with a client of your own, created with {@link localessClient}.
+ *
+ * Call it in `main.ts`, before the app mounts; if the app renders on a server, call it there too. In Nuxt the
+ * `@localess/nuxt` module calls it. Calling it again replaces the components and settings.
+ *
+ * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
+ * `debug: true` prints it in production too.
+ *
+ * @param options - The space, the components and `enableSync`.
+ *
+ * @example
+ * ```ts
+ * import { defineLocaless } from '@localess/vue';
+ * import { createApp } from 'vue';
+ *
+ * import App from './App.vue';
+ * import Page from './components/localess/Page.vue';
+ *
+ * defineLocaless({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', components: { Page } });
+ *
+ * createApp(App).mount('#app');
+ * ```
+ */
+export function defineLocaless(options: LocalessOptions): void {
+  const { origin, spaceId, debug, enableSync, components, fallbackComponent, __configPrinted } = options as LocalessOptions &
     WrapperOptions;
-  _initialized = true;
-  _client = token ? localessClient({ ...restOptions, token }) : undefined;
+
+  // Built like @localess/client builds asset URLs: trailing slashes stripped from the origin.
+  _assetPathPrefix = `${origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${spaceId}/assets/`;
+
   _components = components || {};
   _fallbackComponent = fallbackComponent;
-  _sync.init(restOptions.origin, enableSync, restOptions.debug);
-  if (!__configPrinted) {
-    logLocalessConfig({
-      ...restOptions,
-      sdk: '@localess/vue',
-      token,
-      enableSync,
-      components: { registered: Object.keys(_components).length },
-      fallbackComponent: fallbackComponent && componentName(fallbackComponent),
-    });
-  }
-  return _client;
-}
-
-export function missingClientMessage(caller: string): string {
-  return _initialized
-    ? `[Localess] ${caller} has no client: the Localess plugin was installed without a \`token\`. Fetch on the server, or give the plugin a Public token. For asset URLs use useLocalessAssets(): it needs no token.`
-    : `[Localess] ${caller} found no client. Install the Localess plugin: app.use(Localess, { origin, spaceId, token, components }).`;
-}
-
-export function getLocalessClient(): LocalessClient {
-  if (!_client) {
-    throw new Error(missingClientMessage('getLocalessClient()'));
-  }
-  return _client;
+  _sync.init(origin, enableSync, debug);
+  if (__configPrinted) return;
+  logLocalessConfig({
+    sdk: '@localess/vue',
+    origin,
+    spaceId,
+    debug,
+    enableSync,
+    components: { registered: Object.keys(_components).length },
+    fallbackComponent: fallbackComponent && componentName(fallbackComponent),
+  });
 }
 
 export function getComponent(key: string): Component | undefined {
@@ -115,14 +127,79 @@ export function localessSyncOnDocument<T extends ContentData = ContentData>(
   return _sync.onDocument(documentId, callback);
 }
 
+function assetPath(asset: ContentAsset | undefined, suffix: string): string {
+  const uri: unknown = asset?.uri;
+  return _assetPathPrefix && typeof uri === 'string' && uri !== '' ? `${_assetPathPrefix}${encodeURIComponent(uri)}${suffix}` : '';
+}
+
+/**
+ * Resolves a {@link ContentAsset} to its full URL string.
+ *
+ * Constructs the URL using the `origin` and `spaceId` from `defineLocaless`:
+ * `{origin}/api/cdn/v1/spaces/{spaceId}/assets/{asset.uri}`
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @param params - Transform parameters.
+ * @returns The fully qualified asset URL string, or `''` for an empty field: left out, or stored with no `uri`.
+ * @throws {TypeError} When `w`, `h` or `q` is not a whole number in range, for an empty field too.
+ *
+ * @example
+ * ```vue
+ * <img v-if="data.heroImage?.uri" :src="resolveAsset(data.heroImage)" :alt="findAsset(assets, data.heroImage)?.alt ?? ''" />
+ * ```
+ */
+export function resolveAsset(asset: ContentAsset | undefined, params?: AssetTransformParams): string {
+  const qs = buildAssetQueryString(params);
+  return assetPath(asset, qs ? `?${qs}` : '');
+}
+
+/**
+ * Resolves a {@link ContentAsset} to the URL for its stored bytes exactly as uploaded, served
+ * inline.
+ *
+ * `resolveAsset` does **not** return these — a still raster is re-encoded at its format's default
+ * quality even with no parameters, so a bare asset URL is a rendition. This is the only way to
+ * retrieve the original file. Takes no transform params.
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The fully qualified passthrough URL string, or `''` for an empty field.
+ *
+ * @example
+ * ```vue
+ * <a :href="resolveAssetOriginal(data.heroImage)">View the original file</a>
+ * ```
+ */
+export function resolveAssetOriginal(asset: ContentAsset | undefined): string {
+  return assetPath(asset, '/original');
+}
+
+/**
+ * Resolves a {@link ContentAsset} to the URL for its stored bytes, served as an attachment
+ * so the browser saves rather than displays them.
+ *
+ * Replaces `resolveAsset(asset, { download: true })`, removed in v4.
+ *
+ * @param asset - The asset an `asset` field holds; `undefined` for an empty field.
+ * @returns The fully qualified download URL string, or `''` for an empty field.
+ *
+ * @example
+ * ```vue
+ * <a :href="resolveAssetDownload(data.brochure)" download>Download</a>
+ * ```
+ */
+export function resolveAssetDownload(asset: ContentAsset | undefined): string {
+  return assetPath(asset, '/download');
+}
+
 /** @internal test-only helper to reset the component registry between test cases. */
 export function setComponentsForTest(components: Record<string, Component>): void {
   _components = components;
 }
 
-/** @internal test-only helper to reset client/sync state between test cases. */
+/** @internal test-only helper to reset what `defineLocaless` set between test cases. */
 export function resetClientForTest(): void {
-  _client = undefined;
-  _initialized = false;
+  _components = {};
+  _fallbackComponent = undefined;
+  _assetPathPrefix = '';
   _sync.init('', false);
 }

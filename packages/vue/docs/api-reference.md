@@ -4,12 +4,11 @@
 
 ```typescript
 // Setup (docs/setup.md)
-export { Localess }; // Vue plugin: app.use(Localess, options); options: client options (token optional) + components, fallbackComponent, enableSync
-export { useLocaless }; // () => LocalessClient: the plugin's client; throws without the plugin, or when it has no token
-export { LOCALESS_INJECTION_KEY }; // the InjectionKey<LocalessClient> the plugin provides (with a token), for inject() of your own
-export { useLocalessAssets }; // () => LocalessAssets: assetLink, assetOriginalLink, assetDownloadLink; needs no token
-export { LOCALESS_ASSETS_INJECTION_KEY }; // the InjectionKey<LocalessAssets> the plugin always provides
-export type { LocalessAssets }; // the asset URL builders, also part of LocalessClient
+export { defineLocaless }; // (LocalessOptions) => void: sets up rendering, in main.ts; no token
+export type { LocalessOptions }; // { origin, spaceId, components?, fallbackComponent?, enableSync?, debug? }
+export { localessClient }; // (LocalessClientOptions) => LocalessClient: fetches; prints its configuration in development
+export type { LocalessClient, LocalessClientOptions };
+export { LocalessApiError }; // thrown for an HTTP error; status === 404 for a missing page
 
 // Rendering (docs/components.md)
 export { LocalessDocument }; // <LocalessDocument :document="content" />: a page, with live edits
@@ -32,6 +31,8 @@ export type { LiveEdit }; // what an input or change event carries: { data, link
 export { findLink }; // (links, link) => href; from @localess/model
 export { findReference }; // <T>(references, reference) => Content<T> | undefined
 export { findAsset }; // (assets, asset) => AssetMetadata | undefined
+export { resolveAsset }; // (asset, params?) => URL of a rendition; needs no token, '' for an empty field
+export { resolveAssetOriginal, resolveAssetDownload }; // (asset) => URL of the uploaded bytes, to show or to save
 export { LocalessRichText }; // <LocalessRichText :content :components :attributes :asset-link />
 export { useLocalessRichText }; // (content, options?) => ComputedRef<VNodeChild>
 export { useLocalessRichTextHtml }; // (content, options?) => ComputedRef<string>
@@ -45,11 +46,6 @@ export type { LocalessRichTextAssetLink }; // the `assetLink` option: (asset: Co
 export type { LocalessVueRichTextOptions }; // { components?, attributes?, assetLink? }
 export type { LocalessRichTextHtmlOptions }; // { renderers?, attributes?, assetLink? } of the HTML forms; from @localess/richtext
 export type { LocalessVueRichTextAttributes }; // the `attributes` option: attributes to add to the default elements, per type
-
-// The client, for server-only code (docs/ssr.md)
-export { localessClient }; // (LocalessClientOptions) => LocalessClient, from @localess/client
-export type { LocalessClient, LocalessClientOptions };
-export { LocalessApiError }; // thrown for an HTTP error; status === 404 for a missing page
 
 // Tokens (docs/setup.md), from @localess/client
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix
@@ -65,7 +61,7 @@ It also exports every type of `@localess/model`, unchanged: `Content`, `ContentD
 `ContentAsset`, `ContentLink`, `ContentReference`, `ContentRichText`, `Links`, `References`, `Assets`, `AssetMetadata`,
 `AssetTransformParams`, `Translations`, `Locale`, `Space`, and the schema wire types.
 
-The client the plugin and `localessClient` return has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
+The client `localessClient` returns has `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
 `assetOriginalLink`, `assetDownloadLink` and `syncScriptUrl`. Its options, errors, caching and retries are those of `@localess/client`,
 whose own docs ship in its package.
 
@@ -73,7 +69,7 @@ whose own docs ship in its package.
 
 ```typescript
 export { localess }; // (options: LocalessOptions) => Plugin[]
-export type { LocalessOptions }; // { componentsDir?, components? }
+export type { LocalessOptions }; // { componentsDir?, components? }: the plugin's, not those of defineLocaless()
 export { VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID }; // 'virtual:localess-vue-components'
 
 // @localess/vue/vite/virtual-modules — add to tsconfig compilerOptions.types
@@ -82,4 +78,4 @@ declare module 'virtual:localess-vue-components' {
 }
 ```
 
-The virtual module exports `localessComponents`, the registry to pass as the plugin's `components` (`docs/vite-plugin.md`).
+The virtual module exports `localessComponents`, the registry to pass to `defineLocaless()` as `components` (`docs/vite-plugin.md`).

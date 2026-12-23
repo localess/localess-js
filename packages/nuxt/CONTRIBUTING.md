@@ -12,7 +12,7 @@ src/
   registry.ts                which components are registered: overrides, collisions, the build warning
   devtools.ts                DevTools tab payload + HTML (served from /__localess in dev)
   runtime/
-    plugin.ts                registers @localess/vue's Localess plugin (client + SSR)
+    plugin.ts                calls @localess/vue's defineLocaless() (browser + SSR)
     server/
       client.ts              useLocalessServerClient — the ONE localessClient(...) call
       index.ts               barrel behind the #localess/server alias
@@ -31,10 +31,10 @@ This package reaches `@localess/client` **only** through `@localess/vue`, which 
 | models | `src/types.ts`                 | client option types, if ever needed, via `@localess/vue`                                                     |
 
 No file may import `@localess/client` directly. `src/module.ts` prints the configuration with `logLocalessConfig` from `@localess/vue`, in
-the `build:before` hook (not for `nuxt prepare`); `runtime/plugin.ts` passes the internal `__configPrinted`, so the Vue plugin does not
-print it again. An option with a default in `defaults` cannot be told from one the user set, so the message would lack `(default)`: apply
-defaults in `setup()`. `src/registry.ts` and `src/devtools.ts` import `schemaTypeName` from `@localess/vue`, and the generated registry
-imports it from there too.
+the `build:before` hook (not for `nuxt prepare`); `runtime/plugin.ts` and `runtime/server/client.ts` pass the internal `__configPrinted`, so
+`@localess/vue` does not print it again. An option with a default in `defaults` cannot be told from one the user set, so the message would
+lack `(default)`: apply defaults in `setup()`. `src/registry.ts` and `src/devtools.ts` import `schemaTypeName` from `@localess/vue`, and the
+generated registry imports it from there too.
 
 ## Adding a module option
 
@@ -82,13 +82,10 @@ npm run build --workspace=@localess/nuxt
 
 The end-to-end checks are `playgrounds/nuxt-ssr` (server rendering) and `playgrounds/nuxt-ssg` (`nuxt generate`), which use the module with
 no hand-written plugin. `npm run test:playgrounds -- --only nuxt-ssr,nuxt-ssg` builds both against the mock Localess API and fails if the
-server token reaches the client output (see `e2e/README.md`). To verify the token split by hand:
+server token reaches the client output (see `e2e/README.md`). To verify it by hand:
 
 ```bash
 cd playgrounds/nuxt-ssr
-LOCALESS_PUBLIC_TOKEN=PUBLIC_SENTINEL LOCALESS_TOKEN=<real-token> npm run build
+LOCALESS_API_TOKEN=<real-token> npm run build
 grep -r "<real-token>" .output/public     # must find nothing
-grep -r "PUBLIC_SENTINEL" .output/public .output/server   # public token is expected
 ```
-
-Use a _different_ value for each token, or the grep cannot distinguish them.

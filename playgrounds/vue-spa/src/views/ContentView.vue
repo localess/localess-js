@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { type Content, LocalessApiError, LocalessDocument, useLocaless } from '@localess/vue';
+import { type Content, LocalessApiError, LocalessDocument } from '@localess/vue';
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
+import { client } from '@/localess';
 import type { LocalessContentData } from '@/models/localess';
 import { resolveLocaleAndSlug } from '@/utils/route';
 
@@ -13,7 +14,6 @@ type State =
   | { kind: 'error'; message: string };
 
 const route = useRoute();
-const client = useLocaless();
 const state = ref<State>({ kind: 'loading' });
 let current = 0;
 

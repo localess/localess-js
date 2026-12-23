@@ -1,11 +1,6 @@
 /**
  * Options for the `@localess/nuxt` module, set under the `localess` key in
  * `nuxt.config.ts`.
- *
- * The token is deliberately split across two options rather than one. Nuxt
- * feeds a single config object to both runtimes, so a single `token` would
- * have to be placed by guessing the rendering mode — and guessing wrong ships
- * a secret to the browser. See `docs/decisions/011-nuxt-module-depends-on-vue.md`.
  */
 export interface ModuleOptions {
   /** Origin of the Localess instance, e.g. `https://my.localess.app`. */
@@ -13,19 +8,12 @@ export interface ModuleOptions {
   /** Identifier of the space to read from. */
   spaceId: string;
   /**
-   * Token for code that fetches in the browser, through `useLocaless()`.
+   * Token `useLocalessServerClient()` fetches with: a Preview token (`prv_…`) to read drafts, a Public token (`pub_…`)
+   * for published content only.
    *
-   * Placed in `runtimeConfig.public.localess`, so it **is** part of the client
-   * bundle and visible in the browser: use a Public token (`pub_…`). A Preview token
-   * (`prv_…`) works too, and lets every visitor read every draft of the space.
-   * Omit it to disable client-side fetching entirely.
-   */
-  token?: string;
-  /**
-   * **Secret** token. Read by `useLocalessServerClient()` only.
-   *
-   * Placed in `runtimeConfig.localess`, which Nuxt never exposes to the client.
-   * Required for draft/preview content, which a public token cannot read.
+   * Placed in `runtimeConfig.localess`, which Nuxt never sends to the browser. `NUXT_LOCALESS_SERVER_TOKEN` sets it where
+   * the server runs. An app that fetches in the browser leaves it out, and creates its own `localessClient()` with a
+   * Public token.
    */
   serverToken?: string;
   /**
@@ -87,7 +75,7 @@ export interface ModuleOptions {
   debug?: boolean;
   /**
    * Registers a **Localess** tab in Nuxt DevTools showing the resolved
-   * configuration, which token kinds are set (never their values), and the
+   * configuration, whether a token is set (never its value), and the
    * discovered component registry with the key each entry resolves as.
    *
    * Dev only — it is never registered in a production build.
@@ -106,7 +94,6 @@ export interface ModuleOptions {
 export interface PublicModuleOptions {
   origin: string;
   spaceId: string;
-  token?: string;
   enableSync: boolean;
   debug: boolean;
 }

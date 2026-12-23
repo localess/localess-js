@@ -32,8 +32,8 @@ an empty field until it began to leave it out. To render nothing for it, check `
 ## Without a client: `localessAssets`
 
 Asset URLs carry no token, so they need no client. `localessAssets({ origin, spaceId })` returns the same three methods, building the same
-URLs; the client's are these. The framework packages use it to build asset URLs where no client exists, such as `@localess/vue`'s
-`useLocalessAssets()`.
+URLs; the client's are these. In a component, the framework packages have a shorter way: `resolveAsset()` in `@localess/react`,
+`@localess/vue`, `@localess/nuxt` and `@localess/svelte`.
 
 ```typescript
 import { localessAssets } from '@localess/client';

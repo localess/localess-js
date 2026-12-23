@@ -5,7 +5,8 @@
  * types are imported from it straight — see `packages/vue/CONTRIBUTING.md`.
  */
 export type { LocalessComponentProps, LocalessDocumentProps, LocalessSchemaProps } from './components.js';
-export type { LocalessAssets, LocalessClient, LocalessClientOptions, LocalessTokenType } from '@localess/client';
+export type { LocalessOptions } from './options.js';
+export type { LocalessClient, LocalessClientOptions, LocalessTokenType } from '@localess/client';
 export { LocalessApiError } from '@localess/client';
 export type { EventToAppOf, EventToAppType, LiveEdit } from '@localess/live-preview';
 export type {

@@ -14,8 +14,8 @@ rendering, and Visual Editor live sync.
 Give it a `Content` response and it renders your components for you, recursively, with the attributes the Visual Editor needs to make each
 block clickable.
 
-**Rendering-only.** `@localess/vue` does not fetch data. In CSR you call the client yourself through `useLocaless()`; for SSR you fetch in
-your own server route with a **secret** token. Using Nuxt? [`@localess/nuxt`](../nuxt) wires all of this up for you.
+**Two calls.** `defineLocaless()` sets up rendering and takes no token. `localessClient()` fetches: in the browser with a **Public** token,
+or on your server, where the token stays. Using Nuxt? [`@localess/nuxt`](../nuxt) wires all of this up for you.
 
 ## Requirements
 
@@ -40,35 +40,44 @@ pnpm add @localess/vue vue
 
 ## Setup
 
-Install the `Localess` plugin once, at your app root, and register the components that render your schemas:
+Call `defineLocaless()` once in `main.ts`, before the app mounts, with the components that render your schemas:
 
 ```ts
-// main.ts
+// src/main.ts
+import { defineLocaless } from '@localess/vue';
 import { createApp } from 'vue';
-import { Localess } from '@localess/vue';
 import App from './App.vue';
-import Page from './components/localess/Page.vue';
 import Button from './components/localess/Button.vue';
+import Page from './components/localess/Page.vue';
 
-const app = createApp(App);
-
-app.use(Localess, {
+defineLocaless({
   origin: import.meta.env.VITE_LOCALESS_ORIGIN,
   spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-  token: import.meta.env.VITE_LOCALESS_TOKEN, // public token — safe for the browser bundle
   components: { Page, Button },
-  enableSync: true, // only meaningful inside the Visual Editor iframe
+  enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true', // only on the deployment editors use
 });
 
-app.mount('#app');
+createApp(App).mount('#app');
 ```
 
-> **Security:** this plugin runs in the browser, so only ever pass a **public** (read-only) token here, and only when the browser fetches. A
-> secret token must never reach the client bundle — for server-side fetching use `localessClient` (re-exported from `@localess/vue`) inside
-> a server route, and install the plugin without a `token`: it still registers your components.
+It takes no token. The client that fetches is a call of its own, in a file of its own:
+
+```ts
+// src/localess.ts, in an app that fetches in the browser
+import { localessClient } from '@localess/vue';
+
+export const client = localessClient({
+  origin: import.meta.env.VITE_LOCALESS_ORIGIN,
+  spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
+  token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN,
+});
+```
+
+> **Security:** a token the browser fetches with is in the JavaScript every visitor downloads, so use a **Public** token there: it reads
+> published content only. A Preview token reads every draft: keep it in a file only your server loads.
 
 The keys of `components` are your schema ids. `fallbackComponent` renders anything unregistered, instead of a message naming the schema;
-`false` renders nothing. Install the plugin in server-rendered apps too: it holds the component registry.
+`false` renders nothing. If your app renders on a server, call `defineLocaless()` there too: it holds the component registry.
 
 ---
 
@@ -140,23 +149,24 @@ attribute the editor quietly ignores.
 
 ## Fetching content
 
-In a CSR app, `useLocaless()` gives you the configured client:
+In an app with no server, import your client and fetch in the browser:
 
 ```ts
-import { useLocaless } from '@localess/vue';
+import { client } from './localess';
 
-const content = await useLocaless().getContentBySlug<Page>('home', { locale: 'en' });
+const content = await client.getContentBySlug<Page>('home', { locale: 'en' });
 ```
 
-For SSR, fetch on the server with a secret token and pass the result down. `localessClient` is re-exported here so you never import
-`@localess/client` directly (and so are `findLink`, `findReference`, `findAsset` and `LocalessApiError`):
+With a server, create the client in a file only the server loads, and pass the result down:
 
 ```ts
 import { localessClient } from '@localess/vue';
 
-const client = localessClient({ origin, spaceId, token: process.env.LOCALESS_TOKEN });
+const client = localessClient({ origin, spaceId, token: process.env.LOCALESS_API_TOKEN });
 const content = await client.getContentBySlug('home');
 ```
+
+`@localess/vue` re-exports what you need of `@localess/client`, `LocalessApiError` included, so you never import that package directly.
 
 ---
 
@@ -204,15 +214,15 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 
 ## Documentation
 
-| File                                            | Covers                                                                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | Tokens, the `Localess` plugin and its options, registering components, generated types, fetching in the browser |
-| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                          |
-| [ssr.md](./docs/ssr.md)                         | Fetching on the server with a secret token, in Nuxt without `@localess/nuxt` or in Vue SSR                      |
-| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`           |
-| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`, the virtual registry, which schema a file serves                                          |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                           |
-| [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                               |
+| File                                            | Covers                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | `defineLocaless()` and `localessClient()`, tokens, registering components, generated types, fetching in the browser |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                              |
+| [ssr.md](./docs/ssr.md)                         | Fetching on the server, drafts included, in Nuxt without `@localess/nuxt` or in Vue SSR                             |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`               |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`, the virtual registry, which schema a file serves                                              |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                               |
+| [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                                   |
 
 ## AI coding agents
 

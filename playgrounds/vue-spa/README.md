@@ -6,12 +6,13 @@ TailwindCSS for styling.
 
 ## What this demonstrates
 
-- The `Localess` plugin installed once in `src/main.ts`, with a **public** token, which is in the bundle every visitor downloads, and
-  `enableSync` for the Visual Editor's live edits
+- `defineLocaless()` called once in `src/main.ts`: it sets up rendering, with the components and `enableSync` for the Visual Editor's live
+  edits, and takes no token
+- The client that fetches, in `src/localess.ts`, with a **public** token, which is in the bundle every visitor downloads
 - Components registered from a folder by `@localess/vue/vite`'s `localess({ componentsDir })` in `vite.config.ts`: `Page.vue` serves the
   schema `Page`, and `components` maps the schemas that share a file (`fieldsplain` and `fieldsi18n` to `Fields.vue`, …). The registry
   reaches `main.ts` as `virtual:localess-vue-components`, typed by `@localess/vue/vite/virtual-modules` in `tsconfig.app.json`
-- Fetching in the browser in `src/views/ContentView.vue`: `useLocaless()` returns the plugin's client, and the view tells a missing page
+- Fetching in the browser in `src/views/ContentView.vue`, with the client of `src/localess.ts`: the view tells a missing page
   (`LocalessApiError` with `status === 404`, `data-e2e="not-found"`) from Localess being down (anything else, `data-e2e="error"`), which a
   browser-only app has no server to answer for
 - **Translations** for the header: `src/App.vue` reads `getTranslations()` for the URL's locale in the browser, and names each locale from
@@ -38,18 +39,19 @@ SPA needs.
 
 ## Point it at your own Localess space
 
-Edit the `app.use(Localess, {...})` options in `src/main.ts`: replace `origin`, `spaceId` and `token` with your own, and keep the token a
-**Public** one. Then set `SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the
-header reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
+Replace `origin` and `spaceId` in `src/localess.ts` and `src/main.ts`, and `token` in the first, and keep it a **Public** one. Then set
+`SPACE_DEFAULT_LOCALE` in `src/utils/locales.ts` to your space's default locale, and add the translation keys the header reads,
+`locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 
 ## Key files
 
 | File                         | Shows                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`                | The `Localess` plugin with a public token and the folder's component registry                                                                                                                                                                                                                                          |
+| `src/main.ts`                | `defineLocaless()`, which takes no token, with the folder's component registry                                                                                                                                                                                                                                         |
+| `src/localess.ts`            | The client that fetches, with a Public token                                                                                                                                                                                                                                                                           |
 | `vite.config.ts`             | `localess({ componentsDir, components })` from `@localess/vue/vite`                                                                                                                                                                                                                                                    |
 | `src/router/index.ts`        | `/` to the default locale, and every other path to `ContentView`                                                                                                                                                                                                                                                       |
-| `src/views/ContentView.vue`  | Fetching in the browser with `useLocaless()`, the missing page and the error message                                                                                                                                                                                                                                   |
+| `src/views/ContentView.vue`  | Fetching in the browser, the missing page and the error message                                                                                                                                                                                                                                                        |
 | `src/App.vue`                | Translations for the header, read in the browser, and the active-locale nav                                                                                                                                                                                                                                            |
 | `src/components/localess/`   | The schema components                                                                                                                                                                                                                                                                                                  |
 | `src/components/AppLink.vue` | A content link through the router, or a plain anchor for a URL or `#`                                                                                                                                                                                                                                                  |

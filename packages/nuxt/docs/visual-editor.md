@@ -23,13 +23,17 @@ export default defineNuxtConfig({
   localess: {
     origin: process.env.LOCALESS_ORIGIN,
     spaceId: process.env.LOCALESS_SPACE_ID,
-    serverToken: process.env.LOCALESS_TOKEN,
+    serverToken: process.env.LOCALESS_API_TOKEN,
     version: preview ? 'draft' : undefined,
     enableSync: preview,
     cacheTTL: preview ? false : 300,
   },
 });
 ```
+
+One build can serve both deployments instead: leave the three options at their production values, and start the preview deployment's server
+with `NUXT_LOCALESS_VERSION=draft`, `NUXT_LOCALESS_CACHE_TTL=false` and `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC=true`, which replace them
+(`docs/setup.md`).
 
 Server routes pass no `version`: `useLocalessServerClient()` reads the one set here (`docs/fetching.md`). Switch on a variable of your own,
 not `NODE_ENV`: a deployed preview is a production build too.
@@ -52,8 +56,7 @@ page that forgot `resolveLink` shows the same `/not-found` link in the editor as
 ## Drafts
 
 Draft content comes from the server routes, with the Preview `serverToken` and the module's `version: 'draft'`. Live editing needs no token
-in the browser: the editor sends its edits to the page. A browser `token`, if you set one, is a Public token, which reads published content
-only. A document that was never published returns `404` to anything but a Preview token.
+in the browser: the editor sends its edits to the page. A document that was never published returns `404` to anything but a Preview token.
 
 ## Letting the editor load your site
 
@@ -62,7 +65,7 @@ The Visual Editor is the Localess app, at your Localess `origin`. It shows the p
 
 - **`X-Frame-Options`**: do not send it from the preview deployment.
 - **`Content-Security-Policy`**, if you send one, needs the Localess origin in `frame-ancestors`, `script-src`, `connect-src` (if the
-  browser fetches with `useLocaless()`), and `img-src` / `media-src` for assets.
+  browser fetches), and `img-src` / `media-src` for assets.
 
 With `routeRules`, on the preview build only:
 

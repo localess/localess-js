@@ -14,8 +14,8 @@ This monorepo contains the official JavaScript/TypeScript SDKs for the Localess 
 | `@localess/react`        | React integration: components, rich text, Visual Editor sync, Vite plugin                                                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/angular`      | Angular integration: components, directives, pipes, Visual Editor sync                                                                           | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/astro`        | Astro integration: native components, Visual Editor sync via reload or in-place live preview, dev toolbar                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
-| `@localess/vue`          | Vue integration: plugin, components, composables, Vite plugin, Visual Editor sync                                                                | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
-| `@localess/nuxt`         | Nuxt module wrapping `@localess/vue`: config-driven setup, public/secret token split, component auto-registration, server client                 | `@localess/vue` (ADR 011)                                                             |
+| `@localess/vue`          | Vue integration: components, composables, Vite plugin, Visual Editor sync                                                                        | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
+| `@localess/nuxt`         | Nuxt module wrapping `@localess/vue`: config-driven setup, a server-only token, component auto-registration, server client                       | `@localess/vue` (ADR 011)                                                             |
 | `@localess/svelte`       | Svelte integration: components, stores, Visual Editor sync                                                                                       | `@localess/client`, `@localess/model`, `@localess/richtext`, `@localess/live-preview` |
 | `@localess/cli`          | CLI for translations, type generation, and schema pull/push                                                                                      | `@localess/client`, `@localess/model`, `@localess/schema`                             |
 
@@ -31,9 +31,9 @@ tier with no dependencies outside it. `@localess/live-preview` also depends only
 1. **`@localess/client` is server-side only, with one exception.** It requires an API token; a _secret_ token must never reach browser
    bundles, React Client Components, Angular browser code, or any client-side code. The exception is Localess's _public_ tokens (read-only,
    published content and translations only), which are safe client-side and are used by `@localess/react`'s client-side `LocalessDocument`
-   fallback for static export, `@localess/angular`'s `provideLocaless` (token type follows the rendering mode), `@localess/vue`,
-   `@localess/svelte`, and `@localess/nuxt` (its `token` is public; the secret goes in `serverToken`). `@localess/cli` and `@localess/astro`
-   still treat their token as secret-only. → [ADR 001](decisions/001-server-side-only.md)
+   fallback for static export, `@localess/angular`'s `provideLocaless` (token type follows the rendering mode), `@localess/vue` and
+   `@localess/svelte`. `@localess/cli`, `@localess/astro` and `@localess/nuxt` (`serverToken`) take a token for the server only. →
+   [ADR 001](decisions/001-server-side-only.md)
 
 2. **`@localess/model` has zero dependencies of any kind; `@localess/richtext`, `@localess/schema`, and `@localess/live-preview` depend on
    `@localess/model` alone; `@localess/client` depends on `@localess/model` and `@localess/live-preview`.** `packages/model/package.json`

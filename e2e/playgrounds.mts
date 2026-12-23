@@ -35,10 +35,10 @@ export type Playground = {
    */
   serve?: string[];
   /**
-   * It has a preview mode: the server of the same build, started with `LOCALESS_PREVIEW=true`, shows drafts, as the deployment
-   * editors use would. The harness starts it a second time to check that.
+   * It has a preview mode: the server of the same build, started with these variables, shows drafts, as the deployment editors
+   * use would. The harness starts it a second time to check that.
    */
-  preview?: true;
+  preview?: Record<string, string>;
   /** How the `components` page renders its blocks. Required with {@link Playground.pages}, {@link Playground.serve} and {@link Playground.spa}. */
   blocks?: Blocks;
   /** Text the build's output must contain, such as a warning. */
@@ -86,6 +86,9 @@ const configMessage = (dir: string) => `from ${dir}, 10 set by hand`;
 
 const SERVER_COMPONENT_WARNING = '[@localess/nuxt] Server components are not registered';
 
+/** The {@link Playground.preview} of a playground that reads the variable itself. */
+const PREVIEW_ENV = { LOCALESS_PREVIEW: 'true' };
+
 export const PLAYGROUNDS: Playground[] = [
   {
     name: 'next-ssr',
@@ -93,7 +96,7 @@ export const PLAYGROUNDS: Playground[] = [
     served: ['.next/server/app'],
     clean: ['.next'],
     serve: ['next', 'start', '-p', '{port}'],
-    preview: true,
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand', selectableMessage: true },
     saveEvents: 'render',
     typesCheckedByBuild: true,
@@ -112,7 +115,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssr',
     public: ['build/client'],
     serve: ['react-router-serve', './build/server/index.js'],
-    preview: true,
+    preview: PREVIEW_ENV,
     output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder', fallback: 'component' },
   },
@@ -127,7 +130,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'tanstack-start-ssr',
     public: ['dist/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
-    preview: true,
+    preview: PREVIEW_ENV,
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder', selectableMessage: true },
     lint: ['lint', 'check'],
@@ -145,6 +148,7 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.output/public'],
     output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
     serve: ['node', '.output/server/index.mjs'],
+    preview: { NUXT_LOCALESS_VERSION: 'draft', NUXT_LOCALESS_CACHE_TTL: 'false' },
     blocks: { registry: 'folder', nuxt: true, fallback: 'component' },
   },
   {
@@ -152,14 +156,14 @@ export const PLAYGROUNDS: Playground[] = [
     public: ['.output/public'],
     pages: '.output/public',
     clean: ['.output'],
-    blocks: { registry: 'folder', nuxt: true },
+    blocks: { registry: 'folder', nuxt: true, selectableMessage: true },
     output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
   },
   {
     name: 'svelte-kit-ssr',
     public: ['.svelte-kit/output/client'],
     serve: ['vite', 'preview', '--port', '{port}', '--strictPort'],
-    preview: true,
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand', selectableMessage: true },
   },
   {
@@ -226,7 +230,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'vue-spa',
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },
-    blocks: { registry: 'folder' },
+    blocks: { registry: 'folder', selectableMessage: true },
     lint: ['lint'],
   },
   {
@@ -245,12 +249,12 @@ export const PLAYGROUNDS: Playground[] = [
   },
 ];
 
-/** What {@link Playground.preview} adds to the environment: the only `LOCALESS_*` variable a playground gets, and no credential. */
-export const PREVIEW_ENV = { LOCALESS_PREVIEW: 'true' };
-
-/** The environment a playground builds and runs in: this one, without any `LOCALESS_*` variable, so no real credential reaches it. */
+/**
+ * The environment a playground builds and runs in: this one, without any `LOCALESS_*` variable, or Nuxt's name for one, so no real
+ * credential reaches it.
+ */
 export function playgroundEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('LOCALESS_')));
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(NUXT_(PUBLIC_)?)?LOCALESS_/.test(key)));
 }
 
 /** A {@link Playground.serve} program: this Node.js for `node`, else a binary of the playground's `node_modules/.bin` or the root's. */

@@ -30,24 +30,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Public and a Preview token are both accepted on a server and in a browser. Every visitor can read a token that is in browser code, and a
   Preview token reads drafts, so use a Public token there on a public site: the client logs a warning once for a Preview token in a browser.
   New exports: `localessTokenType()`, `localessTokenProblem()` and the type `LocalessTokenType`.
-  - `@localess/nuxt` (`token` and `serverToken`) and `@localess/astro`'s `localess()` run the same check at build time, and
-    `@localess/angular`'s `provideLocaless()` at startup. The Nuxt plugin also runs it on a `token` set at run time with
-    `NUXT_PUBLIC_LOCALESS_TOKEN`.
+  - `@localess/nuxt` (`serverToken`) and `@localess/astro`'s `localess()` run the same check at build time, and `@localess/angular`'s
+    `provideLocaless()` at startup.
   - `@localess/vue` and `@localess/react` (every entry point but `/vite`) re-export both functions and the type, for `@localess/nuxt` and
     for app builds.
 - **`@localess/react` and `@localess/svelte`: `localessInit()` is now `defineLocaless()`.** Rename the import and the call. In an app using
   `@localess/react/vite`, `import 'virtual:localess-init'` is now `import 'virtual:localess'`.
-- **`@localess/react`: setting up rendering and fetching are two calls, and only the one that fetches takes a token.** `localessInit()` did
-  both, so every app that hydrates shipped its token to the browser, where nothing used it.
+- **`@localess/react`, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`: setting up rendering and fetching are two calls, and only
+  the one that fetches takes a token.** `localessInit()`, and Vue's `Localess` plugin, did both, so every app that hydrates shipped its
+  token to the browser, where nothing used it.
   - `defineLocaless()`, the new name of `localessInit()`, takes `origin`, `spaceId`, `components`, `fallbackComponent`, `enableSync` and
     `debug`. It has no `token`, `version`, `cacheTTL`, `cache`, `fetch`, `fetchInit`, `retry` or `timeoutMs`, and returns nothing.
   - Fetch with a client you create: `export const client = localessClient({ origin, spaceId, token })`, now exported by `@localess/react`
-    too, in a server-only file, or in the browser when the app has no server. `getLocalessClient()` is removed: import your `client`.
+    too, in a server-only file, or in the browser when the app has no server. `@localess/react`'s `getLocalessClient()` is removed: import
+    your `client`.
   - `@localess/react/vite`'s `localess()` has no `token`, `version` or `cacheTTL`. Fetch in loaders and server functions with a client in a
     `*.server.ts` file, which may use a Preview token, so pages can show drafts. Prerendering imports the same file.
   - `useLocaless` and `useLocalessContent`, with their option and result types, are removed. In a browser-only app, fetch with a router
     loader, TanStack Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see
     `docs/browser-fetching.md` in the package.
+  - `@localess/svelte`: `getLocaless()` is removed. Import your `client`, and build asset URLs with the new `resolveAsset()`,
+    `resolveAssetOriginal()` and `resolveAssetDownload()`, as in React. `LocalessSvelteInitOptions` is now `LocalessOptions`.
+  - `@localess/vue`: replace `app.use(Localess, { … })` with `defineLocaless({ … })`, before the app mounts. The `Localess` plugin,
+    `useLocaless()`, `LOCALESS_INJECTION_KEY` and `LocalessVueInitOptions` (now `LocalessOptions`) are removed. Import your `client`, and
+    build asset URLs with the new `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()`. `renderRichText()` uses
+    `resolveAsset()` for the images of an asset by default, as in React.
+  - `@localess/nuxt`: the public `token` option is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`.
+    `serverToken` and `useLocalessServerClient()` stay. An app that fetches in the browser creates its own `localessClient()` with a Public
+    token: see `docs/fetching.md` in the package. `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
 - **`@localess/react/vite`: components from a folder are opt-in and matched by schema type name**
   ([ADR 016](docs/decisions/016-component-folders.md)).
   - `componentsDir` has no default: it read all of `src`, so routes, pages, tests and stories were registered, and under React Router v7
@@ -282,6 +292,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   read "could not found"). The same text is logged with `console.warn`, once per schema, and only when no fallback renders: React and
   Angular logged a `console.error` on every lookup, even when the fallback rendered, and Vue and Svelte logged nothing.
   **`@localess/angular` now renders the message** (`<ll-missing-component>`) where it rendered nothing.
+- **Editors can select a block that has no component** in `@localess/react`, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`. The
+  message and the fallback component get the block's `data-ll-id` and `data-ll-schema`, as a registered component does; the message had
+  neither, and `@localess/vue`'s fallback did not either.
 - **The packages are built with TypeScript 6.0** (was 5.9). A project on TypeScript 5.9 still type-checks against their declarations.
 - **The packages are tested with Vitest 5, and on SvelteKit 3, AnalogJS 3, Next.js 16.5 and Astro 7.5.** No peer range changes:
   `@localess/svelte` does not depend on SvelteKit, so SvelteKit 2 apps keep working. The docs follow the new majors: SvelteKit 3's `#lib`
@@ -464,9 +477,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - **Every framework package prints how it is configured**: origin, space, the token's type (never its value), version, components, fallback,
   Visual Editor, cache and debug, each enabled, disabled or marked `(default)`, with a `⚠` on a likely mistake such as no component
-  registered. `defineLocaless()` of React and Svelte, the Vue plugin and Angular's `provideLocaless()` print it once in development, in the
-  terminal on a server and collapsed in the browser's console, and in production with `debug: true` only. `@localess/react/vite`, the Nuxt
-  module and the Astro integration print it in the terminal when the dev server or a build starts.
+  registered. `defineLocaless()` of React, Svelte and Vue, `localessClient()` of the same packages with the client's part, and Angular's
+  `provideLocaless()` print it once in development, in the terminal on a server and collapsed in the browser's console, and in production
+  with `debug: true` only. `@localess/react/vite`, the Nuxt module and the Astro integration print it in the terminal when the dev server or
+  a build starts.
 - **`@localess/client`: `logLocalessConfig()`** and its type `LocalessConfigMessage`, the message above, for framework packages.
 - **`@localess/live-preview`: live edits carry what they point to.** The Visual Editor of Localess 5 sends each `input` and `change` with
   the `links`, `references` and `assets` of the edited data, so a link, reference or image picked in the editor can resolve before it is
@@ -530,12 +544,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/astro` exports `LocalessRichTextRenderers` and `LocalessRichTextHtmlOptions`.** The `renderers` prop of `LocalessRichText`
   could only be typed with a hand-written shape; type it as `LocalessRichTextRenderers<string>`, and `renderRichTextToHtml`'s options as
   `LocalessRichTextHtmlOptions`, both imported from `@localess/astro`.
-- **Asset URLs without a token: `localessAssets` in `@localess/client`, `useLocalessAssets()` in `@localess/vue` and `@localess/nuxt`.**
-  With only `serverToken`, the setup the Nuxt docs recommend, `useLocaless()` throws, yet the Vue and Nuxt docs built image URLs with
-  `useLocaless().assetLink(...)`. Asset URLs carry no token, so `localessAssets({ origin, spaceId })` now returns `assetLink`,
-  `assetOriginalLink` and `assetDownloadLink` with no client; `LocalessClient` extends its `LocalessAssets` type and builds the same URLs.
-  `@localess/vue`'s plugin always provides them, with or without a token, and `useLocalessAssets()` (auto-imported in Nuxt) reads them. The
-  Vue and Nuxt docs now build asset URLs with it, and the error `useLocaless()` throws without a token points to it.
+- **Asset URLs without a token: `localessAssets` in `@localess/client`.** Asset URLs carry no token, so
+  `localessAssets({ origin, spaceId })` now returns `assetLink`, `assetOriginalLink` and `assetDownloadLink` with no client;
+  `LocalessClient` extends its `LocalessAssets` type and builds the same URLs.
 - **`findReference` and `findAsset`, next to `findLink`, now defined in `@localess/model`.** `findReference<T>(references, reference)`
   returns the referenced document typed `Content<T>`, and `findAsset(assets, asset)` the asset's `AssetMetadata`; both return `undefined`
   for an empty field or a target the map does not hold, replacing the index lookups (`references?.[uri]`) the docs showed. `findLink` moved
@@ -554,8 +565,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   it from `@localess/vue`.
 - **`@localess/nuxt`: a `version` option**, as the other framework packages have. `version: 'draft'` in `nuxt.config.ts` makes
   `useLocalessServerClient()` read the latest drafts (with a Preview `serverToken`), so a preview deployment no longer passes
-  `version: 'draft'` on every call; a call's own `version` still overrides it. It goes to the private runtime config only: the browser
-  client's Public token cannot read drafts.
+  `version: 'draft'` on every call; a call's own `version` still overrides it. It goes to the private runtime config only, where
+  `NUXT_LOCALESS_VERSION=draft` sets it when the server starts, so one build serves the public site and the preview deployment.
 - **Every package exports every `@localess/model` type.** `@localess/client`, `@localess/schema` and each framework package (React's `/ssr`
   and `/rsc` too) re-export the whole model unchanged, with `export type * from '@localess/model'`, where each used to pick a different
   subset: `AssetMetadata`, `Locale`, `Space` and the `Schema*` types were missing from some. Import them from the package you already use;
@@ -593,7 +604,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `@localess/richtext`, `@localess/live-preview` and `@localess/model` moved too: `AGENTS.md` and `docs/` replace their `SKILL.md`. The
   client's docs add what its `SKILL.md` lacked: a slug with a leading or trailing `/` throws a `404` without a request, a page fetched by
   slug is tagged by slug for revalidation, and Next.js 16's `revalidateTag` takes a second argument; its README is now an overview that
-  links to them, as the Vue and Nuxt READMEs are. The Vue docs now say that the `Localess` plugin is needed in server-rendered apps too (it
+  links to them, as the Vue and Nuxt READMEs are. The Vue docs now say that `defineLocaless()` is needed in server-rendered apps too (it
   holds the component registry), and pass `links`, `references`, `assets` and `locale` to nested blocks in every example. The Nuxt docs say
   which `NUXT_` variables override each option. The Angular docs add rendering modes (SSR, prerendering, AnalogJS), drafts and the headers
   the Visual Editor needs, and fix two examples that failed: `onDocument` subscribed in a constructor, where a required input has no value
@@ -676,8 +687,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   itself is an object, so `data.cta && …` does not catch it.
 - **Every package: an empty asset field gave the URL `…/assets/null`.** Localess served an asset field left empty in the editor as
   `{ kind: 'asset', uri: null }` (or with no `uri`), until it began to leave such a field out, and documents published before still serve
-  it. `assetLink`, `assetOriginalLink` and `assetDownloadLink` (`@localess/client`, `@localess/vue`'s `useLocalessAssets()`,
-  `@localess/svelte`), `resolveAsset`, `resolveAssetOriginal` and `resolveAssetDownload` (`@localess/react`, `@localess/astro`), and
+  it. `assetLink`, `assetOriginalLink` and `assetDownloadLink` (`@localess/client`), `resolveAsset`, `resolveAssetOriginal` and
+  `resolveAssetDownload` (`@localess/react`, `@localess/svelte`, `@localess/vue`, `@localess/nuxt`, `@localess/astro`), and
   `@localess/angular`'s `llAsset`, `LocalessAssetService` and `SchemaComponent.assetUrl` built `…/assets/null` or `…/assets/undefined` from
   it, a broken image. They now return `''` for an empty field, and also take one left out (`undefined`), as `findLink` does; an invalid
   transform parameter still throws. The `uri` of `ContentAsset`, `ContentLink` and `ContentReference` stays typed `string`, as Localess
@@ -759,16 +770,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `NUXT_LOCALESS_CACHE_TTL=off`, or a negative number) left the server client caching for the default 300 seconds without a word. It now
   warns, naming the value. The docs said a `NUXT_` variable cannot set `cacheTTL` to `false`; it can, because Nuxt parses
   `NUXT_LOCALESS_CACHE_TTL=false` as `false`, and the docs now say so.
-- **`@localess/nuxt`: a build without a token failed, though the docs said to set tokens at run time.** The module threw when neither
-  `token` nor `serverToken` was in `nuxt.config.ts`, so a token supplied only where the server runs, through `NUXT_LOCALESS_SERVER_TOKEN` or
-  `NUXT_PUBLIC_LOCALESS_TOKEN`, could not be used. The build now warns instead, and `useLocalessServerClient()` throws when called without a
-  token, naming both ways to set one. A missing `origin` or `spaceId` still fails the build.
+- **`@localess/nuxt`: a build without a token failed, though the docs said to set tokens at run time.** The module threw when no token was
+  in `nuxt.config.ts`, so one supplied only where the server runs, through `NUXT_LOCALESS_SERVER_TOKEN`, could not be used. The build's
+  configuration message now says so instead, and `useLocalessServerClient()` throws when called without a token, naming both ways to set
+  one. A missing `origin` or `spaceId` still fails the build.
 - **`@localess/nuxt`: with only `serverToken`, every `LocalessComponent` rendered "could not find component".** The runtime plugin skipped
-  `@localess/vue`'s plugin without `token`, and that plugin holds the component registry. It is now always installed. `@localess/vue`'s
-  `Localess` plugin takes no `token` for this: it registers the components and the sync but creates no client, and `useLocaless()` throws,
-  saying the plugin was installed without a `token`. A `serverToken`-only setup, which keeps every token out of the browser, is now the
-  recommended one: the build no longer warns about it, and the Nuxt docs and playground set `token` only for code that fetches in the
-  browser.
+  `@localess/vue`'s setup, which holds the component registry, without the public `token`. It now always runs, and needs none.
 - **Two components with one key: the SDKs disagreed on which one renders, and none warned.** Two files with one name in different folders
   (`blocks/Hero.vue`, `sections/Hero.vue`), or two names that a non-`exact` `componentNaming` turns into one key (`HeroBanner`,
   `hero-banner`), kept the first in `@localess/nuxt` and the last in the `@localess/react`, `@localess/vue` and `@localess/astro` Vite

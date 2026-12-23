@@ -40,8 +40,8 @@ one version number (lockstep semver).
 | [`@localess/schema`](packages/schema)             | Programmatic schema definitions (`defineSchema`, `defineEnum`, `defineField`, `defineConfig`) with TypeScript content type inference, and validation. No dependencies beyond `@localess/model`.     |
 | [`@localess/react`](packages/react)               | React integration (incl. Next.js, React Router, TanStack Start). Dynamic component mapping, rich text, Visual Editor sync.                                                                          |
 | [`@localess/angular`](packages/angular)           | Angular integration. Components, directives, pipes, services, rich text, and Visual Editor sync.                                                                                                    |
-| [`@localess/vue`](packages/vue)                   | Vue 3 integration. Plugin, components, composables, Vite plugin, rich text, and Visual Editor sync. For Nuxt, use `@localess/nuxt`.                                                                 |
-| [`@localess/nuxt`](packages/nuxt)                 | Nuxt module wrapping `@localess/vue`. Config-driven setup, public/secret token split, component auto-registration, server client.                                                                   |
+| [`@localess/vue`](packages/vue)                   | Vue 3 integration. Components, composables, Vite plugin, rich text, and Visual Editor sync. For Nuxt, use `@localess/nuxt`.                                                                         |
+| [`@localess/nuxt`](packages/nuxt)                 | Nuxt module wrapping `@localess/vue`. Config-driven setup, a token that stays on the server, component auto-registration, server client.                                                            |
 | [`@localess/svelte`](packages/svelte)             | Svelte 5 integration (incl. SvelteKit). Components, stores, rich text, and Visual Editor sync.                                                                                                      |
 | [`@localess/astro`](packages/astro)               | Astro integration. Config-driven setup, native `.astro` components, rich text, and Visual Editor sync with live preview.                                                                            |
 | [`@localess/cli`](packages/cli)                   | Command-line interface. Manage translations, generate TypeScript types, pull/push/diff/validate schemas, and write the packages' agent docs into your project (`agents-md`).                        |
@@ -158,19 +158,32 @@ npm install @localess/vue
 ```
 
 ```ts
+// src/main.ts: renders, no token
+import { defineLocaless } from '@localess/vue';
 import { createApp } from 'vue';
-import { Localess } from '@localess/vue';
 
-createApp(App)
-  .use(Localess, {
-    origin: import.meta.env.VITE_LOCALESS_ORIGIN,
-    spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID,
-    token: import.meta.env.VITE_LOCALESS_TOKEN, // public token only
-    components: { page: PageComponent, button: ButtonComponent },
-    enableSync: true,
-  })
-  .mount('#app');
+defineLocaless({
+  origin: 'https://my-localess.web.app',
+  spaceId: 'your-space-id',
+  components: { page: PageComponent, button: ButtonComponent },
+  enableSync: true,
+});
+
+createApp(App).mount('#app');
 ```
+
+```ts
+// src/localess.ts: fetches, in the browser with a Public token
+import { localessClient } from '@localess/vue';
+
+export const client = localessClient({
+  origin: 'https://my-localess.web.app',
+  spaceId: 'your-space-id',
+  token: 'YOUR_PUBLIC_TOKEN',
+});
+```
+
+In a Nuxt app, use [`@localess/nuxt`](packages/nuxt/README.md) instead: it keeps the token on the server.
 
 → See the full [`@localess/vue` documentation](packages/vue/README.md)
 

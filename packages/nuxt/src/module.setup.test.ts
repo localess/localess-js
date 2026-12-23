@@ -53,17 +53,17 @@ describe('module setup — token placement', () => {
     vi.clearAllMocks();
   });
 
-  it('puts the public token in runtimeConfig.public.localess', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken' });
-
-    expect(nuxt.options.runtimeConfig.public.localess.token).toBe('pub_publictoken');
-  });
-
   it('keeps serverToken out of runtimeConfig.public entirely', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken', serverToken: 'prv_secrettoken' });
+    const nuxt = await setup({ ...baseOptions, serverToken: 'prv_secrettoken' });
 
     expect(nuxt.options.runtimeConfig.localess.serverToken).toBe('prv_secrettoken');
     expect(JSON.stringify(nuxt.options.runtimeConfig.public)).not.toContain('prv_secrettoken');
+  });
+
+  it('puts no `token` a config still has in the runtime config', async () => {
+    const nuxt = await setup({ ...baseOptions, token: 'prv_secrettoken' });
+
+    expect(JSON.stringify(nuxt.options.runtimeConfig)).not.toContain('prv_secrettoken');
   });
 
   it('puts version in the private runtime config only', async () => {
@@ -73,42 +73,15 @@ describe('module setup — token placement', () => {
     expect(nuxt.options.runtimeConfig.public.localess).not.toHaveProperty('version');
   });
 
-  it('never writes serverToken into public even when it is the only token', async () => {
-    const nuxt = await setup({ ...baseOptions, serverToken: 'prv_secrettoken' });
-
-    expect(JSON.stringify(nuxt.options.runtimeConfig.public)).not.toContain('prv_secrettoken');
-  });
-
-  it('does not warn when only serverToken is set', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    const nuxt = await setup({ ...baseOptions, serverToken: 'prv_secrettoken' });
-
-    expect(warn).not.toHaveBeenCalled();
-    expect(nuxt.options.runtimeConfig.public.localess.token).toBeUndefined();
-  });
-
-  it('does not warn when a public token is set', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    await setup({ ...baseOptions, token: 'pub_publictoken' });
-
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('warns, without failing, when neither token is set at build time', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
+  it('keeps the key of an unset serverToken, so NUXT_LOCALESS_SERVER_TOKEN can fill it at run time', async () => {
     const nuxt = await setup(baseOptions);
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('NUXT_LOCALESS_SERVER_TOKEN'));
     expect(nuxt.options.runtimeConfig.localess).toHaveProperty('serverToken');
-    expect(nuxt.options.runtimeConfig.public.localess).toHaveProperty('token');
   });
 
   it('fails when origin or spaceId is missing', async () => {
-    await expect(setup({ spaceId: 'space-1', token: 'pub_t' })).rejects.toThrow(/origin/);
-    await expect(setup({ origin: 'https://cms.example.com', token: 'pub_t' })).rejects.toThrow(/spaceId/);
+    await expect(setup({ spaceId: 'space-1' })).rejects.toThrow(/origin/);
+    await expect(setup({ origin: 'https://cms.example.com' })).rejects.toThrow(/spaceId/);
   });
 });
 
@@ -137,12 +110,11 @@ describe('module setup — configuration message', () => {
     return loggerLog.mock.calls[0]?.[0];
   }
 
-  it('prints both token types, never their values, and the registered components', async () => {
+  it('prints the type of the token, never its value, and the registered components', async () => {
     await writeFile(join(dir, 'Hero.vue'), '');
     await writeFile(join(dir, 'Chart.server.vue'), '');
 
     const message = await printed({
-      token: 'pub_publictoken',
       serverToken: 'prv_secrettoken',
       componentsDir: dir,
       components: { card: 'Hero.vue' },
@@ -151,17 +123,18 @@ describe('module setup — configuration message', () => {
     });
 
     expect(message).toMatch(/^\[Localess\] @localess\/nuxt /);
-    expect(message).toMatch(/ Token +Public, published content only\n/);
-    expect(message).toMatch(/ Server token +Preview, can read drafts\n/);
+    expect(message).toMatch(/ Token +Preview, can read drafts\n/);
+    expect(message).toMatch(/ Version +published \(default\)\n/);
+    expect(message).toMatch(/ Cache +5 minutes \(default\)\n/);
     expect(message).toContain(`1 from ${dir}, 1 set by hand`);
     expect(message).toContain('disabled: unknown blocks render nothing');
     expect(message).toMatch(/ Visual Editor +enabled\n/);
     expect(message).toMatch(/ Debug +disabled \(default\)\n/);
-    expect(message).not.toMatch(/publictoken|secrettoken/);
+    expect(message).not.toMatch(/secrettoken/);
   });
 
   it('says a build cannot see a token set at run time', async () => {
-    expect(await printed({ serverToken: 'prv_secrettoken' }, { dev: false })).toMatch(/ Token +not set at build time\n/);
+    expect(await printed({}, { dev: false })).toMatch(/ Token +not set at build time: `NUXT_LOCALESS_SERVER_TOKEN` sets it at run time\n/);
   });
 
   it('warns about a componentsDir that does not exist', async () => {
@@ -178,25 +151,23 @@ describe('module setup — configuration message', () => {
 });
 
 describe('module setup — token types', () => {
-  it('fails the build for a Management token or an unprefixed value in either option', async () => {
-    await expect(setup({ ...baseOptions, token: 'mgt_managementtoken' })).rejects.toThrow(/`token`: .*Management token/);
+  it('fails the build for a Management token or an unprefixed value', async () => {
     await expect(setup({ ...baseOptions, serverToken: 'mgt_managementtoken' })).rejects.toThrow(/`serverToken`: .*Management token/);
     await expect(setup({ ...baseOptions, serverToken: 'old-token' })).rejects.toThrow(/`serverToken`: .*not a Localess API token/);
   });
 
-  it('accepts a Public and a Preview token in either option', async () => {
+  it('accepts a Public and a Preview token', async () => {
     for (const token of ['pub_publictoken', 'prv_previewtoken']) {
-      await expect(setup({ ...baseOptions, token }), `token ${token}`).resolves.toBeDefined();
-      await expect(setup({ ...baseOptions, serverToken: token }), `serverToken ${token}`).resolves.toBeDefined();
+      await expect(setup({ ...baseOptions, serverToken: token }), token).resolves.toBeDefined();
     }
   });
 
-  it('fails the build for drafts with a Public `serverToken`, and only the server client reads drafts', async () => {
+  it('fails the build for drafts with a Public `serverToken`', async () => {
     const drafts = { ...baseOptions, version: 'draft' };
     await expect(setup({ ...drafts, serverToken: 'pub_publictoken' })).rejects.toThrow(
       /`serverToken`: `version: 'draft'` needs a Preview token/
     );
-    await expect(setup({ ...drafts, serverToken: 'prv_previewtoken', token: 'pub_publictoken' })).resolves.toBeDefined();
+    await expect(setup({ ...drafts, serverToken: 'prv_previewtoken' })).resolves.toBeDefined();
   });
 });
 
@@ -206,36 +177,43 @@ describe('module setup — wiring', () => {
   });
 
   it('registers the runtime plugin', async () => {
-    await setup({ ...baseOptions, token: 'pub_publictoken' });
+    await setup({ ...baseOptions });
 
     expect(kit.addPlugin).toHaveBeenCalledWith('/resolved/runtime/plugin');
   });
 
   it('aliases #localess/server in both the app and nitro graphs', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken' });
+    const nuxt = await setup({ ...baseOptions });
 
     expect(nuxt.options.alias['#localess/server']).toBe('/resolved/runtime/server/index');
     expect(nuxt.hook).toHaveBeenCalledWith('nitro:config', expect.any(Function));
   });
 
-  it('auto-imports useLocaless and auto-registers LocalessDocument', async () => {
-    await setup({ ...baseOptions, token: 'pub_publictoken' });
+  it('auto-imports the composables and helpers, and auto-registers LocalessDocument', async () => {
+    await setup({ ...baseOptions });
 
-    expect(kit.addImports).toHaveBeenCalledWith(expect.objectContaining({ name: 'useLocaless', from: '@localess/vue' }));
-    for (const name of ['findLink', 'findReference', 'findAsset', 'useLocalessAssets']) {
+    for (const name of [
+      'findLink',
+      'findReference',
+      'findAsset',
+      'resolveAsset',
+      'resolveAssetOriginal',
+      'resolveAssetDownload',
+      'useLocalessSync',
+    ]) {
       expect(kit.addImports).toHaveBeenCalledWith(expect.objectContaining({ name, from: '@localess/vue' }));
     }
     expect(kit.addComponent).toHaveBeenCalledWith(expect.objectContaining({ name: 'LocalessDocument', filePath: '@localess/vue' }));
   });
 
   it('keeps the component options out of runtimeConfig entirely: they are applied when the registry is generated', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken', componentsDir: '~/components/localess' });
+    const nuxt = await setup({ ...baseOptions, componentsDir: '~/components/localess' });
 
     expect(JSON.stringify(nuxt.options.runtimeConfig)).not.toContain('components');
   });
 
   it('transpiles @localess/vue', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken' });
+    const nuxt = await setup({ ...baseOptions });
 
     expect(nuxt.options.build.transpile).toContain('@localess/vue');
   });
@@ -247,7 +225,7 @@ describe('module setup — devtools', () => {
   });
 
   it('registers the dev route and a DevTools tab in dev', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken' });
+    const nuxt = await setup({ ...baseOptions });
 
     expect(kit.addDevServerHandler).toHaveBeenCalledWith(expect.objectContaining({ route: '/__localess' }));
     expect(nuxt.hook).toHaveBeenCalledWith('devtools:customTabs', expect.any(Function));
@@ -256,20 +234,20 @@ describe('module setup — devtools', () => {
   it('registers nothing outside dev', async () => {
     const nuxt = createNuxt();
     nuxt.options.dev = false;
-    await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions, token: 'pub_publictoken' }, nuxt);
+    await moduleDefinition.setup({ ...moduleDefinition.defaults, ...baseOptions }, nuxt);
 
     expect(kit.addDevServerHandler).not.toHaveBeenCalled();
     expect(nuxt.hook).not.toHaveBeenCalledWith('devtools:customTabs', expect.any(Function));
   });
 
   it('can be turned off with devtools: false', async () => {
-    await setup({ ...baseOptions, token: 'pub_publictoken', devtools: false });
+    await setup({ ...baseOptions, devtools: false });
 
     expect(kit.addDevServerHandler).not.toHaveBeenCalled();
   });
 
   it('pushes a tab pointing at the dev route', async () => {
-    const nuxt = await setup({ ...baseOptions, token: 'pub_publictoken' });
+    const nuxt = await setup({ ...baseOptions });
     const push = nuxt.hook.mock.calls.find((call: unknown[]) => call[0] === 'devtools:customTabs')![1] as (tabs: unknown[]) => void;
     const tabs: unknown[] = [];
     push(tabs);

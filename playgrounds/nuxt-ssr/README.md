@@ -5,10 +5,10 @@ wraps `@localess/vue`. TailwindCSS for styling.
 
 ## What this demonstrates
 
-- Config-driven setup: the `localess` options in `nuxt.config.ts` install the `Localess` plugin, so there is no plugin file of your own
-- Server-side fetching with `useLocalessServerClient()` (from `#localess/server`) in `server/api/content.ts`, using the **secret**
-  `serverToken`. It stays in the server's runtime config and never reaches the client bundle. There is no public `token`, since nothing
-  fetches in the browser
+- Config-driven setup: the `localess` options in `nuxt.config.ts` set up rendering and the server's client, so there is no plugin file of
+  your own
+- Server-side fetching with `useLocalessServerClient()` (from `#localess/server`) in `server/api/content.ts`, using `serverToken`, a Preview
+  token. It stays in the server's runtime config, so no token is in what a visitor downloads
 - Components registered from `app/components/localess/` by `componentsDir`, with no registry to keep: `Page.vue` and `Button.vue` render the
   `Page` and `Button` schemas, and `TeaserCard.vue` the schema `teaser-card`, matched by its type name
 - The Nuxt cases of a component folder, on the mock's `components` page. `ClientNote.client.vue` renders in the browser only.
@@ -18,7 +18,7 @@ wraps `@localess/vue`. TailwindCSS for styling.
 - The mock's field-kind documents (`fields/plain`, `fields/translated`, `nested`, `fields/edge-cases`, `targets/*`): `Fields.vue`,
   `Card.vue`, `Level.vue` and `Target.vue` each serve several schemas through `components` entries next to `componentsDir` (`fieldsplain`
   and `fieldsi18n`, `nestedpage` and `level1` to `level5`, …), and `Edgecases.vue` serves `edgecases` by its name. They resolve links,
-  references and assets with `findLink`, `findReference`, `findAsset` and `useLocalessAssets()`, and pass `locale` down to nested blocks
+  references and assets with `findLink`, `findReference`, `findAsset` and `resolveAsset()`, and pass `locale` down to nested blocks
 - `<LocalessDocument>` picking up the Visual Editor's live `input`/`change` events automatically, since `enableSync` is on
 - A catch-all page (`app/pages/[...slug].vue`) resolving any CMS slug, returning Nuxt's built-in error page (`createError`) when the content
   doesn't exist
@@ -46,10 +46,25 @@ npm run dev
 
 Open the local URL printed in the terminal (Vite's default is `http://localhost:3000`).
 
+## Preview deployment
+
+Editors need to see drafts, visitors must not. So a real site is deployed twice: the public site, and a preview deployment that editors open
+in the Visual Editor. Nuxt replaces the module's options with variables when the server starts, so one build can serve as either:
+
+```bash
+npm run build
+NUXT_LOCALESS_VERSION=draft NUXT_LOCALESS_CACHE_TTL=false node .output/server/index.mjs
+```
+
+The server's client then reads drafts and keeps no cache, so a reload shows what was just saved. With the mock, Home's title ends in
+"(draft)", and `/en/blog/upcoming`, which was never published, is a page instead of a 404. Drafts need a Preview token. This playground uses
+one for both; a real public site can use a Public token, and would turn `enableSync` on in the preview deployment only, with
+`NUXT_PUBLIC_LOCALESS_ENABLE_SYNC=true`.
+
 ## Point it at your own Localess space
 
 Edit the `localess` options in `nuxt.config.ts` — replace `origin`, `spaceId`, and `serverToken` (pre-filled with the mock Localess API's
-values) with your own. `serverToken` stays on the server; set it with the `LOCALESS_TOKEN` environment variable rather than in the file.
+values) with your own. `serverToken` stays on the server; set it with the `LOCALESS_API_TOKEN` environment variable rather than in the file.
 
 Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
@@ -59,7 +74,7 @@ Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's def
 | File                          | Shows                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nuxt.config.ts`              | The `localess` module options: origin, space, `serverToken`, `componentsDir`, `fallbackComponent`, `enableSync`                                                                                                                                                                                                        |
-| `server/api/content.ts`       | `useLocalessServerClient()` fetch with the secret token, locale/slug resolution, 404 handling                                                                                                                                                                                                                          |
+| `server/api/content.ts`       | `useLocalessServerClient()` fetch, locale/slug resolution, 404 handling                                                                                                                                                                                                                                                |
 | `app/components/localess/`    | The schema components, registered by `componentsDir`; `localessEditable`, `LocalessComponent`, `LocalessRichText`                                                                                                                                                                                                      |
 | `app/pages/[...slug].vue`     | `<LocalessDocument>` for live-synced rendering                                                                                                                                                                                                                                                                         |
 | `app/app.vue`                 | Active-locale nav + theme toggle                                                                                                                                                                                                                                                                                       |

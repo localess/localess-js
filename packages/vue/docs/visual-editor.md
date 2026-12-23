@@ -5,9 +5,9 @@ iframe.
 
 ## Turning it on
 
-Pass `enableSync: true` to the `Localess` plugin. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor
-apart), it loads the Localess sync script into `<head>`, and `LocalessDocument`, `useLocalessSync` and `localessSyncOnDocument` start
-receiving editor events. Outside an iframe, or on the server, nothing loads and they do nothing.
+Pass `enableSync: true` to `defineLocaless()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart),
+it loads the Localess sync script into `<head>`, and `LocalessDocument`, `useLocalessSync` and `localessSyncOnDocument` start receiving
+editor events. Outside an iframe, or on the server, nothing loads and they do nothing.
 
 Turn it on only on the deployment editors use, with a variable of your own: `enableSync: import.meta.env.VITE_LOCALESS_PREVIEW === 'true'`.
 Not `import.meta.env.PROD`: a deployed preview is a production build too.
@@ -17,7 +17,7 @@ is on, and do nothing outside the editor.
 
 ## Drafts
 
-The plugin's token is a Public token, which reads published content only. What that means for the page the editor opens:
+An app that fetches in the browser has a Public token, which reads published content only. What that means for the page the editor opens:
 
 - **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
   connects, and `LocalessDocument` shows the draft.
@@ -35,7 +35,7 @@ The Visual Editor is the Localess app, at your Localess `origin`. It shows the p
 - **`Content-Security-Policy`**, if you send one, needs the Localess origin in:
   - `frame-ancestors`, so the editor may frame the site;
   - `script-src`, for the sync script;
-  - `connect-src`, for content the browser fetches through `useLocaless()`;
+  - `connect-src`, for content the browser fetches;
   - `img-src` (and `media-src` for video), if you render assets from it.
 
 Set these on the preview deployment only, in your host's or server's configuration, merged into any policy you already send.

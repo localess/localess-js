@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { useLocaless } from '@localess/vue';
 import { computed, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 
 import ThemeToggle from '@/components/ThemeToggle.vue';
+import { client } from '@/localess';
 import { localeName, LOCALES, SPACE_DEFAULT_LOCALE } from '@/utils/locales';
 import { resolveLocaleAndSlug } from '@/utils/route';
 
 const route = useRoute();
-const client = useLocaless();
 const locale = computed(() => resolveLocaleAndSlug(route.path).locale);
 const translations = ref<Record<string, string>>();
 

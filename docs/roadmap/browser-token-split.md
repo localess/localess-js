@@ -1,6 +1,6 @@
 # Split the setup from the client
 
-**Status:** In progress: React and Svelte are done, Vue is next · **Spans:** SDK (this repo) only, so it has no platform F-number
+**Status:** In progress: React, Svelte, Vue and Nuxt are done · **Spans:** SDK (this repo) only, so it has no platform F-number
 **Recorded:** 2026-12-20, from the token review; replanned 2026-12-23. Replaces the earlier plan, an optional `token` in `localessInit()`
 and a `serverToken` in React's Vite plugin.
 
@@ -43,9 +43,11 @@ given a client: a router's loader, TanStack Query or SWR does the job, as Storyb
    drafts on the server ([playground-drafts.md](playground-drafts.md)).
 2. **Done:** Svelte, with its three playgrounds. `getLocaless()` is gone, and components build asset URLs with `resolveAsset(asset)`, as in
    React.
-3. Proposed: Vue. The plugin already works without a token; its `token` option would go away. Decided: the same names in every framework, so
-   `resolveAsset` there too.
-4. Nuxt and Astro keep their config file, which creates the client on the server. Angular is reviewed separately.
+3. **Done:** Vue, with `vue-spa`. The same names as in React, `resolveAsset` too: `defineLocaless()` replaces the `Localess` plugin, and
+   `useLocaless()` and `useLocalessAssets()` are gone.
+4. **Done:** Nuxt keeps its config file, whose one token, `serverToken`, stays on the server. The public `token` option is gone: an app that
+   fetches in the browser creates its own client.
+5. Astro keeps its config file too, which creates the client on the server. Angular is reviewed separately.
 
 **The check that it holds:** `npm run test:playgrounds` fails for any token in a file a browser loads, except in the playgrounds marked
 `publicTokenInBrowser` (Angular and Analog) and the browser-only apps.

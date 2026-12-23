@@ -11,24 +11,19 @@ const base = {
 };
 
 describe('buildDevtoolsPayload', () => {
-  it('reports token presence without ever carrying the values', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 'public-secret-value', serverToken: 'server-secret-value' });
+  it('reports token presence without ever carrying the value', () => {
+    const payload = buildDevtoolsPayload({ ...base, serverToken: 'server-secret-value' });
 
-    expect(payload.hasPublicToken).toBe(true);
     expect(payload.hasServerToken).toBe(true);
-    expect(JSON.stringify(payload)).not.toContain('public-secret-value');
     expect(JSON.stringify(payload)).not.toContain('server-secret-value');
   });
 
   it('reports a missing token as absent', () => {
-    const payload = buildDevtoolsPayload({ ...base, serverToken: 's' });
-
-    expect(payload.hasPublicToken).toBe(false);
-    expect(payload.hasServerToken).toBe(true);
+    expect(buildDevtoolsPayload(base).hasServerToken).toBe(false);
   });
 
   it('derives the schema name from the file name', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/app/components/localess/hero-banner.vue'] });
+    const payload = buildDevtoolsPayload({ ...base, files: ['/app/components/localess/hero-banner.vue'] });
 
     expect(payload.components).toEqual([
       { file: '/app/components/localess/hero-banner.vue', key: 'hero-banner', resolvesAs: 'HeroBanner', ignored: false },
@@ -36,7 +31,7 @@ describe('buildDevtoolsPayload', () => {
   });
 
   it('drops mode suffixes, and marks a server component not registered', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/Map.client.vue', '/c/Chart.server.vue'] });
+    const payload = buildDevtoolsPayload({ ...base, files: ['/c/Map.client.vue', '/c/Chart.server.vue'] });
 
     expect(payload.components.map(c => [c.key, c.ignored])).toEqual([
       ['Map', false],
@@ -45,7 +40,7 @@ describe('buildDevtoolsPayload', () => {
   });
 
   it('marks entries that came from the components override map', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', overrides: { Hero: 'blocks/Hero.vue' } });
+    const payload = buildDevtoolsPayload({ ...base, overrides: { Hero: 'blocks/Hero.vue' } });
 
     expect(payload.components).toEqual([{ file: 'blocks/Hero.vue', key: 'Hero', resolvesAs: 'Hero', override: true, ignored: false }]);
   });
@@ -55,7 +50,7 @@ describe('buildDevtoolsPayload', () => {
   });
 
   it('handles Windows paths', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['C:\\app\\components\\localess\\Page.vue'] });
+    const payload = buildDevtoolsPayload({ ...base, files: ['C:\\app\\components\\localess\\Page.vue'] });
 
     expect(payload.components[0].key).toBe('Page');
   });
@@ -63,14 +58,14 @@ describe('buildDevtoolsPayload', () => {
 
 describe('collisions in the payload', () => {
   it('reports two files with one schema name, and marks the second not registered', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] });
+    const payload = buildDevtoolsPayload({ ...base, files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] });
 
     expect(payload.collisions).toEqual([{ key: 'HeroBanner', kept: '/c/HeroBanner.vue', ignored: '/c/hero-banner.vue' }]);
     expect(payload.components.map(c => c.ignored)).toEqual([false, true]);
   });
 
   it('does not report an override replacing a file', () => {
-    const payload = buildDevtoolsPayload({ ...base, token: 't', files: ['/c/Page.vue'], overrides: { Page: 'blocks/Custom.vue' } });
+    const payload = buildDevtoolsPayload({ ...base, files: ['/c/Page.vue'], overrides: { Page: 'blocks/Custom.vue' } });
 
     expect(payload.collisions).toEqual([]);
     expect(payload.components.find(c => c.override)?.ignored).toBe(false);
@@ -81,7 +76,6 @@ describe('collisions in the payload', () => {
 describe('renderDevtoolsPage', () => {
   const payload = buildDevtoolsPayload({
     ...base,
-    token: 'public-secret-value',
     serverToken: 'server-secret-value',
     files: ['/app/components/localess/page.vue', '/app/components/localess/button.vue'],
   });
@@ -89,7 +83,6 @@ describe('renderDevtoolsPage', () => {
   it('never renders a token value', () => {
     const html = renderDevtoolsPage(payload);
 
-    expect(html).not.toContain('public-secret-value');
     expect(html).not.toContain('server-secret-value');
     expect(html).toContain('configured');
   });
@@ -118,13 +111,13 @@ describe('renderDevtoolsPage', () => {
   });
 
   it('says so when the directory yielded nothing', () => {
-    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, token: 't' }));
+    const html = renderDevtoolsPage(buildDevtoolsPayload(base));
 
     expect(html).toContain('No components found');
   });
 
   it('warns about a collision, naming both keys', () => {
-    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, token: 't', files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] }));
+    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, files: ['/c/HeroBanner.vue', '/c/hero-banner.vue'] }));
 
     expect(html).toContain('Naming collision');
     expect(html).toContain('<code>/c/HeroBanner.vue</code> is used, <code>/c/hero-banner.vue</code> is ignored');
@@ -135,7 +128,7 @@ describe('renderDevtoolsPage', () => {
   });
 
   it('escapes values rather than injecting them as markup', () => {
-    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, token: 't', spaceId: '<img src=x onerror=alert(1)>' }));
+    const html = renderDevtoolsPage(buildDevtoolsPayload({ ...base, spaceId: '<img src=x onerror=alert(1)>' }));
 
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x');

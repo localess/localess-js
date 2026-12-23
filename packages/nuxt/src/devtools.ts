@@ -21,9 +21,7 @@ export interface DevtoolsComponent {
 export interface DevtoolsPayload {
   origin: string;
   spaceId: string;
-  /** Whether a public token is configured — never the value. */
-  hasPublicToken: boolean;
-  /** Whether a secret server token is configured — never the value. */
+  /** Whether `serverToken` is configured — never the value. */
   hasServerToken: boolean;
   /** The resolved folder, or `undefined` when `componentsDir` is not set. */
   componentsDir?: string;
@@ -48,7 +46,6 @@ function escapeHtml(value: string): string {
 export function buildDevtoolsPayload(options: {
   origin: string;
   spaceId: string;
-  token?: string;
   serverToken?: string;
   componentsDir?: string;
   files: string[];
@@ -76,7 +73,6 @@ export function buildDevtoolsPayload(options: {
   return {
     origin: options.origin,
     spaceId: options.spaceId,
-    hasPublicToken: Boolean(options.token),
     hasServerToken: Boolean(options.serverToken),
     componentsDir: options.componentsDir,
     components: [...discovered, ...overrides],
@@ -92,9 +88,6 @@ export function buildDevtoolsPayload(options: {
  * with the component directory as files are added or removed.
  */
 export function renderDevtoolsPage(payload: DevtoolsPayload): string {
-  const tokenRow = (label: string, present: boolean, note: string) =>
-    `<tr><th>${label}</th><td>${present ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">${escapeHtml(note)}</span></td></tr>`;
-
   const componentRows = payload.components.length
     ? payload.components
         .map(
@@ -150,8 +143,7 @@ export function renderDevtoolsPage(payload: DevtoolsPayload): string {
   <table>
     <tr><th>Origin</th><td><code>${escapeHtml(payload.origin)}</code></td></tr>
     <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Studio</a></td></tr>
-    ${tokenRow('Public token', payload.hasPublicToken, 'reaches the browser; enables useLocaless()')}
-    ${tokenRow('Server token', payload.hasServerToken, 'server only; enables useLocalessServerClient()')}
+    <tr><th>Server token</th><td>${payload.hasServerToken ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">server only; useLocalessServerClient() fetches with it</span></td></tr>
     <tr><th>Components dir</th><td>${payload.componentsDir ? `<code>${escapeHtml(payload.componentsDir)}</code>` : '<span class="off">not set</span>'}</td></tr>
   </table>
 

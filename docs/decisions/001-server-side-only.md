@@ -140,11 +140,11 @@ recommendation of this ADR is unchanged; only its enforcement is.
 
 Refusing a Preview token in the browser is planned again for later: [`docs/roadmap/token-type-guard.md`](../roadmap/token-type-guard.md).
 
-## Amendment (2026-12-23): in `@localess/react` and `@localess/svelte`, the setup and the client are two calls
+## Amendment (2026-12-23): in React, Svelte, Vue and Nuxt, the setup and the client are two calls
 
 One `localessInit()` registered the components and created the client. The browser needs the first in every app that hydrates and the second
 only where it fetches, so every such app shipped a token nothing there used. This replaces what is said above about `@localess/react`, its
-Vite plugin and `@localess/svelte`.
+Vite plugin, `@localess/svelte`, `@localess/vue` and `@localess/nuxt`.
 
 **Rule.** `defineLocaless()`, the new name of `localessInit()`, and `@localess/react/vite`'s `localess()` set up rendering: the space, the
 components, live editing. They take no token and no client, and return nothing. `localessClient()` fetches and always takes a token; the app
@@ -161,4 +161,7 @@ creates it, in a server-only file, or in the browser when the app has no server.
   whose browser is given one.
 - In `@localess/svelte`, `getLocaless()` is removed too, with the Svelte context it read. Components build asset addresses with
   `resolveAsset()`, as in React, which needs no token.
-- `@localess/vue` follows ([`docs/roadmap/browser-token-split.md`](../roadmap/browser-token-split.md)).
+- `@localess/vue` has the same calls: `defineLocaless()` replaces the `Localess` plugin, and `useLocaless()`, `useLocalessAssets()` and the
+  injection keys are removed.
+- `@localess/nuxt` calls `defineLocaless()` for the app. Its `serverToken` stays in the private runtime config, and its public `token`
+  option is removed: an app that fetches in the browser creates its own `localessClient()` with a Public token.

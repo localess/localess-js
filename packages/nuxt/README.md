@@ -9,7 +9,7 @@
 # @localess/nuxt
 
 The Nuxt module for [Localess](https://localess.app). Add one entry to `modules`, configure your space, and you get auto-registered schema
-components, a server-side client that keeps your secret token on the server, and Visual Editor live sync.
+components, a server-side client that keeps your token on the server, and Visual Editor live sync.
 
 It wraps [`@localess/vue`](../vue) — Nuxt is Vue, so the components, composables and helpers are that package's, and you import them from
 `@localess/vue`. This module is the wiring. See [ADR 011](../../docs/decisions/011-nuxt-module-depends-on-vue.md).
@@ -48,7 +48,7 @@ export default defineNuxtConfig({
     spaceId: 'MmaT4DL0kJ6nXIILUcQF',
 
     // Stays on the server, read only by useLocalessServerClient().
-    serverToken: process.env.LOCALESS_TOKEN,
+    serverToken: process.env.LOCALESS_API_TOKEN,
 
     // Components are registered from this folder: Page.vue serves the schema Page.
     componentsDir: '~/components/localess',
@@ -63,30 +63,22 @@ export default defineNuxtConfig({
 | --------------- | --------- | --------------------------------------------------------------------------------------- |
 | `origin`        | —         | Your Localess instance URL                                                              |
 | `spaceId`       | —         | The space to read from                                                                  |
-| `token`         | —         | **Public** token, exposed to the browser; only for `useLocaless()`                      |
-| `serverToken`   | —         | **Secret** token, server-only                                                           |
+| `serverToken`   | —         | The token `useLocalessServerClient()` fetches with; stays on the server                 |
 | `version`       | published | `'draft'` makes `useLocalessServerClient()` read drafts (needs a Preview `serverToken`) |
 | `componentsDir` | none      | Folder of schema components; unset, no folder is read                                   |
 | `enableSync`    | `false`   | Visual Editor live sync                                                                 |
 
 ---
 
-## The two-token split
+## The token stays on the server
 
-This is the part worth understanding, because it's what keeps your tokens out of the browser.
+`serverToken` is the module's only token. It goes to Nuxt's private runtime config, and only `useLocalessServerClient()` reads it, so it can
+be a **Preview** token, which reads drafts. Components, asset URLs and live editing need no token, so none is in what a visitor downloads.
 
-- **`serverToken`** is secret and **never leaves the server**. Only `useLocalessServerClient()` can read it.
-- **`token`** is public and **reaches the browser**. It's read-only and limited to published content and translations. `useLocaless()` uses
-  it for client-side fetching.
+It can also arrive when the server starts, from `NUXT_LOCALESS_SERVER_TOKEN`, so the build never has to see it.
 
-**Set only `serverToken`** unless code in the browser fetches from Localess: fetch in server routes, and no token reaches the browser.
-`<LocalessComponent>` renders your components either way; without `token`, only `useLocaless()` throws, and `useLocalessAssets()` still
-builds asset URLs. Add `token` when you do need client-side fetching, and remember that anyone can read it.
-
-Either token can also arrive when the server starts, from `NUXT_LOCALESS_SERVER_TOKEN` or `NUXT_PUBLIC_LOCALESS_TOKEN`, so the build never
-has to see it: with neither set at build time, the module only warns.
-
-> Never put a Preview token in `token`. Everything in `token` ends up in the page by design.
+An app that has to fetch in the browser creates a client of its own, with a **Public** token:
+[fetching.md](./docs/fetching.md#in-the-browser).
 
 ---
 
@@ -200,7 +192,7 @@ the preview and land on the right field.
 
 | File                                            | Covers                                                                                                                                 |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | Install, every module option, the token split, runtime config and environment variables                                                |
+| [setup.md](./docs/setup.md)                     | Install, every module option, the token, runtime config and environment variables                                                      |
 | [fetching.md](./docs/fetching.md)               | `useLocalessServerClient()` in server routes, a catch-all page, locales, 404s, caching, fetching in the browser                        |
 | [components.md](./docs/components.md)           | Component registration and which schema a file serves, overrides, `fallbackComponent`, DevTools, `LocalessDocument`, schema components |
 | [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                                                  |

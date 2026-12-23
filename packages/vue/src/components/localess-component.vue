@@ -17,6 +17,6 @@ const missing = computed(() => (resolved.value || fallback.value || fallback.val
 
 <template>
   <component :is="resolved" v-if="resolved" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" v-bind="localessEditable(data)" />
-  <component :is="fallback" v-else-if="fallback" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" />
-  <p v-else-if="missing">No component for schema <b>{{ missing.schema }}</b>. Add a <b>{{ missing.typeName }}</b> component to <code>componentsDir</code>, or register one for <b>{{ missing.schema }}</b> in <code>components</code>.</p>
+  <component :is="fallback" v-else-if="fallback" :data="data" :assets="assets" :links="links" :references="references" :locale="locale" v-bind="localessEditable(data)" />
+  <p v-else-if="missing" v-bind="localessEditable(data)">No component for schema <b>{{ missing.schema }}</b>. Add a <b>{{ missing.typeName }}</b> component to <code>componentsDir</code>, or register one for <b>{{ missing.schema }}</b> in <code>components</code>.</p>
 </template>

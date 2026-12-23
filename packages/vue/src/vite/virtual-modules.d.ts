@@ -11,6 +11,6 @@
 declare module 'virtual:localess-vue-components' {
   import type { Component } from 'vue';
 
-  /** The components registered from `componentsDir` and `components`, by schema id: pass it as the `Localess` plugin's `components`. */
+  /** The components registered from `componentsDir` and `components`, by schema id: pass it as `components` to `defineLocaless()`. */
   export const localessComponents: Record<string, Component>;
 }

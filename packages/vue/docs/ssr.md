@@ -3,19 +3,17 @@
 `@localess/vue` renders; it does not decide where content is fetched. In a server-rendered app, fetch on the server with a client of your
 own, and pass the result to `LocalessDocument` the way your framework passes server data to the page.
 
-For Nuxt, `@localess/nuxt` does all of this from `nuxt.config.ts`, with the token split built in. This page is for Vue SSR set up by hand,
-or a Nuxt app that does not use the module.
+For Nuxt, `@localess/nuxt` does all of this from `nuxt.config.ts`, with the token kept on the server. This page is for Vue SSR set up by
+hand, or a Nuxt app that does not use the module.
 
-## Two clients, two tokens
+## Two calls, two places
 
-| Client                                               | Token                         | Lives in                          |
-| ---------------------------------------------------- | ----------------------------- | --------------------------------- |
-| `localessClient(...)`, created in a server-only file | Public, or Preview for drafts | the server                        |
-| The `Localess` plugin's                              | none, or Public               | the server and the browser bundle |
+| Call                                         | Token                         | Runs                             |
+| -------------------------------------------- | ----------------------------- | -------------------------------- |
+| `localessClient(...)`, in a server-only file | Public, or Preview for drafts | on the server                    |
+| `defineLocaless(...)`                        | none                          | on the server and in the browser |
 
-The plugin is still needed: it holds the component registry (`docs/setup.md`). Give it no `token` unless browser code fetches through
-`useLocaless()`: a token passed to it ends up in the browser bundle, and even a Public token, which reads published content only, is then
-readable by anyone.
+No token is then in what a visitor downloads. `defineLocaless()` is needed on both sides: it holds the component registry (`docs/setup.md`).
 
 ```typescript
 // server/localess.ts: imported only by server code
@@ -26,7 +24,7 @@ const isPreview = process.env.LOCALESS_PREVIEW === 'true';
 export const localess = localessClient({
   origin: process.env.LOCALESS_ORIGIN!,
   spaceId: process.env.LOCALESS_SPACE_ID!,
-  token: process.env.LOCALESS_SERVER_TOKEN!, // Preview token on the preview deployment
+  token: process.env.LOCALESS_API_TOKEN!, // Preview token on the preview deployment
   version: isPreview ? 'draft' : undefined,
   cacheTTL: isPreview ? false : 300,
 });
@@ -79,16 +77,16 @@ if (error.value) {
 `fatal: true` shows Nuxt's error page after a client-side navigation too. (Nuxt 4; later majors rename these to `status` and `statusText`
 and still accept the old names.)
 
-Install the plugin in a Nuxt plugin, without a token: the page's content came from the server route.
+Set up rendering in a Nuxt plugin, which runs on the server and in the browser:
 
 ```typescript
 // app/plugins/localess.ts
-import { Localess } from '@localess/vue';
+import { defineLocaless } from '@localess/vue';
 import Page from '~/components/localess/Page.vue';
 
-export default defineNuxtPlugin(nuxtApp => {
+export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig().public.localess;
-  nuxtApp.vueApp.use(Localess, {
+  defineLocaless({
     origin: config.origin,
     spaceId: config.spaceId,
     components: { Page },
@@ -102,5 +100,5 @@ Nuxt sends the fetched content to the browser in its payload; `@localess/vue` ne
 ## Vue SSR by hand
 
 The same split: fetch with the server-only client before `renderToString`, serialize the result into the page with your other initial state,
-and read it back on the client before mounting. Install `Localess` with the same options in the server's and the browser's `createSSRApp`.
-Escape the serialized JSON for a `<script>` tag (at least `<` as `\u003c`): content is written by editors.
+and read it back on the client before mounting. Call `defineLocaless()` with the same options in the server's and the browser's entry,
+before `createSSRApp`. Escape the serialized JSON for a `<script>` tag (at least `<` as `\u003c`): content is written by editors.

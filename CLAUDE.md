@@ -18,8 +18,8 @@ This is a monorepo containing the official JavaScript/TypeScript SDKs for the Lo
 - `@localess/vue` — Vue integration (components, composables, Vite plugin).
 - `@localess/svelte` — Svelte integration (components, stores, Visual Editor sync).
 - `@localess/astro` — Astro integration (integration, components, live preview).
-- `@localess/nuxt` — Nuxt module wrapping `@localess/vue` (config-driven setup, component auto-registration, public/secret token split,
-  server client).
+- `@localess/nuxt` — Nuxt module wrapping `@localess/vue` (config-driven setup, component auto-registration, a token that stays on the
+  server, server client).
 - `@localess/cli` — CLI for translations, type generation, and schema pull/push. Depends on `@localess/client`, `@localess/model`, and
   `@localess/schema`.
 
@@ -83,11 +83,11 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 
 2. **`@localess/client` is server-side only, with one exception.** Never suggest using it in browser/client-side code, and a secret token
    must never be exposed client-side. The one exception: Localess now also issues **public tokens** (read-only, published content and
-   translations only) that are safe to use client-side — currently supported in `@localess/react` and `@localess/svelte` (a browser-only
-   app, such as a Vite SPA, that creates its `localessClient({ token })` from that package in the browser; `defineLocaless()` and React's
-   Vite plugin render only and take no token: never give them one), `@localess/angular` (its unified `provideLocaless({ token, ... })`,
-   where the token's type is determined by the app's rendering mode), `@localess/vue` (the `Localess` plugin's `token` in CSR apps), and
-   `@localess/nuxt` (its `token` option is public and goes to `runtimeConfig.public`; the secret goes in `serverToken` — see ADR 011).
+   translations only) that are safe to use client-side — currently supported in `@localess/react`, `@localess/svelte` and `@localess/vue` (a
+   browser-only app, such as a Vite SPA, that creates its `localessClient({ token })` from that package in the browser; `defineLocaless()`
+   and the Vite plugins render only and take no token: never give them one), and `@localess/angular` (its unified
+   `provideLocaless({ token, ... })`, where the token's type is determined by the app's rendering mode). `@localess/nuxt` takes one token,
+   `serverToken`, which stays on the server (ADR 011); a Nuxt app that fetches in the browser creates its own `localessClient()`.
    `@localess/astro` has not been reworked for this yet — treat its token as secret-only until it is. `@localess/cli` uses a **management
    token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix:
    `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). The SDK accepts a `pub_` and a `prv_` token on a
@@ -131,26 +131,26 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 7. **Internal-reference-only imports.** Within a package's `src/`, only three roles may import from `@localess/client` directly — a
    **models** module (every client type the package needs, plus `LocalessApiError`), a **utils** module (every plain client function the
    package needs — not `localessClient`), and a **client** file (the one place that calls `localessClient(...)` and wraps it in the
-   framework's idiom — a singleton in `src/client.ts` for vue, an injectable `services/client.service.ts` for angular; react's
-   `src/core/client.ts` and svelte's `src/lib/client.ts` create none and only wrap `localessClient` so it prints how it is configured, since
-   the app creates its own; `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal
-   file — including the public entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`,
-   `from '../utils'`, `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary at a small, fixed
-   set of files per package, so it can be audited or changed in one place. A package's public entry point may itself be a sanctioned
-   exception when it deliberately re-exports client surface to consumers (e.g. `@localess/angular`'s `public-api.ts` re-exporting all of
-   `@localess/client`) — that's a documented pass-through, not a bypass. Currently enforced in `@localess/svelte`, `@localess/react`,
-   `@localess/angular`, `@localess/vue`, `@localess/cli` (models only), and `@localess/astro` (`@localess/nuxt` never imports
-   `@localess/client` at all — it goes through `@localess/vue`); each package's `CONTRIBUTING.md` names its exact sanctioned files.
-   `@localess/astro` additionally has a guard test (`src/import-boundary.test.ts`) that fails if a new direct import appears, or if model
-   types are imported via the client's re-export rather than from `@localess/model`; it uses two of the three roles, having no
-   `localessClient(...)` call in TypeScript source. The same discipline applies to `@localess/richtext` imports: each framework package
-   imports it only from its designated richtext file(s) — react `src/core/richtext.ts` (+ a type-only import in
-   `src/core/components/localess-rich-text.tsx`), vue `src/richtext.ts`, svelte `src/lib/components/LocalessRichText.svelte`, astro
-   `src/richtext.ts`, angular `src/pipes/rich-text.pipe.ts` and `src/components/localess-rich-text.component.ts` — with its model types
-   (`LocalessRichTextNode`, …) re-exported through each package's models barrel. `@localess/model` is outside this rule for its types: any
-   file imports them straight from `@localess/model` (never through `@localess/client` or a barrel), and each public entry point re-exports
-   all of them with `export type * from '@localess/model'`. Its runtime helpers (`findLink`, `findReference`, `findAsset` — pure functions,
-   ADR 009's amendment) follow the utils role instead: each package imports them in its utils module and re-exports them from there.
+   framework's idiom — an injectable `services/client.service.ts` for angular; react's `src/core/client.ts`, svelte's `src/lib/client.ts`
+   and vue's `src/client.ts` create none and only wrap `localessClient` so it prints how it is configured, since the app creates its own;
+   `@localess/cli` has none, since its `client.ts` calls the Management API with `fetch`). Every other internal file — including the public
+   entry point (`index.ts` / `public-api.ts`) — imports through those three instead (e.g. `from '../models'`, `from '../utils'`,
+   `from '../core/client'`, never `from '@localess/client'`). This keeps the client-package boundary at a small, fixed set of files per
+   package, so it can be audited or changed in one place. A package's public entry point may itself be a sanctioned exception when it
+   deliberately re-exports client surface to consumers (e.g. `@localess/angular`'s `public-api.ts` re-exporting all of `@localess/client`) —
+   that's a documented pass-through, not a bypass. Currently enforced in `@localess/svelte`, `@localess/react`, `@localess/angular`,
+   `@localess/vue`, `@localess/cli` (models only), and `@localess/astro` (`@localess/nuxt` never imports `@localess/client` at all — it goes
+   through `@localess/vue`); each package's `CONTRIBUTING.md` names its exact sanctioned files. `@localess/astro` additionally has a guard
+   test (`src/import-boundary.test.ts`) that fails if a new direct import appears, or if model types are imported via the client's re-export
+   rather than from `@localess/model`; it uses two of the three roles, having no `localessClient(...)` call in TypeScript source. The same
+   discipline applies to `@localess/richtext` imports: each framework package imports it only from its designated richtext file(s) — react
+   `src/core/richtext.ts` (+ a type-only import in `src/core/components/localess-rich-text.tsx`), vue `src/richtext.ts`, svelte
+   `src/lib/components/LocalessRichText.svelte`, astro `src/richtext.ts`, angular `src/pipes/rich-text.pipe.ts` and
+   `src/components/localess-rich-text.component.ts` — with its model types (`LocalessRichTextNode`, …) re-exported through each package's
+   models barrel. `@localess/model` is outside this rule for its types: any file imports them straight from `@localess/model` (never through
+   `@localess/client` or a barrel), and each public entry point re-exports all of them with `export type * from '@localess/model'`. Its
+   runtime helpers (`findLink`, `findReference`, `findAsset` — pure functions, ADR 009's amendment) follow the utils role instead: each
+   package imports them in its utils module and re-exports them from there.
 
 ## Code Style
 
