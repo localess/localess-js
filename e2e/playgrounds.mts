@@ -274,6 +274,15 @@ export const PLAYGROUNDS: Playground[] = [
     lint: ['lint'],
   },
   {
+    name: 'next-spa',
+    public: ['out'],
+    spa: { dir: 'out', fallback: 'index.html' },
+    clean: ['.next', 'out'],
+    blocks: { registry: 'hand' },
+    typesCheckedByBuild: true,
+    lint: ['lint'],
+  },
+  {
     name: 'react-router-spa',
     public: ['build/client'],
     spa: { dir: 'build/client', fallback: 'index.html' },

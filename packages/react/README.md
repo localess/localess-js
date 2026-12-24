@@ -262,17 +262,17 @@ Each schema becomes a type named after its id (`HeroSection`). Import the schema
 
 ## Documentation
 
-| File                                              | Covers                                                                                                                           |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                                              |
-| [setup.md](./docs/setup.md)                       | `defineLocaless()` and `localessClient()`, tokens, the component registry, generated types, fetch options                        |
-| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, SPA mode of React Router and TanStack Start, TanStack Query or SWR, `useEffect` |
-| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                                                    |
-| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                                   |
-| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                                            |
-| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                                            |
-| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                                         |
-| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                                                |
+| File                                              | Covers                                                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                                                                          |
+| [setup.md](./docs/setup.md)                       | `defineLocaless()` and `localessClient()`, tokens, the component registry, generated types, fetch options                                                    |
+| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, SPA mode of React Router and TanStack Start, a browser-only Next.js app, TanStack Query or SWR, `useEffect` |
+| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                                                                                |
+| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                                                               |
+| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                                                                        |
+| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                                                                        |
+| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                                                                     |
+| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                                                                            |
 
 Guides on the Localess website: [Next.js](https://localess.app/docs/frameworks/next),
 [React Router](https://localess.app/docs/frameworks/react-router), [TanStack Start](https://localess.app/docs/frameworks/tanstack-start).

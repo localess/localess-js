@@ -7,13 +7,14 @@ reaches the browser.
 `@localess/react` has no fetching hook. Your router or data library already does that job, with loading states, errors and caching; the SDK
 gives it the client, and `LocalessDocument` to render the result with live edits.
 
-| You have                                   | Fetch with                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------- |
-| React Router (`createBrowserRouter`)       | [a loader](#a-router-loader): the page shows once its content is there |
-| React Router in SPA mode (`ssr: false`)    | [a `clientLoader`](#react-router-in-spa-mode), with the Vite plugin    |
-| TanStack Start in SPA mode (`spa.enabled`) | [a `loader`](#tanstack-start-in-spa-mode), with the Vite plugin        |
-| TanStack Query or SWR                      | [a query](#tanstack-query-or-swr) in the component                     |
-| neither                                    | [`useEffect`](#useeffect)                                              |
+| You have                                   | Fetch with                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------- |
+| React Router (`createBrowserRouter`)       | [a loader](#a-router-loader): the page shows once its content is there      |
+| React Router in SPA mode (`ssr: false`)    | [a `clientLoader`](#react-router-in-spa-mode), with the Vite plugin         |
+| TanStack Start in SPA mode (`spa.enabled`) | [a `loader`](#tanstack-start-in-spa-mode), with the Vite plugin             |
+| Next.js, browser-only                      | [a query or an effect](#nextjs-as-a-browser-only-app), in one exported page |
+| TanStack Query or SWR                      | [a query](#tanstack-query-or-swr) in the component                          |
+| neither                                    | [`useEffect`](#useeffect)                                                   |
 
 ## The client
 
@@ -237,6 +238,72 @@ export const Route = createFileRoute('/_site/$')({
   notFoundComponent: () => <h1>404: there is no page here</h1>,
   errorComponent: () => <p role="alert">The content could not be loaded. Try again later.</p>,
 });
+```
+
+## Next.js as a browser-only app
+
+Next.js has no SPA mode of its own. For a site made of Localess pages, choose Server Components, or `output: 'export'`, which writes every
+page in the build ([prerendering.md](prerendering.md#prerendering-pages)): both deliver the content in the HTML and keep the token private.
+
+If it has to be browser-only, `output: 'export'` can write one page, which the host answers every path with and which renders the site in
+the browser:
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  // `next dev` refuses the paths generateStaticParams() does not list, so it runs without the export
+  output: process.env.NODE_ENV === 'production' ? 'export' : undefined,
+};
+
+export default nextConfig;
+```
+
+```tsx
+// app/[[...path]]/page.tsx
+import { BrowserOnly } from './browser-only';
+
+export function generateStaticParams() {
+  return [{ path: [] }]; // out/index.html, and nothing else
+}
+
+export default function Page() {
+  return <BrowserOnly />;
+}
+```
+
+```tsx
+// app/[[...path]]/browser-only.tsx
+'use client';
+import dynamic from 'next/dynamic';
+
+// the build renders the page once for every URL, so it must not render the site
+export const BrowserOnly = dynamic(() => import('@/site').then(module => module.Site), { ssr: false });
+```
+
+`@/site` is a `'use client'` file. It calls `defineLocaless()`, reads the URL with `usePathname()`, and fetches with the client
+[above](#the-client) (Next.js puts only variables that start with `NEXT_PUBLIC_` in the browser), through TanStack Query, SWR or
+`useEffect`, as below. Import everything from `@localess/react`, never from `/rsc`.
+
+**Links go through `history.pushState()`, not `next/link`.** Next.js follows it, so `usePathname()` gives the new URL and the back button
+works. `next/link` asks the host for files of the next page, which this build does not have, and then loads the page in full.
+
+```tsx
+// site-link.tsx
+'use client';
+import type { ComponentProps, MouseEvent } from 'react';
+
+export function SiteLink({ href, ...rest }: ComponentProps<'a'> & { href: string }) {
+  function navigate(event: MouseEvent<HTMLAnchorElement>) {
+    // leave a new tab or window to the browser
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.history.pushState(null, '', href);
+    window.scrollTo(0, 0);
+  }
+  return <a href={href} onClick={navigate} {...rest} />;
+}
 ```
 
 ## TanStack Query or SWR

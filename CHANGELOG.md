@@ -520,6 +520,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`playgrounds/react-router-spa` and `playgrounds/tanstack-start-spa`:** the SPA modes of React Router (`ssr: false`) and TanStack Start
   (`spa: { enabled: true }`), with the `localess()` Vite plugin and route loaders that read Localess in the browser with a Public token.
   `@localess/react`'s `docs/browser-fetching.md` describes both.
+- **`playgrounds/next-spa`:** Next.js as a browser-only app: `output: 'export'` writes one page, which renders the site in the browser with
+  a Public token. `docs/browser-fetching.md` explains when to prefer Server Components or a static export.
 - **`playgrounds/nuxt-spa`:** Nuxt without server rendering (`ssr: false`), generated as one empty page for a static host. The browser reads
   Localess with a Public token from `runtimeConfig.public`, as `@localess/nuxt`'s `docs/fetching.md` describes.
 - **`playgrounds/analog-spa`:** AnalogJS without a server (`ssr: false`), with a Public token in `app.config.ts`. `@localess/angular`'s
