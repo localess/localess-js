@@ -1,3 +1,4 @@
+import { isProduction } from './is-production.js';
 import type { LocalessRichTextDocument } from './model.js';
 
 /**
@@ -94,7 +95,7 @@ export class UnsupportedTracker {
   }
 
   private warn(element: string): void {
-    if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production') return;
+    if (isProduction()) return;
     if (this.warned.has(element)) return;
     this.warned.add(element);
     const verb = this.policy === 'skip' ? 'skipped' : 'unwrapped';

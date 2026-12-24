@@ -617,6 +617,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **Rich text: warnings meant for development showed in the browser of every visitor**, in a production build too: an image of an asset
+  without an address, an element the SDK does not know, and what a parser left out (`@localess/richtext`, `@localess/react`,
+  `@localess/vue`, and the packages that render through them).
 - **`@localess/astro`: `getLivePayload(Astro, …)` did not type-check in a site that declares its own `App.Locals`** (`TS2345`, "has no
   properties in common"). It takes any `locals` now.
 - **`@localess/react`: `resolveAsset`, `resolveAssetOriginal` and `resolveAssetDownload` returned the bare asset id before `localessInit()`

@@ -220,7 +220,7 @@ const props = defineProps<{ data: Article }>();
 ```
 
 The forms below use the same address, and take `assetLink` in their options. Only `renderRichTextToHtml` has no default: pass
-`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in the console.
+`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in development.
 
 A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. Declare `asset` as a prop, or it lands on the root element.

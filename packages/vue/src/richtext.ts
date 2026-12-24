@@ -169,8 +169,17 @@ function renderSegments(segments: MarkTreeSegment<LocalessRichTextNodeWithKey>[]
   });
 }
 
+/** One whole expression, which a bundler replaces: a browser has no `process` to check for. */
+function isProduction(): boolean {
+  try {
+    return process.env.NODE_ENV === 'production';
+  } catch {
+    return false;
+  }
+}
+
 function warnUnknown(ctx: Ctx, type: string): void {
-  if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production') return;
+  if (isProduction()) return;
   if (ctx.warned.has(type)) return;
   ctx.warned.add(type);
   console.warn(`[@localess/richtext] Unknown rich text element "${type}" was skipped. Provide a custom renderer to handle it.`);

@@ -294,7 +294,7 @@ export class ArticleComponent extends SchemaComponent<Article> {
 }
 ```
 
-An image without an address renders as its `alt` text, with a warning in the console. A component for `image` gets the address as `src`, and
+An image without an address renders as its `alt` text, with a warning in development. A component for `image` gets the address as `src`, and
 can declare an `asset` input to build other sizes for a `srcset`. An image that is alone in its paragraph has no `<p>` around it, so the
 component can render a `<figure>`.
 

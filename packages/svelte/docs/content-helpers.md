@@ -203,7 +203,7 @@ gets its address from `resolveAsset`. To change the address, pass `assetLink`:
 <LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />
 ```
 
-An image without an address renders as its `alt` text, with a warning in the console. A component for `image` gets the address as `src`, and
+An image without an address renders as its `alt` text, with a warning in development. A component for `image` gets the address as `src`, and
 `asset` with it, to build other sizes for a `srcset`. An image that is alone in its paragraph has no `<p>` around it, so the component can
 render a `<figure>`. `asset` is an object, not an attribute: take it out before you spread the rest onto an `<img>`.
 
