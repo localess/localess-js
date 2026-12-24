@@ -517,8 +517,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `zone.js`. `vue-spa` registers its components with `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their
   builds read nothing from Localess, and `npm run test:browser` checks every page they render, their missing page and their message when
   Localess is down.
-- **`playgrounds/react-router-spa`:** React Router's SPA mode (`ssr: false`), with the `localess()` Vite plugin and a `clientLoader` that
-  reads Localess in the browser with a Public token. `@localess/react`'s `docs/browser-fetching.md` describes it.
+- **`playgrounds/react-router-spa` and `playgrounds/tanstack-start-spa`:** the SPA modes of React Router (`ssr: false`) and TanStack Start
+  (`spa: { enabled: true }`), with the `localess()` Vite plugin and route loaders that read Localess in the browser with a Public token.
+  `@localess/react`'s `docs/browser-fetching.md` describes both.
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
 - **`@localess/svelte/vite`: components from a folder, as in React and Vue.** `localess({ origin, spaceId, componentsDir, … })` in

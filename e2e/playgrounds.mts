@@ -45,6 +45,8 @@ export type Playground = {
   blocks?: Blocks;
   /** It registers its components with `import()`, `Page` aside, so the browser loads a component's file when a page first shows it. */
   lazyComponents?: true;
+  /** Its router throws a loader's error inside React (TanStack Router), and React logs every error a component catches. */
+  logsCaughtErrors?: true;
   /** Text the build's output must contain, such as a warning. */
   output?: string[];
   /** Each prerendered page hands its locale's translations to the browser in Angular's `TransferState` (`<script id="ng-state">`). */
@@ -269,6 +271,16 @@ export const PLAYGROUNDS: Playground[] = [
     clean: ['build'],
     output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder' },
+  },
+  {
+    name: 'tanstack-start-spa',
+    public: ['dist/client'],
+    spa: { dir: 'dist/client', fallback: '_shell.html' },
+    logsCaughtErrors: true,
+    clean: ['dist'],
+    output: [configMessage('src/components/localess')],
+    blocks: { registry: 'folder' },
+    lint: ['lint', 'check'],
   },
   {
     name: 'angular-spa',

@@ -175,9 +175,9 @@ playground's `localess.d.ts` with `localess type generate` against the mock (`pl
 Every playground under `playgrounds/` is configured with the mock's values (`http://127.0.0.1:4400`, `e2e-space`,
 `pub_E2ePublicToken000000000000000000000000`, or `prv_E2ePreviewToken00000000000000000000000` where only the server reads it), so
 `npm run e2e:mock` must be running before you start or build one. The static playgrounds prerender every published document of the fixtures
-in all six locales; the browser-only apps (`vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `angular-spa`) read them in the
-browser with `pub_E2ePublicToken000000000000000000000000`. To try a playground against a real space, replace `origin`, `spaceId` and `token`
-in its config locally, without committing them.
+in all six locales; the browser-only apps (`vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`,
+`angular-spa`) read them in the browser with `pub_E2ePublicToken000000000000000000000000`. To try a playground against a real space, replace
+`origin`, `spaceId` and `token` in its config locally, without committing them.
 
 ## Building the playgrounds
 
@@ -193,9 +193,9 @@ each playground with `npm run build`, one after another, and checks:
 - **The generated types.** Its `localess.d.ts` is what `localess type generate` writes for the fixtures; `npm run playgrounds:types` writes
   it again.
 - **The lint.** The playgrounds whose framework template ships a lint setup run it before the build, as `lint` in `playgrounds.mts` lists:
-  ESLint (`npm run lint`) in `next-ssr`, `next-ssg`, `tanstack-start-ssr` and `tanstack-start-ssg`, oxlint then ESLint in `vue-spa`, oxlint
-  in `react-spa`, and Prettier (`npm run check`) in the TanStack Start ones, whose `.prettierignore` leaves out the generated
-  `routeTree.gen.ts` and `localess.d.ts`. A lint failure fails the playground, but it is still built and checked.
+  ESLint (`npm run lint`) in `next-ssr`, `next-ssg`, `tanstack-start-ssr`, `tanstack-start-ssg` and `tanstack-start-spa`, oxlint then ESLint
+  in `vue-spa`, oxlint in `react-spa`, and Prettier (`npm run check`) in the TanStack Start ones, whose `.prettierignore` leaves out the
+  generated `routeTree.gen.ts` and `localess.d.ts`. A lint failure fails the playground, but it is still built and checked.
 - **The build.** It exits with `0`, and the mock answered no request with `401`, `403` or a `5xx`.
 - **No token leak.** No file a browser can load may contain a token: the client output of each playground, and the prerendered HTML and RSC
   payloads Next.js serves from `.next/server/app`, for a Public, Preview or Management token (`pub_`, `prv_` or `mgt_` followed by 38
@@ -219,7 +219,7 @@ each playground with `npm run build`, one after another, and checks:
   with the block's `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it
   shows nothing, neither the message nor the schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps
   its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt
-  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds, the five builds with `@localess/react/vite`,
+  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds, the six builds with `@localess/react/vite`,
   `vue-spa`, `svelte-kit-ssg` and `svelte-kit-spa` must print the configuration message with their components counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
@@ -269,10 +269,10 @@ each playground with `npm run build`, one after another, and checks:
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
   one.
-- **The browser-only apps** (`spa` in `playgrounds.mts`: `vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `angular-spa`): the
-  build reads nothing from Localess (the mock records no request), so an outage cannot break it and `--faults` has nothing to build; the
-  fallback file every path is answered with (`index.html`, or `200.html` for SvelteKit) is there; and a file of the output holds
-  `pub_E2ePublicToken000000000000000000000000`, which the browser reads with. Their pages exist only in the browser, so
+- **The browser-only apps** (`spa` in `playgrounds.mts`: `vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`,
+  `angular-spa`): the build reads nothing from Localess (the mock records no request), so an outage cannot break it and `--faults` has
+  nothing to build; the fallback file every path is answered with (`index.html`, or `200.html` for SvelteKit) is there; and a file of the
+  output holds `pub_E2ePublicToken000000000000000000000000`, which the browser reads with. Their pages exist only in the browser, so
   `npm run test:browser` checks them.
 
 Before each build it deletes the output it checks (all of `.next` for the Next.js playgrounds, whose fetch cache would otherwise skip the

@@ -12,6 +12,9 @@ import { currentPlayground, markLoaded, MOCK_API, published, richTextOf, settle,
 /** The console errors a failed read leaves in any app: the browser's own, and the client's report, after its color code. */
 const CLIENT_FAILURE_LOGS = new RegExp(`^(Failed to load resource: |(${String.fromCharCode(27)}\\[\\d+m)?\\[Localess:Client\\])`);
 
+/** The client's error for a `503`, as React logs it once a component caught it. */
+const CAUGHT_OUTAGE = /^LocalessApiError: .* failed with 503 /;
+
 /** How long a page has to report an error once the client gave up on a read, were it to report one. */
 const AFTER_FAILURE_WAIT = 500;
 
@@ -450,7 +453,8 @@ test.describe('in a browser-only app', () => {
     await page.reload();
     await expect(page.locator('[data-e2e="target"]').first()).toHaveText(published<Target>(beta, 'de').title);
     await expect(page.locator('[data-e2e="error"]')).toHaveCount(0);
-    const unexpected = watched.errors.filter(error => !CLIENT_FAILURE_LOGS.test(error));
+    const { logsCaughtErrors } = currentPlayground();
+    const unexpected = watched.errors.filter(error => !CLIENT_FAILURE_LOGS.test(error) && !(logsCaughtErrors && CAUGHT_OUTAGE.test(error)));
     expect(unexpected, 'console errors besides the failed requests and the client logging them').toEqual([]);
     expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
   });

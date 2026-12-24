@@ -1,18 +1,19 @@
 # Fetching in a browser-only app
 
-A browser-only app, such as a Vite SPA or React Router in SPA mode, has no server to fetch on, so the browser does. If your framework has
-loaders that run on a server, or Server Components, fetch there instead: the page arrives with its content, and no token reaches the
-browser.
+A browser-only app, such as a Vite SPA, or React Router and TanStack Start in SPA mode, has no server to fetch on, so the browser does. If
+your framework has loaders that run on a server, or Server Components, fetch there instead: the page arrives with its content, and no token
+reaches the browser.
 
 `@localess/react` has no fetching hook. Your router or data library already does that job, with loading states, errors and caching; the SDK
 gives it the client, and `LocalessDocument` to render the result with live edits.
 
-| You have                                | Fetch with                                                             |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| React Router (`createBrowserRouter`)    | [a loader](#a-router-loader): the page shows once its content is there |
-| React Router in SPA mode (`ssr: false`) | [a `clientLoader`](#react-router-in-spa-mode), with the Vite plugin    |
-| TanStack Query or SWR                   | [a query](#tanstack-query-or-swr) in the component                     |
-| neither                                 | [`useEffect`](#useeffect)                                              |
+| You have                                   | Fetch with                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| React Router (`createBrowserRouter`)       | [a loader](#a-router-loader): the page shows once its content is there |
+| React Router in SPA mode (`ssr: false`)    | [a `clientLoader`](#react-router-in-spa-mode), with the Vite plugin    |
+| TanStack Start in SPA mode (`spa.enabled`) | [a `loader`](#tanstack-start-in-spa-mode), with the Vite plugin        |
+| TanStack Query or SWR                      | [a query](#tanstack-query-or-swr) in the component                     |
+| neither                                    | [`useEffect`](#useeffect)                                              |
 
 ## The client
 
@@ -160,6 +161,82 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 export function shouldRevalidate({ currentParams, nextParams, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   return localeOf(currentParams) !== localeOf(nextParams) || defaultShouldRevalidate;
 }
+```
+
+## TanStack Start in SPA mode
+
+TanStack Start builds a browser-only app with `spa: { enabled: true }`. The build renders the root route alone, into
+`dist/client/_shell.html`, and the host must answer every path it has no file for with that file.
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import { localess } from '@localess/react/vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import viteReact from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [
+    localess({ origin: '...', spaceId: '...', componentsDir: 'src/components/localess' }),
+    tanstackStart({ spa: { enabled: true } }),
+    viteReact(),
+  ],
+});
+```
+
+Set up rendering as with a server, with `import 'virtual:localess'` in `src/routes/__root.tsx` ([vite-plugin.md](vite-plugin.md#setup)).
+Three things differ:
+
+- **The client's file is no `.server.ts` file**, since the browser needs it. Create it as [above](#the-client), in `src/localess.ts`, with a
+  Public token.
+- **Fetch in the route's `loader`, without a server function**: there is no server to answer one.
+- **Give the root route no `loader` that fetches.** The build runs it, for no page in particular. A header with translations goes in a
+  layout route under the root.
+
+```tsx
+// src/routes/_site.tsx: the layout of every page. Its name starts with _, so it adds nothing to the URL.
+import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { Header } from '../components/header';
+import { client } from '../localess';
+import { resolveLocaleAndSlug } from '../route'; // src/route.ts: the helper in setup.md, "Routing CMS pages"
+
+export const Route = createFileRoute('/_site')({
+  shouldReload: true, // the locale is in the child route's part of the URL: without this, the first locale's translations stay
+  loader: async ({ location }) => {
+    const { locale } = resolveLocaleAndSlug(location.pathname.split('/').filter(Boolean));
+    return { translations: await client.getTranslations(locale ?? 'en') };
+  },
+  component: () => (
+    <>
+      <Header translations={Route.useLoaderData().translations} />
+      <Outlet />
+    </>
+  ),
+});
+```
+
+```tsx
+// src/routes/_site.$.tsx
+import { createFileRoute, notFound } from '@tanstack/react-router';
+import { LocalessApiError, LocalessDocument } from '@localess/react';
+import type { Page } from '../../.localess/localess';
+import { client } from '../localess';
+import { resolveLocaleAndSlug } from '../route';
+
+export const Route = createFileRoute('/_site/$')({
+  loader: async ({ params }) => {
+    const { locale, slug } = resolveLocaleAndSlug(params._splat?.split('/').filter(Boolean));
+    try {
+      return await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
+    } catch (error) {
+      if (error instanceof LocalessApiError && error.status === 404) throw notFound();
+      throw error;
+    }
+  },
+  component: () => <LocalessDocument document={Route.useLoaderData()} />,
+  notFoundComponent: () => <h1>404: there is no page here</h1>,
+  errorComponent: () => <p role="alert">The content could not be loaded. Try again later.</p>,
+});
 ```
 
 ## TanStack Query or SWR
