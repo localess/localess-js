@@ -60,6 +60,6 @@ Start with your framework's file, then open only what the task needs.
 | `docs/vite-plugin.md` | register components from a folder; when to call `defineLocaless()` instead |
 | `docs/fetching.md` | slugs, locales, a missing page, fetch parameters |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
-| `docs/visual-editor.md` | turn on live editing; drafts; the environment URL in Localess; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |
+| `docs/visual-editor.md` | turn on live editing; drafts; the environment URL in Localess; let the editor frame your site; clicks there; `localessSync`, `localessSyncOnDocument` |
 | `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

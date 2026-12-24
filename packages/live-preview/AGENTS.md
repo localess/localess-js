@@ -48,7 +48,7 @@ Open only the file the task needs.
 
 | File | Read it to |
 |---|---|
-| `docs/editable.md` | mark blocks and fields as selectable in the editor |
+| `docs/editable.md` | mark blocks and fields as selectable in the editor; why clicks do nothing else there |
 | `docs/sync.md` | turn live editing on; load the script; the sync controller; the environment URL; let the editor frame the site |
 | `docs/events.md` | the events the editor sends; `applyLiveEdit`; their types; `window.localess` |
 | `docs/testing.md` | test code that uses the package: fake the editor frame, reset state |

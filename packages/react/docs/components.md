@@ -114,6 +114,9 @@ export function Carousel({ images, children }: { images: string[]; children?: Re
 }
 ```
 
+In the Visual Editor the click selects the block, so the carousel stays on its first image there:
+[visual-editor.md](visual-editor.md#clicks-in-the-editor).
+
 The exception is a page that renders its blocks in the browser and calls `defineLocaless()` there, such as
 [live editing on a static export](nextjs.md#live-editing-on-a-static-export): there every block is client code and may hold hooks.
 

@@ -56,5 +56,5 @@ Start with `docs/nuxt.md`, then open only what the task needs.
 | `docs/fetching.md` | `useLocalessServerClient()`, caching, slugs, locales, 404s, links, translations |
 | `docs/components.md` | register schema components and which schema a file serves, overrides, a fallback; render with `LocalessDocument`; write a schema component; DevTools |
 | `docs/content-helpers.md` | resolve links with `findLink`; `findReference`; asset URLs and `findAsset`; rich text, Markdown |
-| `docs/visual-editor.md` | turn on live editing; a preview deployment; drafts; the environment URL in Localess; let the editor frame your site; sync events |
+| `docs/visual-editor.md` | turn on live editing; a preview deployment; drafts; the environment URL in Localess; let the editor frame your site; clicks there; sync events |
 | `docs/api-reference.md` | look up every export, auto-import and option |

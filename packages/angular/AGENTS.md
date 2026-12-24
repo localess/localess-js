@@ -63,6 +63,6 @@ Start with your framework's file: complete SSR, SSG and SPA examples.
 | `docs/setup.md` | pick a token; both providers and their options; register components; generated types |
 | `docs/fetching.md` | fetch content, links and translations; server to browser; handle a missing page |
 | `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
-| `docs/visual-editor.md` | turn on live editing; drafts; the environment URL in Localess; let the editor frame your site; `LocalessSyncService` |
+| `docs/visual-editor.md` | turn on live editing; drafts; the environment URL in Localess; let the editor frame your site; clicks there; `LocalessSyncService` |
 | `docs/content-helpers.md` | links, references, asset URLs and `NgOptimizedImage`, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

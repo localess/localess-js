@@ -107,6 +107,22 @@ The Visual Editor is the Localess app, at your Localess `origin`. It shows the p
 
 Set these on the preview deployment only, in your host's or server's configuration, merged into any policy you already send.
 
+## Clicks in the editor
+
+In the Visual Editor a click selects a block, instead of doing what it does on your site:
+
+- **Nothing inside a block reacts to a click.** The editor's script takes the click first: a link does not open, a `(click)` handler does
+  not run, and an accordion, tabs or a carousel stay as they first rendered. The page's own data is a block too, so this is true of
+  everything it renders. A header or footer outside it, with no `data-ll-id` around it, works as on the site. Only clicks are taken:
+  hovering, scrolling, dragging and timers work.
+- **What a click would reveal, editors cannot reach.** Show it in the editor from the start, for example every item of an accordion open.
+  After the page has loaded in the browser, `window.self !== window.top` tells you that it is in a frame.
+- **A field is selected inside its block.** Put `data-ll-field` on an element inside the one with `data-ll-id`: on the same element a click
+  selects the block, and outside every block it does nothing.
+- **Only the open document can be selected.** A block of a referenced document selects nothing: editors open that document instead.
+- **The script changes how blocks look:** outlines, a highlight under the cursor, `min-height: 5px` on a block with almost no height, and a
+  toolbar on the selected block that moves, duplicates or deletes it. None of it is on your site.
+
 ## `<ll-document>` does it for you
 
 `<ll-document>` applies `input` and `change` events whose `documentId` is its `document().id`, and re-renders with the edited data. A page
