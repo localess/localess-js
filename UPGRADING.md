@@ -45,28 +45,31 @@ Then collect the new values, because **all of them change**:
 | **Preview** (`prv_…`)    | drafts too                         | on a server only               |
 | **Management** (`mgt_…`) | used by `@localess/cli`            | your computer and CI only      |
 
-`localessClient()` throws for a token that cannot work, such as a Preview token in a browser.
+`localessClient()` throws for a token that cannot work. Two cases are easy to meet: a Preview token in a browser, and a **Public token with
+`version: 'draft'`**, which makes every page fail. In 4.x one token could read both versions; a deployment that shows drafts now needs a
+Preview token.
 
-Name the site's token `LOCALESS_API_TOKEN` on a server, and `VITE_LOCALESS_PUBLIC_TOKEN` in a browser-only app built with Vite. Keep
-`LOCALESS_TOKEN` for the CLI, which reads it as its Management token. The 4.x docs used that name for a site's token too.
+Name the site's token `LOCALESS_API_TOKEN` on a server, and `VITE_LOCALESS_PUBLIC_TOKEN` in a browser-only app built with Vite (an Angular
+CLI app keeps its Public token in `environment.ts`). Keep `LOCALESS_TOKEN` for the CLI, which reads it as its Management token. The 4.x docs
+used that name for a site's token too.
 
 ## 2. Install 5.0
 
-Update every `@localess/*` package in `package.json`, for example:
+**On Angular 21, update Angular first:** `ng update @angular/core@22 @angular/cli@22`.
+
+Then update every `@localess/*` package in `package.json`, for example:
 
 ```bash
 npm install @localess/react@5
 npm install --save-dev @localess/cli@5
 ```
 
-For Angular 21, update Angular first: `ng update @angular/core@22 @angular/cli@22`.
-
 ## 3. Generate your types again
 
 ```bash
 npx localess logout
 npx localess login          # the new origin and space ID, and a Management token
-npx localess type generate
+npx localess type generate  # with the --path you used before, if any
 ```
 
 - `--prefix` is gone. The helper types now start with `Localess` (`ContentData` is `LocalessContentData`), so they cannot clash with a
@@ -114,6 +117,15 @@ Then run `npx localess schema validate <entry>`.
 const content = await client.getContentBySlug<Page>('home');
 ```
 
+That types the page, not the documents it refers to. Read those with `findReference`, and the props of a schema component with the generated
+type, such as `LocalessSchemaProps<Hero>` in React:
+
+```ts
+const author = findReference<Author>(content.references, content.data?.author)?.data; // before: content.references[uri].data
+```
+
+`findAsset(content.assets, content.data?.image)` does the same for an asset. Both come from your framework's package.
+
 **Rich text overrides are components with flat props.** `LocalessRichText` takes `components` instead of `renderers`, in every framework,
 and a component gets `href`, `level` or `language` directly:
 
@@ -125,9 +137,12 @@ and a component gets `href`, `level` or `language` directly:
 <LocalessRichText content={data.body} components={{ link: ({ href, children }) => <Link href={href}>{children}</Link> }} />
 ```
 
-In Svelte, Astro and Angular an override was a function that returned an HTML string. It is now a component of that framework: see your
-package's `docs/components.md`. If you only added a class, use the new `attributes` instead: `attributes={{ link: { class: 'link' } }}`.
-Functions that return a string stay `renderers`, in `renderRichTextToHtml()` and Angular's `llRichText` pipe.
+In Svelte, Astro and Angular an override was a function that returned an HTML string. It is now a component of that framework:
+[Svelte](packages/svelte/docs/content-helpers.md#overriding-a-node-or-mark),
+[Astro](packages/astro/docs/content-helpers.md#overriding-a-node-or-mark),
+[Angular](packages/angular/docs/content-helpers.md#overriding-a-node-or-mark). If you only added a class, use the new `attributes` instead:
+`attributes={{ link: { class: 'link' } }}`. Functions that return a string stay `renderers`, in `renderRichTextToHtml()` and Angular's
+`llRichText` pipe.
 
 **Smaller ones:**
 
@@ -153,6 +168,32 @@ In 4.x one call registered your components **and** created the client, so a site
 | Rendered on a server (SSR)     | a file only the server loads  | Public or Preview |
 | Prerendered (SSG)              | a file only the build loads   | Public or Preview |
 | Runs in the browser only (SPA) | the browser code              | **Public only**   |
+
+The options of the old call go with them:
+
+| Option                                                                              | Goes to                                                              |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `origin`, `spaceId`                                                                 | both                                                                 |
+| `token`, `version`, `cacheTTL`, `cache`, `timeoutMs`, `retry`, `fetch`, `fetchInit` | `localessClient()`                                                   |
+| `components`, `fallbackComponent`, `enableSync`                                     | `defineLocaless()`                                                   |
+| `debug`                                                                             | both: the client logs requests, `defineLocaless()` the Visual Editor |
+
+In Angular, `provideLocaless()` takes the place of `defineLocaless()`, and `provideLocalessClient()` that of `localessClient()`. With a Vite
+plugin, Nuxt or Astro, the plugin, module or integration makes the `defineLocaless()` call.
+
+**If your own code applies live edits** (`localessSyncOnDocument(id, data => …)`), apply the whole edit, not its data alone. An edit now
+brings the links, references and assets that its data points to, and a link picked in the editor shows as `/not-found` without them. The old
+code still compiles:
+
+```ts
+localessSyncOnDocument(content.id, data => render({ ...content, data })); // before
+
+let current = content;
+localessSyncOnDocument(content.id, (_data, edit) => {
+  current = applyLiveEdit(current, edit); // after
+  render(current);
+});
+```
 
 Now do the part for your framework: [Next.js](#nextjs) · [React Router and TanStack Start](#react-router-and-tanstack-start) ·
 [React in the browser only](#react-in-the-browser-only) · [Vue](#vue) · [Nuxt](#nuxt) · [Svelte](#svelte-and-sveltekit) · [Astro](#astro) ·
@@ -235,13 +276,24 @@ Add the types of the virtual module to `tsconfig.json`, or TypeScript 6 refuses 
 
 ```tsx
 // before: main.tsx
-localessInit({ origin, spaceId, token, components: { Page, Button } });
+localessInit({ origin, spaceId, token, enableSync, components: { Page, Button } });
+```
 
-// after: localess.ts
-export const client = localessClient({ origin, spaceId, token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN });
+```tsx
+// after: src/localess.ts
+import { localessClient } from '@localess/react';
 
-// after: main.tsx
-defineLocaless({ origin, spaceId, components: { Page, Button } });
+export const space = { origin: import.meta.env.VITE_LOCALESS_ORIGIN, spaceId: import.meta.env.VITE_LOCALESS_SPACE_ID };
+
+export const client = localessClient({ ...space, token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN });
+```
+
+```tsx
+// after: src/main.tsx
+import { defineLocaless } from '@localess/react';
+import { space } from './localess';
+
+defineLocaless({ ...space, enableSync, components: { Page, Button } });
 ```
 
 `useLocaless()` is removed. Fetch with a router loader, TanStack Query, SWR or `useEffect`, and render with `LocalessDocument`, which
@@ -355,7 +407,7 @@ localess({ origin, spaceId, token, livePreview: true, enableFallbackComponent: t
 localess({ origin, spaceId, livePreview: true, componentsDir: 'src/components/localess' });
 ```
 
-- Move `token`, `version`, `cacheTTL`, `timeoutMs`, `retry` and `fetchInit` to the client below.
+- Move the options of the client to the client below.
 - Set `componentsDir`: it no longer defaults to `src`. Remove `componentNaming`.
 - Delete `enableFallbackComponent`. Replace `customFallbackComponent` with `fallbackComponent`.
 
@@ -403,7 +455,14 @@ provideLocaless({ origin, spaceId, enableSync: true }, withLocalessComponents({ 
 providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })];
 ```
 
-- `version` and `cacheTTL` move to `provideLocalessClient()` too.
+- `version` and `cacheTTL` move to `provideLocalessClient()` too. Code that read them from `LOCALESS_CONFIG` injects
+  `LOCALESS_CLIENT_CONFIG`.
+- **Delete the second `provideLocaless()`** in `app.config.server.ts`, which the 4.x README asked for: `provideLocalessClient()` replaces
+  it.
+- **Delete the old token** from `environment.ts`, or wherever `app.config.ts` read it. A property nothing uses still ends up in the
+  browser's files.
+- **Set `LOCALESS_API_TOKEN` for `ng build` too.** The build loads `app.config.server.ts`, and stops with `Localess Token can't be empty`
+  without it. Any valid token will do: the server reads the variable again when it starts.
 - **With AnalogJS**, `app.config.server.ts` keeps Analog's own `provideServerRendering()`, from `@angular/platform-server` and without
   `withRoutes()`, and gets `provideLocalessClient()` next to it:
 
@@ -413,6 +472,9 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
 
 - **A browser-only app** calls `provideLocalessClient()` in `app.config.ts`, with a Public token.
 - **With server rendering**, do not add it to `app.config.ts`: after a click, the browser reads the next page's content from your own site.
+  What a visitor asks for later, such as search results, needs
+  [a route of your own](packages/angular/docs/setup.md#something-a-visitor-asks-for-later-with-ssr-or-ssg): in 4.x the browser fetched it
+  with the public token.
 - **A missing page must answer `404`.** In 4.x a resolver could return `undefined` with status `200`. Now a click on a link to that page
   fails. Take the resolver of [fetching](packages/angular/docs/fetching.md), which does this:
 
@@ -432,9 +494,13 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
   ```
 
 - **Angular 22's server answers `400` for a host name it does not know.** List yours in `angular.json`, under the build option
-  `security.allowedHosts`, or in the variable `NG_ALLOWED_HOSTS`.
+  `security.allowedHosts`, or in the variable `NG_ALLOWED_HOSTS`. That includes `localhost`, when you start the production build on your
+  computer: `NG_ALLOWED_HOSTS=localhost node dist/<app>/server/server.mjs`.
 - **In a static site**, replace `PrerenderFallback.Client` with `PrerenderFallback.None`.
-- `<ll-document>`'s `contentData` signal is now `content`.
+- `<ll-document>`'s `contentData` signal is now `content`, and holds the whole document: `contentData()?.title` becomes
+  `content().data?.title`.
+- **`SchemaComponent` has new members:** a `locale` input, `findReference()`, `findAsset()` and a private `assetService`. Rename a member of
+  your own component that has one of these names (`TS2415`, `TS4114`, and `TS2322` at `withLocalessComponents()`).
 - A test that provided `LocalessClientService` for asset URLs now provides `LocalessAssetService`.
 
 ### `@localess/client` alone
@@ -444,7 +510,7 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
 
 ## 7. Update your scripts and CI
 
-Create a **Management token** and put it in `LOCALESS_TOKEN`.
+Create a **Management token** and put it in `LOCALESS_TOKEN`. `login` takes only such a token too.
 
 | 4.x                                                    | 5.0                                                             |
 | ------------------------------------------------------ | --------------------------------------------------------------- |
@@ -456,9 +522,11 @@ Create a **Management token** and put it in `LOCALESS_TOKEN`.
 | `translation push --type delete-missing-key`           | runs with the space's default locale only                       |
 | `LOCALESS_SKIP_VERSION_CHECK`                          | removed: a Localess newer than the CLI no longer stops it       |
 | a failed `schema diff` or `translation diff`: exit `1` | exit `2`. `1` means only that something differs                 |
+| `--verbose` lines on stdout                            | on stderr                                                       |
 
-`translation pull` now writes only what is stored for the locale. If your site reads the pulled file, it must fill the gaps itself, or read
-the translations with the client.
+**`translation pull` now writes the values stored for the locale: unpublished ones too**, and without the default locale's text where one is
+missing. In 4.x it wrote the published texts, with the gaps filled. If your site is built from the pulled file, it would show translations
+nobody has published: read them with `client.getTranslations()` and a Public token instead.
 
 ## 8. Update the instructions for your AI agent
 
@@ -469,7 +537,8 @@ run:
 npx localess agents-md
 ```
 
-It writes the rules and the list of docs of your installed `@localess/*` packages into `AGENTS.md`.
+It writes the rules and the list of docs of your installed `@localess/*` packages into `AGENTS.md`, and creates a `CLAUDE.md` that points to
+it if you have none.
 
 ## Changes no error tells you about
 
@@ -482,7 +551,11 @@ Go through this list by hand:
 - **Nuxt `token`:** left as it was, the old public token now becomes the server's token.
 - **Svelte `use:localessEditable`:** it does nothing any more, so blocks cannot be selected in the Visual Editor. `svelte-check` reports it;
   the build does not.
-- **Rich text shows more:** tables, images and line breaks from Markdown and HTML were text or missing. Check that your styles cover them.
+- **`translation pull`** writes unpublished translations too ([step 7](#7-update-your-scripts-and-ci)).
+- **Asset URLs moved** from `/api/v1/…` to `/api/cdn/v1/…`, on the new origin. Update what matches on them: `images.remotePatterns` in
+  Next.js, a `Content-Security-Policy`, a proxy or CDN rule.
+- **Live edits your own code applies** need `applyLiveEdit()` ([step 6](#6-split-setup-and-fetching)).
+- **Rich text shows more:** tables, images and line breaks were text or missing. Check that your styles cover them.
 - **A link without a usable address** renders as its text, not as `<a href="">`. `findLink()` returns `'#'` for an empty link field, which
   was `'/not-found'` or an error.
 - **An empty image field** gives `''`, not `…/assets/null`. Render the image only when `data.image?.uri` is set.
@@ -525,6 +598,7 @@ Vitest needs nothing.
 | svelte                             | `getLocaless`, `LocalessSvelteInitOptions`                                                                                | your own `client`, `LocalessOptions`     |
 | react                              | `useLocaless`, `UseLocalessOptions`                                                                                       | your router or data library              |
 | react                              | `LocalessReactRichTextRenderers`                                                                                          | `LocalessReactRichTextComponents`        |
+| angular                            | `LocalessRichText`'s `html` signal                                                                                        | removed                                  |
 | react/vite                         | `virtual:localess-init`, `LocalessInitOptions`                                                                            | `virtual:localess`, `LocalessOptions`    |
 | vue                                | `Localess`, `useLocaless`, `LOCALESS_INJECTION_KEY`                                                                       | `defineLocaless`, your own `client`      |
 | vue                                | `LocalessVueRichTextRenderers`                                                                                            | `LocalessVueRichTextComponents`          |
