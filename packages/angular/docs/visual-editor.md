@@ -149,14 +149,14 @@ with it.
 readonly published = localessSyncEvent(['save', 'publish']);
 ```
 
-| Event                          | Carries                                                  | When                                                                   |
-| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | while a field is being typed in                                        |
-| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value is confirmed; also the editor's state when it connects |
-| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                          |
-| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                           |
-| `leaveSchema`                  |                                                          | the cursor leaves a block                                              |
-| `pong`                         |                                                          | the editor's heartbeat                                                 |
+| Event                          | Carries                                                  | When                                                                                     |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset      |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                            |
+| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                                             |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                |
+| `pong`                         |                                                          | the editor's heartbeat                                                                   |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names). `LOCALESS_SYNC_READY` is the injection
 token behind `ready()`.

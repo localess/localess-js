@@ -140,7 +140,7 @@ await `loadLocalessSync(origin)` first: the integration loads the same script on
 
 ```astro
 <script>
-    import { isIframe, loadLocalessSync } from '@localess/astro';
+  import { isIframe, loadLocalessSync } from '@localess/astro';
   import { space } from '../lib/space.ts';
 
   if (isIframe()) {

@@ -6,8 +6,9 @@
 npm install @localess/angular
 ```
 
-Node.js 24 or later, Angular 22 (`@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser` and `@angular/router`
-are peer dependencies). One entry point, `@localess/angular`, for the browser and the server alike.
+Node.js 24.15 or later, which Angular 22 needs, and Angular 22 (`@angular/core`, `@angular/common`, `@angular/compiler`,
+`@angular/platform-browser` and `@angular/router` are peer dependencies). One entry point, `@localess/angular`, for the browser and the
+server alike.
 
 ## Tokens
 

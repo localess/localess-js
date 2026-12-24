@@ -5,8 +5,8 @@ The Visual Editor sends events to the previewed page through the sync script. Su
 
 | Event                          | Carries                           | When                                                                                      |
 | ------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `input`                        | `documentId` and a `LiveEdit`     | while a field is being typed in                                                           |
-| `change`                       | `documentId` and a `LiveEdit`     | a field's value is confirmed; also the editor's state when it connects                    |
+| `input`                        | `documentId` and a `LiveEdit`     | a field's value changes: the author types, or picks a link, a reference or an asset       |
+| `change`                       | `documentId` and a `LiveEdit`     | a block is added, removed, duplicated or moved; also the editor's state when it connects  |
 | `save`, `publish`, `unpublish` | `documentId`                      | the document is saved, published, unpublished                                             |
 | `enterSchema`                  | `id`, `schema`, `field?`, `root?` | the editor opens a block in its form; `root: true` when it goes back to the document root |
 | `hoverSchema`                  | `id`, `schema`, `field?`          | the editor's cursor hovers a block                                                        |

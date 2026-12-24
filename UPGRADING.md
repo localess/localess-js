@@ -14,7 +14,7 @@ does not find those. Never put a Preview or Management token where a browser can
 |                                 | 4.x              | 5.0                                                                            |
 | ------------------------------- | ---------------- | ------------------------------------------------------------------------------ |
 | Localess                        | 4.x (Firebase)   | **5.0** (self-hosted). The 5.0 packages do not work with 4.x                   |
-| Node.js                         | 24.0             | 24.0; `@localess/cli` needs 24.15                                              |
+| Node.js                         | 24.0             | 24.0; Angular 22 and `@localess/cli` need 24.15                                |
 | Angular                         | 21 or 22         | **22**, with TypeScript 6                                                      |
 | React, Vue, Svelte, Astro, Nuxt | unchanged        | React 17 to 19, Next.js 13 to 16, Vue 3.4+, Svelte 5, Astro 6 or 7, Nuxt 4     |
 | Module format                   | ESM and CommonJS | ESM only. `require()` still works on Node.js 24. [Jest needs a setting](#jest) |
@@ -476,8 +476,8 @@ Go through this list by hand:
 - **A link without a usable address** renders as its text, not as `<a href="">`. `findLink()` returns `'#'` for an empty link field, which
   was `'/not-found'` or an error.
 - **An empty image field** gives `''`, not `…/assets/null`. Render the image only when `data.image?.uri` is set.
-- **An unknown schema** in Astro no longer fails the page: it shows a message. `fallbackComponent: false` hides such blocks, in every
-  framework.
+- **A block without a component** shows a message that names its schema. In Angular it showed nothing before, and in Astro it failed the
+  page. `fallbackComponent: false` hides such blocks, in every framework.
 - **Angular on a server** now shares one cache between requests: a change in Localess shows after `cacheTTL`, 5 minutes by default.
 - **Drafts in `getLinks()`:** a client with `version: 'draft'` now lists unpublished documents too.
 

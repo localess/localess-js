@@ -204,8 +204,9 @@ return from `useEffect`.
 A subscriber that attaches after the document was already edited is called once at once with the latest edit, so a component that mounts
 late (after a fetch, a lazy route or a client-side navigation) does not show stale content until the next edit.
 
-Editor events: `input` (typing), `change` (a value confirmed), `save`, `publish`, `unpublish`, `pong` (heartbeat), `enterSchema`,
-`hoverSchema`, `leaveSchema`. `window.localess` exposes `.on()`, `.onChange()` and `.off()`; prefer the functions above.
+Editor events: `input` (a field's value changes), `change` (a block is added, removed, duplicated or moved, and the editor's state when it
+connects), `save`, `publish`, `unpublish`, `pong` (heartbeat), `enterSchema`, `hoverSchema`, `leaveSchema`. `window.localess` exposes
+`.on()`, `.onChange()` and `.off()`; prefer the functions above.
 
 ## Re-rendering on the server instead (advanced)
 

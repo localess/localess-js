@@ -155,9 +155,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`@localess/react/vite/virtual-modules` is types only.** It declares `virtual:localess` and `virtual:localess-components` for
   `compilerOptions.types`, as documented, and its JavaScript file was empty; the package no longer ships it, so the subpath's `exports`
   entry has `types` alone and an `import` of it fails to resolve. Keep it in `compilerOptions.types` and remove any `import` of it.
-- **`@localess/angular` requires Angular 22** (peer range `>=22.0.0 <23.0.0`, was `>=21.0.0 <23.0.0`). It is built with Angular 22, which
-  needs TypeScript 6.0, and Angular supports an app only on the Angular version a library was built with or a newer one. Angular 21 apps:
-  stay on `@localess/angular@4`, or update Angular first (`ng update @angular/core@22 @angular/cli@22`).
+- **`@localess/angular` requires Angular 22** (peer range `>=22.0.0 <23.0.0`, was `>=21.0.0 <23.0.0`), which needs Node.js 24.15 or later.
+  It is built with Angular 22, which needs TypeScript 6.0, and Angular supports an app only on the Angular version a library was built with
+  or a newer one. Angular 21 apps: stay on `@localess/angular@4`, or update Angular first (`ng update @angular/core@22 @angular/cli@22`).
 - **`@localess/cli` can no longer be imported.** `main`, `types` and `exports["."]` pointed at the executable, so `import '@localess/cli'`
   parsed the importing process's arguments as a command and could exit it; its 42 type declarations described internals and exported
   nothing. The package now exposes only its `localess` binary (and `./package.json`) and ships no declarations. Running `localess` or
@@ -244,8 +244,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Now it reads the version from the first Management API answer (`X-Localess-Version`), without a request of its own, and stops only when
   Localess is older than the command needs, before it writes anything. `login` checks it too. When Localess can no longer serve an older
   CLI, it answers `426`, and the CLI says which version to install.
-- **`@localess/cli` needs Node.js 24.15.0 or later** (was 24.0.0), as its dependency `@inquirer/prompts` 10 does. The other packages still
-  need 24.0.0.
+- **`@localess/cli` needs Node.js 24.15.0 or later** (was 24.0.0), as its dependency `@inquirer/prompts` 10 does, and so does
+  `@localess/angular`, as Angular 22 does. The other packages still need 24.0.0.
 - **`@localess/cli`: `translation push` plans locally, and `pull` / `diff` read stored values.** `push` reads the space's keys (and, for
   `update-existing`, the locale's stored values), works out the keys its `--type` acts on and sends only those to the Management API's
   translation actions (`…/translations/:locale/create`, `…/update`, `…/translations/delete`), which answer `{ message, keys, skipped }`
