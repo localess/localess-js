@@ -118,8 +118,9 @@ All passed at once. Checking Analog with `tsc` on the way showed that TypeScript
 
 `test:playgrounds` also runs the lint scripts of the playgrounds whose framework template ships one, listed as `lint` in `playgrounds.mts`:
 `lint` (ESLint) in those of Next.js, TanStack Start and Vite (`react-spa`, `vue-spa`), and TanStack Start's `check` (`prettier --check .`).
-They can't share the root's ESLint run: each has its own config, and the Next ones stay on ESLint 9 until the plugins of
-`eslint-config-next` support 10. A lint failure fails the playground, but its build and other checks still run.
+They can't share the root's ESLint run: each has its own config, and the Next ones need the `overrides` in the root `package.json`: three
+plugins of `eslint-config-next` work with ESLint 10 but do not declare it. A lint failure fails the playground, but its build and other
+checks still run.
 
 ESLint passed at once (one `<img>` warning in each Next.js playground, where the mock's asset URLs are rendered on purpose). Prettier did
 not: 24 and 26 files differed from the template's Prettier config. They were reformatted once, quotes and semicolons only. Both

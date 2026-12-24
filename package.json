@@ -102,6 +102,15 @@
   "overrides": {
     "@nuxt/module-builder": {
       "typescript": "$typescript"
+    },
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
     }
   }
 }

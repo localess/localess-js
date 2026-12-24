@@ -135,7 +135,7 @@ Tests use **vitest** everywhere, including `@localess/angular` (via the Angular 
   optional peer for `.vue` files, which it resolves from the root) are listed in the root `package.json` only, never in a package's
   `dependencies` or `devDependencies` (checked by `scripts/shared-tools.test.mjs`). Playgrounds list their own, as a user's app would. The
   root also lists `cookie` 2: SvelteKit 3 and Astro leave it external in their server builds, which then load the copy at the repo root,
-  where Express 4 would otherwise put `cookie` 0.7.
+  where Express would otherwise put `cookie` 0.7.
 - Kebab-case file names (`content-asset.ts`, `use-localess.ts`)
 - JSDoc on public API only (exported types, functions, parameters)
 - No inline comments explaining what code does

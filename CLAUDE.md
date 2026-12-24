@@ -169,7 +169,7 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
   optional peer for `.vue` files, which it resolves from the root) are listed in the root `package.json` only, never in a package's
   `dependencies` or `devDependencies` (checked by `scripts/shared-tools.test.mjs`). Playgrounds list their own, as a user's app would. The
   root also lists `cookie` 2: SvelteKit 3 and Astro leave it external in their server builds, which then load the copy at the repo root,
-  where Express 4 would otherwise put `cookie` 0.7.
+  where Express would otherwise put `cookie` 0.7.
 - `@localess/model`, `@localess/client`, `@localess/richtext`, `@localess/live-preview`, `@localess/schema`, `@localess/react`,
   `@localess/vue`, `@localess/astro`, `@localess/cli` build with **Vite in library mode** (`vite.config.mts`). Entry point `src/index.ts` →
   `dist/`. `@localess/svelte` builds with **`svelte-package`** (ESM-only), gated by `svelte-check`. `@localess/nuxt` builds with
