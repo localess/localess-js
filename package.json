@@ -23,6 +23,7 @@
     "start:angular-ssg": "npm run start --workspace=playgrounds/angular-ssg",
     "start:analog-ssr": "npm run dev --workspace=playgrounds/analog-ssr",
     "start:analog-ssg": "npm run dev --workspace=playgrounds/analog-ssg",
+    "start:analog-spa": "npm run dev --workspace=playgrounds/analog-spa",
     "version:patch": "node scripts/bump-version.mjs patch",
     "version:minor": "node scripts/bump-version.mjs minor",
     "version:major": "node scripts/bump-version.mjs major",

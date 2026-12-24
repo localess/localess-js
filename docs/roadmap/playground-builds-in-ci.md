@@ -19,13 +19,13 @@ Linting has the same gap: `npm run lint` covers `packages/*/src` only. The lint 
 ## Done: building the playgrounds
 
 `npm run test:playgrounds` ([`e2e/build-playgrounds.mts`](../../e2e/README.md#building-the-playgrounds)) starts the mock Localess API and
-builds all twenty-three playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes
+builds all twenty-four playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes
 to `main` and `dev`), so a broken playground also stops a release:
 
 `next-ssr`, `next-ssg`, `react-router-ssr`, `react-router-ssg`, `tanstack-start-ssr`, `tanstack-start-ssg`, `nuxt-ssr`, `nuxt-ssg`,
 `astro-ssr`, `astro-ssg`, `svelte-kit-ssr`, `svelte-kit-ssg`, `analog-ssr`, `analog-ssg`, `angular-ssr`, `angular-ssg`, and the browser-only
-`vue-spa`, `nuxt-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`, `angular-spa`, whose builds must read
-nothing from Localess
+`vue-spa`, `nuxt-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`, `angular-spa`, `analog-spa`, whose builds
+must read nothing from Localess
 
 Every playground's config points at the mock (`http://127.0.0.1:4400`, space `e2e-space`), so no build needs a real space, a token or
 network access. It checks the output, not only the exit code:
@@ -108,6 +108,8 @@ each of those ten playgrounds' `typecheck` script before its build, with the che
 `svelte-kit sync && svelte-check` (`svelte-check` added) and `astro check` (`@astrojs/check` added). `next build`, `ng build` and Analog's
 Vite plugin already fail on a type or template error, so those six playgrounds are marked `typesCheckedByBuild` instead. Each checker, and
 each of those builds, was shown to fail on a planted error, in a script, a template or both. Together the checks add about 15 seconds.
+
+Analog 3 no longer checks types in its build: since 2026-12-24 its playgrounds have a `typecheck` script too, `ngc --noEmit`.
 
 All passed at once. Checking Analog with `tsc` on the way showed that TypeScript 6 rejects the `baseUrl` and `downlevelIteration` of its
 `tsconfig.json` as deprecated, as an editor would report too (its build ignores them); both are removed.

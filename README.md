@@ -345,7 +345,7 @@ localess-js/
 │                        # (next, react-router, tanstack-start, nuxt, svelte-kit, astro,
 │                        # angular, analog), browser-only react-spa,
 │                        # react-router-spa, tanstack-start-spa, vue-spa, nuxt-spa,
-│                        # svelte-kit-spa and angular-spa, and schema
+│                        # svelte-kit-spa, angular-spa and analog-spa, and schema
 ├── e2e/                 # The built packages against a mock Localess API (no real space or token)
 ├── docs/                # Project reference and architectural decision records (ADRs)
 ├── package.json         # Workspace root (npm workspaces)

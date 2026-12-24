@@ -522,6 +522,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `@localess/react`'s `docs/browser-fetching.md` describes both.
 - **`playgrounds/nuxt-spa`:** Nuxt without server rendering (`ssr: false`), generated as one empty page for a static host. The browser reads
   Localess with a Public token from `runtimeConfig.public`, as `@localess/nuxt`'s `docs/fetching.md` describes.
+- **`playgrounds/analog-spa`:** AnalogJS without a server (`ssr: false`), with a Public token in `app.config.ts`. `@localess/angular`'s
+  `docs/rendering-modes.md` has a section on browser-only apps, with the Angular CLI and AnalogJS.
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
 - **`@localess/svelte/vite`: components from a folder, as in React and Vue.** `localess({ origin, spaceId, componentsDir, … })` in

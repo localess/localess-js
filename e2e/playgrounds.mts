@@ -63,7 +63,7 @@ export type Playground = {
    */
   saveEvents?: 'keep' | 'render' | 'reload';
   /**
-   * Its build type-checks every file, templates included (`next build`, `ng build`, Analog's Vite plugin), so it has no
+   * Its build type-checks every file, templates included (`next build`, `ng build`), so it has no
    * `typecheck` script. Every other playground has one, run with its framework's own checker before the build.
    */
   typesCheckedByBuild?: true;
@@ -233,7 +233,6 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'hand' },
     lazyComponents: true,
     transferState: true,
-    typesCheckedByBuild: true,
   },
   {
     name: 'analog-ssg',
@@ -242,7 +241,6 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'hand' },
     lazyComponents: true,
     transferState: true,
-    typesCheckedByBuild: true,
   },
   {
     name: 'vue-spa',
@@ -300,6 +298,13 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'hand' },
     lazyComponents: true,
     typesCheckedByBuild: true,
+  },
+  {
+    name: 'analog-spa',
+    public: ['dist'],
+    spa: { dir: 'dist', fallback: 'index.html' },
+    blocks: { registry: 'hand' },
+    lazyComponents: true,
   },
 ];
 

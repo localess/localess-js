@@ -169,7 +169,7 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
 - Playgrounds: [Angular SSR](../../playgrounds/angular-ssr), [static Angular](../../playgrounds/angular-ssg),
   [browser-only Angular](../../playgrounds/angular-spa), [AnalogJS](../../playgrounds/analog-ssr),
-  [static AnalogJS](../../playgrounds/analog-ssg)
+  [static AnalogJS](../../playgrounds/analog-ssg), [browser-only AnalogJS](../../playgrounds/analog-spa)
 
 ## Documentation
 
@@ -178,7 +178,7 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 | [setup.md](./docs/setup.md)                     | Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types |
 | [fetching.md](./docs/fetching.md)               | `LocalessContentService`, from the server to the browser, missing pages, translations               |
 | [components.md](./docs/components.md)           | `<ll-document>`, `[llComponent]`, writing a `SchemaComponent`, editor attributes                    |
-| [rendering-modes.md](./docs/rendering-modes.md) | SSR, prerendering a static site, AnalogJS                                                           |
+| [rendering-modes.md](./docs/rendering-modes.md) | SSR, prerendering a static site, browser-only apps, AnalogJS                                        |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `LocalessSyncService`                     |
 | [content-helpers.md](./docs/content-helpers.md) | Links, references, asset URLs and `NgOptimizedImage`, rich text and its components                  |
 | [api-reference.md](./docs/api-reference.md)     | Every export                                                                                        |

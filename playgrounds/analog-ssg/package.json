@@ -11,6 +11,7 @@
     "start": "npm run dev",
     "build": "vite build",
     "watch": "vite build --watch",
+    "typecheck": "ngc -p tsconfig.app.json --noEmit",
     "test": "vitest",
     "localess:types": "localess types generate --path ./src/app/shared/models/localess.d.ts",
     "localess:login": "localess login",

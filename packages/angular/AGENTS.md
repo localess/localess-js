@@ -61,7 +61,7 @@ Open only the file the task needs.
 | `docs/setup.md` | pick a token; both providers and their options; register components; generated types |
 | `docs/fetching.md` | fetch content, links and translations; server to browser; handle a missing page |
 | `docs/components.md` | render with `<ll-document>` or `[llComponent]`; write a `SchemaComponent`; editor attributes |
-| `docs/rendering-modes.md` | SSR, prerendering a static site, AnalogJS |
+| `docs/rendering-modes.md` | SSR, a static site, browser-only apps, AnalogJS |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `LocalessSyncService` |
 | `docs/content-helpers.md` | links, references, asset URLs and `NgOptimizedImage`, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

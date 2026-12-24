@@ -38,9 +38,11 @@ npm test --workspace=@localess/angular
 | `playgrounds/angular-spa` | Angular CLI, no SSR, no `zone.js`   | `browser/` only, with a Public token in it                      |
 | `playgrounds/analog-ssr`  | AnalogJS (Vite and Nitro)           | `dist/analog/public` and a Nitro server in `dist/analog/server` |
 | `playgrounds/analog-ssg`  | AnalogJS, `static: true`            | `dist/analog/public` only                                       |
+| `playgrounds/analog-spa`  | AnalogJS, `ssr: false`, no Nitro    | `dist` only, with a Public token in it                          |
 
-`npm run start:angular-ssr`, `start:angular-ssg`, `start:angular-spa`, `start:analog-ssr` and `start:analog-ssg` run them. The Analog
-playgrounds alias `@localess/angular` to `packages/angular/dist` in `vite.config.ts`; an app installing from npm needs no alias.
+`npm run start:angular-ssr`, `start:angular-ssg`, `start:angular-spa`, `start:analog-ssr`, `start:analog-ssg` and `start:analog-spa` run
+them. The Analog playgrounds alias `@localess/angular` to `packages/angular/dist` in `vite.config.ts`; an app installing from npm needs no
+alias.
 
 ## Source layout
 

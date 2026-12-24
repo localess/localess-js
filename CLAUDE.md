@@ -58,6 +58,7 @@ npm run start:angular-ssg   # Angular CLI, prerendered
 npm run start:angular-spa   # Angular CLI, browser-only, without zone.js
 npm run start:analog-ssr    # AnalogJS (Vite + Nitro), SSR
 npm run start:analog-ssg    # AnalogJS, prerendered
+npm run start:analog-spa    # AnalogJS, browser-only
 
 # Run all package tests (vitest everywhere, including @localess/angular via Angular CLI's unit-test builder)
 npm test

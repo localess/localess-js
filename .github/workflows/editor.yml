@@ -38,7 +38,7 @@ jobs:
         run: npm run build
 
       - name: Build the browser-only and the server-rendered playgrounds
-        run: npm run test:playgrounds -- --only react-spa,react-router-spa,tanstack-start-spa,vue-spa,nuxt-spa,svelte-kit-spa,angular-spa,next-ssr,react-router-ssr,tanstack-start-ssr,nuxt-ssr,svelte-kit-ssr,astro-ssr,angular-ssr,analog-ssr --no-serve
+        run: npm run test:playgrounds -- --only react-spa,react-router-spa,tanstack-start-spa,vue-spa,nuxt-spa,svelte-kit-spa,angular-spa,analog-spa,next-ssr,react-router-ssr,tanstack-start-ssr,nuxt-ssr,svelte-kit-ssr,astro-ssr,angular-ssr,analog-ssr --no-serve
 
       - name: Install Chromium
         run: npx playwright install --with-deps --only-shell chromium
