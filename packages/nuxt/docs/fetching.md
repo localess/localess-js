@@ -151,10 +151,57 @@ With `ssr: false`, Nuxt renders every page in the browser. Whether the token sta
 | `nuxt build`, with its server running | in a server route with `useLocalessServerClient()`, as above: the browser asks your server, never Localess                                                                                  | none                 |
 | `nuxt generate`, as plain files       | in the browser, with a client of its own ([below](#in-the-browser)): no server is deployed, so there are no server routes, and a static host answers them with its fallback page or a `404` | a Public token       |
 
-As plain files, leave `token` out of `localess`, drop the `prerender:routes` hook, and have the host answer every unknown path with
-`200.html`. A Public token reads published content only, so in the Visual Editor a page starts from the published content and shows the
-draft a moment later, when the editor sends its current state. A document that was never published stays a missing page. For drafts from the
-start, deploy the preview with its server.
+As plain files, leave `token` out of `localess`, have Nuxt write one empty page, and have the host answer every path it has no file for with
+that page, `200.html`:
+
+```typescript
+// nuxt.config.ts
+export default defineNuxtConfig({
+  ssr: false,
+  modules: ['@localess/nuxt'],
+  localess: { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', componentsDir: '~/components/localess' }, // no token
+  runtimeConfig: { public: { localessToken: '' } }, // NUXT_PUBLIC_LOCALESS_TOKEN sets it in the build: a Public token (pub_…)
+  hooks: {
+    'prerender:routes'({ routes }) {
+      routes.clear(); // without this, Nuxt writes an empty page for each route it knows
+    },
+  },
+});
+```
+
+The page fetches with `useBrowserClient()`, the composable [below](#in-the-browser). There is no server route to answer a `404`, so the page
+tells a missing document from an outage itself:
+
+```vue
+<!-- app/pages/[...slug].vue -->
+<script setup lang="ts">
+import { LocalessApiError } from '@localess/vue';
+import type { Page } from '~~/.localess/localess';
+
+const route = useRoute();
+const slug = ([] as string[]).concat(route.params.slug ?? []).join('/') || 'home';
+const client = useBrowserClient();
+
+const { data: content, error } = await useAsyncData(`content-${slug}`, async () => {
+  try {
+    return await client.getContentBySlug<Page>(slug, { resolveLink: true });
+  } catch (reason) {
+    if (reason instanceof LocalessApiError && reason.status === 404) return null; // no such page
+    throw reason;
+  }
+});
+</script>
+
+<template>
+  <LocalessDocument v-if="content" :document="content" />
+  <p v-else-if="error" role="alert">The content could not be loaded. Try again later.</p>
+  <h1 v-else>404: there is no page here</h1>
+</template>
+```
+
+A Public token reads published content only, so in the Visual Editor a page starts from the published content and shows the draft a moment
+later, when the editor sends its current state. A document that was never published stays a missing page. For drafts from the start, deploy
+the preview with its server.
 
 ## In the browser
 

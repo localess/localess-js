@@ -19,13 +19,13 @@ Linting has the same gap: `npm run lint` covers `packages/*/src` only. The lint 
 ## Done: building the playgrounds
 
 `npm run test:playgrounds` ([`e2e/build-playgrounds.mts`](../../e2e/README.md#building-the-playgrounds)) starts the mock Localess API and
-builds all twenty-two playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes
+builds all twenty-three playgrounds against it, after the e2e tests in `build.yml` (pull requests) and in both jobs of `publish.yml` (pushes
 to `main` and `dev`), so a broken playground also stops a release:
 
 `next-ssr`, `next-ssg`, `react-router-ssr`, `react-router-ssg`, `tanstack-start-ssr`, `tanstack-start-ssg`, `nuxt-ssr`, `nuxt-ssg`,
 `astro-ssr`, `astro-ssg`, `svelte-kit-ssr`, `svelte-kit-ssg`, `analog-ssr`, `analog-ssg`, `angular-ssr`, `angular-ssg`, and the browser-only
-`vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`, `angular-spa`, whose builds must read nothing from
-Localess
+`vue-spa`, `nuxt-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`, `angular-spa`, whose builds must read
+nothing from Localess
 
 Every playground's config points at the mock (`http://127.0.0.1:4400`, space `e2e-space`), so no build needs a real space, a token or
 network access. It checks the output, not only the exit code:

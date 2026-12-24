@@ -175,7 +175,7 @@ playground's `localess.d.ts` with `localess type generate` against the mock (`pl
 Every playground under `playgrounds/` is configured with the mock's values (`http://127.0.0.1:4400`, `e2e-space`,
 `pub_E2ePublicToken000000000000000000000000`, or `prv_E2ePreviewToken00000000000000000000000` where only the server reads it), so
 `npm run e2e:mock` must be running before you start or build one. The static playgrounds prerender every published document of the fixtures
-in all six locales; the browser-only apps (`vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`,
+in all six locales; the browser-only apps (`vue-spa`, `nuxt-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`,
 `angular-spa`) read them in the browser with `pub_E2ePublicToken000000000000000000000000`. To try a playground against a real space, replace
 `origin`, `spaceId` and `token` in its config locally, without committing them.
 
@@ -218,9 +218,10 @@ each playground with `npm run build`, one after another, and checks:
   `data-ll-*` attributes; in `react-router-ssr`, `nuxt-ssr` and `astro-ssr`, which set `fallbackComponent`, it shows that component instead,
   with the block's `data-ll-*` attributes, and never the message; in `tanstack-start-ssg` and `angular-ssg`, which set it to `false`, it
   shows nothing, neither the message nor the schema name. `nuxt-ssg` also renders `ClientNote.client.vue` as an empty placeholder that keeps
-  its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; both Nuxt
-  builds must print the warning about `Chart.server.vue`. Those two, the two Astro builds, the six builds with `@localess/react/vite`,
-  `vue-spa`, `svelte-kit-ssg` and `svelte-kit-spa` must print the configuration message with their components counted (`10 set by hand`).
+  its `data-ll-*` attributes, skips `Chart.server.vue`, and keeps the SDK's `<LocalessRichText>` next to its own `RichText.vue`; the three
+  Nuxt builds must print the warning about `Chart.server.vue`. Those three, the two Astro builds, the six builds with
+  `@localess/react/vite`, `vue-spa`, `svelte-kit-ssg` and `svelte-kit-spa` must print the configuration message with their components
+  counted (`10 set by hand`).
 - **Rich text and markdown.** `fixtures/rich-text.mts` holds a rich text with every node and mark, its images as assets of the space (Home
   and `fields/plain` show it), and a markdown with every construct `parseMarkdownToRichText` supports (`fields/plain`), which the
   playgrounds parse and show with their `LocalessRichText`. Each page must hold their whole HTML as `renderRichTextToHtml` gives it,
@@ -269,11 +270,11 @@ each playground with `npm run build`, one after another, and checks:
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
   one.
-- **The browser-only apps** (`spa` in `playgrounds.mts`: `vue-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`, `tanstack-start-spa`,
-  `angular-spa`): the build reads nothing from Localess (the mock records no request), so an outage cannot break it and `--faults` has
-  nothing to build; the fallback file every path is answered with (`index.html`, or `200.html` for SvelteKit) is there; and a file of the
-  output holds `pub_E2ePublicToken000000000000000000000000`, which the browser reads with. Their pages exist only in the browser, so
-  `npm run test:browser` checks them.
+- **The browser-only apps** (`spa` in `playgrounds.mts`: `vue-spa`, `nuxt-spa`, `svelte-kit-spa`, `react-spa`, `react-router-spa`,
+  `tanstack-start-spa`, `angular-spa`): the build reads nothing from Localess (the mock records no request), so an outage cannot break it
+  and `--faults` has nothing to build; the fallback file every path is answered with (`index.html`, or `200.html` for SvelteKit) is there;
+  and a file of the output holds `pub_E2ePublicToken000000000000000000000000`, which the browser reads with. Their pages exist only in the
+  browser, so `npm run test:browser` checks them.
 
 Before each build it deletes the output it checks (all of `.next` for the Next.js playgrounds, whose fetch cache would otherwise skip the
 mock). A failed build prints the last 60 lines of its output; a server that does not answer within 30 seconds, or a served page that fails a

@@ -118,7 +118,8 @@ function blockCheck(blocks: Blocks, version: Version): Check {
   }
   if (blocks.nuxt) {
     contains.push(llId(clientNote), llId(richTextBlock), 'data-rich-text-block', '<p>The page rich text.</p>');
-    excludes.push('data-client-note', 'data-chart');
+    (blocks.nuxt === 'browser' ? contains : excludes).push('data-client-note');
+    excludes.push('data-chart');
   }
   return { contains, excludes };
 }

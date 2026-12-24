@@ -379,18 +379,25 @@ test.describe('in a browser-only app', () => {
   test('refuses a Preview token in place of its Public one, before any read', async ({ page }) => {
     const watched = watch(page);
     let replaced = 0;
-    await page.route('**/*.js', async route => {
+    await page.route('**/*', async route => {
+      // Nuxt writes its public runtime config, and so the token, in the page; the others have it in a script.
+      if (!['document', 'script'].includes(route.request().resourceType()) || route.request().url().startsWith(MOCK_API)) {
+        return route.fallback();
+      }
       const response = await route.fetch();
-      const script = await response.text();
-      if (script.includes(space.publicToken)) replaced++;
-      await route.fulfill({ response, body: script.replaceAll(space.publicToken, space.previewToken) });
+      const file = await response.text();
+      if (file.includes(space.publicToken)) replaced++;
+      return route.fulfill({ response, body: file.replaceAll(space.publicToken, space.previewToken) });
     });
 
     await page.goto(`/${space.defaultLocale}`);
-    await expect.poll(() => watched.errors.join('\n')).toContain("can't be used in the browser");
+    // Nuxt shows the error on its error page, the others leave it in the console.
+    await expect
+      .poll(async () => [...watched.errors, await page.locator('body').textContent()].join('\n'))
+      .toContain("can't be used in the browser");
     await settle(page);
 
-    expect(replaced, 'scripts holding the Public token').toBeGreaterThan(0);
+    expect(replaced, 'files holding the Public token').toBeGreaterThan(0);
     expect(watched.reads, 'reads from the Localess API in the browser').toEqual([]);
     expect(watched.leaks, 'requests carrying the Preview token').toEqual([]);
   });

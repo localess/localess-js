@@ -81,8 +81,11 @@ export type Blocks = {
    * for schema" message, with the same attributes, so an editor can click it.
    */
   fallback?: 'component' | 'hidden';
-  /** It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. */
-  nuxt?: boolean;
+  /**
+   * It has the Nuxt cases: `ClientNote.client.vue`, `Chart.server.vue` and `RichText.vue`. `browser`: the browser renders its
+   * pages, so they show `ClientNote`, where a page rendered on a server or in the build holds an empty placeholder.
+   */
+  nuxt?: true | 'browser';
 };
 
 /** The line of the configuration message a build prints about its components, read from `dir` and 10 set by hand. */
@@ -248,6 +251,14 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'folder' },
     output: [configMessage('src/components/localess')],
     lint: ['lint'],
+  },
+  {
+    name: 'nuxt-spa',
+    public: ['.output/public'],
+    spa: { dir: '.output/public', fallback: '200.html' },
+    clean: ['.output'],
+    blocks: { registry: 'folder', nuxt: 'browser' },
+    output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
   },
   {
     name: 'svelte-kit-spa',

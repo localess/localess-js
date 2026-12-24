@@ -344,7 +344,7 @@ localess-js/
 ├── playgrounds/         # Example apps per framework, <framework>-ssr and <framework>-ssg
 │                        # (next, react-router, tanstack-start, nuxt, svelte-kit, astro,
 │                        # angular, analog), browser-only react-spa,
-│                        # react-router-spa, tanstack-start-spa, vue-spa,
+│                        # react-router-spa, tanstack-start-spa, vue-spa, nuxt-spa,
 │                        # svelte-kit-spa and angular-spa, and schema
 ├── e2e/                 # The built packages against a mock Localess API (no real space or token)
 ├── docs/                # Project reference and architectural decision records (ADRs)
