@@ -1,16 +1,18 @@
 # Fetching in a browser-only app
 
-A browser-only app, such as a Vite SPA, has no server to fetch on, so the browser does. If your framework has loaders that run on a server,
-or Server Components, fetch there instead: the page arrives with its content, and no token reaches the browser.
+A browser-only app, such as a Vite SPA or React Router in SPA mode, has no server to fetch on, so the browser does. If your framework has
+loaders that run on a server, or Server Components, fetch there instead: the page arrives with its content, and no token reaches the
+browser.
 
 `@localess/react` has no fetching hook. Your router or data library already does that job, with loading states, errors and caching; the SDK
 gives it the client, and `LocalessDocument` to render the result with live edits.
 
-| You have                             | Fetch with                                                             |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| React Router (`createBrowserRouter`) | [a loader](#a-router-loader): the page shows once its content is there |
-| TanStack Query or SWR                | [a query](#tanstack-query-or-swr) in the component                     |
-| neither                              | [`useEffect`](#useeffect)                                              |
+| You have                                | Fetch with                                                             |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| React Router (`createBrowserRouter`)    | [a loader](#a-router-loader): the page shows once its content is there |
+| React Router in SPA mode (`ssr: false`) | [a `clientLoader`](#react-router-in-spa-mode), with the Vite plugin    |
+| TanStack Query or SWR                   | [a query](#tanstack-query-or-swr) in the component                     |
+| neither                                 | [`useEffect`](#useeffect)                                              |
 
 ## The client
 
@@ -86,6 +88,77 @@ in `/:locale/…`, matched by the child's `*`, keeps the first locale's. Tell th
   loader: layoutLoader, // client.getTranslations(locale)
   shouldRevalidate: ({ currentUrl, nextUrl }) => localeOf(currentUrl) !== localeOf(nextUrl),
   // …
+}
+```
+
+## React Router in SPA mode
+
+React Router's framework mode builds a browser-only app with `ssr: false` and no `prerender`. The build renders the root route alone, into
+`build/client/index.html`, and the host must answer every path with that file. With `prerender` it is a static site instead, whose content
+the build fetches with a private token: [prerendering.md](prerendering.md#prerendering-pages).
+
+```ts
+// react-router.config.ts
+import type { Config } from '@react-router/dev/config';
+
+export default { ssr: false } satisfies Config;
+```
+
+Set up rendering as with a server: the `localess()` plugin in `vite.config.ts` and `import 'virtual:localess'` in `app/root.tsx`
+([vite-plugin.md](vite-plugin.md#setup)). Two things differ:
+
+- **The client's file is no `.server.ts` file**, since the browser needs it. Create it as [above](#the-client), in `app/localess.ts`, with a
+  Public token.
+- **Fetch in `clientLoader`, not in `loader`.** SPA mode refuses a `loader` in every route but the root, and runs the root's in the build,
+  where the visitor's URL is not known.
+
+```tsx
+// app/routes/catch-all.tsx, registered as route('*', 'routes/catch-all.tsx') and index('routes/catch-all.tsx'), each with its own id
+import { LocalessApiError, LocalessDocument } from '@localess/react';
+import type { Page } from '../../.localess/localess';
+import { client } from '../localess';
+import { resolveLocaleAndSlug } from '../route'; // app/route.ts: the helper in setup.md, "Routing CMS pages"
+import type { Route } from './+types/catch-all';
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { locale, slug } = resolveLocaleAndSlug(params['*']?.split('/').filter(Boolean));
+  const document = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true, resolveReference: true, resolveAsset: true });
+  return { document };
+}
+
+export default function CatchAllPage({ loaderData }: Route.ComponentProps) {
+  return <LocalessDocument document={loaderData.document} />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  if (error instanceof LocalessApiError && error.status === 404) return <h1>404: there is no page here</h1>;
+  return <p role="alert">The content could not be loaded. Try again later.</p>;
+}
+```
+
+In `app/root.tsx`:
+
+- **Keep `Layout` free of anything that depends on the URL**, such as a header that marks the current locale: the build renders it once for
+  every page. Put that in the default export, which only the browser renders.
+- **Export a `HydrateFallback`**: `index.html` shows it until the first page's content is there.
+- **Translations** for the header come from a `clientLoader` of the root. With `ssr: false` it does not run again on a navigation, so tell
+  it when the locale changes:
+
+```tsx
+// app/root.tsx
+import type { Params, ShouldRevalidateFunctionArgs } from 'react-router';
+import type { Route } from './+types/root';
+import { client } from './localess';
+import { resolveLocaleAndSlug } from './route';
+
+const localeOf = (params: Params) => resolveLocaleAndSlug(params['*']?.split('/').filter(Boolean)).locale;
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  return { translations: await client.getTranslations(localeOf(params) ?? 'en') };
+}
+
+export function shouldRevalidate({ currentParams, nextParams, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return localeOf(currentParams) !== localeOf(nextParams) || defaultShouldRevalidate;
 }
 ```
 

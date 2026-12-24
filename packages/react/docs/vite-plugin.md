@@ -49,6 +49,9 @@ For that import to type-check, add the plugin's ambient types to `tsconfig.json`
 
 ## Fetch in a server-only file
 
+This is for an app that is rendered on a server or prerendered. React Router in SPA mode has no server: it fetches in the browser, with a
+Public token ([browser-fetching.md](browser-fetching.md#react-router-in-spa-mode)).
+
 Create the client in a file whose name ends in `.server.ts`. React Router and TanStack Start both refuse to put such a file in the browser
 bundle, so a wrong import fails the build instead of shipping the token:
 

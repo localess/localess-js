@@ -263,6 +263,14 @@ export const PLAYGROUNDS: Playground[] = [
     lint: ['lint'],
   },
   {
+    name: 'react-router-spa',
+    public: ['build/client'],
+    spa: { dir: 'build/client', fallback: 'index.html' },
+    clean: ['build'],
+    output: [configMessage('app/components/localess')],
+    blocks: { registry: 'folder' },
+  },
+  {
     name: 'angular-spa',
     public: ['dist/angular-spa/browser'],
     spa: { dir: 'dist/angular-spa/browser', fallback: 'index.html' },

@@ -54,7 +54,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 |---|---|
 | `docs/entry-points.md` | choose an import path; what `/ssr` and `/rsc` include and leave out |
 | `docs/setup.md` | set up `defineLocaless()` and `localessClient()`; pick a token; register components; use generated types; fetch in a locale; route CMS pages; cache and revalidate in Next.js |
-| `docs/browser-fetching.md` | fetch in a browser-only app: a router loader, TanStack Query, SWR, `useEffect` |
+| `docs/browser-fetching.md` | fetch in a browser-only app: a loader, SPA mode, TanStack Query, SWR, `useEffect` |
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |
 | `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router, TanStack Start or Next.js |
