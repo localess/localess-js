@@ -96,8 +96,8 @@ nothing in what a visitor downloads can read your space.
 The build fails, naming the fix, for a Management token, for a value without a prefix (a token from before Localess 5.0.0), and for
 `version: 'draft'` with a Public token.
 
-An app that fetches in the browser after the page loads creates a client of its own, with a Public token: `docs/fetching.md`.
-`localessClient()` throws for a Preview token there.
+With SSR and SSG no token is in the browser. Only an SPA has one, a Public token in a client of its own: `docs/nuxt.md`. `localessClient()`
+throws for a Preview token there.
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token. These docs use `LOCALESS_API_TOKEN`.
@@ -127,7 +127,7 @@ Because the build output holds the token it was built with, keep it as private a
 `NUXT_LOCALESS_TOKEN` where the server runs.
 
 Write the name exactly: with `NUXT_PUBLIC_` in front, Nuxt puts a value in what the browser downloads. `NUXT_PUBLIC_LOCALESS_TOKEN` is only
-for the Public token of an app that fetches in the browser (`docs/fetching.md`).
+for the Public token of an SPA (`docs/nuxt.md`).
 
 ## Generated types
 

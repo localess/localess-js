@@ -298,7 +298,7 @@ localess: {
 3. Set `componentsDir`: the old default, `~/components/localess`, is gone.
 4. Remove `componentNaming`.
 5. Replace `useLocaless()` in pages with a call to a server route that uses `useLocalessServerClient()`:
-   [fetching](packages/nuxt/docs/fetching.md). For asset URLs, use `resolveAsset()`.
+   [the Nuxt examples](packages/nuxt/docs/nuxt.md). For asset URLs, use `resolveAsset()`.
 
 ### Svelte and SvelteKit
 

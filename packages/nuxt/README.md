@@ -78,8 +78,8 @@ export default defineNuxtConfig({
 
 It can also arrive when the server starts, from `NUXT_LOCALESS_TOKEN`, so the build never has to see it.
 
-An app that has to fetch in the browser creates a client of its own, with a **Public** token:
-[fetching.md](./docs/fetching.md#in-the-browser).
+Only a site with no server at all (`ssr: false` on a static host) has a token in the browser, a **Public** one: see SSR, SSG and SPA in
+[nuxt.md](./docs/nuxt.md).
 
 ---
 
@@ -188,13 +188,15 @@ the preview and land on the right field.
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
 - [Nuxt static playground](../../playgrounds/nuxt-ssg) — the same app prerendered with `nuxt generate`
+- [Nuxt browser-only playground](../../playgrounds/nuxt-spa) — the same app with `ssr: false`, for a static host
 
 ## Documentation
 
 | File                                            | Covers                                                                                                                                 |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [nuxt.md](./docs/nuxt.md)                       | **Start here:** SSR, SSG and SPA, each with a complete example, and where the token is                                                 |
 | [setup.md](./docs/setup.md)                     | Install, every module option, the token, runtime config and environment variables                                                      |
-| [fetching.md](./docs/fetching.md)               | `useLocalessServerClient()` in server routes, a catch-all page, locales, 404s, caching, fetching in the browser                        |
+| [fetching.md](./docs/fetching.md)               | `useLocalessServerClient()`, caching, slugs, locales, 404s, links, translations, a sitemap                                             |
 | [components.md](./docs/components.md)           | Component registration and which schema a file serves, overrides, `fallbackComponent`, DevTools, `LocalessDocument`, schema components |
 | [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                                                  |
 | [visual-editor.md](./docs/visual-editor.md)     | A preview deployment, drafts, letting the editor frame your site, sync events                                                          |

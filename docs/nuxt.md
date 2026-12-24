@@ -12,7 +12,8 @@ copy:
 | Topic                                                                                       | File                                                             |
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Install, options, the token, runtime config variables                                       | [`setup.md`](../packages/nuxt/docs/setup.md)                     |
-| `useLocalessServerClient()`, a catch-all page, 404s, caching, fetching in the browser       | [`fetching.md`](../packages/nuxt/docs/fetching.md)               |
+| SSR, SSG and SPA, each with a complete example                                              | [`nuxt.md`](../packages/nuxt/docs/nuxt.md)                       |
+| `useLocalessServerClient()`, caching, slugs, locales, 404s, links, translations             | [`fetching.md`](../packages/nuxt/docs/fetching.md)               |
 | Registration, which schema a file serves, overrides, DevTools, rendering, schema components | [`components.md`](../packages/nuxt/docs/components.md)           |
 | `findLink`, `findReference`, `findAsset`, assets, rich text                                 | [`content-helpers.md`](../packages/nuxt/docs/content-helpers.md) |
 | Preview deployment, drafts, CSP, sync events                                                | [`visual-editor.md`](../packages/nuxt/docs/visual-editor.md)     |

@@ -22,8 +22,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 ## Rules
 
 - **Set `token` and fetch on the server.** Only `useLocalessServerClient()` reads it, so it can be
-  a Preview token (`prv_…`), which reads drafts. The module gives the browser no token. Only an app
-  that has to fetch there creates its own `localessClient()` with a Public token (`pub_…`). The build
+  a Preview token (`prv_…`), which reads drafts. The module gives the browser no token. Only an SPA (`ssr: false`, static host) creates its own `localessClient()` there, with a Public token (`pub_…`). The build
   fails for a Management token (`mgt_…`, `@localess/cli` only) and for `version: 'draft'` with a Public
   token.
 - **Do not call `defineLocaless()` from `@localess/vue`:** the module does it.
@@ -48,12 +47,13 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Docs
 
-Open only the file the task needs.
+Start with `docs/nuxt.md`, then open only what the task needs.
 
 | File | Read it to |
 |---|---|
+| `docs/nuxt.md` | build a page: complete SSR, SSG (`nuxt generate`) and SPA (`ssr: false`) examples |
 | `docs/setup.md` | install; every module option; the token; runtime config and environment variables |
-| `docs/fetching.md` | fetch with `useLocalessServerClient()` in a server route; pages, locales, 404s, caching; static sites (`nuxt generate`); fetching in the browser |
+| `docs/fetching.md` | `useLocalessServerClient()`, caching, slugs, locales, 404s, links, translations |
 | `docs/components.md` | register schema components and which schema a file serves, overrides, a fallback; render with `LocalessDocument`; write a schema component; DevTools |
 | `docs/content-helpers.md` | resolve links with `findLink`; `findReference`; asset URLs and `findAsset`; rich text, Markdown |
 | `docs/visual-editor.md` | turn on live editing; a preview deployment; drafts; let the editor frame your site; sync events |

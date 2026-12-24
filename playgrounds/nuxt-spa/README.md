@@ -57,4 +57,4 @@ header reads, `locale.<id>` for each locale in `LOCALES`; without them it shows 
 
 ## Learn more
 
-- [Localess Nuxt docs: Without server rendering](https://github.com/localess/localess-js/blob/main/packages/nuxt/docs/fetching.md#without-server-rendering-ssr-false)
+- [Localess Nuxt docs: SPA](https://github.com/localess/localess-js/blob/main/packages/nuxt/docs/nuxt.md#spa-one-page-rendered-in-the-browser)

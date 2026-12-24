@@ -84,6 +84,6 @@ Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's def
 
 ## Learn more
 
-- [Localess Nuxt docs](https://github.com/localess/localess-js/tree/main/packages/nuxt/docs)
+- [Localess Nuxt docs: SSR](https://github.com/localess/localess-js/blob/main/packages/nuxt/docs/nuxt.md#ssr-pages-rendered-on-a-server)
 - [Localess Vue docs](https://github.com/localess/localess-js/tree/main/packages/vue/docs)
 - [Nuxt docs](https://nuxt.com/docs)
