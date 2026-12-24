@@ -161,8 +161,8 @@ export const serverRoutes: ServerRoute[] = [
   does not list a space's locales: keep that list in your app. For `/`, add `{ path: '', redirectTo: 'en', pathMatch: 'full' }` to `routes`
   and `{ path: '', renderMode: RenderMode.Prerender }` to `serverRoutes`: the build writes a page that sends the browser on.
 - `PrerenderFallback.None` makes a page the build did not write a 404. Have your host answer `404` for it, not the home page with `200`: the
-  browser would look for the page's content there. A document published after the build needs a new build, as in any static site. With
-  `PrerenderFallback.Client` the browser would render it, which takes a client with a Public token in `app.config.ts`.
+  browser would look for the page's content there. A document published after the build needs a new build, as in any static site. Do not use
+  `PrerenderFallback.Client`: the browser would render the page, and need a token to fetch it.
 - The build fetches published content, with a Preview token too: only `version: 'draft'` puts drafts into the HTML.
 - The site is still a live Angular app after it loads, so the Visual Editor works on it, and a click on a `routerLink` reads the next page's
   prerendered file.
