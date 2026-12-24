@@ -24,8 +24,16 @@ All `@localess/*` packages have one version number: upgrade them together.
 ## 1. Move the space to Localess 5
 
 Import your space into Localess 5:
-[Migrating from a Firebase install](https://github.com/localess/localess/blob/main/docs/deployment/migrate-from-firebase.md). Then collect
-the new values, because **all of them change**:
+[Migrating from a Firebase install](https://github.com/localess/localess/blob/main/docs/deployment/migrate-from-firebase.md). The import
+leaves this to you, in Localess 5:
+
+- **Publish the content and the translations.** Nothing is published after an import, so with a Public token every page and every
+  translation is a 404 until you do. Publishing a folder publishes every document in it.
+- **Create the tokens.** Only a Preview token exists after an import.
+- **Turn the webhooks on again.** They are imported, but disabled.
+- **Add the environment** your editors preview the site in, if it moves: Settings → Visual Editor.
+
+Then collect the new values, because **all of them change**:
 
 - the origin
 - the space ID
@@ -90,7 +98,9 @@ const links = await client.getLinks({ kind: 'document' });
 In schemas written with `@localess/schema`, also:
 
 - delete `defaultValue`: Localess never used it, and 5.0 has no such property
-- rename a schema whose id starts with `localess`: that prefix is reserved
+- take out a schema whose id starts with `localess`, such as `localess-hero`: that prefix is reserved, and Localess refuses a push that has
+  one. Rename it in Localess first (Schemas → Edit ID), which works only while no document and no field uses it. Do not rename it in your
+  code alone: that creates a second schema, and your content keeps the old one
 - update the imports of files written by `schema pull`: each constant now has the schema's type name (`hero-banner` and `heroBanner` export
   `HeroBanner`)
 
@@ -479,13 +489,16 @@ Go through this list by hand:
 - **A block without a component** shows a message that names its schema. In Angular it showed nothing before, and in Astro it failed the
   page. `fallbackComponent: false` hides such blocks, in every framework.
 - **Angular on a server** now shares one cache between requests: a change in Localess shows after `cacheTTL`, 5 minutes by default.
-- **Drafts in `getLinks()`:** a client with `version: 'draft'` now lists unpublished documents too.
+- **`getLinks()` lists published documents only**, and all folders. In 4.x it listed every document, published or not. With a Preview token
+  and `version: 'draft'` it still does. A link to an unpublished document is not resolved any more: `findLink()` returns `'/not-found'`.
+- **Blocks have no `schema` any more**, only `_schema`. Search your code for `.schema` on content.
 
 ## Check the result
 
 1. Start the site. In development it prints its configuration: origin, space, the type of the token and the number of components.
 2. Open a page, a missing page, and a page in every locale.
-3. Open the site in the Visual Editor of Localess 5, select a block and edit a text.
+3. Open a document in Localess 5, choose "Visual Editor" above it, select a block and edit a text. If the page is missing or does not
+   connect, see "The page the editor opens" in your package's `docs/visual-editor.md`.
 4. If the site is rendered on a server or prerendered, build it and check that no token is in the files the browser loads. This prints
    nothing when all is well:
 
