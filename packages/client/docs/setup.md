@@ -162,6 +162,8 @@ export const client = localessClient({
 });
 ```
 
+With a CDN in front of Localess, also set the token's Cache TTL to `0` (`docs/caching.md`).
+
 Switch on a variable of your own, not `NODE_ENV`: a deployed preview is a production build. A single call can read the other version with
 `{ version: 'published' }` or `{ version: 'draft' }`.
 

@@ -58,7 +58,7 @@ Open only the file the task needs.
 | `docs/setup.md` | install; where the client may run; pick a token; every `localessClient` option; a preview deployment; type content |
 | `docs/fetching.md` | fetch a document, links or translations; what `resolveReference`, `resolveLink`, `resolveAsset` return; `findLink`, `findReference` |
 | `docs/assets.md` | build asset URLs; every transform parameter and `fit` mode; original and download links; `findAsset` |
-| `docs/caching.md` | tune or replace the cache; framework caching with `fetchInit`; cache tags and webhook revalidation |
+| `docs/caching.md` | tune or replace the cache; what browsers and CDNs keep; framework caching with `fetchInit`; cache tags and webhook revalidation |
 | `docs/errors.md` | handle `LocalessApiError` and `LocalessNetworkError`; retries, timeouts, cancellation |
 | `docs/visual-editor.md` | `syncScriptUrl`; the deprecated Visual Editor re-exports and where they moved |
 | `docs/api-reference.md` | look up every export |

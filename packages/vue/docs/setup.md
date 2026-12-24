@@ -182,4 +182,11 @@ Where to fetch, with a complete page for SSR, SSG and an SPA: [vite.md](vite.md)
 
 - **Missing page:** `LocalessApiError` with `status === 404`. Anything else is a failure, such as `LocalessNetworkError` when the API could
   not be reached: a page that exists must not look missing because Localess is down.
+- **Caching:** the client keeps each response for `cacheTTL` seconds (300 by default); `false` turns that off, for a preview deployment.
+
+  **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
+  them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or
+  referenced document or an asset that changed can stay old there for up to 7 days, until the page's own document is published again. A
+  server that fetches from Localess directly sees none of this.
+
 - **Translations:** `client.getTranslations(locale)` returns a flat key-to-text map.

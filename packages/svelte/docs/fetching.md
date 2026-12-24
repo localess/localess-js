@@ -25,6 +25,12 @@ to create it and where to call it depends on how your app renders. Complete exam
 
 - **A missing page** throws `LocalessApiError` with `status === 404`. Call SvelteKit's `error(404)` for it, and rethrow every other error: a
   `401` or `403` is a token problem, and a `LocalessNetworkError` means the API could not be reached.
+- **Caching:** the client keeps each response for `cacheTTL` seconds (300 by default); `false` turns that off, for a preview deployment.
+
+  **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
+  them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or
+  referenced document or an asset that changed can stay old there for up to 7 days, until the page's own document is published again. A
+  server that fetches from Localess directly sees none of this.
 
 | Parameter of `getContentBySlug` / `getContentById` | What it does                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------ |

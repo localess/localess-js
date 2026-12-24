@@ -54,3 +54,6 @@ const t = await client.getTranslations('en');
   shows a published change up to five minutes late; set `cacheTTL: false` on a preview deployment, or a lower value where that matters.
   Under static output the cache only saves requests during the build. Never change what a fetch returns: the cache gives every request the
   same object, so the next visitor would see the change. Copy it first, with `structuredClone()`.
+- **A CDN in front of Localess caches too:** a publish takes up to a minute more to show there, or the token's Cache TTL (Settings → Access
+  Tokens; `0` turns it off, for a preview deployment). A linked or referenced document or an asset that changed can stay old for up to 7
+  days, until the page's own document is published again. A server that fetches from Localess directly sees none of this.

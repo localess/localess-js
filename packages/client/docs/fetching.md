@@ -21,7 +21,7 @@ or `..` segment (`/home`, `blog/`, `a//b`) throws a `LocalessApiError` of status
 path first. A slug taken from a visitor's URL is otherwise safe to pass: each segment is URL-encoded, so it cannot add query parameters.
 
 A document that does not exist, or has no published version when you read published content, throws a `LocalessApiError` with
-`status === 404`:
+`status === 404`. Browsers and CDNs keep that answer for 10 minutes (`docs/caching.md`):
 
 ```typescript
 import { LocalessApiError } from '@localess/client';

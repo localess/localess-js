@@ -16,7 +16,7 @@ Turn it on only on the deployment editors use, with a variable of your own: `ena
 
 The page the editor opens shows what your client fetched. Give the client of the preview deployment, in `src/lib/server/`, a Preview token,
 `version: 'draft'` and `cacheTTL: false` ([setup.md](setup.md#localessclient)): the page then shows drafts from the first byte, and a reload
-shows what was just saved. With published content instead:
+shows what was just saved. With a CDN in front of Localess, also set that token's Cache TTL to `0`. With published content instead:
 
 - **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
   connects, and `LocalessDocument` shows the draft.

@@ -14,6 +14,10 @@ function is `@localess/nuxt/server`).
 - **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Set
   `cacheTTL: false` on the preview deployment. Never change what a fetch returns: the cache gives every request the same object, so the next
   visitor would see the change. Copy it first, with `structuredClone()`.
+- **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
+  them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or
+  referenced document or an asset that changed can stay old there for up to 7 days, until the page's own document is published again. A
+  server that fetches from Localess directly sees none of this.
 - **It throws** when called in the browser, or when `token` is not set, with a message naming the cause.
 
 Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,

@@ -61,7 +61,7 @@ const serverConfig: ApplicationConfig = {
 };
 ```
 
-`cacheTTL: false` makes a reload show what was just saved.
+`cacheTTL: false` makes a reload show what was just saved. With a CDN in front of Localess, also set the token's Cache TTL to `0`.
 
 After a click on a `routerLink` the next page shows its draft too, since the browser reads it from that page (`docs/fetching.md`).
 

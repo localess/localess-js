@@ -113,8 +113,8 @@ with `provideLocaless()` alone: they carry no token.
 
 It throws at startup for an empty token, a Management token or one without a prefix, `version: 'draft'` with a Public token, and a Preview
 token in the browser. It provides `LOCALESS_CLIENT_CONFIG`. On the server, every request (and every prerendered page) shares the client of
-its `provideLocalessClient()` call, and so its cache: content changed in Localess shows up after `cacheTTL` at most. In the browser, each
-app has its own client.
+its `provideLocalessClient()` call, and so its cache: content changed in Localess shows up after `cacheTTL` at most, a little later in a
+browser-only app or behind a CDN (`docs/fetching.md`). In the browser, each app has its own client.
 
 ## Check the configuration
 

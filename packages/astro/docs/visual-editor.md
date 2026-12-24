@@ -67,6 +67,8 @@ export const client = localessClient({
 });
 ```
 
+With a CDN in front of Localess, also set the preview token's Cache TTL to `0` in Settings → Access Tokens.
+
 `livePreview` and `enableSync` are built in, so set `LOCALESS_PREVIEW` for the preview deployment's build and for its server. To serve both
 deployments from one build, leave `livePreview: true` in both: outside an iframe it only adds a small script to each page, and the variables
 of each server choose the token and the drafts.

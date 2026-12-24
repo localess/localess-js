@@ -129,8 +129,8 @@ Failed requests are retried, and each attempt times out after 15 seconds. All of
 ## Caching
 
 Responses are cached in memory for `cacheTTL` seconds (5 minutes by default), so a publish reaches your site up to that much later. Turn it
-off on a preview deployment with `cacheTTL: false`. A cache of your own, and Next.js cache tags through `fetchInit`:
-[caching.md](./docs/caching.md).
+off on a preview deployment with `cacheTTL: false`. In an SPA, or with a CDN in front of Localess, browsers and the CDN keep answers too, a
+minute by default. A cache of your own, and Next.js cache tags through `fetchInit`: [caching.md](./docs/caching.md).
 
 ## Visual Editor
 
