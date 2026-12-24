@@ -111,10 +111,11 @@ with `provideLocaless()` alone: they carry no token.
 | `debug`                                 | `boolean`                       | Log requests; default: the `debug` of `provideLocaless()`                            |
 | `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                       | Accept a Preview token in the browser, on a site only editors can open (above)       |
 
-It throws at startup for an empty token, a Management token or one without a prefix, `version: 'draft'` with a Public token, and a Preview
-token in the browser. It provides `LOCALESS_CLIENT_CONFIG`. On the server, every request (and every prerendered page) shares the client of
-its `provideLocalessClient()` call, and so its cache: content changed in Localess shows up after `cacheTTL` at most, a little later in a
-browser-only app or behind a CDN (`docs/fetching.md`). In the browser, each app has its own client.
+It throws, in `ng build` and at the first request to a server, for an empty token, a Management token or one without a prefix,
+`version: 'draft'` with a Public token, and a Preview token in the browser. It provides `LOCALESS_CLIENT_CONFIG`. On the server, every
+request (and every prerendered page) shares the client of its `provideLocalessClient()` call, and so its cache: content changed in Localess
+shows up after `cacheTTL` at most, a little later in a browser-only app or behind a CDN (`docs/fetching.md`). In the browser, each app has
+its own client.
 
 ## Check the configuration
 

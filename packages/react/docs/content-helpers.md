@@ -189,6 +189,27 @@ Take both off for your own pages:
 />
 ```
 
+A click on one then loads the page in full. For your router's link, replace the element instead, here with Next.js:
+
+```tsx
+import Link from 'next/link';
+import { LocalessRichText } from '@localess/react';
+
+<LocalessRichText
+  content={data.body}
+  components={{
+    link: ({ href, target, rel, children }) =>
+      href.startsWith('/') ? (
+        <Link href={href}>{children}</Link>
+      ) : (
+        <a href={href} target={target} rel={rel}>
+          {children}
+        </a>
+      ),
+  }}
+/>;
+```
+
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. Its

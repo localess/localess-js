@@ -24,7 +24,8 @@ to create it and where to call it depends on how your app renders. Complete exam
   ```
 
 - **A missing page** throws `LocalessApiError` with `status === 404`. Call SvelteKit's `error(404)` for it, and rethrow every other error: a
-  `401` or `403` is a token problem, and a `LocalessNetworkError` means the API could not be reached.
+  `401` or `403` is a token problem, and a `LocalessNetworkError` means the API could not be reached. Each failed request is also printed to
+  the server's log, about 12 lines, a handled `404` for an address that does not exist included.
 - **Caching:** the client keeps each response for `cacheTTL` seconds (300 by default); `false` turns that off, for a preview deployment.
 
   **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets

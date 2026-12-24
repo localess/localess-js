@@ -7,7 +7,7 @@ iframe.
 
 Pass `enableSync: true` to `provideLocaless()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor
 apart), it loads the Localess sync script into `<head>`, and `<ll-document>` and `LocalessSyncService` start receiving editor events.
-Outside an iframe, or on the server, nothing loads and they do nothing.
+Outside an iframe, or on the server, nothing loads and they do nothing, apart from one warning in the browser's console.
 
 The script loads once the application is stable (`ApplicationRef.whenStable()`), not at bootstrap, so that lazily registered components have
 rendered first. It does under zoneless change detection too. Blocks that appear later can be selected as well.
@@ -46,7 +46,7 @@ An app with server rendering can render drafts from the first byte, on a deploym
 starts:
 
 ```typescript
-// app.config.server.ts
+// app.config.server.ts (the imports and `export const config` as in angular-cli.md)
 const preview = process.env['LOCALESS_PREVIEW'] === 'true';
 
 const serverConfig: ApplicationConfig = {
@@ -70,6 +70,25 @@ When the page is fetched as published, on the public deployment or in a browser-
 - **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
   connects, and `<ll-document>` shows the draft.
 - **A document that was never published returns `404`**, so the page cannot render until it is published once.
+
+## A preview deployment, step by step
+
+Editors get a deployment of their own, made from the same code:
+
+1. **Build it with sync on:** `ng build --configuration production,preview` ([above](#turning-it-on)).
+2. **Start it with `LOCALESS_PREVIEW=true`** and a Preview token in `LOCALESS_API_TOKEN`: the client then reads drafts ([above](#drafts)).
+   These two are separate: with only the first, editors start from published content; with only the second, nothing reacts to the editor. A
+   browser-only app has only the first.
+3. **Allow its host name:** Angular's server answers `400` for one it does not know ([starting it](angular-cli.md#starting-the-server)).
+4. **Let the editor show it in a frame:** [the headers](#letting-the-editor-load-your-site).
+5. **Add its address in Localess,** in Settings → Visual Editor: [which form of the URL](#the-page-the-editor-opens).
+6. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once: the
+   deployed site then prints how it is configured, the token's type included.
+
+**Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
+allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie
+reaches them: put the preview and Localess under one domain (`preview.example.com` and `cms.example.com`), or set the cookie
+`SameSite=None; Secure`, which some browsers block.
 
 ## The page the editor opens
 

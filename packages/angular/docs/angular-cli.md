@@ -125,6 +125,18 @@ export class SlugComponent {
 Why the resolver answers `404` and `500` instead of throwing: [fetching.md](fetching.md#slugs-and-missing-pages). With the locale in the
 URL: [fetching.md](fetching.md#the-locale-in-the-url).
 
+### Starting the server
+
+```bash
+LOCALESS_API_TOKEN=pub_… NG_ALLOWED_HOSTS=www.example.com node dist/<project>/server/server.mjs
+```
+
+- **Angular's server answers `400` for a host name it does not know**, `localhost` included. List yours in `NG_ALLOWED_HOSTS`, or in
+  `angular.json` under the build option `security.allowedHosts`. To try the build on your computer: `NG_ALLOWED_HOSTS=localhost`.
+- **A wrong token does not stop the server from starting.** An empty one, a Management token, or a Public token with `version: 'draft'`
+  makes every page answer `500`, from the first request on. `ng build` stops for the same mistake, so build with the variables the server
+  gets, and open a page after each deploy.
+
 Every page view is one page rendered on the server, a click on a `routerLink` included: `cacheTTL` keeps most of them from reaching
 Localess.
 
@@ -163,6 +175,9 @@ export const serverRoutes: ServerRoute[] = [
 - `PrerenderFallback.None` makes a page the build did not write a 404. Have your host answer `404` for it, not the home page with `200`: the
   browser would look for the page's content there. A document published after the build needs a new build, as in any static site. Do not use
   `PrerenderFallback.Client`: the browser would render the page, and need a token to fetch it.
+- **Your own 404 page:** the build writes none. Add `{ '**': '404' }` to the list, and in the resolver return `undefined` for the slug `404`
+  before it fetches. The build then writes `404/index.html` with what your app shows for a missing page. Have your host answer with that
+  file: many look for `404.html`, so copy it there after the build.
 - **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
   events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
   page, but comes with every saved draft too.

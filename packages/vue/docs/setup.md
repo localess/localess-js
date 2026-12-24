@@ -181,7 +181,8 @@ Where to fetch, with a complete page for SSR, SSG and an SPA: [vite.md](vite.md)
   ```
 
 - **Missing page:** `LocalessApiError` with `status === 404`. Anything else is a failure, such as `LocalessNetworkError` when the API could
-  not be reached: a page that exists must not look missing because Localess is down.
+  not be reached: a page that exists must not look missing because Localess is down. Each failed request is also printed to the server's
+  log, about 12 lines, a handled `404` for an address that does not exist included.
 - **Caching:** the client keeps each response for `cacheTTL` seconds (300 by default); `false` turns that off, for a preview deployment.
 
   **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets

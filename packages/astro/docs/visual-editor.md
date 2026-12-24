@@ -73,6 +73,13 @@ With a CDN in front of Localess, also set the preview token's Cache TTL to `0` i
 deployments from one build, leave `livePreview: true` in both: outside an iframe it only adds a small script to each page, and the variables
 of each server choose the token and the drafts.
 
+Then [let the editor show it in a frame](#letting-the-editor-load-your-site), and [add its address in Localess](#the-page-the-editor-opens).
+
+**Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
+allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie
+reaches them: put the preview and Localess under one domain (`preview.example.com` and `cms.example.com`), or set the cookie
+`SameSite=None; Secure`, which some browsers block.
+
 ## `livePreview`: the page applies the draft
 
 With `livePreview`, each edit makes the page POST to its own URL the latest edit of every document edited since it loaded. The integration's

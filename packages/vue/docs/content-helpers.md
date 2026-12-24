@@ -149,6 +149,9 @@ Take both off for your own pages:
   :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
 ```
 
+A click on one then loads the page in full. For a `<RouterLink>`, replace the element instead: the example
+[below](#overriding-a-node-or-mark).
+
 ### Overriding a node or mark
 
 `components` maps a node or mark type to a Vue component, which applies at every depth (a list inside a list too). It gets plain props, and

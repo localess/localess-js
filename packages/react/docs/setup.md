@@ -155,11 +155,11 @@ In development, `defineLocaless()` prints how it is configured, with `(default)`
   Debug     disabled (default)
 ```
 
-So a preview deployment that shows published content, or a public site that reads drafts, is visible at startup. A client for a second space
-prints its own.
+So a preview that shows published content, or a public site that reads drafts, is easy to see. A client for a second space prints its own.
 
 Each prints once where the call runs: in the terminal on a server, as a collapsed group in the browser's console. In production they print
-with `debug: true` only. `@localess/react/vite` prints the first part in the terminal instead ([vite-plugin.md](vite-plugin.md)).
+with `debug: true` only: set it once to check a deployed site. `@localess/react/vite` prints the first part in the terminal instead
+([vite-plugin.md](vite-plugin.md)).
 
 ## The component registry
 
@@ -259,7 +259,8 @@ Every method that fetches throws `LocalessApiError` on a non-2xx response; check
 ## Missing content: a 404 page
 
 A slug with no document throws `LocalessApiError` with `status === 404`. Turn that into the framework's 404, and rethrow every other error:
-a `401`/`403` is a token problem and an unreachable origin a `LocalessNetworkError`, and neither should look like a missing page.
+a `401`/`403` is a token problem and an unreachable origin a `LocalessNetworkError`, and neither should look like a missing page. Each
+failed request is also printed to the server's log, about 12 lines, a handled `404` for an address that does not exist included.
 
 | Framework                          | In                                       | Answer a missing document with                     |
 | ---------------------------------- | ---------------------------------------- | -------------------------------------------------- |

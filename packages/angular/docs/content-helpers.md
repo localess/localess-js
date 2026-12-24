@@ -175,6 +175,33 @@ readonly attributes: LocalessRichTextAttributes = {
 };
 ```
 
+A click on one then loads the whole app again. For a `routerLink`, give rich text a link component instead, as
+`components = { link: RichTextLink }` ([below](#overriding-a-node-or-mark)):
+
+```typescript
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, input, type TemplateRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+@Component({
+  selector: 'app-rich-text-link',
+  imports: [NgTemplateOutlet, RouterLink],
+  template: `
+    @if (href().startsWith('/')) {
+      <a [routerLink]="href()"><ng-container [ngTemplateOutlet]="children()" /></a>
+    } @else {
+      <a [attr.href]="href()" [attr.target]="target()" [attr.rel]="rel()"><ng-container [ngTemplateOutlet]="children()" /></a>
+    }
+  `,
+})
+export class RichTextLink {
+  readonly href = input.required<string>();
+  readonly target = input<string>();
+  readonly rel = input<string>();
+  readonly children = input.required<TemplateRef<unknown>>();
+}
+```
+
 ### Overriding a node or mark
 
 `components` maps a node or mark type to an Angular component, which applies at every depth (a list inside a list too). Each input it

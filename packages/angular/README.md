@@ -78,14 +78,17 @@ The keys are your schema ids. `provideLocalessClient()` fetches, from the same s
 
 ```ts
 // src/app/app.config.server.ts
-import type { ApplicationConfig } from '@angular/core';
+import { type ApplicationConfig, mergeApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { provideLocalessClient } from '@localess/angular';
+import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 
 const serverConfig: ApplicationConfig = {
   providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
 };
+
+export const config = mergeApplicationConfig(appConfig, serverConfig);
 ```
 
 A browser-only app calls it in `app.config.ts` instead, with a Public token. Complete examples: [angular-cli.md](./docs/angular-cli.md) and

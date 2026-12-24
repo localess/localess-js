@@ -29,7 +29,8 @@ time are in [astro.md](astro.md). This page is about what they share.
   `resolveAsset: true` option fills the metadata map; the `resolveAsset()` function builds a URL. They share a name only.
 - **`getContentById(id, params)`** fetches by the document's ID, with the same parameters.
 - **A missing document** throws `LocalessApiError` with `status === 404`; `error.status` tells it apart from other failures.
-  `LocalessNetworkError` means the API could not be reached.
+  `LocalessNetworkError` means the API could not be reached. Each failed request is also printed to the server's log, about 12 lines, a
+  handled `404` for an address that does not exist included.
 
 ## Translations
 

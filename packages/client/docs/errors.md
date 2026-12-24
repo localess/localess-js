@@ -22,8 +22,8 @@ try {
 }
 ```
 
-Both are also printed to `console.error` as a boxed summary before they are thrown, except a cancellation. The box has no ANSI colour
-outside a terminal, or when `NO_COLOR` or `NEXT_RUNTIME` is set.
+Both are also printed to `console.error` as a boxed summary before they are thrown, a `404` you handle included, except a cancellation. The
+box, but not the `[Localess:Client]` before it, has no ANSI colour outside a terminal, or when `NO_COLOR` or `NEXT_RUNTIME` is set.
 
 ## Reading `hint`
 

@@ -38,7 +38,7 @@ component. Instead:
 `/ssr` is the smallest bundle. It renames the renderers and drops everything that only matters for live editing:
 
 - `LocalessServerComponent` and `LocalessServerDocument` replace `LocalessComponent` and `LocalessDocument`. They render the same way,
-  without the `data-ll-*` editor attributes and without sync.
+  without sync, and without `data-ll-*` attributes of their own. The ones your components spread stay.
 - Not exported: `LocalessComponent`, `LocalessDocument`, `isSyncEnabled`, `isSyncConfigured`, `isSyncDebug`, `getOrigin`, `localessSyncOn`,
   `localessSyncOnChange`, `localessSyncOnDocument`, `localessSyncReady`.
 - Still exported: `localessEditable`, `localessEditableField`, `isBrowser`, `isServer`, `isIframe`, `loadLocalessSync`,

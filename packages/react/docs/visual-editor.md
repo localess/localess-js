@@ -20,6 +20,25 @@ editor deployment itself fetches drafts with a Preview token and `version: 'draf
 The editor attributes (`localessEditable`, `localessEditableField`, and the ones `LocalessComponent` adds) are emitted whether or not sync
 is on, and do nothing outside the editor.
 
+## A preview deployment, step by step
+
+Editors get a deployment of their own, made from the same code:
+
+1. **Set `LOCALESS_PREVIEW=true` and a Preview token** in the deployment's environment, for the build and for the start.
+2. **The client reads drafts and caches nothing:** `version: 'draft'`, with `fetchInit: { cache: 'no-store' }` in Next.js, and
+   `cacheTTL: false` elsewhere ([Next.js](nextjs.md#ssr-pages-rendered-on-a-server), [React Router](react-router.md),
+   [TanStack Start](tanstack-start.md)). A browser-only app keeps its Public token, and starts from the published content.
+3. **`enableSync` is on** there, and nowhere else.
+4. **Let the editor show it in a frame:** [the headers](#letting-the-editor-load-your-site).
+5. **Add its address in Localess,** in Settings → Visual Editor: [which form of the URL](#the-page-the-editor-opens).
+6. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once: the
+   deployed site then prints how it is configured, the token's type included.
+
+**Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
+allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie
+reaches them: put the preview and Localess under one domain (`preview.example.com` and `cms.example.com`), or set the cookie
+`SameSite=None; Secure`, which some browsers block.
+
 ## The page the editor opens
 
 In Localess, **Settings → Visual Editor** lists the space's environments, each a name and the URL of a deployment of your site. An author
@@ -74,6 +93,9 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 ```
+
+Next.js reads `headers()` during `next build`, so set `LOCALESS_PREVIEW` and `LOCALESS_ORIGIN` for the build of the preview deployment, not
+only when it starts.
 
 Merge these sources into your existing policy rather than adding a second header. Next.js does not apply `headers()` to an
 `output: 'export'` build: set the headers in your host's configuration instead.

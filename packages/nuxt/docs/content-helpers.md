@@ -201,6 +201,8 @@ Take both off for your own pages:
   :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
 ```
 
+A click on one then loads the page in full. For a `<NuxtLink>`, replace the element instead: the example above.
+
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It

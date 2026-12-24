@@ -39,6 +39,13 @@ with `nuxt generate` has no server to start: generate it twice (`docs/nuxt.md#li
 Server routes pass no `version`: `useLocalessServerClient()` reads the one set here (`docs/fetching.md`). Switch on a variable of your own,
 not `NODE_ENV`: a deployed preview is a production build too.
 
+Then [let the editor show it in a frame](#letting-the-editor-load-your-site), and [add its address in Localess](#the-page-the-editor-opens).
+
+**Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
+allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie
+reaches them: put the preview and Localess under one domain (`preview.example.com` and `cms.example.com`), or set the cookie
+`SameSite=None; Secure`, which some browsers block.
+
 ## What `enableSync` does
 
 In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart), it loads the Localess sync script into

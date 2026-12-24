@@ -26,6 +26,23 @@ A browser-only app (SPA) has a Public token, which reads published content only.
 To render drafts from the first byte, fetch on the server with a Preview token and `version: 'draft'`, on the preview deployment only:
 [vite.md](vite.md#ssr-pages-rendered-on-a-server), and [nuxt.md](nuxt.md) for Nuxt.
 
+## A preview deployment, step by step
+
+Editors get a deployment of their own, made from the same code:
+
+1. **Set `VITE_LOCALESS_PREVIEW=true` for the build:** it turns sync on.
+2. **With a server, start it with `LOCALESS_PREVIEW=true`** and a Preview token in `LOCALESS_API_TOKEN`: the client then reads drafts, with
+   `version: 'draft'` and `cacheTTL: false` ([vite.md](vite.md#ssr-pages-rendered-on-a-server)). A browser-only app keeps its Public token.
+3. **Let the editor show it in a frame:** [the headers](#letting-the-editor-load-your-site).
+4. **Add its address in Localess,** in Settings → Visual Editor: [which form of the URL](#the-page-the-editor-opens).
+5. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once: the
+   deployed site then prints how it is configured, the token's type included.
+
+**Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
+allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie
+reaches them: put the preview and Localess under one domain (`preview.example.com` and `cms.example.com`), or set the cookie
+`SameSite=None; Secure`, which some browsers block.
+
 ## The page the editor opens
 
 In Localess, **Settings → Visual Editor** lists the space's environments, each a name and the URL of a deployment of your site. An author

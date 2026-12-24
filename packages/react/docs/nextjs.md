@@ -12,6 +12,12 @@ has to be browser-only for another reason.
 Every example uses `resolveLocaleAndSlug`, the helper in [setup.md](setup.md#routing-cms-pages), as `lib/route.ts`, and types from
 `@localess/cli` ([setup.md](setup.md#generated-content-types)).
 
+**A new Next.js 16 app has Cache Components on: turn it off.** `create-next-app` writes `cacheComponents: true` and
+`partialPrefetching: true` into `next.config.ts`. Remove both. With them `next build` stops at these pages, SSR and SSG alike ("encountered
+uncached or runtime data during prerendering", or "the unstable value `Date.now()`"). The pages here use Next.js's `fetch` cache instead.
+The way out that the error offers, `export const instant = false`, builds, but then a missing page answers `200`: the answer has started
+before `notFound()` runs.
+
 ## SSR: pages rendered on a server
 
 One server-only file creates the client and registers the components:
@@ -225,7 +231,8 @@ Next.js follows no links, so what is not in the list is not in the site.
 
 ### Without live editing
 
-Use `/ssr`, the smallest bundle. `LocalessServerDocument` renders the document with no editor attributes and no sync.
+Use `/ssr`, the smallest bundle. `LocalessServerDocument` renders the document without sync, and adds no editor attributes of its own. Those
+that your components spread, with `localessEditable()`, stay in the HTML and do nothing.
 
 ```ts
 // lib/localess.ts, imported by the layout too

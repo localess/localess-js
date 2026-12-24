@@ -63,6 +63,9 @@ The default entry point's `LocalessDocument` calls React hooks: render it from a
 Run the same code as two deployments: production, and a preview deployment that editors open in the Visual Editor. Switch on a variable of
 your own; `NODE_ENV` is `production` on both.
 
+In a new Next.js 16 app, first remove `cacheComponents` and `partialPrefetching` from `next.config.ts`: with them the build stops at these
+pages ([why](./docs/nextjs.md)).
+
 ```tsx
 // lib/localess.ts: imported by the layout, and by whatever fetches
 import 'server-only'; // the build fails if a Client Component imports this file

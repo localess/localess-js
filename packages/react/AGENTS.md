@@ -37,14 +37,15 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `links`, `references`, `assets` and `locale` down** to every nested `LocalessComponent`, or `findLink`
   returns `/not-found`. With the locale in the URL, prefix content links only, and
   answer 404 for a locale not in your own list: Localess serves the default one for it.
-- **A missing slug throws `LocalessApiError` with `status === 404`:** render the framework's 404 page
-  and rethrow every other error.
+- **A missing slug throws `LocalessApiError` with `status === 404`:** render the 404 page, and
+  rethrow other errors.
 - **Switch the preview deployment on a variable of your own**, not `NODE_ENV` (a deployed preview is a
-  production build): there `enableSync: true`, `version: 'draft'`, `cacheTTL: false`, a Preview token.
-  Elsewhere sync stays off: with `/rsc`, anyone who can reach a sync-enabled server can send it edits.
+  production build): there `enableSync: true`, `version: 'draft'`, no cache
+  (`cacheTTL: false`; Next.js: `cache: 'no-store'`), a Preview token.
+  Elsewhere sync stays off: anyone who can reach a `/rsc` server with sync can send it edits.
 - **Build asset URLs with `resolveAsset`, `resolveAssetOriginal` or `resolveAssetDownload`**, never
   `download` or `f: 'original'`.
-- **In Next.js, cache with `fetchInit`**: Next.js cannot revalidate `cacheTTL`'s cache.
+- **In Next.js, cache with `fetchInit`** and set no `cacheComponents`.
 - **Type content from one source:** `npx @localess/cli type generate` writes
   `.localess/localess.d.ts`; with schemas in code, use `InferContent` from `@localess/schema`.
 

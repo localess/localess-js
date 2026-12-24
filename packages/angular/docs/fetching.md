@@ -99,7 +99,8 @@ segments, as above.
 
 A document that does not exist, or has no published version when you read published content, rejects with `LocalessApiError` and
 `status === 404`. Every other error is a failure, not a missing page: a `401` or `403` is a token problem, and `LocalessNetworkError` means
-the API could not be reached.
+the API could not be reached. Each failed request is also printed to the server's log, about 12 lines, a handled `404` for an address that
+does not exist included.
 
 With server rendering, the page has to answer `404` too, as the resolver above does: without it the page answers `200`, and a click on a
 `routerLink` to it fails, because the browser finds neither the content nor a `404`. Call `inject(RESPONSE_INIT)` before the first `await`:
@@ -125,7 +126,9 @@ if (!LOCALES.includes(locale)) {
 const slug = rest.join('/') || 'home';
 ```
 
-Then pass `{ locale }`. Links need the prefix too: [content-helpers.md](content-helpers.md#with-the-locale-in-the-url).
+Then pass `{ locale }`. `/` has no locale, so send it to one: `{ path: '', redirectTo: 'en', pathMatch: 'full' }` in `routes`, before the
+wildcard. The server answers it with a `302`. Links need the prefix too:
+[content-helpers.md](content-helpers.md#with-the-locale-in-the-url).
 
 ### `ContentFetchParams`
 
