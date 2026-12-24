@@ -12,6 +12,18 @@ Needs Node.js 24.15.0 or later and Localess 5.0.0 or later. For Localess 4.x use
 Command groups are singular: `localess translation …`, `localess type …`, `localess schema …`. The old plural names (`translations`,
 `types`) still work as aliases.
 
+### Not the npm package `localess`
+
+The npm package `localess`, without `@localess/`, belongs to someone else. Never install it or run `npx localess`, which downloads it when
+`@localess/cli` is not installed. It has a `localess` command too, and with both packages in one project either can win, also for
+`npx @localess/cli`. So `@localess/cli` declares it as an optional peer dependency with a range no version matches (`<0.0.0-0`):
+
+- npm refuses to add it, with `No matching version found for localess@<0.0.0-0`. `--legacy-peer-deps` turns that off.
+- pnpm installs it and only warns about peer dependencies, unless `strictPeerDependencies` is on.
+
+To remove it, run `npm uninstall localess` and then `npm install`, which brings back the command of `@localess/cli`. With pnpm,
+`pnpm remove localess` is enough.
+
 ## The Management token
 
 Every command that talks to Localess uses the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token**

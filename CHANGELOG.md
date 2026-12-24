@@ -458,6 +458,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- **`@localess/cli` refuses to be installed next to the npm package `localess`**, which is not ours and has a `localess` command too: with
+  both in a project, that package could answer `npx @localess/cli`. It is now an optional peer dependency with a range no version matches.
+  npm stops with `No matching version found for localess@<0.0.0-0`; pnpm only warns, unless `strictPeerDependencies` is on. If you have it,
+  run `npm uninstall localess`, then `npm install`.
 - **`@localess/cli`: `schema pull --ts-extensions`** writes the imports between the generated files with their ending, `from './button.ts'`
   instead of `from './button'`. TypeScript with `moduleResolution: "nodenext"` refused the files before (`TS2835`), and Node.js could not
   run them directly. TypeScript needs `allowImportingTsExtensions` or `rewriteRelativeImportExtensions` for it. Without the option, nothing
