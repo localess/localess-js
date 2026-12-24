@@ -71,6 +71,28 @@ When the page is fetched as published, on the public deployment or in a browser-
   connects, and `<ll-document>` shows the draft.
 - **A document that was never published returns `404`**, so the page cannot render until it is published once.
 
+## The page the editor opens
+
+In Localess, **Settings → Visual Editor** lists the space's environments, each a name and the URL of a deployment of your site. An author
+picks "Visual Editor" instead of "Form Mode" above a document, and the editor opens that document's page:
+
+| Environment URL                                   | `blog/hello` in the default locale, `en` | `blog/hello` in `de` |
+| ------------------------------------------------- | ---------------------------------------- | -------------------- |
+| `https://preview.example.com/`                    | `/blog/hello`                            | `/de/blog/hello`     |
+| `https://preview.example.com/{locale}/{fullSlug}` | `/en/blog/hello`                         | `/de/blog/hello`     |
+
+- **Every page of your site starts with its locale, as in `/en/about`? Use the second form.** The first leaves the default locale out.
+- **End a URL without a placeholder in `/`.** The locale and the slug are added as they are: `https://preview.example.com` opens
+  `https://preview.example.comblog/hello`.
+- The other placeholders are `{slug}`, `{parentSlug}`, `{documentId}` and `{locale/}` (`de/`, or nothing for the default locale). Nothing
+  else is added to the URL: no token, no version.
+- **The document `home` opens at `/home`**, so the site has to answer that path too, not only `/`.
+- **A document without a page of its own**, such as a shared header, also opens at its slug. Its edits show only where a page renders it.
+- **Use the address the site ends up on.** After a redirect to another origin (to `www`, from `http` to `https`) the page shows, but gets no
+  edits.
+- **On your own machine**, use `http://localhost` or `http://127.0.0.1`, with the port. The editor cannot show any other `http://` address.
+- **`origin` is the address the editors open Localess at.** With another one, the page never connects in some browsers.
+
 ## Letting the editor load your site
 
 The Visual Editor is the Localess app, at your Localess `origin`. It shows the preview deployment in an iframe, and the SDK loads

@@ -61,7 +61,7 @@ Start with your framework's file: complete SSR, SSG and SPA examples.
 | `docs/entry-points.md` | choose an import path; what `/ssr` and `/rsc` include and leave out |
 | `docs/setup.md` | set up `defineLocaless()` and `localessClient()`; pick a token; register components; generated types; fetch options; route CMS pages; 404 |
 | `docs/components.md` | render with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
-| `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works, its security; patterns for server-fetched pages; sync functions and events |
+| `docs/visual-editor.md` | turn it on; the environment URL; let the editor frame your site; how `/rsc` live editing works, its security; patterns for server-fetched pages; sync functions and events |
 | `docs/vite-plugin.md` | options of `@localess/react/vite`; components from a folder; `fallbackComponent` |
 | `docs/content-helpers.md` | `findLink`; `findReference`; render rich text and Markdown; build asset URLs; `findAsset` |
 | `docs/api-reference.md` | every export by entry point |

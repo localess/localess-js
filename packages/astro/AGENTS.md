@@ -60,6 +60,6 @@ Start with `docs/astro.md`, then open only what the task needs.
 | `docs/setup.md` | set up `localess()` and `localessClient()`; pick a token; generated types |
 | `docs/fetching.md` | slugs, locales, translations, a missing page, drafts, caching |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; the component registry; write a schema component; fallback |
-| `docs/visual-editor.md` | turn on `livePreview` or `enableSync`; drafts; let the editor frame your site |
+| `docs/visual-editor.md` | turn on `livePreview` or `enableSync`; drafts; the environment URL in Localess; let the editor frame your site |
 | `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |
 | `docs/api-reference.md` | look up every export |

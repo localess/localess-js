@@ -59,7 +59,7 @@ Start with your framework's file: complete SSR, SSG and SPA examples.
 | `docs/nuxt.md` | Nuxt, with or without `@localess/nuxt` |
 | `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; register components; slugs, locales, missing pages |
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
-| `docs/visual-editor.md` | turn on live editing; let the editor frame your site; drafts; `useLocalessSync` and `localessSyncOnDocument` |
+| `docs/visual-editor.md` | turn on live editing; the environment URL in Localess; let the editor frame your site; drafts; `useLocalessSync` and `localessSyncOnDocument` |
 | `docs/vite-plugin.md` | set up with `@localess/vue/vite` and `virtual:localess`; which schema a file serves |
 | `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; asset URLs and `findAsset`; render rich text and Markdown |
 | `docs/api-reference.md` | look up every export of both entry points |
