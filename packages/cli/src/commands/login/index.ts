@@ -23,7 +23,7 @@ export const loginCommand = new Command('login')
   .description('Log in to a Localess space and save the credentials')
   .option('-o, --origin <origin>', 'Origin of the Localess instance, e.g. https://cms.example.com')
   .option('-s, --space <space>', 'ID of the space to log in to')
-  .option('-t, --token <token>', 'Management token (mgt_…) from Space Settings → Tokens')
+  .option('-t, --token <token>', 'Management token (mgt_…) from Settings → Access Tokens')
   .option(...VERBOSE_OPTION)
   .action(async (options: LoginOptions) => {
     const session = await getSession();

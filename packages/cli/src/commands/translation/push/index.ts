@@ -124,7 +124,7 @@ export const translationPushCommand = new Command('push')
       const space = await client.getSpace();
       if (!space.locales.some(it => it.id === locale)) {
         console.error(
-          `Locale "${locale}" is not in this space. Its locales: ${space.locales.map(it => it.id).join(', ')}. Add it in the app first, in Space Settings → Locales.`
+          `Locale "${locale}" is not in this space. Its locales: ${space.locales.map(it => it.id).join(', ')}. Add it in the app first, in Settings → Locales.`
         );
         process.exit(1);
         return;

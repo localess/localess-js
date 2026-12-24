@@ -142,8 +142,9 @@ export default {
 - **Import the client by a relative path.** The config file runs before any Vite plugin or virtual module exists. It works because
   `localess.server.ts` imports only `@localess/react/ssr`, not `virtual:localess`. The config file and the pages run in different module
   graphs, so each has its own instance of the client and its own cache.
-- **A config file does not read `.env` into `process.env`.** Load it before the import runs, for example with `node --env-file=.env`, or set
-  the variables in the build's environment.
+- **`.env` in `process.env`:** React Router 8 loads it before it reads `react-router.config.ts`. React Router 7 first reads that file
+  without it, and `vite.config.ts` does not have it in either version. There, load it yourself, for example with `node --env-file=.env`, or
+  set the variables in the build's environment.
 
 React Router follows no links, so what is not in the list is not in the site.
 

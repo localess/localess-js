@@ -168,6 +168,16 @@ export default nextConfig;
 **Import nothing from `/rsc`, in any file.** Its `LocalessDocument` stops the build with "Server Actions are not supported with static
 export", and with webpack so does any other value from it. The pages import from `/ssr`, and the schema components from `@localess/react`.
 
+### A rebuild must not reuse old content
+
+`next build` keeps what `fetch` returned in `.next/cache/fetch-cache`, and the next build reads it from there instead of from Localess: the
+rebuild after a publish writes the old content again. It happens wherever `.next/cache` survives between builds: on your computer, and in a
+CI or a host that restores it. Delete that folder before each build, and keep the rest of `.next/cache`, which makes builds faster:
+
+```json
+{ "scripts": { "build": "rm -rf .next/cache/fetch-cache && next build" } }
+```
+
 ### Listing the pages
 
 The build needs every path before it renders a page. `generateStaticParams()` reads the list with the client the page uses:

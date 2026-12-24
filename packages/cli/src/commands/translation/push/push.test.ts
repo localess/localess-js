@@ -152,7 +152,7 @@ describe('translationPushCommand', () => {
       await expect(push(['fr', '-p', 'fr.json', ...args])).rejects.toThrow('exit');
 
       expect(errorSpy).toHaveBeenCalledWith(
-        'Locale "fr" is not in this space. Its locales: en, de. Add it in the app first, in Space Settings → Locales.'
+        'Locale "fr" is not in this space. Its locales: en, de. Add it in the app first, in Settings → Locales.'
       );
       expect(exitSpy).toHaveBeenCalledWith(1);
       expect(client.getTranslationKeys).not.toHaveBeenCalled();

@@ -51,7 +51,7 @@ function announce(message: string, print: (message: string) => void): void {
  */
 export function managementTokenWarning(token: string): string | undefined {
   if (token.startsWith(MANAGEMENT_TOKEN_PREFIX)) return undefined;
-  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: Public and Preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Space Settings → Tokens.`;
+  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: Public and Preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Settings → Access Tokens.`;
 }
 
 function warnIfNotManagementToken(token: string, source: string): void {

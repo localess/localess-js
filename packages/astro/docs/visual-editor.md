@@ -135,13 +135,16 @@ editor blank:
 The integration's scripts cover both modes. For anything else, the sync utilities are exported: `loadLocalessSync(origin)` loads the sync
 script (in the browser, inside an iframe; it resolves when `window.localess` is ready), `isBrowser()` and `isIframe()` test where code runs,
 and `window.localess` is a `LocalessSync`: `on(events, callback)` receives `EventToApp` events (`EventToAppType` names them;
-`EventToAppOf<'input'>` is one of them; `EventCallback` types the callback). Run it in a `<script>` in a page, never in frontmatter.
+`EventToAppOf<'input'>` is one of them; `EventCallback` types the callback). Run it in a `<script>` in a page, never in frontmatter, and
+await `loadLocalessSync(origin)` first: the integration loads the same script once, and yours may run before it is there.
 
 ```astro
 <script>
-  import { isIframe } from '@localess/astro';
+    import { isIframe, loadLocalessSync } from '@localess/astro';
+  import { space } from '../lib/space.ts';
 
   if (isIframe()) {
+    await loadLocalessSync(space.origin); // `window.localess` is not there before
     window.localess?.on(['enterSchema'], event => console.log('selected', event));
   }
 </script>

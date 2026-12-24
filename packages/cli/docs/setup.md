@@ -15,7 +15,7 @@ Command groups are singular: `localess translation …`, `localess type …`, `l
 ## The Management token
 
 Every command that talks to Localess uses the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with a **Management token**
-(`mgt_…`), sent as `Authorization: Bearer`. Create it in Space Settings → Tokens; it is shown once. It can change schemas and translations,
+(`mgt_…`), sent as `Authorization: Bearer`. Create it in Settings → Access Tokens; it is shown once. It can change schemas and translations,
 so it is a secret: keep it in CI secrets or `.localess/credentials.json`, never in a website's code. Websites use Public and Preview tokens,
 which this CLI cannot use (`401`); tokens from before Localess 5.0.0 no longer exist. `login`, `LOCALESS_TOKEN` and the credentials file
 warn when the token does not start with `mgt_`. The token never appears in a URL, the verbose output or an error.
@@ -106,9 +106,9 @@ origin.
 | Output                                                         | Cause                                                                                                                                                                           | Fix                                                                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `Not logged in`                                                | Not all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN` are set, and there is no `.localess/credentials.json` in the current folder (the path is relative to it) | Run from the folder you logged in from, run `localess login`, or set all three variables                  |
-| A warning that the token does not look like a Management token | A Public or Preview token, or one from before Localess 5.0.0                                                                                                                    | Create a Management token (`mgt_…`) in Space Settings → Tokens                                            |
+| A warning that the token does not look like a Management token | A Public or Preview token, or one from before Localess 5.0.0                                                                                                                    | Create a Management token (`mgt_…`) in Settings → Access Tokens                                           |
 | `401`                                                          | The token is invalid, revoked or replaced; or environment variables override a good credentials file                                                                            | Check the `credentials:` line; `localess logout`, then `login` with an active token, or fix the variables |
-| `403`                                                          | The token has no access to this resource                                                                                                                                        | Check the token in Space Settings → Tokens                                                                |
+| `403`                                                          | The token has no access to this resource                                                                                                                                        | Check the token in Settings → Access Tokens                                                               |
 | `404` or `did not answer with JSON`                            | A wrong origin, or Localess older than 5.0.0                                                                                                                                    | Check the origin; use `@localess/cli@4` for Localess 4.x                                                  |
 
 ## Version check

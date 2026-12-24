@@ -89,7 +89,7 @@ a Preview token.
 
 ## The token
 
-Create tokens in the space's settings in Localess, under Tokens.
+Create tokens in Localess, in your space's Settings → Access Tokens.
 
 | Token                | Reads                                   | Where to use it                                                |
 | -------------------- | --------------------------------------- | -------------------------------------------------------------- |

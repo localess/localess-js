@@ -29,7 +29,7 @@ the new values, because **all of them change**:
 
 - the origin
 - the space ID
-- the tokens. Tokens of 4.x do not work any more. Create new ones in Space Settings → Tokens.
+- the tokens. Tokens of 4.x do not work any more. Create new ones in your space, in Settings → Access Tokens.
 
 | Token                    | Reads                              | Where to use it                |
 | ------------------------ | ---------------------------------- | ------------------------------ |
@@ -124,7 +124,7 @@ Functions that return a string stay `renderers`, in `renderRichTextToHtml()` and
 | 4.x                                                        | 5.0                                                               |
 | ---------------------------------------------------------- | ----------------------------------------------------------------- |
 | `space.localeFallback`                                     | `space.defaultLocale`                                             |
-| `if (content.kind === 'folder')` on fetched content        | delete it: fetched content is always a document                   |
+| `if (content.kind === 'FOLDER')` on fetched content        | delete it: fetched content is always a document                   |
 | a rich text value built by hand without `type`             | add it: `{ type: 'doc', content: [...] }`                         |
 | `parseMarkdownToRichText(markdown, { unsupported })`       | `parseMarkdownToRichText(markdown)`, which returns `{ doc }` only |
 | `normalizeComponentKey()`, `toCamelCase()`                 | `schemaTypeName()`, from `@localess/model`                        |
@@ -394,6 +394,13 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
 ```
 
 - `version` and `cacheTTL` move to `provideLocalessClient()` too.
+- **With AnalogJS**, `app.config.server.ts` keeps Analog's own `provideServerRendering()`, from `@angular/platform-server` and without
+  `withRoutes()`, and gets `provideLocalessClient()` next to it:
+
+  ```ts
+  providers: [provideServerRendering(), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })];
+  ```
+
 - **A browser-only app** calls `provideLocalessClient()` in `app.config.ts`, with a Public token.
 - **With server rendering**, do not add it to `app.config.ts`: after a click, the browser reads the next page's content from your own site.
 - **A missing page must answer `404`.** In 4.x a resolver could return `undefined` with status `200`. Now a click on a link to that page
@@ -403,6 +410,15 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
   const response = inject(RESPONSE_INIT); // from '@angular/core', before the first `await`; null in the browser
   // … in `catch`, when the document is missing:
   if (response) response.status = 404;
+  ```
+
+  AnalogJS does not provide `RESPONSE_INIT`: with it a missing page keeps answering `200`. Use `injectResponse()` there, as in
+  [AnalogJS](packages/angular/docs/analog.md):
+
+  ```ts
+  const response = injectResponse(); // from '@analogjs/router/tokens', before the first `await`; null in the browser
+  // … in `catch`, when the document is missing:
+  if (response) response.statusCode = 404;
   ```
 
 - **Angular 22's server answers `400` for a host name it does not know.** List yours in `angular.json`, under the build option

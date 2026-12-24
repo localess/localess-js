@@ -20,7 +20,7 @@ export type LocalessClientOptions = {
    */
   spaceId: string;
   /**
-   * Localess API token, from Space Settings → Tokens: a Public token (`pub_…`) reads published content, a Preview token (`prv_…`)
+   * Localess API token, from Settings → Access Tokens: a Public token (`pub_…`) reads published content, a Preview token (`prv_…`)
    * drafts too. Every visitor can read a token that is in browser code, so only a Public token works there. `localessClient()` throws
    * for a Preview token in a browser, a Management token (`mgt_…`), a value without a prefix, or a Public token with
    * `version: 'draft'` (see {@link localessTokenProblem}).

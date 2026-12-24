@@ -37,7 +37,7 @@ export function localessTokenProblem(token: string, options: TokenCheckOptions =
   if (type === undefined) {
     return (
       'The token is not a Localess API token: a Public token starts with `pub_`, a Preview token with `prv_`. ' +
-      'Tokens from before Localess 5.0.0 no longer work: create one in Space Settings → Tokens.'
+      'Tokens from before Localess 5.0.0 no longer work: create one in Settings → Access Tokens.'
     );
   }
   if (type === 'management') {
@@ -51,7 +51,7 @@ export function localessTokenProblem(token: string, options: TokenCheckOptions =
     return (
       "A Preview token (`prv_…`) can't be used in the browser: every visitor could read all drafts with it. " +
       'With server rendering or prerendering, create the client in a file only the server loads. ' +
-      'Use a Public token (`pub_…`), from Space Settings → Tokens, in a browser-only app. ' +
+      'Use a Public token (`pub_…`), from Settings → Access Tokens, in a browser-only app. ' +
       'If only editors can open this site, set `dangerouslyAllowPreviewTokenInBrowser: true`.'
     );
   }

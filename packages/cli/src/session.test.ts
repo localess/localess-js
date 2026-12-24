@@ -187,7 +187,7 @@ describe('managementTokenWarning', () => {
   it('accepts a Management token and explains any other value', () => {
     expect(managementTokenWarning('mgt_abc')).toBeUndefined();
     for (const token of ['pub_abc', 'prv_abc', 'flXVeAzOYCarsy3pYZt8']) {
-      expect(managementTokenWarning(token)).toContain('Space Settings → Tokens');
+      expect(managementTokenWarning(token)).toContain('Settings → Access Tokens');
     }
   });
 });

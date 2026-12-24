@@ -43,7 +43,7 @@ npm install @localess/cli -g
 
 ### `localess login`
 
-Authenticate with your Localess instance. The CLI needs a **Management token** (`mgt_…`, created in Space Settings → Tokens and shown only
+Authenticate with your Localess instance. The CLI needs a **Management token** (`mgt_…`, created in Settings → Access Tokens and shown only
 once). Public and Preview tokens are for websites and don't work with the CLI; tokens from before Localess 5.0.0 no longer exist, so create
 a new one. `login` (and any command reading `LOCALESS_TOKEN` or the credentials file) warns when the token doesn't start with `mgt_`.
 Credentials are validated immediately and stored securely in `.localess/credentials.json` with restricted file permissions (`0600`).
