@@ -333,7 +333,10 @@ export interface LocalessClient extends LocalessAssets {
   syncScriptUrl(): string;
 }
 
-const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
+/** The prefix of every line the client prints, coloured in a terminal only. */
+function logGroup(): string {
+  return supportsColor() ? `${FG_BLUE}[Localess:Client]${RESET}` : '[Localess:Client]';
+}
 
 const NETWORK_ERROR_HINT = 'Check that the origin is correct, reachable from this environment, and not blocked by a firewall or proxy.';
 const ABORTED_HINT = 'Its `signal` was aborted by the caller; nothing failed.';
@@ -709,10 +712,18 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
 // Printing the box is a courtesy: if it fails in some runtime, the caller must still get the typed error.
 function logErrorBox(methodLabel: string, title: string, rows: [label: string, value: string][]): void {
   try {
-    console.error(LOG_GROUP, `${methodLabel} error :\n` + renderErrorBox(title, rows));
+    console.error(logGroup(), `${methodLabel} error :\n` + renderErrorBox(title, rows));
   } catch {
     // Nothing to do: the caller throws its typed error next.
   }
+}
+
+/**
+ * Whether a response is Localess saying that a document does not exist, or is not published: every visitor with an old link causes one,
+ * and the site answers it with its own 404 page. Any other `404`, such as an `origin` that is not Localess, is a setup problem.
+ */
+function isMissingDocument(status: number, body: unknown, methodLabel: string): boolean {
+  return status === 404 && methodLabel.startsWith('getContent') && extractBodyCode(body) === 'NOT_FOUND';
 }
 
 let previewTokenWarned = false;
@@ -735,7 +746,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
     );
   }
   if (options.debug) {
-    console.log(LOG_GROUP, 'Client Options : ', { ...options, token: '***' });
+    console.log(logGroup(), 'Client Options : ', { ...options, token: '***' });
   }
   // Normalize origin to remove trailing slash (if any)
   const normalizedOrigin = options.origin.replace(/\/+$/, '');
@@ -752,7 +763,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
   const ttl = typeof options.cacheTTL === 'number' ? options.cacheTTL * 1000 : undefined;
   // Cache for storing API responses. A supplied cache owns expiry, so cacheTTL no longer applies.
   if (options.cache && options.cacheTTL !== undefined && options.debug) {
-    console.warn(LOG_GROUP, 'Both `cache` and `cacheTTL` were set — `cache` wins and `cacheTTL` is ignored.');
+    console.warn(logGroup(), 'Both `cache` and `cacheTTL` were set — `cache` wins and `cacheTTL` is ignored.');
   }
   const cache: ICache<any> = options.cache ?? (options.cacheTTL === false ? new NoCache<any>() : new TTLCache<any>(ttl));
 
@@ -814,7 +825,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
   /** The error for a request the caller cancelled: a decision, not a failure, so no error box. */
   function abortedError(url: string, methodLabel: string, signal: AbortSignal, cause: unknown, attempts: number): LocalessNetworkError {
     if (options.debug) {
-      console.log(LOG_GROUP, `${methodLabel} aborted by the caller`);
+      console.log(logGroup(), `${methodLabel} aborted by the caller`);
     }
     return new LocalessNetworkError(normalizedOrigin, redactToken(url), ABORTED_HINT, cause ?? signal.reason, attempts, true);
   }
@@ -829,7 +840,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       const cached = await cache.get(key);
       if (cached !== undefined && cached !== null) {
         if (options.debug) {
-          console.log(LOG_GROUP, `${methodLabel} cache hit`);
+          console.log(logGroup(), `${methodLabel} cache hit`);
         }
         return cached as T;
       }
@@ -852,7 +863,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
         if (!isLastAttempt) {
           if (options.debug) {
-            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} failed, retrying`);
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} failed, retrying`);
           }
           await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
           continue;
@@ -861,7 +872,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       }
 
       if (options.debug) {
-        console.log(LOG_GROUP, `${methodLabel} status : `, response.status);
+        console.log(logGroup(), `${methodLabel} status : `, response.status);
       }
 
       if (!response.ok) {
@@ -869,7 +880,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
           const serverAsked = retryAfterMs(response);
           const wait = serverAsked === undefined ? backoffDelay(attempt, baseDelayMs, maxDelayMs) : Math.min(serverAsked, maxDelayMs);
           if (options.debug) {
-            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} got ${response.status}, retrying in ${wait}ms`);
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} got ${response.status}, retrying in ${wait}ms`);
           }
           await sleep(wait, callerSignal);
           continue;
@@ -880,6 +891,10 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         const bodyCode = extractBodyCode(body);
         const bodyDetails = extractBodyDetails(body);
         const apiError = new LocalessApiError(response.status, response.statusText, redactToken(url), body, hint, attempt);
+        if (isMissingDocument(response.status, body, methodLabel)) {
+          console.warn(logGroup(), `${methodLabel}: 404, ${bodyDetails?.text ?? 'Content not found.'} ${redactToken(url)}`);
+          throw apiError;
+        }
         logErrorBox(methodLabel, `Localess API Error — ${methodLabel}`, [
           ['Status', `${response.status} ${response.statusText}`],
           ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
@@ -903,7 +918,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
         if (!isLastAttempt) {
           if (options.debug) {
-            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} failed reading the response, retrying`);
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} failed reading the response, retrying`);
           }
           await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
           continue;
@@ -933,7 +948,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
   return {
     async getLinks(params?: LinksFetchParams): Promise<Links> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getLinks() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getLinks() params : ', JSON.stringify(params));
       }
       let kind = '';
       if (params?.kind) {
@@ -950,7 +965,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       const version = versionParam(params?.version);
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getLinks fetch url : ', redactToken(url));
+        console.log(logGroup(), 'getLinks fetch url : ', redactToken(url));
       }
 
       return fetchJson<Links>(url, 'getLinks', params?.signal, resolveFetchInit({ kind: 'links' }, params?.fetchInit));
@@ -958,8 +973,8 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getContentBySlug<T extends ContentData = ContentData>(slug: string, params?: ContentFetchParams): Promise<Content<T>> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentBySlug() slug : ', slug);
-        console.log(LOG_GROUP, 'getContentBySlug() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getContentBySlug() slug : ', slug);
+        console.log(logGroup(), 'getContentBySlug() params : ', JSON.stringify(params));
       }
       const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
@@ -973,7 +988,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       }
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentBySlug fetch url : ', redactToken(url));
+        console.log(logGroup(), 'getContentBySlug fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentBySlug', params?.signal, resolveFetchInit({ kind: 'slug', slug }, params?.fetchInit));
@@ -981,8 +996,8 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getContentById<T extends ContentData = ContentData>(id: string, params?: ContentFetchParams): Promise<Content<T>> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentById() id : ', id);
-        console.log(LOG_GROUP, 'getContentById() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getContentById() id : ', id);
+        console.log(logGroup(), 'getContentById() params : ', JSON.stringify(params));
       }
       const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
@@ -991,7 +1006,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       const resolveAsset = params?.resolveAsset ? `&resolveAsset=${params.resolveAsset}` : '';
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentById fetch url : ', redactToken(url));
+        console.log(logGroup(), 'getContentById fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentById', params?.signal, resolveFetchInit({ kind: 'content', id }, params?.fetchInit));
@@ -999,13 +1014,13 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getTranslations(locale: string, params?: TranslationFetchParams): Promise<Translations> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getTranslations() locale : ', locale);
-        console.log(LOG_GROUP, 'getTranslations() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getTranslations() locale : ', locale);
+        console.log(logGroup(), 'getTranslations() params : ', JSON.stringify(params));
       }
       const version = versionParam(params?.version);
       const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getTranslations fetch url : ', redactToken(url));
+        console.log(logGroup(), 'getTranslations fetch url : ', redactToken(url));
       }
 
       return fetchJson<Translations>(

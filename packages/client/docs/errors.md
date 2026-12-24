@@ -22,8 +22,15 @@ try {
 }
 ```
 
-Both are also printed to `console.error` as a boxed summary before they are thrown, a `404` you handle included, except a cancellation. The
-box, but not the `[Localess:Client]` before it, has no ANSI colour outside a terminal, or when `NO_COLOR` or `NEXT_RUNTIME` is set.
+Both are also printed before they are thrown, except a cancellation: to `console.error`, as a box with the cause and a hint. A document that
+does not exist or is not published is an ordinary event on a public site, so it gets one line, in `console.warn`:
+
+```
+[Localess:Client] getContentBySlug: 404, This document has no published version (or does not exist). … https://cms.example.com/api/…?token=***
+```
+
+Any other `404` prints the box: it usually means that `origin` is not a Localess. What is printed has colours in a terminal only, and none
+when `NO_COLOR` or `NEXT_RUNTIME` is set.
 
 ## Reading `hint`
 

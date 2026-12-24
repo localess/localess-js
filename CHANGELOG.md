@@ -328,6 +328,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- **`@localess/client`: a document that does not exist prints one line, not a box.** A site answers unknown addresses all day, and each one
+  put twelve lines in the server's log, or in every visitor's console in an SPA. `getContentBySlug` and `getContentById` now print it once
+  with `console.warn`; the error they throw is the same, with its `hint`. Other failures print the box, also a `404` that is not about a
+  document. The `[Localess:Client]` before every line has colours in a terminal only, like the box, so a browser's console no longer shows
+  their codes.
 - **`@localess/angular` shares one client per server process.** Angular bootstraps a new application for every request and prerendered page,
   and each created its own client, so the cache of `cacheTTL` never served a second request: every page fetched its content and translations
   again. On the server, every application rendered with the same `provideLocalessClient()` call now shares one client and its cache, as the
@@ -612,6 +617,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- **`@localess/astro`: `getLivePayload(Astro, …)` did not type-check in a site that declares its own `App.Locals`** (`TS2345`, "has no
+  properties in common"). It takes any `locals` now.
 - **`@localess/react`: `resolveAsset`, `resolveAssetOriginal` and `resolveAssetDownload` returned the bare asset id before `localessInit()`
   ran**, which a browser requests relative to the page. They return `''` now, as for an empty field.
 - **Rich text: a custom renderer did not apply inside itself.** With a custom `bulletList`, a list inside a list rendered as a plain `<ul>`;

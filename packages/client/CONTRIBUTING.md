@@ -53,12 +53,12 @@ result in cache. Pass every caller-supplied value through `encode()` (a slug pat
 ```typescript
 async getAssets(params?: AssetsFetchParams): Promise<Assets> {
   if (options.debug) {
-    console.log(LOG_GROUP, 'getAssets() params : ', JSON.stringify(params));
+    console.log(logGroup(), 'getAssets() params : ', JSON.stringify(params));
   }
   const folder = params?.folder ? `&folder=${encode(params.folder)}` : '';
   const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/assets?token=${options.token}${folder}`;
   if (options.debug) {
-    console.log(LOG_GROUP, 'getAssets fetch url : ', redactToken(url));
+    console.log(logGroup(), 'getAssets fetch url : ', redactToken(url));
   }
   return fetchJson<Assets>(url, 'getAssets', params?.signal);
 },

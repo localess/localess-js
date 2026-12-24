@@ -7,7 +7,7 @@ function createWindowElement(content: string) {
 }
 
 const links = [
-  { name: 'Localess Docs', description: 'Browse the Localess documentation.', link: 'https://localess.org/docs/' },
+  { name: 'Localess Docs', description: 'Browse the Localess documentation.', link: 'https://localess.app/docs/' },
   { name: 'Report a Bug', description: 'Help us make @localess/astro better.', link: 'https://github.com/localess/localess-js/issues' },
 ];
 

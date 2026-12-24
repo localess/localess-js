@@ -46,6 +46,12 @@ describe('getLivePayload', () => {
     expect(result).toEqual({});
   });
 
+  it('takes the locals of a site that declares its own App.Locals', async () => {
+    const locals: { startedAt: number } = { startedAt: 1 };
+
+    expect(await getLivePayload({ locals }, 'doc-1')).toEqual({});
+  });
+
   it('returns an empty object when locals has no preview data', async () => {
     const result = await getLivePayload({ locals: {} }, 'doc-1');
 

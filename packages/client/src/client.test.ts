@@ -380,6 +380,59 @@ describe('localessClient', () => {
       expect(logged).toContain('PERMISSION_DENIED');
     });
 
+    describe('for a document that does not exist', () => {
+      const details = 'This document has no published version. Publish it.';
+      const missing = (extra: object = {}) =>
+        new Response(JSON.stringify({ message: 'Content not found', status: 'NOT_FOUND', ...extra }), {
+          status: 404,
+          statusText: 'Not Found',
+        });
+
+      it.each(['getContentBySlug', 'getContentById'] as const)('logs one line from %s, without the token or a box', async method => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        (fetch as any).mockImplementation(() => Promise.resolve(missing({ details })));
+
+        const error = await localessClient(baseOptions)
+          [method]('old-page')
+          .catch(e => e);
+
+        expect(error).toBeInstanceOf(LocalessApiError);
+        expect(error.hint).toContain(details);
+        expect(errorSpy).not.toHaveBeenCalled();
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        const line = warnSpy.mock.calls[0].join(' ');
+        expect(line).toContain(`${method}: 404, ${details}`);
+        expect(line).toContain('/old-page?token=***');
+        expect(line).not.toContain(baseOptions.token);
+        expect(line).not.toContain('\n');
+      });
+
+      it('logs the line for an answer without details', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        (fetch as any).mockResolvedValue(missing());
+
+        await localessClient(baseOptions)
+          .getContentBySlug('old-page')
+          .catch(() => {});
+
+        expect(warnSpy.mock.calls[0][1]).toContain('getContentBySlug: 404, Content not found.');
+      });
+
+      it('still logs the box for a 404 that is not from Localess, or not about a document', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        (fetch as any).mockResolvedValueOnce(new Response('<h1>Not Found</h1>', { status: 404, statusText: 'Not Found' }));
+        (fetch as any).mockResolvedValueOnce(missing({ message: 'Translations not found' }));
+        const client = localessClient(baseOptions);
+
+        await client.getContentBySlug('home').catch(() => {});
+        await client.getTranslations('en').catch(() => {});
+
+        expect(errorSpy).toHaveBeenCalledTimes(2);
+        for (const call of errorSpy.mock.calls) expect(call[1]).toContain('┌');
+      });
+    });
+
     it('logs a boxed error message for a LocalessNetworkError', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       (fetch as any).mockRejectedValue(new Error('network down'));
@@ -405,6 +458,7 @@ describe('localessClient', () => {
 
       const logged = errorSpy.mock.calls[0][1] as string;
       expect(logged).toContain('\x1b[');
+      expect(errorSpy.mock.calls[0][0]).toContain('\x1b[');
     });
 
     it('omits ANSI color codes when NO_COLOR is set, even in a TTY', async () => {
@@ -781,10 +835,10 @@ describe('localessClient', () => {
     const details =
       'This document has no published version (or does not exist). Publish it, or read version=draft with a preview token. ' +
       'This answer is cached for 10 minutes.';
-    (fetch as any).mockResolvedValue(jsonResponse({ details, message: 'Content not found', status: 'NOT_FOUND' }, 404));
+    (fetch as any).mockResolvedValue(jsonResponse({ details, message: 'Translations not found', status: 'NOT_FOUND' }, 404));
     const client = localessClient({ ...baseOptions, retry: false });
 
-    const error = await client.getContentBySlug('draft-only').catch(e => e);
+    const error = await client.getTranslations('en').catch(e => e);
 
     expect(error).toBeInstanceOf(LocalessApiError);
     expect(error.hint).toContain('This document has no published version');
@@ -815,7 +869,7 @@ describe('localessClient', () => {
       expect(error).toBeInstanceOf(LocalessApiError);
       expect(error.status).toBe(404);
       expect(String(errorSpy.mock.calls[0][1])).toContain('Localess API Error');
-      expect(String(errorSpy.mock.calls[0][1])).not.toContain('\x1b[');
+      expect(errorSpy.mock.calls[0].join(' ')).not.toContain('\x1b[');
     });
 
     it('rejects a network failure with LocalessNetworkError', async () => {

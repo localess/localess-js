@@ -29,10 +29,10 @@ declare const __LOCALESS_ASTRO_ASSET_PATH__: string | undefined;
  * ```
  */
 export async function getLivePayload<T extends ContentData = ContentData>(
-  { locals }: { locals: { _localess_preview_edits?: Record<string, LiveEdit> } },
+  { locals }: { locals: object },
   documentId: string
 ): Promise<(Omit<LiveEdit, 'data'> & { data: T }) | { data?: undefined }> {
-  const edits = locals._localess_preview_edits;
+  const edits = (locals as { _localess_preview_edits?: Record<string, LiveEdit> })._localess_preview_edits;
   return edits && Object.hasOwn(edits, documentId) ? edits[documentId] : {};
 }
 

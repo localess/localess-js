@@ -43,8 +43,8 @@ The module map, and the step-by-step for adding an API method, are in
 - **Retries, timeouts and cancellation are on by default**, with full-jitter backoff, `Retry-After` honoured up to `maxDelayMs`, and a
   caller's abort never retried. → [ADR 010](decisions/010-client-resilience.md)
 - **Errors carry a `hint`** computed from the status and the API's body (`message`, `code`, `details`), and are printed as a boxed summary
-  with the token redacted. No ANSI colour under `NO_COLOR` or `NEXT_RUNTIME`: Next.js mirrors server output into the browser overlay
-  verbatim.
+  with the token redacted; a missing document (Localess's own `404` of a content request) as one `console.warn` line. No ANSI colour under
+  `NO_COLOR` or `NEXT_RUNTIME`: Next.js mirrors server output into the browser overlay verbatim.
 - **Asset transform parameters are validated client-side** (`w`, `h`, `q` whole numbers in range), because the API's `400` is cached by the
   CDN for an hour. The SDK sends no default `fit`, so URLs stay byte-identical to the API's defaults.
 - **No component naming.** The framework packages match a file to a schema by `schemaTypeName` from `@localess/model`
