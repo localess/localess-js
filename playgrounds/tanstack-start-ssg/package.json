@@ -27,7 +27,7 @@
     "@tanstack/react-router": "latest",
     "@tanstack/react-router-devtools": "latest",
     "@tanstack/react-start": "latest",
-    "@tanstack/start-static-server-functions": "^1.167.45",
+    "@tanstack/start-static-server-functions": "^1.167.47",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "react": "^19.3.1",
@@ -39,15 +39,15 @@
     "@localess/cli": "*",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/eslint-config": "latest",
-    "@tanstack/router-cli": "^1.168.2",
+    "@tanstack/router-cli": "^1.168.4",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

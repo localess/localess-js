@@ -68,7 +68,7 @@
     "morphdom": "^2.7.8"
   },
   "devDependencies": {
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "happy-dom": "^20.14.6",
     "vite-plugin-static-copy": "^4.1.1"
   },
