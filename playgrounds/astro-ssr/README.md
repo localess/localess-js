@@ -86,5 +86,5 @@ npm run localess:types
 
 ## Learn more
 
-- [Localess Astro docs](https://github.com/localess/localess-js/blob/main/packages/astro/docs)
+- [Localess Astro docs: SSR](https://github.com/localess/localess-js/blob/main/packages/astro/docs/astro.md#ssr-pages-rendered-on-a-server)
 - [Astro docs](https://docs.astro.build/)

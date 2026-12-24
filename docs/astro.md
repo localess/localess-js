@@ -12,7 +12,8 @@ copy:
 | Topic                                                                                                             | File                                                              |
 | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `localess()`, `localessClient()` and their options, tokens, generated types                                       | [`setup.md`](../packages/astro/docs/setup.md)                     |
-| Server and static output, locales, translations, missing pages, drafts, caching                                   | [`fetching.md`](../packages/astro/docs/fetching.md)               |
+| SSR and SSG, each with a complete example; why there is no SPA                                                    | [`astro.md`](../packages/astro/docs/astro.md)                     |
+| Locales, translations, missing pages, drafts, caching                                                             | [`fetching.md`](../packages/astro/docs/fetching.md)               |
 | `LocalessDocument`, `LocalessComponent`, the registry and which schema a file serves, schema components, fallback | [`components.md`](../packages/astro/docs/components.md)           |
 | `livePreview`, `enableSync`, `getLivePayload`, framing, the dev toolbar                                           | [`visual-editor.md`](../packages/astro/docs/visual-editor.md)     |
 | `findLink`, `findReference`, `findAsset`, `resolveAsset*`, rich text                                              | [`content-helpers.md`](../packages/astro/docs/content-helpers.md) |

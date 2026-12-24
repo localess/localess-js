@@ -1,81 +1,8 @@
-# Fetching content
+# Fetching content: slugs, locales, translations, drafts and caching
 
-Fetch in a page's frontmatter (or in `getStaticPaths`, an endpoint or middleware) with the client your app creates in `src/lib/localess.ts`
-(`docs/setup.md`). It runs on the server, or at build time under static output: the token never reaches the browser. Components never fetch:
-they get what the page fetched as props.
-
-## A page rendered on request
-
-Under `output: 'server'`, or for a page with `export const prerender = false`, fetch for each request:
-
-```astro
----
-// src/pages/[...slug].astro
-import { LocalessApiError, type Content } from '@localess/astro';
-import LocalessDocument from '@localess/astro/LocalessDocument.astro';
-import Layout from '../layouts/Layout.astro';
-import { client } from '../lib/localess.ts';
-import type { Page } from '../../.localess/localess';
-
-const slug = Astro.params.slug ?? 'home';
-
-let content: Content<Page>;
-try {
-  content = await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
-} catch (error) {
-  if (error instanceof LocalessApiError && error.status === 404) {
-    Astro.response.status = 404;
-    return Astro.rewrite('/404');
-  }
-  throw error;
-}
----
-
-<Layout>
-  <LocalessDocument document={content} />
-</Layout>
-```
-
-`Astro.rewrite('/404')` renders your `src/pages/404.astro` at the requested URL. Rethrow every other error: a timeout or a `500` is not a
-missing page.
-
-## A page built ahead of time
-
-Under static output (the default), list the pages in `getStaticPaths`. `getLinks()` returns every document and folder; keep the documents:
-
-```astro
----
-// src/pages/[...slug].astro
-import type { Content } from '@localess/astro';
-import LocalessDocument from '@localess/astro/LocalessDocument.astro';
-import Layout from '../layouts/Layout.astro';
-import { client } from '../lib/localess.ts';
-import type { Page } from '../../.localess/localess';
-
-export async function getStaticPaths() {
-  const links = await client.getLinks({ kind: 'document' });
-  return [
-    { params: { slug: undefined }, props: { slug: 'home' } }, // `/`
-    ...Object.values(links).map(link => ({ params: { slug: link.fullSlug }, props: { slug: link.fullSlug } })),
-  ];
-}
-
-const { slug } = Astro.props as { slug: string };
-const content: Content<Page> = await client.getContentBySlug<Page>(slug, { locale: 'en', resolveLink: true });
----
-
-<Layout>
-  <LocalessDocument document={content} />
-</Layout>
-```
-
-- The home document is built twice, at `/` and at `/home`: `findLink` returns `/home` for a link to it.
-- With the locale in the URL, list every page once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client
-  does not list a space's locales: keep that list in your app.
-- A fetch that fails stops the build, which is what you want: a page is never built half empty.
-- New or changed content shows after the next build. Rebuild on publish, with a webhook from Localess to your host's build hook.
-- `getLinks()` lists the published documents; with `version: 'draft'` (a Preview token), every document, published or not.
-  `parentSlug: 'blog'` keeps what lies under one slug, and `excludeChildren: true` only its direct children, not deeper levels.
+Fetch in a page's frontmatter (or in `getStaticPaths`, an endpoint or middleware) with the client your app creates in `src/lib/localess.ts`.
+Components never fetch: they get what the page fetched as props. Complete examples of a page rendered on request and of one built ahead of
+time are in [astro.md](astro.md). This page is about what they share.
 
 ## Slugs, locales and missing pages
 

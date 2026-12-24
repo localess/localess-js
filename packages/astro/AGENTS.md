@@ -52,12 +52,13 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Docs
 
-Open only the file the task needs.
+Start with `docs/astro.md`, then open only what the task needs.
 
 | File | Read it to |
 |---|---|
+| `docs/astro.md` | build a page: complete SSR (`output: 'server'`) and SSG examples |
 | `docs/setup.md` | set up `localess()` and `localessClient()`; pick a token; generated types |
-| `docs/fetching.md` | fetch a page under server or static output; locales; translations; a missing page |
+| `docs/fetching.md` | slugs, locales, translations, a missing page, drafts, caching |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; the component registry; write a schema component; fallback |
 | `docs/visual-editor.md` | turn on `livePreview` or `enableSync`; drafts; let the editor frame your site |
 | `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |

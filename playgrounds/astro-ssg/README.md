@@ -64,5 +64,5 @@ npm run localess:types
 
 ## Learn more
 
-- [Localess Astro docs](https://github.com/localess/localess-js/blob/main/packages/astro/docs)
+- [Localess Astro docs: SSG](https://github.com/localess/localess-js/blob/main/packages/astro/docs/astro.md#ssg-prerendered-pages)
 - [Astro docs](https://docs.astro.build/)
