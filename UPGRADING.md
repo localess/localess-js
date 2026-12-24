@@ -67,9 +67,9 @@ npm install --save-dev @localess/cli@5
 ## 3. Generate your types again
 
 ```bash
-npx localess logout
-npx localess login          # the new origin and space ID, and a Management token
-npx localess type generate  # with the --path you used before, if any
+npx @localess/cli logout
+npx @localess/cli login          # the new origin and space ID, and a Management token
+npx @localess/cli type generate  # with the --path you used before, if any
 ```
 
 - `--prefix` is gone. The helper types now start with `Localess` (`ContentData` is `LocalessContentData`), so they cannot clash with a
@@ -107,7 +107,7 @@ In schemas written with `@localess/schema`, also:
 - update the imports of files written by `schema pull`: each constant now has the schema's type name (`hero-banner` and `heroBanner` export
   `HeroBanner`)
 
-Then run `npx localess schema validate <entry>`.
+Then run `npx @localess/cli schema validate <entry>`.
 
 ## 5. Fix what the type check finds in your components
 
@@ -641,7 +641,7 @@ The packages no longer ship `SKILL.md`. Delete lines such as `@node_modules/@loc
 run:
 
 ```bash
-npx localess agents-md
+npx @localess/cli agents-md
 ```
 
 It writes the rules and the list of docs of your installed `@localess/*` packages into `AGENTS.md`, and creates a `CLAUDE.md` that points to

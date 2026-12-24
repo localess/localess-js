@@ -119,7 +119,7 @@ To try the CLI by hand, start `npm run e2e:mock` and set the credentials it prin
 
 ```bash
 export LOCALESS_ORIGIN=http://127.0.0.1:4400 LOCALESS_SPACE=e2e-space LOCALESS_TOKEN=mgt_E2eManagementToken00000000000000000000
-npx localess schema pull
+npx @localess/cli schema pull
 ```
 
 ### Faults

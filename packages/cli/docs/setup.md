@@ -3,7 +3,7 @@
 ## Install
 
 ```bash
-npm install --save-dev @localess/cli   # then: npx localess <command>
+npm install --save-dev @localess/cli   # then: npx @localess/cli <command>
 npx @localess/cli <command>            # or without installing
 ```
 
