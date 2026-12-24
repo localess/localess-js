@@ -259,7 +259,8 @@ export const client = localessClient({ origin, spaceId, token: import.meta.env.V
 ```
 
 - Replace `useLocaless()` with this `client`. For asset URLs, use `resolveAsset()`.
-- If the app is rendered on a server, create the client in a file only the server loads: [server rendering](packages/vue/docs/ssr.md).
+- If the app is rendered on a server, create the client in a file only the server loads:
+  [server rendering](packages/vue/docs/vite.md#ssr-pages-rendered-on-a-server).
 
 **With the Vite plugin**, `localess()` now makes the `defineLocaless()` call for you:
 

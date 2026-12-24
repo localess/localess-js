@@ -1,19 +1,21 @@
-# Server-side rendering
+# Nuxt
 
-`@localess/vue` renders; it does not decide where content is fetched. In a server-rendered app, fetch on the server with a client of your
-own, and pass the result to `LocalessDocument` the way your framework passes server data to the page.
+**Use [`@localess/nuxt`](https://github.com/localess/localess-js/tree/main/packages/nuxt).** It wraps this package, configures it from
+`nuxt.config.ts`, registers your components, and keeps the token on the server. Its own docs cover Nuxt with server rendering,
+`nuxt generate` and `ssr: false`: `node_modules/@localess/nuxt/docs/`. Types and helpers still come from `@localess/vue`.
 
-For Nuxt, `@localess/nuxt` does all of this from `nuxt.config.ts`, with the token kept on the server. This page is for Vue SSR set up by
-hand, or a Nuxt app that does not use the module.
+The rest of this page is for a Nuxt app that does not use the module.
 
-## Two calls, two places
+## Without the module
 
 | Call                                         | Token                         | Runs                             |
 | -------------------------------------------- | ----------------------------- | -------------------------------- |
 | `localessClient(...)`, in a server-only file | Public, or Preview for drafts | on the server                    |
-| `defineLocaless(...)`                        | none                          | on the server and in the browser |
+| `defineLocaless(...)`, in a Nuxt plugin      | none                          | on the server and in the browser |
 
-No token is then in what a visitor downloads. `defineLocaless()` is needed on both sides: it holds the component registry (`docs/setup.md`).
+No token is then in what a visitor downloads.
+
+The client is in a file only the server imports. Create it once and reuse it: its cache belongs to the instance.
 
 ```typescript
 // server/localess.ts: imported only by server code
@@ -29,12 +31,6 @@ export const localess = localessClient({
   cacheTTL: isPreview ? false : 300,
 });
 ```
-
-Create it once per server process and reuse it: its cache belongs to the instance. Never change what a fetch returns: the cache gives every
-request the same object, so the next visitor would see the change. Copy it first, with `structuredClone()`. Never import this file from a
-component: a file a component imports can end up in the browser bundle, token included.
-
-## Nuxt without `@localess/nuxt`
 
 Fetch in a server route, so the token stays in the Nitro server:
 
@@ -116,12 +112,45 @@ export default defineNuxtPlugin(() => {
 
 Nuxt sends the fetched content to the browser in its payload; `@localess/vue` needs no hydration step of its own.
 
-## Vue SSR by hand
+### SSG: `nuxt generate`
 
-The same split: fetch with the server-only client before `renderToString`, serialize the result into the page with your other initial state,
-and read it back on the client before mounting. Call `defineLocaless()` with the same options in the server's and the browser's entry,
-before `createSSRApp`. Escape the serialized JSON for a `<script>` tag (at least `<` as `\u003c`): content is written by editors.
+The same files work: the build calls the server route and saves its answer with the page, so the token is read by the build only. Nuxt does
+not know the pages of a catch-all route, so list them:
 
-**After the first page, the browser asks your own server for the next one.** Add a route that fetches with the server-only client, as the
-Nitro route above does, and call it with `fetch()` when the route changes. Do not create a client in the browser, and do not import
-`server/localess.ts` from a file the browser loads: either one puts the token in what every visitor downloads.
+```typescript
+// nuxt.config.ts
+import { localessClient } from '@localess/vue';
+
+export default defineNuxtConfig({
+  runtimeConfig: {
+    // Sent to the browser: no token here.
+    public: {
+      localess: {
+        origin: process.env.LOCALESS_ORIGIN!,
+        spaceId: process.env.LOCALESS_SPACE_ID!,
+        preview: process.env.LOCALESS_PREVIEW === 'true',
+      },
+    },
+  },
+  nitro: { prerender: { crawlLinks: false } },
+  hooks: {
+    async 'prerender:routes'({ routes }) {
+      const client = localessClient({
+        origin: process.env.LOCALESS_ORIGIN!,
+        spaceId: process.env.LOCALESS_SPACE_ID!,
+        token: process.env.LOCALESS_API_TOKEN!, // read by the build only
+      });
+      routes.add('/');
+      for (const link of Object.values(await client.getLinks({ kind: 'document' }))) routes.add(`/${link.fullSlug}`);
+    },
+  },
+});
+```
+
+By default Nuxt also follows every link on the pages, and one that answers `404` fails the build: a link to a folder, or to a document that
+was deleted. With `crawlLinks: false` it builds only the routes you add, so add your app's own pages too.
+
+### SPA: `ssr: false`
+
+On a static host there is no server route: fetch in the browser, with a client of its own and a Public token, as in
+[vite.md](vite.md#spa-rendered-in-the-browser).

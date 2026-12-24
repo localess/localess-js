@@ -9,15 +9,16 @@ fetches, with the `localessClient()` it exports. Built with Vite in library mode
 indexed by [`packages/vue/AGENTS.md`](../packages/vue/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
 copy:
 
-| Topic                                                                                              | File                                                            |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `defineLocaless()` and `localessClient()`, tokens, registering components, fetching in the browser | [`setup.md`](../packages/vue/docs/setup.md)                     |
-| `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                      | [`components.md`](../packages/vue/docs/components.md)           |
-| Server-side fetching, drafts included (Nuxt without the module, Vue SSR)                           | [`ssr.md`](../packages/vue/docs/ssr.md)                         |
-| Live editing, drafts, CSP, `useLocalessSync`, `localessSyncOnDocument`                             | [`visual-editor.md`](../packages/vue/docs/visual-editor.md)     |
-| `@localess/vue/vite`: components from a folder, the setup call, which schema a file serves         | [`vite-plugin.md`](../packages/vue/docs/vite-plugin.md)         |
-| `findLink`, `findReference`, `findAsset`, asset URLs, rich text                                    | [`content-helpers.md`](../packages/vue/docs/content-helpers.md) |
-| Every export of both entry points                                                                  | [`api-reference.md`](../packages/vue/docs/api-reference.md)     |
+| Topic                                                                                                    | File                                                            |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Vue with Vite: SSR and SSG by hand, SPA                                                                  | [`vite.md`](../packages/vue/docs/vite.md)                       |
+| Nuxt, with or without the module                                                                         | [`nuxt.md`](../packages/vue/docs/nuxt.md)                       |
+| `defineLocaless()` and `localessClient()`, tokens, registering components, slugs, locales, missing pages | [`setup.md`](../packages/vue/docs/setup.md)                     |
+| `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                            | [`components.md`](../packages/vue/docs/components.md)           |
+| Live editing, drafts, CSP, `useLocalessSync`, `localessSyncOnDocument`                                   | [`visual-editor.md`](../packages/vue/docs/visual-editor.md)     |
+| `@localess/vue/vite`: components from a folder, the setup call, which schema a file serves               | [`vite-plugin.md`](../packages/vue/docs/vite-plugin.md)         |
+| `findLink`, `findReference`, `findAsset`, asset URLs, rich text                                          | [`content-helpers.md`](../packages/vue/docs/content-helpers.md) |
+| Every export of both entry points                                                                        | [`api-reference.md`](../packages/vue/docs/api-reference.md)     |
 
 `node scripts/verify-agent-docs.mjs vue` (after `npm run build:vue`) fails when a link or anchor breaks, a doc file is missing from the
 index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.

@@ -233,15 +233,24 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 
 ## Documentation
 
-| File                                            | Covers                                                                                                              |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [setup.md](./docs/setup.md)                     | `defineLocaless()` and `localessClient()`, tokens, registering components, generated types, fetching in the browser |
-| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                              |
-| [ssr.md](./docs/ssr.md)                         | Fetching on the server, drafts included, in Nuxt without `@localess/nuxt` or in Vue SSR                             |
-| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`               |
-| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`: components from a folder, the generated setup call, which schema a file serves                |
-| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                               |
-| [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                                   |
+Start with your framework's file. Each describes the three kinds of app, SSR, SSG and SPA: where to fetch, which token, and a complete
+example.
+
+| File                      | Covers                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| [vite.md](./docs/vite.md) | Vue with Vite: a browser-only app, and server rendering and prerendering by hand |
+| [nuxt.md](./docs/nuxt.md) | Nuxt: use [`@localess/nuxt`](../nuxt), or set it up without the module           |
+
+Shared by both:
+
+| File                                            | Covers                                                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [setup.md](./docs/setup.md)                     | `defineLocaless()` and `localessClient()`, tokens, registering components, generated types, slugs and locales |
+| [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                        |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `useLocalessSync`, `localessSyncOnDocument`         |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/vue/vite`: components from a folder, the generated setup call, which schema a file serves          |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and custom components                         |
+| [api-reference.md](./docs/api-reference.md)     | Every export of both entry points                                                                             |
 
 ## AI coding agents
 

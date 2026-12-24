@@ -107,7 +107,7 @@ Rules:
   reference. `components` and `fallbackComponent` must stay file paths, resolved via `this.resolve`, never direct component references.
 - `vite-plugin-localess-init.ts` writes only the options it names (`origin`, `spaceId`, `debug`, `enableSync`) into the generated call,
   which is in the browser bundle: a `token` passed by mistake never gets there, and a test checks it. Never add a token, or an option that
-  could hold one. An app fetches with its own `localessClient` (see `packages/vue/docs/ssr.md`).
+  could hold one. An app fetches with its own `localessClient` (see `packages/vue/docs/vite.md`).
 - Add new tests to the matching `*.test.ts` file, asserting the generated code, or running the registry module with its imports stubbed
   (`evaluate` in `vite-plugin-localess-components.test.ts`).
 

@@ -22,10 +22,14 @@ server.
 
 Neither needs the other. Live editing needs no token either: the Visual Editor sends the edits to the page.
 
-| App                              | `defineLocaless()`                  | `localessClient()`                        |
-| -------------------------------- | ----------------------------------- | ----------------------------------------- |
-| Browser only, such as a Vite SPA | in `main.ts`, or by the Vite plugin | in `src/localess.ts`, with a Public token |
-| Rendered on a server             | on the server and in the browser    | in a server-only file (`docs/ssr.md`)     |
+| App                               | `defineLocaless()`                  | `localessClient()`                        |
+| --------------------------------- | ----------------------------------- | ----------------------------------------- |
+| SSR, rendered on a server         | on the server and in the browser    | in a server-only file                     |
+| SSG, prerendered by the build     | in the build and in the browser     | in a file only the build loads            |
+| SPA, rendered in the browser only | in `main.ts`, or by the Vite plugin | in `src/localess.ts`, with a Public token |
+
+**With SSR and SSG the token is never in the browser. Only an SPA has one there, and it must be a Public token.** Complete examples:
+[vite.md](vite.md), and [nuxt.md](nuxt.md) for Nuxt.
 
 ## `defineLocaless()`
 
@@ -158,48 +162,9 @@ Each schema becomes a type named after its id (`HeroBanner`). Import schema type
 `LocalessSchemaProps` and the other SDK types from `@localess/vue`. With schemas written in code with `@localess/schema`, use its
 `InferContent` instead.
 
-## Fetch content in the browser
+## Slugs, locales and missing pages
 
-In an app with no server, import the client of `src/localess.ts` where you fetch, and fetch again when the slug or the locale changes: Vue
-Router keeps the component when only the route's parameters change.
-
-```vue
-<script setup lang="ts">
-import { LocalessApiError, LocalessDocument, type Content } from '@localess/vue';
-import { ref, watch } from 'vue';
-import type { Page } from '../.localess/localess';
-import { client } from './localess';
-
-const props = defineProps<{ slug: string; locale: string }>();
-const content = ref<Content<Page>>();
-const failure = ref<'missing' | 'down'>();
-
-watch(
-  () => [props.slug, props.locale] as const,
-  async ([slug, locale], _previous, onCleanup) => {
-    let current = true;
-    onCleanup(() => (current = false)); // a slow answer must not replace the page the visitor is on now
-    try {
-      const loaded = await client.getContentBySlug<Page>(slug, { locale, resolveLink: true });
-      if (!current) return;
-      content.value = loaded;
-      failure.value = undefined;
-    } catch (error) {
-      if (current) failure.value = error instanceof LocalessApiError && error.status === 404 ? 'missing' : 'down';
-    }
-  },
-  { immediate: true }
-);
-</script>
-
-<template>
-  <NotFound v-if="failure === 'missing'" />
-  <p v-else-if="failure" role="alert">The content could not be loaded. Try again later.</p>
-  <LocalessDocument v-else-if="content" :document="content" />
-</template>
-```
-
-The previous page stays until the next one is there.
+Where to fetch, with a complete page for SSR, SSG and an SPA: [vite.md](vite.md), and [nuxt.md](nuxt.md) for Nuxt. What holds everywhere:
 
 - **Slug:** the document's full slug with no leading or trailing `/` and no locale prefix. A router path `/blog/hello` becomes `blog/hello`;
   `/` is usually `home`, or whatever your space calls its start page. A slug with an empty segment throws a `404` without a request.

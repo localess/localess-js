@@ -4,7 +4,7 @@ The plugin builds the component registry from your files and generates the `defi
 as `@localess/react/vite` does. For Nuxt, use `@localess/nuxt` instead.
 
 The plugin sets up rendering, not fetching, so it takes no token: what it generates is in the browser bundle, where every visitor can read
-it. Fetch with a client of your own (`docs/setup.md`).
+it. Fetch with a client of your own. The complete setup, with SSR, SSG and an SPA, is in [vite.md](vite.md).
 
 ## Setup
 

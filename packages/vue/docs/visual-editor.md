@@ -23,8 +23,8 @@ An app that fetches in the browser has a Public token, which reads published con
   connects, and `LocalessDocument` shows the draft.
 - **A document that was never published returns `404`** to a Public token, so the page cannot render until it is published once.
 
-To render drafts from the first byte, fetch on the server with a Preview token and `version: 'draft'`, on the preview deployment only
-(`docs/ssr.md`).
+To render drafts from the first byte, fetch on the server with a Preview token and `version: 'draft'`, on the preview deployment only:
+[vite.md](vite.md#ssr-pages-rendered-on-a-server), and [nuxt.md](nuxt.md) for Nuxt.
 
 ## Letting the editor load your site
 

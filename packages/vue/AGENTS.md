@@ -51,13 +51,14 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Docs
 
-Open only the file the task needs.
+Start with your framework's file: complete SSR, SSG and SPA examples.
 
 | File | Read it to |
 |---|---|
-| `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; register components; fetch in the browser, in a locale; handle a missing page |
+| `docs/vite.md` | a Vite app: SSR, SSG, SPA |
+| `docs/nuxt.md` | Nuxt, with or without `@localess/nuxt` |
+| `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; register components; slugs, locales, missing pages |
 | `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
-| `docs/ssr.md` | fetch on the server, drafts included, in Vue SSR or a Nuxt app without `@localess/nuxt` |
 | `docs/visual-editor.md` | turn on live editing; let the editor frame your site; drafts; `useLocalessSync` and `localessSyncOnDocument` |
 | `docs/vite-plugin.md` | set up with `@localess/vue/vite` and `virtual:localess`; which schema a file serves |
 | `docs/content-helpers.md` | resolve links with `findLink`; read referenced documents with `findReference`; asset URLs and `findAsset`; render rich text and Markdown |
