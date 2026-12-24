@@ -79,8 +79,8 @@ try {
 </Layout>
 ```
 
-`Astro.rewrite('/404')` renders your `src/pages/404.astro` at the requested URL. Rethrow every other error: a timeout or a `500` is not a
-missing page.
+`Layout.astro` is your own layout, with a `<slot />`. `Astro.rewrite('/404')` renders your `src/pages/404.astro` at the requested URL.
+Rethrow every other error: a timeout or a `500` is not a missing page.
 
 The deployment editors open, with drafts, and edits that show as they are typed: [visual-editor.md](visual-editor.md#a-preview-deployment).
 

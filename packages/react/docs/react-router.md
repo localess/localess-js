@@ -1,7 +1,8 @@
 # React Router (framework mode)
 
-For React Router v7 and v8 in framework mode, and Remix Vite. An app with `createBrowserRouter` and no React Router Vite plugin is a Vite
-app: [vite.md](vite.md#a-router-loader).
+For React Router v7 and v8 in framework mode. The SDK's parts are the same for Remix with Vite, whose own files differ (`@remix-run/dev`'s
+plugin, no `react-router.config.ts`, no `./+types/…`); the examples were not run there. An app with `createBrowserRouter` and no React
+Router Vite plugin is a Vite app: [vite.md](vite.md#a-router-loader).
 
 | Mode                                         | `react-router.config.ts`          | Who fetches, and when    | The token                              | Fetch in                          |
 | -------------------------------------------- | --------------------------------- | ------------------------ | -------------------------------------- | --------------------------------- |

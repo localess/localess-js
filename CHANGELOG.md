@@ -62,9 +62,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     as in React.
   - `@localess/nuxt`: one token, `token`, which stays on the server, where `useLocalessServerClient()` reads it. **Rename `serverToken` to
     `token`**, and `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`. If your config has both, delete the old `token` first: that was
-    the public token of 4.x, which is removed, with `NUXT_PUBLIC_LOCALESS_TOKEN` and the auto-imported `useLocaless()`. An app that fetches
-    in the browser creates its own `localessClient()` with a Public token: see `docs/fetching.md` in the package. `resolveAsset()`,
-    `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
+    the public token of 4.x, which is removed, with the auto-imported `useLocaless()`; the module no longer reads
+    `NUXT_PUBLIC_LOCALESS_TOKEN`. An SPA (`ssr: false` on a static host) creates its own `localessClient()` in the browser with a Public
+    token: see `docs/nuxt.md` in the package. `resolveAsset()`, `resolveAssetOriginal()` and `resolveAssetDownload()` are auto-imported.
   - `@localess/astro`: `localess()` has no `token`, `version`, `cacheTTL`, `timeoutMs`, `retry` or `fetchInit`, and `getLocalessClient()` is
     removed. Create the client in a file of your own, such as `src/lib/localess.ts`, with a token from `astro:env/server`, and import it in
     pages, endpoints and middleware. The token is then read when the server starts and is in no build output. `localessClient()` also takes
@@ -83,8 +83,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   HTML what the server fetched for it: one request per navigation, still without a full page load, from a server or from prerendered files,
   with the Angular CLI and AnalogJS. A preview deployment that renders drafts keeps showing them after a click.
   - Move `provideLocalessClient()` from `app.config.ts` to `app.config.server.ts`. A resolver needs no change. A call the server does not
-    make while it renders the page, such as a search, rejects with an error that names it: answer it from an endpoint of your own, or keep a
-    client with a Public token in `app.config.ts`.
+    make while it renders the page, such as a search, rejects with an error that names it: answer it from an endpoint of your own.
   - Answer `404` for a missing page: the browser then gets a `LocalessApiError` of status `404`, as from Localess. In a static site, replace
     `PrerenderFallback.Client`, which renders in the browser, with `PrerenderFallback.None`.
   - `@angular/router` is a new peer dependency (`>=22.0.0 <23.0.0`). Every app made with `ng new` lists it.

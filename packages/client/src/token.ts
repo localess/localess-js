@@ -50,7 +50,8 @@ export function localessTokenProblem(token: string, options: TokenCheckOptions =
   if (type === 'preview' && browser && !options.dangerouslyAllowPreviewTokenInBrowser) {
     return (
       "A Preview token (`prv_…`) can't be used in the browser: every visitor could read all drafts with it. " +
-      'Use a Public token (`pub_…`), from Space Settings → Tokens. ' +
+      'With server rendering or prerendering, create the client in a file only the server loads. ' +
+      'Use a Public token (`pub_…`), from Space Settings → Tokens, in a browser-only app. ' +
       'If only editors can open this site, set `dangerouslyAllowPreviewTokenInBrowser: true`.'
     );
   }

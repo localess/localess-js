@@ -260,8 +260,8 @@ export const router = createRouter({
 });
 ```
 
-`App.vue` holds a `<RouterView />`. The page fetches again when the slug or the locale changes, since Vue Router keeps the component when
-only the route's parameters change:
+`App.vue` holds a `<RouterView />`, and `NotFound.vue` is your own page for a missing document. The page fetches again when the slug or the
+locale changes, since Vue Router keeps the component when only the route's parameters change:
 
 ```vue
 <!-- src/CmsPage.vue -->

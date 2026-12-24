@@ -39,7 +39,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **A missing slug rejects with `LocalessApiError`, `status === 404`:** show your 404 page. Set the
   server's status in the resolver, `404` for it and `500` for any other error, which must not throw
   there: `inject(RESPONSE_INIT)` (AnalogJS: `injectResponse()`) before the first `await`. In the
-  browser, rethrow the others. A slug starts and ends without `/`.
+  browser, rethrow the others; in an SPA, return them as a state: rejecting cancels the navigation. A slug starts and ends without `/`.
 - **Turn on `enableSync` on the deployment editors use, with a flag of your own set by the build**
   (`fileReplacements`): `process.env` in `app.config.ts` crashes the browser. Not `isDevMode()`: a
   deployed preview is a production build too.

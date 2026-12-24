@@ -5,7 +5,7 @@
 Functions and types, for `astro.config.mjs`, frontmatter, `<script>` tags and `.ts` files.
 
 ```typescript
-// Setup and fetching (docs/setup.md, docs/fetching.md)
+// Setup and fetching (docs/setup.md, docs/astro.md)
 export { localess, localessIntegration }; // (options: LocalessOptions) => AstroIntegration; in astro.config.mjs; takes no token
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient; in a file only the server loads
 

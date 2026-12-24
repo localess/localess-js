@@ -44,8 +44,8 @@ given a client: a router's loader, TanStack Query or SWR does the job, as Storyb
    React.
 3. **Done:** Vue, with `vue-spa`. The same names as in React, `resolveAsset` too: `defineLocaless()` replaces the `Localess` plugin, and
    `useLocaless()` and `useLocalessAssets()` are gone.
-4. **Done:** Nuxt keeps its config file, whose one token, `token`, stays on the server. The public `token` option is gone: an app that
-   fetches in the browser creates its own client.
+4. **Done:** Nuxt keeps its config file, whose one token, `token`, stays on the server. The public `token` option is gone: an SPA creates
+   its own client.
 5. **Done:** Astro. Its `localess()` in the config file takes no token, and the app creates its client in a server file. The plan was to
    keep both in the config file, but Astro has no run-time configuration as Nuxt does: the token was written into the server bundle, and the
    client was missing in an endpoint until a page had been rendered.

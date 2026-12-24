@@ -431,9 +431,10 @@ npm run start:angular-ssr
 npm run start:angular-ssg
 npm run start:angular-spa
 
-# AnalogJS playgrounds — SSR and static (require build:angular first)
+# AnalogJS playgrounds — SSR, static and browser-only (require build:angular first)
 npm run start:analog-ssr
 npm run start:analog-ssg
+npm run start:analog-spa
 ```
 
 Other playgrounds under `playgrounds/` are regular npm workspaces — run them with `npm run dev --workspace=<name>`; see each playground's

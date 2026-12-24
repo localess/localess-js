@@ -152,5 +152,7 @@ was deleted. With `crawlLinks: false` it builds only the routes you add, so add 
 
 ### SPA: `ssr: false`
 
-On a static host there is no server route: fetch in the browser, with a client of its own and a Public token, as in
-[vite.md](vite.md#spa-rendered-in-the-browser).
+On a static host there is no server route: fetch in the browser, with a client of its own and a Public token. Keep the plugin above, and
+take the token in the public runtime config, the `useBrowserClient()` composable, the page and the `prerender:routes` hook from
+[the SPA example of `@localess/nuxt`](https://github.com/localess/localess-js/blob/main/packages/nuxt/docs/nuxt.md#spa-one-page-rendered-in-the-browser):
+they work without the module, once the page imports `LocalessDocument` from `@localess/vue`.

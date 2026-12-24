@@ -81,8 +81,10 @@ provideRouter(
 );
 ```
 
-**With a client in `app.config.ts`**, the browser fetches from Localess itself, after the first page: a browser-only app, or one that needs
-content no page holds. A route with `RenderMode.Client` is not rendered on the server, so its content needs such a client too.
+**In a browser-only app (SPA)**, the client is in `app.config.ts`, and the browser fetches from Localess itself. An app with SSR or SSG
+never has a client there. So render each route that shows content on the server, or prerender it: with `RenderMode.Client` no page holds the
+content, and the browser has no token to fetch it. For what a visitor asks for later, see
+[setup.md](setup.md#something-a-visitor-asks-for-later-with-ssr-or-ssg).
 
 ### Slugs and missing pages
 

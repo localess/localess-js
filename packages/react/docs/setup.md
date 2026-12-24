@@ -125,7 +125,7 @@ that was never published needs the Preview token: without it, it is not found. N
 
 Keep the app's token out of `LOCALESS_TOKEN`: `@localess/cli` reads that variable, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`, as its
 Management token, so a job or shell that runs both would hand one token to the wrong consumer. These docs use `LOCALESS_API_TOKEN` on the
-server, and `VITE_LOCALESS_PUBLIC_TOKEN` in a browser-only app.
+server, and `VITE_LOCALESS_PUBLIC_TOKEN` (`NEXT_PUBLIC_LOCALESS_PUBLIC_TOKEN` in Next.js) in a browser-only app.
 
 ## Check the configuration
 

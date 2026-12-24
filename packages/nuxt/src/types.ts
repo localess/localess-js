@@ -12,8 +12,8 @@ export interface ModuleOptions {
    * for published content only.
    *
    * Placed in `runtimeConfig.localess`, which Nuxt never sends to the browser. `NUXT_LOCALESS_TOKEN` sets it where
-   * the server runs. An app that fetches in the browser leaves it out, and creates its own `localessClient()` with a
-   * Public token.
+   * the server runs. An SPA (`ssr: false` on a static host) leaves it out, and creates its own `localessClient()`
+   * with a Public token.
    */
   token?: string;
   /**

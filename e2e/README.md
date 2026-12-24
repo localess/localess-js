@@ -308,9 +308,9 @@ Each playground is a Playwright project, served the way it is deployed: an SSR o
 [`static-server.mts`](static-server.mts), which answers like a static host (`/a` is `a`, `a.html` or `a/index.html`, anything else the
 build's `404.html` with `404`), and a browser-only app by the same server as an SPA host does, with its fallback file and `200` for any path
 it has no file for. They listen on their own ports from 4600, in the order of [`playgrounds.mts`](playgrounds.mts), and the mock on 4400, so
-all twenty run in parallel. Each playground with a `preview` has a second project, `angular-ssr-preview` for one: its preview deployment, on
-a port after those, which runs [`browser/preview.spec.mts`](browser/preview.spec.mts) alone. Locally an already running mock is reused; in
-CI the run starts its own.
+all of them run in parallel. Each playground with a `preview` has a second project, `angular-ssr-preview` for one: its preview deployment,
+on a port after those, which runs [`browser/preview.spec.mts`](browser/preview.spec.mts) alone. Locally an already running mock is reused;
+in CI the run starts its own.
 
 [`browser/pages.spec.mts`](browser/pages.spec.mts):
 

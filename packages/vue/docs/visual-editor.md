@@ -17,7 +17,7 @@ is on, and do nothing outside the editor.
 
 ## Drafts
 
-An app that fetches in the browser has a Public token, which reads published content only. What that means for the page the editor opens:
+A browser-only app (SPA) has a Public token, which reads published content only. What that means for the page the editor opens:
 
 - **On first load the page shows the published version.** Then the editor sends its current state as a `change` as soon as the sync script
   connects, and `LocalessDocument` shows the draft.

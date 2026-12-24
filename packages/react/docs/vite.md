@@ -111,10 +111,15 @@ export const router = createBrowserRouter([
 ]);
 ```
 
+`Layout` is your own component, with React Router's `<Outlet />` where the page goes.
+
 **A parent route's loader does not run again** when only a child's part of the URL changes. A layout that loads translations for the locale
 in `/:locale/…`, matched by the child's `*`, keeps the first locale's. Tell the router when to load them again:
 
 ```tsx
+const localeOf = (url: URL) => resolveLocaleAndSlug(url.pathname.split('/').filter(Boolean)).locale;
+
+// the parent route
 {
   element: <Layout />,
   loader: layoutLoader, // client.getTranslations(locale)
@@ -126,7 +131,8 @@ in `/:locale/…`, matched by the child's `*`, keeps the first locale's. Tell th
 ## TanStack Query or SWR
 
 Put everything the request depends on in the key, the locale included. Turn off the library's retries, since the client has its own, and the
-refetch on focus, which could replace an editor's live edits with the published content.
+refetch on focus, which could replace an editor's live edits with the published content. `NotFound` and `LoadError`, here and below, are
+your own components; `client`, `Page` and `LocalessDocument` are imported as above.
 
 ```tsx
 import { useQuery } from '@tanstack/react-query';
@@ -161,23 +167,23 @@ Without a library, ignore an answer that arrives after the slug changed, or a sl
 
 ```tsx
 export function ContentPage({ slug, locale }: { slug: string; locale: string }) {
-  const [state, setState] = useState<{ content?: Content<Page>; error?: unknown }>({});
+  const key = `${locale}/${slug}`;
+  const [state, setState] = useState<{ key: string; content?: Content<Page>; error?: unknown }>();
 
   useEffect(() => {
     let current = true;
-    setState({});
     client.getContentBySlug<Page>(slug, { locale, resolveLink: true }).then(
-      content => current && setState({ content }),
-      error => current && setState({ error })
+      content => current && setState({ key, content }),
+      error => current && setState({ key, error })
     );
     return () => {
       current = false;
     };
-  }, [slug, locale]);
+  }, [key, slug, locale]);
 
+  if (state?.key !== key) return <p>Loading…</p>; // nothing yet, or the answer for the page before
   if (state.error) return state.error instanceof LocalessApiError && state.error.status === 404 ? <NotFound /> : <LoadError />;
-  if (!state.content) return <p>Loading…</p>;
-  return <LocalessDocument document={state.content} />;
+  return <LocalessDocument document={state.content!} />;
 }
 ```
 

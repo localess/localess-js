@@ -90,6 +90,7 @@ npm run start:angular-ssg
 npm run start:angular-spa
 npm run start:analog-ssr
 npm run start:analog-ssg
+npm run start:analog-spa
 
 # Run all package tests
 npm test

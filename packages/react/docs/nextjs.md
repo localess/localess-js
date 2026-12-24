@@ -357,24 +357,24 @@ defineLocaless({
 
 export function Site() {
   const { locale, slug } = resolveLocaleAndSlug(usePathname().split('/').filter(Boolean));
-  const [state, setState] = useState<{ content?: Content; error?: unknown }>({});
+  const key = `${locale}/${slug}`;
+  const [state, setState] = useState<{ key: string; content?: Content; error?: unknown }>();
 
   useEffect(() => {
     let current = true; // ignore an answer that arrives after the visitor left the page
-    setState({});
     client.getContentBySlug(slug, { locale, resolveLink: true, resolveReference: true }).then(
-      content => current && setState({ content }),
-      error => current && setState({ error })
+      content => current && setState({ key, content }),
+      error => current && setState({ key, error })
     );
     return () => {
       current = false;
     };
-  }, [slug, locale]);
+  }, [key, slug, locale]);
 
+  if (state?.key !== key) return <p>Loading…</p>; // nothing yet, or the answer for the page before
   if (state.error instanceof LocalessApiError && state.error.status === 404) return <h1>404: there is no page here</h1>;
   if (state.error) return <p role="alert">The content could not be loaded. Try again later.</p>;
-  if (!state.content) return <p>Loading…</p>;
-  return <LocalessDocument document={state.content} />;
+  return <LocalessDocument document={state.content!} />;
 }
 ```
 

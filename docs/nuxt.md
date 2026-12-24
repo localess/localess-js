@@ -42,8 +42,8 @@ Adding a module option step by step: [`packages/nuxt/CONTRIBUTING.md`](../packag
 ## Design decisions
 
 - **One token, for the server.** `token` goes to the private runtime config only; `module.setup.test.ts` asserts nothing private reaches
-  `runtimeConfig.public`. The public `token` option of 4.x is gone (since 5.0.0): an app that fetches in the browser creates its own
-  `localessClient()` with a Public token. → [ADR 011](decisions/011-nuxt-module-depends-on-vue.md)
+  `runtimeConfig.public`. The public `token` option of 4.x is gone (since 5.0.0): only an SPA (`ssr: false`, static host) creates its own
+  `localessClient()` in the browser, with a Public token. → [ADR 011](decisions/011-nuxt-module-depends-on-vue.md)
 - **The registry is generated with static imports**, not `import.meta.glob`: the glob that `@localess/vue/vite` emits resolves against the
   Vite root, which differs between Nuxt's client and Nitro builds and cannot express a Windows absolute path.
 - **Components from the folder are matched by schema type name** (ADR 016,

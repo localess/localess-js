@@ -3,7 +3,7 @@
 Everything but the Vite plugin comes from `@localess/svelte`.
 
 ```typescript
-// Setup and fetching (docs/setup.md, docs/fetching.md)
+// Setup and fetching (docs/setup.md, docs/sveltekit.md, docs/vite.md)
 export { defineLocaless }; // (options: LocalessOptions) => void: components, live editing, asset URLs; in the root layout's <script>
 export { localessClient }; // (options: LocalessClientOptions) => LocalessClient: fetches; in a file of its own
 export { localessTokenType }; // (token) => 'public' | 'preview' | 'management' | undefined, from its prefix

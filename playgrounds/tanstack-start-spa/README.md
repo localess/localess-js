@@ -17,11 +17,11 @@ counterparts are `tanstack-start-ssr` and `tanstack-start-ssg`.
   `src/routes/_site.tsx`, a layout route that adds nothing to the URL and that only the browser renders
 - **Translations** for the header: that layout's `loader` reads `getTranslations()` for the URL's locale, and names each locale from the
   `locale.<id>` keys (`localeName()` in `src/shared/utils/locales.ts`), falling back to the built-in names when they cannot load.
-  `shouldReload: true` runs it again when the locale changes, since its match stays the same across pages
+  `shouldReload: true` runs it again on every navigation, since its match stays the same when the locale changes; the client's cache answers when it did not
 - **Every page is under a locale**, `/<locale>/<slug>`: `/` redirects to `SPACE_DEFAULT_LOCALE` in `src/routes/index.tsx`, a path outside
   every locale is the missing page, and content links keep the page's locale (`localeHref()` in `src/shared/utils/route.ts`) and go through
   the router (`src/shared/components/content-link.tsx`)
-- **Live editing in the Visual Editor:** `enableSync: true` in `localess()`, and the default export's `LocalessDocument`
+- **Live editing in the Visual Editor:** `enableSync: true` in `localess()`, and the `LocalessDocument` in `src/routes/_site.$.tsx`
 
 ## Run it
 

@@ -106,7 +106,8 @@ export const variables = defineEnvVars({
 });
 ```
 
-They are read when the server starts, so one build serves the public site and the preview deployment. On SvelteKit 2, use
+They are read when the server starts, so one build serves the public site and the preview deployment. The build checks them too, and stops
+when one is missing: give it a placeholder token, such as `pub_build`, where the real one is not at hand. On SvelteKit 2, use
 `$env/dynamic/private` and `$env/dynamic/public`, whose public names start with `PUBLIC_`. It cannot read those while it prerenders: for a
 prerendered site, use `$env/static/private` and `$env/static/public`, whose values are fixed when you build.
 

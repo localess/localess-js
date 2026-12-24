@@ -21,7 +21,7 @@ time are in [astro.md](astro.md). This page is about what they share.
     Astro.response.status = 404;
     return Astro.rewrite('/404');
   }
-  // then fetch as above, with { locale }
+  // then fetch as in docs/astro.md, with { locale }
   ```
 
 - **`resolveLink: true`** (and `resolveReference`, `resolveAsset`) fill `content.links`, `content.references` and `content.assets`, which

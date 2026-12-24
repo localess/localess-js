@@ -54,7 +54,7 @@ network access. It checks the output, not only the exit code:
 - while Localess fails (the mock's faults): each SSR server answers a `5xx` for a page Localess cannot serve, after the client's retries,
   and `200` once it is back, and retries a single `503`; each static build fails during an outage (`--faults`, which CI passes).
 
-All twenty take about 90 seconds locally with warm caches, faults and type checks included.
+The first twenty took about 90 seconds locally with warm caches, faults and type checks included.
 
 Serving them found four bugs no build showed: `angular-ssr` answered `400` to every request (no `allowedHosts`), then `404` to every page
 (its server routes prerendered, and nothing was prerendered); `angular-ssr` and `analog-ssr` answered `200` for a missing page; and
@@ -65,14 +65,14 @@ logs a page it cannot prerender unless `prerender.failOnError` is set).
 
 ## Done: the playgrounds in a browser
 
-`npm run test:browser` ([`e2e/browser/`](../../e2e/README.md#in-a-browser)) opens all twenty in Chromium with Playwright, after
+`npm run test:browser` ([`e2e/browser/`](../../e2e/README.md#in-a-browser)) opens all of them in Chromium with Playwright, after
 `test:playgrounds` in the same three CI jobs, each served the way it is deployed. It checks hydration without a second read of Localess,
 images, client-side navigation through each framework's router, switching locale from the header, Localess failing in the browser, and the
 Visual Editor in an iframe, running the platform's own sync script against an editor stand-in that answers its handshake (the outlines,
 hover and click selection, the editor's highlights, the block toolbar, live edits, edits sent before a client-side navigation, save and
 publish), with no request carrying the Preview token. The browser-only apps are checked page by page there, as the harness checks the
-others' HTML, with their missing page and their message for an outage. All twenty take about 20 seconds locally. CI installs Chromium's
-headless shell on each run, as Playwright advises over caching it, and uploads the traces of a failed run.
+others' HTML, with their missing page and their message for an outage. The first twenty took about 20 seconds locally. CI installs
+Chromium's headless shell on each run, as Playwright advises over caching it, and uploads the traces of a failed run.
 
 It found these bugs and gaps:
 
@@ -116,10 +116,10 @@ All passed at once. Checking Analog with `tsc` on the way showed that TypeScript
 
 ## Done: linting the playgrounds that have a lint setup
 
-`test:playgrounds` also runs the lint scripts of the four playgrounds whose framework template ships one, listed as `lint` in
-`playgrounds.mts`: `lint` (ESLint) in `next-ssr`, `next-ssg`, `tanstack-start-ssr` and `tanstack-start-ssg`, and TanStack Start's `check`
-(`prettier --check .`). They can't share the root's ESLint run: each has its own config, and the Next ones stay on ESLint 9 until the
-plugins of `eslint-config-next` support 10. A lint failure fails the playground, but its build and other checks still run.
+`test:playgrounds` also runs the lint scripts of the playgrounds whose framework template ships one, listed as `lint` in `playgrounds.mts`:
+`lint` (ESLint) in those of Next.js, TanStack Start and Vite (`react-spa`, `vue-spa`), and TanStack Start's `check` (`prettier --check .`).
+They can't share the root's ESLint run: each has its own config, and the Next ones stay on ESLint 9 until the plugins of
+`eslint-config-next` support 10. A lint failure fails the playground, but its build and other checks still run.
 
 ESLint passed at once (one `<img>` warning in each Next.js playground, where the mock's asset URLs are rendered on purpose). Prettier did
 not: 24 and 26 files differed from the template's Prettier config. They were reformatted once, quotes and semicolons only. Both

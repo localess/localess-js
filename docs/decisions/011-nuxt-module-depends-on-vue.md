@@ -66,4 +66,5 @@ appears under `runtimeConfig.public`.
 _Update (2026-12-23):_ the public `token` is gone, and `serverToken`, the module's only token now, took its name: `token` (secret →
 `runtimeConfig.localess`, `NUXT_LOCALESS_TOKEN`), as `localessClient()` calls it. `@localess/vue`'s setup takes no token any more
 ([ADR 001](001-server-side-only.md)), so nothing in the module needs one in the browser. The point above still holds, and more simply: no
-option of this module can put a token there. An app that fetches in the browser declares a Public token in its own public runtime config.
+option of this module can put a token there. An SPA (`ssr: false` on a static host) declares a Public token in its own public runtime
+config.

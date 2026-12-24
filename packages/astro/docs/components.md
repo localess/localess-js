@@ -14,7 +14,7 @@ import LocalessRichText from '@localess/astro/LocalessRichText.astro';
 
 ## `<LocalessDocument document={content} />`
 
-Renders a whole document: the page's entry point. Its one prop, `document`, is the `Content` you fetched (`docs/fetching.md`). It renders
+Renders a whole document: the page's entry point. Its one prop, `document`, is the `Content` you fetched (`docs/astro.md`). It renders
 `document.data` through `LocalessComponent` and passes `document.links`, `document.references`, `document.assets` and `document.locale`
 along. It throws when `document.data` is missing.
 

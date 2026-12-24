@@ -11,8 +11,9 @@ const NO_SERVER_CLIENT =
   '[Localess] There is no client to fetch with. Add `provideLocalessClient({ token })` to the providers of `app.config.server.ts`.';
 const NO_BROWSER_CLIENT =
   '[Localess] `LocalessClientService` has no client to fetch with in the browser. `LocalessContentService` and ' +
-  '`LocalessTranslationService` need none there: they read what the server fetched for the page. To fetch from Localess in the browser, ' +
-  'add `provideLocalessClient({ token })` to the providers of `app.config.ts`, with a Public token (`pub_…`): visitors can read it.';
+  '`LocalessTranslationService` need none there: they read what the server fetched for the page. Only an app without server rendering or ' +
+  'prerendering adds `provideLocalessClient({ token })` to the providers of `app.config.ts`, with a Public token (`pub_…`): visitors can ' +
+  'read it.';
 
 const serverClients = new WeakMap<LocalessConfig, WeakMap<LocalessClientConfig, LocalessClient>>();
 

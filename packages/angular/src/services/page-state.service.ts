@@ -33,9 +33,9 @@ export class LocalessPageState {
     if (status >= 400) throw new LocalessApiError(status, statusText, url, undefined, HINT);
     throw new Error(
       `[Localess] ${url} does not hold ${key.replace(/^ll:/, '')}. ${HINT} So the server has to make the same call, with the same ` +
-        'parameters, while it renders that page, as in a route resolver. To fetch anything else in the browser, or in an app without ' +
-        'server rendering, add `provideLocalessClient({ token })` to the providers of `app.config.ts`, with a Public token (`pub_…`): ' +
-        'visitors can read it.'
+        'parameters, while it renders that page, as in a route resolver. Anything else, such as search results, comes from an endpoint of ' +
+        'your own. Only an app without server rendering or prerendering adds `provideLocalessClient({ token })` to the providers ' +
+        'of `app.config.ts`, with a Public token (`pub_…`): visitors can read it.'
     );
   }
 

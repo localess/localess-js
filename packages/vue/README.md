@@ -14,8 +14,9 @@ rendering, and Visual Editor live sync.
 Give it a `Content` response and it renders your components for you, recursively, with the attributes the Visual Editor needs to make each
 block clickable.
 
-**Two calls.** `defineLocaless()` sets up rendering and takes no token. `localessClient()` fetches: in the browser with a **Public** token,
-or on your server, where the token stays. Using Nuxt? [`@localess/nuxt`](../nuxt) wires all of this up for you.
+**Two calls.** `defineLocaless()` sets up rendering and takes no token. `localessClient()` fetches: on your server, where the token stays,
+or, in a browser-only app (SPA), in the browser with a **Public** token. Using Nuxt? [`@localess/nuxt`](../nuxt) wires all of this up for
+you.
 
 ## Requirements
 

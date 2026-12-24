@@ -19,7 +19,7 @@ to create it and where to call it depends on how your app renders. Complete exam
 
   export const load: PageServerLoad = async ({ params }) => {
     if (!LOCALES.includes(params.locale)) error(404, 'No such locale');
-    // then fetch as above, with { locale: params.locale }
+    // then fetch as in docs/sveltekit.md, with { locale: params.locale }
   };
   ```
 

@@ -211,6 +211,10 @@ export const client = localessClient({
 
 Replace `getLocalessClient()` with this `client` in loaders and server functions.
 
+In SPA mode there is no server: name the file without `.server`, and use a Public token
+([React Router](packages/react/docs/react-router.md#spa-one-page-rendered-in-the-browser),
+[TanStack Start](packages/react/docs/tanstack-start.md#spa-one-page-rendered-in-the-browser)).
+
 Add the types of the virtual module to `tsconfig.json`, or TypeScript 6 refuses the import. Do not `import` that entry anywhere:
 
 ```json
@@ -294,11 +298,16 @@ localess: {
 ```
 
 1. **Delete the old `token` first**, then rename `serverToken` to `token`. The old one was public; the new one stays on the server.
-2. Rename the variable `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`, and delete `NUXT_PUBLIC_LOCALESS_TOKEN`.
+2. Rename the variable `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`, and delete `NUXT_PUBLIC_LOCALESS_TOKEN` (an app with
+   `ssr: false` on a static host: see below).
 3. Set `componentsDir`: the old default, `~/components/localess`, is gone.
 4. Remove `componentNaming`.
 5. Replace `useLocaless()` in pages with a call to a server route that uses `useLocalessServerClient()`:
    [the Nuxt examples](packages/nuxt/docs/nuxt.md). For asset URLs, use `resolveAsset()`.
+
+With `ssr: false` on a static host there is no server route. Set no `token`, keep a Public token in a `runtimeConfig.public` key of your own
+(`NUXT_PUBLIC_LOCALESS_TOKEN` sets the example's `localessToken`), and create `localessClient()` in the browser:
+[the SPA example](packages/nuxt/docs/nuxt.md#spa-one-page-rendered-in-the-browser).
 
 ### Svelte and SvelteKit
 

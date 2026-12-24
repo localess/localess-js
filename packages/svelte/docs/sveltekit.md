@@ -90,6 +90,9 @@ export const variables = defineEnvVars({
 });
 ```
 
+**The build needs these variables too**, from `.env` or its environment: SvelteKit checks them, and stops when one is missing. The server
+reads them again when it starts, so a build without the real token can have a placeholder, such as `LOCALESS_API_TOKEN=pub_build`.
+
 The client is in `src/lib/server/`, which SvelteKit never bundles for the browser either. Create it once: its cache is shared between
 requests.
 
@@ -136,7 +139,8 @@ Locales in the URL: [fetching.md](fetching.md). The deployment editors open: [vi
 ## SSG: prerendered pages
 
 Keep `src/env.ts`, the server client and the page of [SSR](#ssr-pages-rendered-on-a-server). The build runs `load` once per page and saves
-the result next to it, also for the navigations in the browser. The token is read by the build only, and is in no file of the site.
+the result next to it, also for the navigations in the browser. The token is read by the build only, which needs the real one, and is in no
+file of the site.
 
 Add `prerender` and `entries` to the file that fetches. `entries` lists every document, so pages no link points to are built too, and `/`
 itself, which SvelteKit does not add for a `[...slug]` route:

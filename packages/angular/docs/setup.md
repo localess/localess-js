@@ -71,12 +71,13 @@ With a Preview token, every visitor could read every draft of the space, so `pro
 the console. Try it with a Public token first: the Visual Editor sends the current draft of a published document to the page. Only a
 document that was never published needs the Preview token: without it, it is not found. Never set the option on a public site.
 
-### Something a visitor asks for later, with SSR
+### Something a visitor asks for later, with SSR or SSG
 
 Results that no page holds, such as those of a search: answer them from an endpoint on your own server (a route in Express's `server.ts`
 with the Angular CLI, a file in `src/server/routes/` with Analog), which fetches with a client of its own from `localessClient()`. Never
 call `provideLocalessClient()` in `app.config.ts` for it: that puts a token in the browser, which only an SPA has, and the browser would
-then fetch from Localess on every navigation too.
+then fetch from Localess on every navigation too. A prerendered site has no server: write such data to a file in the build, such as a search
+index, or answer from an endpoint you host elsewhere.
 
 ### Options of `provideLocaless()`
 

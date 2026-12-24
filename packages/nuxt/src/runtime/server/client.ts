@@ -23,7 +23,7 @@ let client: LocalessClient | undefined = undefined;
 export function useLocalessServerClient(): LocalessClient {
   if (typeof window !== 'undefined') {
     throw new Error(
-      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads `token`, which only the server has: move this call into a Nitro route, a `server/` utility, or a server-only branch. To fetch in the browser, create a client with a Public token: localessClient({ origin, spaceId, token }) from @localess/vue.'
+      '[@localess/nuxt] useLocalessServerClient() was called in the browser. It reads `token`, which only the server has: move this call into a Nitro route, a `server/` utility, or a server-only branch. Only a site with no server (`ssr: false` on a static host) fetches in the browser, with a localessClient() of its own from @localess/vue and a Public token: see docs/nuxt.md in this package.'
     );
   }
 

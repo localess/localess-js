@@ -95,15 +95,15 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
    never give them one), and `@localess/angular` (`provideLocalessClient({ token })` in the `app.config.ts` of a browser-only app; with
    server rendering or prerendering it goes in `app.config.server.ts` only, and the browser reads the next page's content from that page;
    its `provideLocaless()` renders only and takes no token). **In every framework: SSR and SSG never have a token in the browser, only an
-   SPA does.** `@localess/nuxt` takes one token, `token`, which stays on the server (ADR 011); a Nuxt app that fetches in the browser
-   creates its own `localessClient()`. `@localess/astro`'s `localess()` renders only and takes no token either; its app creates
-   `localessClient({ token })` in a file only the server loads, with the token from `astro:env/server`. `@localess/cli` uses a **Management
-   token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its prefix:
-   `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). A `pub_` token works on a server and in a
-   browser, a `prv_` token on a server only: `localessClient()` throws for one in a browser, where every visitor could read every draft with
-   it. `dangerouslyAllowPreviewTokenInBrowser: true` turns that error into a warning, for a browser-only site that only editors can open:
-   docs and examples always use a Public token there, and name the option only to explain it. `localessClient()` also throws for a token
-   that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`);
+   SPA does.** `@localess/nuxt` takes one token, `token`, which stays on the server (ADR 011); a Nuxt SPA (`ssr: false` on a static host)
+   creates its own `localessClient()` in the browser. `@localess/astro`'s `localess()` renders only and takes no token either; its app
+   creates `localessClient({ token })` in a file only the server loads, with the token from `astro:env/server`. `@localess/cli` uses a
+   **Management token** (`mgt_…`, Management API, `Authorization: Bearer`), which is always secret. A Localess 5 token names its type in its
+   prefix: `pub_` (Public, published content), `prv_` (Preview, reads drafts), `mgt_` (Management). A `pub_` token works on a server and in
+   a browser, a `prv_` token on a server only: `localessClient()` throws for one in a browser, where every visitor could read every draft
+   with it. `dangerouslyAllowPreviewTokenInBrowser: true` turns that error into a warning, for a browser-only site that only editors can
+   open: docs and examples always use a Public token there, and name the option only to explain it. `localessClient()` also throws for a
+   token that cannot work: a `mgt_` token, a value without a prefix, or a `pub_` token with `version: 'draft'` (`localessTokenProblem`);
    `@localess/nuxt` and `@localess/angular`'s `provideLocalessClient()` run that same check when they are configured. See
    `docs/decisions/001-server-side-only.md`.
 
