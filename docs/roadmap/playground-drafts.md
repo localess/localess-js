@@ -14,8 +14,8 @@ token staying out of the browser while drafts are read.
 
 Every package's docs describe one model: a separate **preview deployment** for the editors, with a Preview token on the server,
 `version: 'draft'`, `cacheTTL: false` and `enableSync` on, chosen by a variable of the app's own when it is built or started (the React docs
-use `process.env.LOCALESS_PREVIEW === 'true'`). Nothing chooses drafts per request, which would open drafts to anyone on the public site.
-Static sites never show drafts, which would end up in public HTML.
+use `process.env.LOCALESS_PREVIEW === 'true'`). Nothing chooses drafts per request, which would open drafts to anyone on the public site. A
+static site shows drafts in a build of its own, which only editors may open, since the drafts are in its HTML.
 
 ## Proposal
 
@@ -52,6 +52,10 @@ serves both too. Astro's client reads its settings when the server starts, too.
 5. **Docs:** a "Preview deployment" section in each README, `e2e/README.md`, and [playground-builds-in-ci.md](playground-builds-in-ci.md).
 
 Each of these five servers takes about a second.
+
+**Static playgrounds (added on 2026-12-24):** the eight `-ssg` playgrounds read `LOCALESS_PREVIEW` when they are built, `nuxt-ssg` included,
+since its `nuxt.config.ts` also lists the pages. The harness builds each in preview mode first, then builds the published site, and checks
+the files of both. The browser tests open the published one only.
 
 ## Decided
 

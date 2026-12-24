@@ -42,6 +42,8 @@ Open the local URL printed in the terminal. Run `npm run build` to produce the s
 Replace `origin` and `spaceId` in `vite.config.ts` and in `app/shared/server/localess.server.ts`, and `token` in the latter, with your own:
 they are pre-filled with the mock Localess API's values.
 
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
+
 Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 

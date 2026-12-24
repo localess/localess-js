@@ -29,8 +29,8 @@ The same app as [`playgrounds/nuxt-ssr`](../nuxt-ssr/README.md), built for a sta
   `Card.vue`, `Level.vue` and `Target.vue` each serve several schemas through `components` entries next to `componentsDir` (`fieldsplain`
   and `fieldsi18n`, `nestedpage` and `level1` to `level5`, …), and `Edgecases.vue` serves `edgecases` by its name. They resolve links,
   references and assets with `findLink`, `findReference`, `findAsset` and `resolveAsset()`, and pass `locale` down to nested blocks
-- Published content only: a static page is written once, for every visitor. [`playgrounds/nuxt-ssr`](../nuxt-ssr/README.md) shows drafts in
-  a preview deployment
+- Published content, or drafts in a build of its own for editors (`LOCALESS_PREVIEW=true`): a static page is written once, for every
+  visitor. [`playgrounds/nuxt-ssr`](../nuxt-ssr/README.md) shows drafts by restarting the same build
 - A catch-all page (`app/pages/[...slug].vue`) resolving any CMS slug, returning Nuxt's built-in error page (`createError`) when the content
   doesn't exist
 - An active-locale nav link indicator and light/dark theme toggle (`app/components/theme-toggle.vue`) in the root layout — UX patterns built
@@ -61,6 +61,8 @@ npm run preview   # serves .output/public
 Edit the `localess` options in `nuxt.config.ts` — replace `origin`, `spaceId`, and `token` (pre-filled with the mock Localess API's values)
 with your own. Set `token` with the `LOCALESS_API_TOKEN` environment variable of the build rather than in the file. Content you publish
 later shows up after the next build.
+
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
 
 Then set `SPACE_DEFAULT_LOCALE` in `shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

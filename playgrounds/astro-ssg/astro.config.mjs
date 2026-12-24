@@ -12,6 +12,8 @@ export default defineConfig({
     schema: {
       // Read while the site is built. The default is the mock Localess API's: set your own with the variable.
       LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret', default: 'prv_E2ePreviewToken00000000000000000000000' }),
+      // Set it to `true` for the build editors open in the Visual Editor: it then prerenders drafts.
+      LOCALESS_PREVIEW: envField.boolean({ context: 'server', access: 'secret', default: false }),
     },
   },
   integrations: [localess({

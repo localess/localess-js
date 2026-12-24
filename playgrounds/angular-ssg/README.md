@@ -36,8 +36,8 @@ exercises.
 
 ## How it differs from `angular-ssr`
 
-The app source is identical except for `app.routes.server.ts` and the preview deployment in `app.config.server.ts`. Only the build shape
-changes:
+The app source is identical except for `app.routes.server.ts`. `LOCALESS_PREVIEW` is read by the build here, and by the running server
+there. Only the build shape changes:
 
 |                             | `angular-ssr`                             | `angular-ssg`                                          |
 | --------------------------- | ----------------------------------------- | ------------------------------------------------------ |
@@ -78,6 +78,8 @@ The build prints `Prerendered N static routes` and writes `dist/angular-ssg/prer
 Replace `origin` and `spaceId` in `provideLocaless()`, in `src/app/app.config.ts`, with your own, and set your token in the
 `LOCALESS_API_TOKEN` variable when you build: without it, `src/app/app.config.server.ts` falls back to the mock Localess API's. Only the
 build loads that file, so the token is in no file of the site.
+
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/app/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav
 reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

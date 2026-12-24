@@ -9,7 +9,7 @@ import { helloWorldPost } from './mock-server/fixtures/blog.mts';
 import { plain } from './mock-server/fixtures/fields.mts';
 import { ANY_SECRET_TOKEN, ANY_TOKEN, space } from './mock-server/fixtures/space.mts';
 import { type Fault, type RecordedRequest, startMockServer } from './mock-server/server.mts';
-import { contentProblems, LOCALES, MISSING_DRAFT_PATHS, MISSING_PATHS, pageChecks } from './page-checks.mts';
+import { contentProblems, LOCALES, MISSING_DRAFT_PATHS, MISSING_PATHS, pageChecks, type Version } from './page-checks.mts';
 import { generateTypes, staleTypes } from './playground-types.mts';
 import { type Blocks, type Playground, playgroundEnv, PLAYGROUNDS, resolveProgram } from './playgrounds.mts';
 
@@ -46,9 +46,9 @@ async function* files(dir: string): AsyncGenerator<string> {
   }
 }
 
-function runScript(dir: string, script: string): Promise<{ code: number | null; output: string }> {
+function runScript(dir: string, script: string, env: NodeJS.ProcessEnv = {}): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn('npm', ['run', script], { cwd: dir, env: playgroundEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('npm', ['run', script], { cwd: dir, env: { ...playgroundEnv(), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     const collect = (chunk: Buffer) => {
       output += chunk;
@@ -114,9 +114,9 @@ async function leaks(dir: string, playground: Playground): Promise<string[]> {
   return found;
 }
 
-async function pageProblems(dir: string, blocks: Blocks, transferState = false): Promise<string[]> {
+async function pageProblems(dir: string, blocks: Blocks, transferState = false, version: Version = 'published'): Promise<string[]> {
   const problems: string[] = [];
-  for (const check of pageChecks(blocks)) {
+  for (const check of pageChecks(blocks, version)) {
     const file = [`${check.path}.html`, `${check.path}/index.html`].map(path => join(dir, path)).find(path => existsSync(path));
     if (!file) {
       problems.push(`${check.path}: not prerendered`);
@@ -124,7 +124,8 @@ async function pageProblems(dir: string, blocks: Blocks, transferState = false):
     }
     problems.push(...contentProblems(check, await readFile(file, 'utf8'), transferState));
   }
-  for (const slug of ['blog/upcoming', ...LOCALES.map(locale => `${locale}/blog/upcoming`)]) {
+  const unpublished = version === 'published' ? LOCALES.map(locale => `${locale}/blog/upcoming`) : [];
+  for (const slug of ['blog/upcoming', ...unpublished]) {
     if ([`${slug}.html`, `${slug}/index.html`].some(path => existsSync(join(dir, path)))) {
       problems.push(`${slug}: an unpublished document was prerendered`);
     }
@@ -158,11 +159,41 @@ function outageAttempts(): number {
   return mock.requests.filter(request => request.fault && request.path.endsWith(`/contents/slugs/${helloWorldPost.fullSlug}`)).length;
 }
 
-/** A static build while Localess is down for one page: it must fail, after the client's retries. */
-async function outageBuildProblems(dir: string, playground: Playground): Promise<string[]> {
+/** Deletes what the last build of a playground wrote. */
+async function removeOutput(dir: string, playground: Playground): Promise<void> {
   for (const output of playground.clean ?? [...playground.public, ...(playground.served ?? [])]) {
     await rm(join(dir, output), { recursive: true, force: true });
   }
+}
+
+/** What is wrong with the reads of a preview deployment, or of a build in preview mode: each must ask for drafts, and get them. */
+function draftReadProblems(reads: RecordedRequest[]): string[] {
+  const published = new Set(reads.filter(request => request.query.version !== 'draft').map(request => request.path));
+  return [...Array.from(published, path => `it read published content from ${path}`), ...requestProblems(reads)];
+}
+
+/** A static playground built in preview mode ({@link Playground.preview}): the drafts it must prerender, without a token in a file. */
+async function previewBuildProblems(dir: string, playground: Playground): Promise<string[]> {
+  if (!playground.pages || !playground.blocks) throw new Error(`${playground.name} has a preview build but no pages or blocks`);
+  await removeOutput(dir, playground);
+  mock.clearRequests();
+  const problems: string[] = [];
+  const { code, output } = await runScript(dir, 'build', playground.preview);
+  if (code === 0) {
+    if (mock.requests.length === 0) problems.push('the build read nothing from Localess');
+    problems.push(...(await leaks(dir, playground)));
+    problems.push(...(await pageProblems(join(dir, playground.pages), playground.blocks, playground.transferState, 'draft')));
+  } else {
+    problems.push(`npm run build exited with ${code}`);
+    if (!values.verbose) console.error(output.split('\n').slice(-60).join('\n'));
+  }
+  problems.push(...draftReadProblems(mock.requests));
+  return problems.map(problem => `in preview mode, ${problem}`);
+}
+
+/** A static build while Localess is down for one page: it must fail, after the client's retries. */
+async function outageBuildProblems(dir: string, playground: Playground): Promise<string[]> {
+  await removeOutput(dir, playground);
   mock.clearRequests();
   mock.addFaults([OUTAGE]);
   try {
@@ -290,9 +321,7 @@ async function previewProblems(base: string, playground: Playground, blocks: Blo
     problems.push(`en/${helloWorldPost.fullSlug}: shown from a cache when asked for again, so a reload hides what an editor saved`);
   }
   const reads = mock.requests.slice(firstRequest);
-  const published = new Set(reads.filter(request => request.query.version !== 'draft').map(request => request.path));
-  for (const path of published) problems.push(`it read published content from ${path}`);
-  problems.push(...requestProblems(reads));
+  problems.push(...draftReadProblems(reads));
   return { problems: problems.map(problem => `in preview mode, ${problem}`), urls };
 }
 
@@ -446,10 +475,16 @@ for (const playground of selected) {
     mock.clearRequests();
   }
 
+  let previewed = '';
+  if (typesChecked && playground.preview && playground.pages && !values['no-build']) {
+    const previewStarted = Date.now();
+    problems.push(...(await previewBuildProblems(dir, playground)));
+    previewed = `; drafts in a build of ${((Date.now() - previewStarted) / 1000).toFixed(1)}s`;
+    mock.clearRequests();
+  }
+
   if (typesChecked && !values['no-build']) {
-    for (const output of playground.clean ?? [...playground.public, ...(playground.served ?? [])]) {
-      await rm(join(dir, output), { recursive: true, force: true });
-    }
+    await removeOutput(dir, playground);
     const { code, output } = await runScript(dir, 'build');
     if (code !== 0) {
       problems.push(`npm run build exited with ${code}`);
@@ -495,7 +530,6 @@ for (const playground of selected) {
     }
   }
 
-  let previewed = '';
   if (problems.length === 0 && playground.serve && playground.preview && !values['no-serve']) {
     if (!playground.blocks) throw new Error(`${playground.name} has preview but no blocks`);
     const previewStarted = Date.now();
@@ -532,11 +566,11 @@ if (failures.length > 0) {
   process.exit(1);
 }
 const servedCount = values['no-serve'] ? 0 : selected.filter(playground => playground.serve).length;
-const servedText = servedCount > 0 ? `, ${servedCount} of them served and requested,` : '';
+const servedText = servedCount > 0 ? `, ${servedCount} of them served and requested` : '';
 const checked = [values['no-typecheck'] ? '' : 'type-checked', values['no-lint'] ? '' : 'linted'].filter(Boolean).join(', ');
-const previewCount = values['no-serve'] ? 0 : selected.filter(playground => playground.preview).length;
-const previewText = previewCount > 0 ? ` ${previewCount} showed drafts in preview mode,` : '';
+const previewCount = selected.filter(it => it.preview && !(it.serve ? values['no-serve'] : values['no-build'])).length;
+const previewText = previewCount > 0 ? `, ${previewCount} showed drafts in preview mode` : '';
 const typesText = checked ? ` ${checked} and` : '';
 console.log(
-  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText}${previewText} with no token in what a browser loads that should not be there.`
+  `\nAll ${selected.length} playground(s)${typesText} built against the mock${servedText}${previewText}, with no token in what a browser loads that should not be there.`
 );

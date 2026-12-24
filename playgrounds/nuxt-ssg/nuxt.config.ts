@@ -3,19 +3,24 @@ import { localessClient } from '@localess/vue';
 
 import { LOCALES, SPACE_DEFAULT_LOCALE } from './shared/utils/locales';
 
+// A build of its own for the site editors open in the Visual Editor: with LOCALESS_PREVIEW=true it prerenders drafts.
+const preview = process.env.LOCALESS_PREVIEW === 'true';
+
 const LOCALESS = {
   origin: 'http://127.0.0.1:4400', // The mock Localess API (npm run e2e:mock at the repo root). Replace it for your origin
   spaceId: 'e2e-space', // Replace it for your spaceId
   // Read at build time only: `nuxt generate` runs server/api/content.ts while it prerenders, and no server is deployed.
-  token: process.env.LOCALESS_API_TOKEN || 'prv_E2ePreviewToken00000000000000000000000',
+  token: process.env.LOCALESS_API_TOKEN || 'prv_E2ePreviewToken00000000000000000000000', // Drafts need a Preview token
+  version: preview ? ('draft' as const) : undefined,
+  cacheTTL: preview ? (false as const) : 300, // No cache in preview, so with `npm run dev` a reload shows what was just saved.
 };
 
 /**
- * Every page to prerender: each published document under each locale, and `/`, which redirects to the default one. The
- * catch-all page has no fixed set of paths, and the crawler only finds pages something links to.
+ * Every page to prerender: each published document (in preview, each draft) under each locale, and `/`, which redirects to
+ * the default one. The catch-all page has no fixed set of paths, and the crawler only finds pages something links to.
  */
 async function prerenderRoutes(): Promise<string[]> {
-  const client = localessClient({ origin: LOCALESS.origin, spaceId: LOCALESS.spaceId, token: LOCALESS.token });
+  const client = localessClient(LOCALESS);
   const links = await client.getLinks({ kind: 'document' });
   const slugs = new Set(['home', ...Object.values(links).map(link => link.fullSlug)]);
   const routes = new Set<string>(['/']);

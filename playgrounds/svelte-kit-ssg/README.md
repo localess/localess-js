@@ -47,6 +47,8 @@ Run `npm run build` to prerender the site into `build/`, and `npm run preview` t
 Replace `origin` and `spaceId` in `vite.config.ts` and `src/lib/server/localess.ts`, and `token` in the second, pre-filled with the mock
 Localess API's values, with your own. The Vite plugin takes no token: what it generates runs in the browser too.
 
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
+
 Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 

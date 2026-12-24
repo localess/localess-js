@@ -35,13 +35,16 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm run build` to produce the static export in `out/`.
+Open [http://localhost:3000](http://localhost:3000). Run `npm run build` to produce the static export in `out/`. It deletes
+`.next/cache/fetch-cache` first: `next build` would otherwise reuse the content of the last build.
 
 ## Point it at your own Localess space
 
 Replace `origin` and `spaceId` in `src/shared/utils/localess-options.ts`, and `token` in `src/shared/utils/localess.ts` (pre-filled with the
 mock Localess API's values), with your own. The token is only read at build time, never shipped to the browser: `localess.ts` imports
 `server-only`, so the build fails if a Client Component imports it.
+
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
 
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.

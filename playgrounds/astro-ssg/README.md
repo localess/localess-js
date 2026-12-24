@@ -38,6 +38,8 @@ Replace `origin` and `spaceId` in `src/shared/utils/space.ts` with your own, and
 you build: without it, `astro.config.mjs` falls back to the mock Localess API's. `src/lib/localess.ts` reads it from `astro:env/server`, so
 the build fails if a `<script>` or a hydrated component imports that file, and the token is in no file of the site.
 
+With `LOCALESS_PREVIEW=true` the build prerenders drafts: for a static site only editors can open, since the drafts are in its HTML.
+
 Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's default locale, and add the translation keys the nav reads,
 `locale.<id>` for each locale in `LOCALES`; without them it shows each locale's `name`.
 

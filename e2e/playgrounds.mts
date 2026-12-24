@@ -32,8 +32,10 @@ export type Playground = {
    */
   serve?: string[];
   /**
-   * It has a preview mode: the server of the same build, started with these variables, shows drafts, as the deployment editors
-   * use would. The harness starts it a second time to check that, and the browser tests click through it.
+   * It has a preview mode, which shows drafts with these variables, as the deployment editors use would. With
+   * {@link Playground.serve}, the server of the same build is started with them: the harness starts it a second time to check
+   * that, and the browser tests click through it. With {@link Playground.pages}, the site is built with them: the harness builds
+   * it that way first, so the published build is what stays on disk.
    */
   preview?: Record<string, string>;
   /**
@@ -119,6 +121,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'next-ssg',
     public: ['out'],
     pages: 'out',
+    preview: PREVIEW_ENV,
     clean: ['.next', 'out'],
     blocks: { registry: 'hand' },
     typesCheckedByBuild: true,
@@ -136,6 +139,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'react-router-ssg',
     public: ['build/client'],
     pages: 'build/client',
+    preview: PREVIEW_ENV,
     output: [configMessage('app/components/localess')],
     blocks: { registry: 'folder' },
   },
@@ -152,6 +156,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'tanstack-start-ssg',
     public: ['dist/client'],
     pages: 'dist/client',
+    preview: PREVIEW_ENV,
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder', fallback: 'hidden' },
     lint: ['lint', 'check'],
@@ -168,6 +173,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'nuxt-ssg',
     public: ['.output/public'],
     pages: '.output/public',
+    preview: PREVIEW_ENV,
     clean: ['.output'],
     blocks: { registry: 'folder', nuxt: true },
     output: [SERVER_COMPONENT_WARNING, configMessage('~/components/localess')],
@@ -183,6 +189,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'svelte-kit-ssg',
     public: ['build'],
     pages: 'build',
+    preview: PREVIEW_ENV,
     clean: ['build', '.svelte-kit'],
     output: [configMessage('src/lib/components/localess')],
     blocks: { registry: 'folder' },
@@ -201,6 +208,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'astro-ssg',
     public: ['dist'],
     pages: 'dist',
+    preview: PREVIEW_ENV,
     output: [configMessage('src/components/localess')],
     blocks: { registry: 'folder' },
     liveEditing: 'reload',
@@ -220,6 +228,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'angular-ssg',
     public: ['dist/angular-ssg/browser'],
     pages: 'dist/angular-ssg/browser',
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand', fallback: 'hidden' },
     lazyComponents: true,
     transferState: true,
@@ -238,6 +247,7 @@ export const PLAYGROUNDS: Playground[] = [
     name: 'analog-ssg',
     public: ['dist/client', 'dist/analog/public'],
     pages: 'dist/analog/public',
+    preview: PREVIEW_ENV,
     blocks: { registry: 'hand' },
     lazyComponents: true,
     transferState: true,

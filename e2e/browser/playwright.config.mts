@@ -70,7 +70,7 @@ export default defineConfig({
   projects: [
     ...PLAYGROUNDS.map((playground, index) => project(playground, FIRST_PORT + index)),
     ...PLAYGROUNDS.flatMap((playground, index) =>
-      playground.preview ? [project(playground, FIRST_PORT + PLAYGROUNDS.length + index, playground.preview)] : []
+      playground.preview && playground.serve ? [project(playground, FIRST_PORT + PLAYGROUNDS.length + index, playground.preview)] : []
     ),
   ],
 });

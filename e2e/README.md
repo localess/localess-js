@@ -266,6 +266,10 @@ each playground with `npm run build`, one after another, and checks:
   `blog/upcoming` and `targets/draft-only`, which were never published, and a link and a reference to the latter that resolve. Every read
   must ask for `version=draft`, a page asked for again must be read again, since an editor who reloads expects what was just saved, and no
   answer may contain a token the browser must not hold.
+- **The preview build** of the eight static playgrounds (`preview` too, `LOCALESS_PREVIEW=true`): a static site shows drafts only in a build
+  of its own, so each is built that way first, and the normal build follows, which leaves the published output on disk. The files must hold
+  the drafts of every page, with `blog/upcoming` and `targets/draft-only` under every locale, every read must ask for `version=draft`, and
+  no file a browser loads may contain a token.
 - **Outage builds** (`--faults`, which CI passes): before its normal build, each static playground is built while Localess answers `503` to
   every read of `de/blog/hello-world`, and the build must fail, after the client's three attempts: a site published without that page, or
   with an empty or error page in its place, is the outcome to rule out. The normal build follows, so the output left on disk is the good
@@ -308,9 +312,9 @@ Each playground is a Playwright project, served the way it is deployed: an SSR o
 [`static-server.mts`](static-server.mts), which answers like a static host (`/a` is `a`, `a.html` or `a/index.html`, anything else the
 build's `404.html` with `404`), and a browser-only app by the same server as an SPA host does, with its fallback file and `200` for any path
 it has no file for. They listen on their own ports from 4600, in the order of [`playgrounds.mts`](playgrounds.mts), and the mock on 4400, so
-all of them run in parallel. Each playground with a `preview` has a second project, `angular-ssr-preview` for one: its preview deployment,
-on a port after those, which runs [`browser/preview.spec.mts`](browser/preview.spec.mts) alone. Locally an already running mock is reused;
-in CI the run starts its own.
+all of them run in parallel. Each SSR playground with a `preview` has a second project, `angular-ssr-preview` for one: its preview
+deployment, on a port after those, which runs [`browser/preview.spec.mts`](browser/preview.spec.mts) alone. Locally an already running mock
+is reused; in CI the run starts its own.
 
 [`browser/pages.spec.mts`](browser/pages.spec.mts):
 
