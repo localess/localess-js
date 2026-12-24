@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h, ref } from 'vue';
 
-import { useLocalessRichText, useLocalessRichTextHtml } from './use-localess-rich-text';
+import { useLocalessRichText, useLocalessRichTextHtml } from './use-localess-rich-text.js';
 
 const docOf = (text: string): any => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
@@ -13,6 +13,10 @@ describe('useLocalessRichTextHtml', () => {
     expect(html.value).toBe('<p>One</p>');
     doc.value = docOf('Two');
     expect(html.value).toBe('<p>Two</p>');
+  });
+  it('passes renderers and attributes on', () => {
+    const attributes = { paragraph: { class: 'x' } };
+    expect(useLocalessRichTextHtml(docOf('a'), { attributes }).value).toBe('<p class="x">a</p>');
   });
   it('returns empty string for undefined', () => {
     expect(useLocalessRichTextHtml(() => undefined).value).toBe('');

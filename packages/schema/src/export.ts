@@ -1,5 +1,6 @@
-import type { LocalessSchemaConfig } from './define';
-import type { SchemaExport } from './models';
+import type { SchemaExport } from '@localess/model';
+
+import type { LocalessSchemaConfig } from './define.js';
 
 /**
  * Convert a schema config into the Localess wire format (SchemaExport[]) accepted by

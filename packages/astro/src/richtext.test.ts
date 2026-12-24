@@ -1,7 +1,7 @@
 import { richTextFixtures } from '@localess/richtext/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { renderLocalessRichTextToHtml } from './richtext';
+import { renderLocalessRichTextToHtml } from './richtext.js';
 
 describe('renderLocalessRichTextToHtml fixture parity', () => {
   for (const fixture of richTextFixtures) {

@@ -1,0 +1,14 @@
+---
+import { type ContentData, type ContentRichText, localessEditableField, type LocalessSchemaProps } from '@localess/astro';
+import LocalessRichText from '@localess/astro/LocalessRichText.astro';
+
+type Page = ContentData & { _schema: 'Page'; title?: string; content?: ContentRichText };
+type Props = LocalessSchemaProps<Page>;
+
+const { data } = Astro.props;
+---
+
+<main>
+  <h1 {...localessEditableField<Page>('title')}>{data.title}</h1>
+  <LocalessRichText content={data.content} />
+</main>

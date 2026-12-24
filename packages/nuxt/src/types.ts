@@ -1,13 +1,6 @@
-import type { ComponentNamingStrategy } from '@localess/vue';
-
 /**
  * Options for the `@localess/nuxt` module, set under the `localess` key in
  * `nuxt.config.ts`.
- *
- * The token is deliberately split across two options rather than one. Nuxt
- * feeds a single config object to both runtimes, so a single `token` would
- * have to be placed by guessing the rendering mode — and guessing wrong ships
- * a secret to the browser. See `docs/decisions/011-nuxt-module-depends-on-vue.md`.
  */
 export interface ModuleOptions {
   /** Origin of the Localess instance, e.g. `https://my.localess.app`. */
@@ -15,50 +8,61 @@ export interface ModuleOptions {
   /** Identifier of the space to read from. */
   spaceId: string;
   /**
-   * **Public** token. Published content and translations only.
+   * Token `useLocalessServerClient()` fetches with: a Preview token (`prv_…`) to read drafts, a Public token (`pub_…`)
+   * for published content only.
    *
-   * Placed in `runtimeConfig.public.localess`, so it **is** part of the client
-   * bundle and visible in the browser. Only ever put a token marked public in
-   * Localess here. Omit it to disable client-side fetching entirely.
+   * Placed in `runtimeConfig.localess`, which Nuxt never sends to the browser. `NUXT_LOCALESS_TOKEN` sets it where
+   * the server runs. An SPA (`ssr: false` on a static host) leaves it out, and creates its own `localessClient()`
+   * with a Public token.
    */
   token?: string;
   /**
-   * **Secret** token. Read by `useLocalessServerClient()` only.
-   *
-   * Placed in `runtimeConfig.localess`, which Nuxt never exposes to the client.
-   * Required for draft/preview content, which a public token cannot read.
+   * Content version `useLocalessServerClient()` reads: leave empty for published content, or
+   * `'draft'` for the latest draft, which needs a Preview token as `token`. A call's own
+   * `version` overrides it. Applies to the server client only.
    */
-  serverToken?: string;
+  version?: 'draft';
   /**
-   * Directory scanned for components rendered by `LocalessComponent`, relative
-   * to the Nuxt app directory.
+   * Folder whose `.vue` files are registered as schema components, subfolders included: a Nuxt alias
+   * (`~/components/localess`, where `~` is the app folder), a path from the project root, or an
+   * absolute path. Files Nuxt ignores and Histoire stories (`*.story.vue`) are skipped.
    *
-   * Each file is registered under its filename verbatim (`Page.vue` -> `Page`)
-   * and a kebab-cased alias (`page`). Lookup is by `data._schema`.
+   * A file serves the schema whose name (`schemaTypeName`) its file name gives, without Nuxt's
+   * `.client` and `.global` suffixes: `hero-banner.vue` and `HeroBanner.vue` both serve `hero-banner`
+   * and `HeroBanner`. A `.client.vue` file renders on the client only; a `.server.vue` file is not
+   * registered. The folder's files are left out of Nuxt's own component auto-imports.
    *
-   * @default '~/components/localess'
+   * Unset, no folder is read: only {@link ModuleOptions.components} registers components.
    */
   componentsDir?: string;
   /**
-   * How a content `_schema` key is matched to a registered component. Applied to both the
-   * registry keys (discovered filenames and `components` keys) and the incoming `_schema`,
-   * so a schema named `hero-banner` can resolve `HeroBanner.vue`.
-   *
-   * Applied when the component registry is generated at build time, so nothing is added to
-   * the Vue plugin's runtime options. Strategy names only, not a custom function.
-   *
-   * @default 'exact'
-   */
-  componentNaming?: ComponentNamingStrategy;
-  /**
-   * Explicit schema-key to component-path overrides, relative to
-   * `componentsDir`. Suffix a path with `#ExportName` for a named export.
-   * These win over auto-discovered entries on key collision.
+   * Schema id to the path of its component, relative to `componentsDir`, or to the project root
+   * without one. Suffix a path with `#ExportName` for a named export. An entry always wins over a
+   * file found in `componentsDir`, and the build fails when a path does not exist.
    */
   components?: Record<string, string>;
   /**
-   * Loads the Visual Editor sync script so edits in Localess Studio update the
-   * running app. Only has an effect inside the Studio iframe.
+   * What a block renders when its schema has no component, such as a schema added in Localess after the
+   * site was built:
+   *
+   * - **a path**: the component in that file, with the same props as a schema component (`data`, `links`,
+   *   `references`, `assets` and `locale`). Written as in {@link ModuleOptions.components}: relative to
+   *   `componentsDir`, or to the project root without one, with `#ExportName` for a named export. The build
+   *   fails when the file does not exist;
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
+   *
+   * The file is not registered for a schema, even inside `componentsDir`.
+   *
+   * @example
+   * ```ts
+   * localess: { componentsDir: '~/components/localess', fallbackComponent: 'Fallback.vue' }
+   * ```
+   */
+  fallbackComponent?: string | false;
+  /**
+   * Loads the Visual Editor sync script so edits in Localess update the
+   * running app. Only has an effect inside the Visual Editor's iframe.
    *
    * @default false
    */
@@ -71,7 +75,7 @@ export interface ModuleOptions {
   debug?: boolean;
   /**
    * Registers a **Localess** tab in Nuxt DevTools showing the resolved
-   * configuration, which token kinds are set (never their values), and the
+   * configuration, whether a token is set (never its value), and the
    * discovered component registry with the key each entry resolves as.
    *
    * Dev only — it is never registered in a production build.
@@ -90,13 +94,13 @@ export interface ModuleOptions {
 export interface PublicModuleOptions {
   origin: string;
   spaceId: string;
-  token?: string;
   enableSync: boolean;
   debug: boolean;
 }
 
 /** The subset of {@link ModuleOptions} written to `runtimeConfig.localess`. */
 export interface PrivateModuleOptions {
-  serverToken?: string;
+  token?: string;
+  version?: 'draft';
   cacheTTL?: number | false;
 }

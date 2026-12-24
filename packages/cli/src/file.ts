@@ -1,7 +1,23 @@
-import { access, appendFile, constants, mkdir, readFile as nodeReadFile, writeFile as nodeWriteFile } from 'node:fs/promises';
+import {
+  access,
+  appendFile,
+  chmod,
+  constants,
+  mkdir,
+  readdir,
+  readFile as nodeReadFile,
+  rm,
+  writeFile as nodeWriteFile,
+} from 'node:fs/promises';
 import { join, parse } from 'node:path';
 
+import { verbose } from './verbose';
+
+// The only module that touches the disk, so `--verbose` shows every file action.
+
 export const DEFAULT_CONFIG_DIR = '.localess';
+
+const size = (data: string) => `${Buffer.byteLength(data, 'utf8')} bytes`;
 
 export async function fileExists(path: string) {
   try {
@@ -12,17 +28,46 @@ export async function fileExists(path: string) {
   }
 }
 
+export async function createDir(path: string): Promise<void> {
+  const created = await mkdir(path, { recursive: true });
+  if (created) verbose(`created folder ${path}`);
+}
+
+/**
+ * Writes `data` to `filePath`, creating missing parent folders. With `mode`, the file ends up with exactly that mode,
+ * even when it already existed with another one (Node applies `mode` only when it creates the file, minus the umask).
+ */
 export async function writeFile(filePath: string, data: string, option?: { mode?: number }) {
   const resolvedPath = parse(filePath).dir;
-  await mkdir(resolvedPath, { recursive: true });
+  // A bare file name (`de.json`) has no directory part: it goes in the current directory, which exists.
+  if (resolvedPath) {
+    await createDir(resolvedPath);
+  }
   await nodeWriteFile(filePath, data, option);
+  if (option?.mode !== undefined) await chmod(filePath, option.mode);
+  verbose(`wrote ${filePath} (${size(data)})`);
 }
 
 export async function readFile(filePath: string): Promise<string> {
-  return nodeReadFile(filePath, 'utf-8');
+  const content = await nodeReadFile(filePath, 'utf-8');
+  verbose(`read ${filePath} (${size(content)})`);
+  return content;
 }
 
-export async function ensureGitignore(cwd: string, entry: string): Promise<void> {
+/** The names of the entries of a folder. */
+export async function listDir(path: string): Promise<string[]> {
+  const names = await readdir(path);
+  verbose(`listed ${path} (${names.length} entries)`);
+  return names;
+}
+
+export async function deleteFile(path: string): Promise<void> {
+  await rm(path);
+  verbose(`deleted ${path}`);
+}
+
+/** Adds `entry` to the `.gitignore` of `cwd`, creating the file when there is none. Returns whether it changed it. */
+export async function ensureGitignore(cwd: string, entry: string): Promise<boolean> {
   const gitignorePath = join(cwd, '.gitignore');
   let content = '';
   try {
@@ -32,8 +77,11 @@ export async function ensureGitignore(cwd: string, entry: string): Promise<void>
   }
   const lines = content.split('\n').map(l => l.trim());
   if (lines.includes(entry)) {
-    return;
+    verbose(`${gitignorePath} already has ${entry}`);
+    return false;
   }
   const suffix = content.length > 0 && !content.endsWith('\n') ? '\n' : '';
   await appendFile(gitignorePath, `${suffix}${entry}\n`, 'utf-8');
+  verbose(`appended to ${gitignorePath}: ${entry}`);
+  return true;
 }

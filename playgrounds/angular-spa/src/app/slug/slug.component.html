@@ -1,0 +1,18 @@
+@let state = page();
+@switch (state.kind) {
+  @case ('content') {
+    <ll-document [document]="state.content" />
+  }
+  @case ('not-found') {
+    <section data-e2e="not-found" class="text-center">
+      <h1>404</h1>
+      <p>{{ state.message }}</p>
+    </section>
+  }
+  @case ('error') {
+    <section data-e2e="error" role="alert" class="text-center">
+      <h1>Error</h1>
+      <p>The content could not be loaded. Try again later.</p>
+    </section>
+  }
+}

@@ -4,7 +4,7 @@ import { ButtonType } from './button-type';
 
 export const Button = defineSchema({
   id: 'Button',
-  type: 'NODE',
+  type: 'node',
   displayName: 'Button',
   description: 'A button',
   labels: ['button'],
@@ -12,18 +12,17 @@ export const Button = defineSchema({
   fields: [
     defineField({
       name: 'label',
-      kind: 'TEXT',
+      kind: 'text',
       displayName: 'Label',
       required: true,
       translatable: true,
       description: 'Text that will appear inside the button',
-      defaultValue: 'CTA',
       minLength: 3,
       maxLength: 30,
     }),
     defineField({
       name: 'type',
-      kind: 'OPTION',
+      kind: 'option',
       displayName: 'Type',
       required: true,
       source: ButtonType,

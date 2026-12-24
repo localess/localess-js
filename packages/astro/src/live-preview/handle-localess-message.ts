@@ -1,6 +1,6 @@
 import morphdom from 'morphdom';
 
-import type { EventToApp } from '../models';
+import type { EventToApp, LiveEdit } from '../models/index.js';
 
 const DEBOUNCE_DELAY_MS = 500;
 const LL_ID_ATTRIBUTE = 'data-ll-id';
@@ -9,13 +9,16 @@ const LL_HOVER_HIGHLIGHT_CLASS = 'll-hover-highlight';
 
 let timeout: ReturnType<typeof setTimeout>;
 let abortController: AbortController | null = null;
+const edits: Record<string, LiveEdit> = {};
 
 /**
  * Handles Visual Editor sync events for the `livePreview: true` tier.
  *
  * `save`/`publish`/`unpublish` reload the page. `input`/`change` debounce (~500ms),
- * POST the updated content to the current page (validated server-side by
- * `live-preview/middleware.ts`), and morphdom-patch the returned HTML into the live DOM
+ * POST the latest edit of every document edited since the page loaded, by document id, with the
+ * links, references and assets it points to (those of the edit before, when it came without), to
+ * the current page (validated server-side by `live-preview/middleware.ts`), so an edit of one
+ * document does not undo those of another, and morphdom-patch the returned HTML into the live DOM
  * instead of reloading — keyed by `data-ll-id`, mirroring `@storyblok/astro`'s
  * `data-blok-uid` keying strategy. Other event types (`pong`, `enterSchema`, `hoverSchema`,
  * `leaveSchema`) are no-ops here; they don't affect page content.
@@ -30,6 +33,13 @@ export async function handleLocalessMessage(event: EventToApp): Promise<void> {
     return;
   }
 
+  const previous = edits[event.documentId];
+  edits[event.documentId] = {
+    data: event.data,
+    links: event.links ?? previous?.links,
+    references: event.references ?? previous?.references,
+    assets: event.assets ?? previous?.assets,
+  };
   if (abortController) {
     abortController.abort();
   }
@@ -37,7 +47,7 @@ export async function handleLocalessMessage(event: EventToApp): Promise<void> {
 
   timeout = setTimeout(async () => {
     try {
-      await patchWithUpdatedContent(event.documentId, event.data);
+      await patchWithUpdatedContent();
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         return;
@@ -47,13 +57,13 @@ export async function handleLocalessMessage(event: EventToApp): Promise<void> {
   }, DEBOUNCE_DELAY_MS);
 }
 
-async function patchWithUpdatedContent(documentId: string, data: unknown): Promise<void> {
+async function patchWithUpdatedContent(): Promise<void> {
   abortController = new AbortController();
 
   const response = await fetch(location.href, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ documentId, data, spaceId: window.__localessSpaceId }),
+    body: JSON.stringify({ edits, spaceId: window.__localessSpaceId }),
     signal: abortController.signal,
   });
 

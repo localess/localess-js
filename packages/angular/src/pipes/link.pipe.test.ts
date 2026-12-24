@@ -1,4 +1,5 @@
-import type { ContentLink, Links } from '../models';
+import type { ContentLink, Links } from '@localess/model';
+
 import { LinkPipe } from './link.pipe';
 
 describe('LinkPipe', () => {
@@ -15,5 +16,11 @@ describe('LinkPipe', () => {
     const link: ContentLink = { type: 'url', uri: 'https://example.com' } as ContentLink;
 
     expect(pipe.transform({} as Links, link)).toBe('https://example.com');
+  });
+
+  it('gives # for an empty link field, also before the links have loaded', () => {
+    const pipe = new LinkPipe();
+
+    expect(pipe.transform(undefined, undefined)).toBe('#');
   });
 });

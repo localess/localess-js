@@ -1,9 +1,9 @@
-import type { LocalessRichTextDocument } from './model';
+import { isProduction } from './is-production.js';
+import type { LocalessRichTextDocument } from './model.js';
 
 /**
- * What to do with input that has no representation in the Localess rich text
- * model — the model is closed and matches the Studio editor exactly, so a
- * `<table>` or an `<img>` has nowhere to go.
+ * What to do with HTML that has no representation in the Localess rich text
+ * model, such as a `<video>`.
  *
  * - `unwrap` — keep the text content, drop the wrapper (default)
  * - `skip` — drop the element and everything inside it
@@ -11,7 +11,7 @@ import type { LocalessRichTextDocument } from './model';
  */
 export type RichTextUnsupportedPolicy = 'unwrap' | 'skip' | 'throw';
 
-/** Options accepted by both parsers. */
+/** Options of `parseHtmlToRichText`. */
 export interface RichTextParseOptions {
   /**
    * Handling for elements the model cannot represent.
@@ -23,27 +23,27 @@ export interface RichTextParseOptions {
 
 /** One unsupported element type, and what the parser did with it. */
 export interface RichTextUnsupportedReport {
-  /** Element or construct name, e.g. `table`, `img`. */
+  /** Element name, e.g. `video`. */
   element: string;
   action: 'unwrapped' | 'skipped';
   /** How many times it occurred in this parse. */
   count: number;
 }
 
-/** What both parsers return. */
+/** What `parseHtmlToRichText` returns. */
 export interface RichTextParseResult {
   doc: LocalessRichTextDocument;
   /**
    * Every element that could not be represented, with its handling and count.
    * Empty when the input was fully representable.
    *
-   * Returned rather than only warned so a migration can surface "347 tables
+   * Returned rather than only warned so a migration can surface "347 videos
    * were unwrapped" and decide whether to proceed before committing a write.
    */
   unsupported: RichTextUnsupportedReport[];
 }
 
-/** Thrown by both parsers when `unsupported: 'throw'` meets an unrepresentable element. */
+/** Thrown by `parseHtmlToRichText` when `unsupported: 'throw'` meets an unrepresentable element. */
 export class RichTextParseError extends Error {
   /** The element that could not be represented. */
   readonly element: string;
@@ -70,7 +70,7 @@ export class UnsupportedTracker {
   private readonly counts = new Map<string, number>();
   private readonly warned = new Set<string>();
 
-  constructor(options: RichTextParseOptions = {}) {
+  constructor(options: RichTextParseOptions) {
     this.policy = options.unsupported ?? 'unwrap';
   }
 
@@ -95,7 +95,7 @@ export class UnsupportedTracker {
   }
 
   private warn(element: string): void {
-    if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production') return;
+    if (isProduction()) return;
     if (this.warned.has(element)) return;
     this.warned.add(element);
     const verb = this.policy === 'skip' ? 'skipped' : 'unwrapped';

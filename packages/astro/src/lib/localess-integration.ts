@@ -1,17 +1,26 @@
 import type { AstroIntegration } from 'astro';
 
-import { localessLogo } from '../dev-toolbar/localess-logo';
-import type { LocalessClientOptions } from '../models';
-import type { LocalessOptions } from '../models';
-import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components';
-import { vitePluginLocalessInit } from '../vite-plugins/vite-plugin-localess-init';
-import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options';
+import { localessLogo } from '../dev-toolbar/localess-logo.js';
+import type { LocalessOptions } from '../models/index.js';
+import { vitePluginImportLocalessComponents } from '../vite-plugins/vite-plugin-import-localess-components.js';
+import { vitePluginLocalessOptions } from '../vite-plugins/vite-plugin-localess-options.js';
+import { printConfig } from './print-config.js';
 
 const RELOAD_DEBOUNCE_MS = 500;
 
+/** Built like @localess/client builds asset URLs: trailing slashes stripped from the origin. */
+function assetPathPrefix(origin: string, spaceId: string): string {
+  return `${origin.replace(/\/+$/, '')}/api/cdn/v1/spaces/${spaceId}/assets/`;
+}
+
 /**
- * The `localess()` Astro integration. Add it to `astro.config.mjs`'s `integrations` array
- * to configure `@localess/astro` — replaces the old `localessInit()` frontmatter call.
+ * The `localess()` Astro integration: which component renders which schema, live editing in the Visual Editor, and the space
+ * asset URLs point to. Add it to `integrations` in `astro.config.mjs`.
+ *
+ * It fetches nothing and takes no token: fetch with a client of your own, created with `localessClient()` in a file only the
+ * server loads.
+ *
+ * `astro dev` and `astro build` print how it is configured.
  *
  * @example
  * ```js
@@ -21,71 +30,31 @@ const RELOAD_DEBOUNCE_MS = 500;
  *
  * export default defineConfig({
  *   integrations: [localess({
- *     origin: process.env.LOCALESS_ORIGIN,
- *     spaceId: process.env.LOCALESS_SPACE_ID,
- *     token: process.env.LOCALESS_TOKEN,
+ *     origin: 'https://cms.example.com',
+ *     spaceId: 'YOUR_SPACE_ID',
+ *     componentsDir: 'src/components/localess',
  *     enableSync: true,
  *   })],
  * });
  * ```
  */
 export function localessIntegration(options: LocalessOptions): AstroIntegration {
-  const resolvedOptions: Required<
-    Pick<LocalessOptions, 'componentsDir' | 'componentNaming' | 'enableFallbackComponent' | 'enableSync' | 'livePreview'>
-  > &
-    LocalessOptions = {
-    componentsDir: 'src',
-    componentNaming: 'exact',
-    enableFallbackComponent: false,
-    enableSync: false,
-    livePreview: false,
-    ...options,
-  };
+  const { origin, spaceId, debug, componentsDir, components, fallbackComponent, enableSync = false, livePreview = false } = options;
 
-  const {
-    origin,
-    spaceId,
-    token,
-    version,
-    debug,
-    cacheTTL,
-    timeoutMs,
-    retry,
-    fetchInit,
-    componentsDir,
-    components,
-    enableFallbackComponent,
-    customFallbackComponent,
-    componentNaming,
-    enableSync,
-    livePreview,
-  } = resolvedOptions;
-
-  // Serialized into the generated `virtual:localess-init` module, so every field here must survive
-  // `JSON.stringify`. That is why `fetch` is not forwarded — see `LocalessOptions`.
-  const clientOptions: LocalessClientOptions = { origin, spaceId, token, version, debug, cacheTTL, timeoutMs, retry, fetchInit };
+  if (!origin || !spaceId) {
+    throw new Error('[@localess/astro] `origin` and `spaceId` are required. Set them in `localess()` in astro.config.mjs.');
+  }
 
   return {
     name: '@localess/astro',
     hooks: {
-      'astro:config:setup': ({ updateConfig, injectScript, addDevToolbarApp, addMiddleware, config }) => {
+      'astro:config:setup': ({ updateConfig, injectScript, addDevToolbarApp, addMiddleware, config, command, logger }) => {
         updateConfig({
           vite: {
+            define: { __LOCALESS_ASTRO_ASSET_PATH__: JSON.stringify(assetPathPrefix(origin, spaceId)) },
             plugins: [
-              vitePluginLocalessInit(clientOptions),
-              // Narrow object, not the full resolvedOptions, so `token` never ends up inside
-              // virtual:localess-options. componentsDir is read by LocalessComponent.astro's
-              // error message; spaceId (not a secret) is read by the live-preview middleware,
-              // which can't use import.meta.env — that gets inlined at this package's own
-              // build time, not the consumer's, since @localess/astro ships pre-built code.
-              vitePluginLocalessOptions({ componentsDir, spaceId, componentNaming }),
-              vitePluginImportLocalessComponents(
-                components || {},
-                componentsDir,
-                enableFallbackComponent,
-                customFallbackComponent,
-                componentNaming
-              ),
+              vitePluginLocalessOptions({ spaceId }),
+              vitePluginImportLocalessComponents({ componentsDir, components, fallbackComponent }),
             ],
           },
         });
@@ -96,14 +65,6 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
           );
         }
 
-        injectScript(
-          'page-ssr',
-          `
-            import { localessClientInstance } from "virtual:localess-init";
-            globalThis.localessClientInstance = localessClientInstance;
-          `
-        );
-
         if (livePreview) {
           injectScript(
             'page',
@@ -112,7 +73,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
               window.__localessSpaceId = ${JSON.stringify(spaceId)};
               loadLocalessSync(${JSON.stringify(origin)}, { debug: ${JSON.stringify(debug === true)}, sdk: '@localess/astro' }).then(() => {
                 window.localess?.on(['save', 'publish', 'unpublish', 'input', 'change'], handleLocalessMessage);
-              });
+              }).catch(error => console.error('[Localess] Failed to load sync script.', error));
             `
           );
           addMiddleware({ entrypoint: '@localess/astro/middleware', order: 'pre' });
@@ -127,7 +88,7 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
                   clearTimeout(reloadTimeout);
                   reloadTimeout = setTimeout(() => window.location.reload(), ${RELOAD_DEBOUNCE_MS});
                 });
-              });
+              }).catch(error => console.error('[Localess] Failed to load sync script.', error));
             `
           );
         }
@@ -138,6 +99,10 @@ export function localessIntegration(options: LocalessOptions): AstroIntegration 
           icon: localessLogo,
           entrypoint: '@localess/astro/toolbarApp',
         });
+
+        if ((command === 'dev' || command === 'build') && !process.env.VITEST) {
+          printConfig(options, config.root, message => logger.info(message));
+        }
       },
     },
   };

@@ -2,7 +2,7 @@
  * @localess/react/rsc
  *
  * React Server Components export — use in Next.js App Router and other RSC-capable frameworks.
- * Extends the SSR export with client-side components and hooks for Visual Editor live editing.
+ * Extends the SSR export with live editing in the Visual Editor.
  *
  * Use this export when:
  * - Using Next.js App Router with React Server Components
@@ -19,22 +19,21 @@
  * The root entry point's `LocalessDocument` (`import { LocalessDocument } from '@localess/react'`)
  * is the `output: 'export'` fallback — a client-side component that re-renders on sync
  * events. It is deliberately not re-exported here. It requires registering your component
- * map a second time from a Client Component boundary with a public token (see
- * `docs/react.md`'s "Client-Side Fallback for Static Export" section) — use it only when
+ * map a second time from a Client Component boundary (see
+ * "Live editing on a static export" in the package's `docs/nextjs.md`) — use it only when
  * this entry point's `LocalessDocument` isn't an option.
  *
  * @example
  * ```ts
  * // Server Component (Next.js App Router)
- * import { localessInit, getLocalessClient, LocalessDocument } from '@localess/react/rsc';
+ * import { localessClient, defineLocaless, LocalessDocument } from '@localess/react/rsc';
  *
  * // Client Component ('use client')
- * import { useLocaless, localessEditable } from '@localess/react/rsc';
+ * import { localessEditable, localessSyncOn } from '@localess/react/rsc';
  * ```
  */
 
-export { isSyncEnabled, localessSyncOn, localessSyncOnChange, localessSyncOnDocument, localessSyncReady } from '../core/client';
-export * from '../core/components/localess-component';
-export * from '../core/hooks';
-export * from '../ssr';
-export * from './localess-document';
+export { isSyncEnabled, localessSyncOn, localessSyncOnChange, localessSyncOnDocument, localessSyncReady } from '../core/client.js';
+export * from '../core/components/localess-component.js';
+export * from '../ssr/index.js';
+export * from './localess-document.js';

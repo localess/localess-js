@@ -1,30 +1,31 @@
 {
   "name": "@localess/nuxt",
-  "version": "4.1.0",
-  "description": "Nuxt module for Localess's API.",
+  "version": "5.0.0",
+  "description": "Nuxt module for the Localess headless CMS, wrapping @localess/vue: config-driven setup, component auto-registration, a token that stays on the server, and a server client.",
   "keywords": [
     "localess",
-    "sdk",
-    "api",
-    "client",
+    "cms",
+    "headless-cms",
     "nuxt",
+    "nuxt-module",
     "vue",
-    "javascript",
+    "visual-editor",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/nuxt#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/nuxt"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "files": [
     "dist",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
   "type": "module",
   "main": "./dist/module.mjs",
@@ -54,16 +55,14 @@
   },
   "dependencies": {
     "@localess/vue": "*",
-    "@nuxt/kit": "^4.0.0"
+    "@nuxt/kit": "^4.7.1",
+    "chokidar": "^6.0.0",
+    "h3": "^1.15.11"
   },
   "devDependencies": {
-    "@nuxt/module-builder": "^1.0.1",
-    "@nuxt/schema": "^4.0.0",
-    "@types/node": "^24",
-    "h3": "^1.15.0",
-    "nuxt": "^4.0.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.1",
+    "nuxt": "^4.7.1"
   },
   "engines": {
     "node": ">= 24.0.0"

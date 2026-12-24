@@ -4,7 +4,7 @@ import type { Assets, ContentData, Links, References } from '@localess/model';
  * Props for the built-in {@link LocalessComponent} renderer.
  *
  * Kept independent from {@link LocalessSchemaProps} (the contract schema components registered
- * via `components`/`componentsDir` or `customFallbackComponent` must accept) so the renderer's
+ * via `components`/`componentsDir` or `fallbackComponent` must accept) so the renderer's
  * props can evolve without changing the schema-component contract. Type your own registered
  * components with `LocalessSchemaProps<T>`.
  *
@@ -31,5 +31,11 @@ export type LocalessComponentProps<T extends ContentData = ContentData> = {
    * Pass through to nested `LocalessComponent` instances that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested `LocalessComponent` instances with `links`, to format
+   * dates and numbers.
+   */
+  locale?: string;
   [prop: string]: unknown;
 };

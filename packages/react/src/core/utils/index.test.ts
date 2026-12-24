@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { findLink } from './index';
+import { findAsset, findLink, findReference } from './index.js';
 
 describe('core/utils re-exports', () => {
-  it('findLink is exported as a callable function, not erased as a type-only export', () => {
+  it('findLink, findReference and findAsset are exported as callable functions, not erased as type-only exports', () => {
     expect(typeof findLink).toBe('function');
+    expect(typeof findReference).toBe('function');
+    expect(typeof findAsset).toBe('function');
   });
 });

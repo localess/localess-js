@@ -1,8 +1,8 @@
+import type { Content, ContentData } from '@localess/model';
 import { forwardRef } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { Content, ContentData } from '../core/models';
-import { LocalessServerComponent } from './localess-component';
+import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+import { LocalessServerComponent } from './localess-component.js';
 
 /**
  * Props for {@link LocalessServerDocument}.
@@ -40,7 +40,7 @@ export type LocalessServerDocumentProps<T extends ContentData = ContentData> = {
  * import { LocalessServerDocument } from '@localess/react/ssr';
  *
  * // Server Component or getServerSideProps
- * const content = await getLocalessClient().getContentBySlug<MyPage>('home', { locale: 'en' });
+ * const content = await client.getContentBySlug<MyPage>('home', { locale: 'en' });
  *
  * return <LocalessServerDocument document={content} />;
  * ```
@@ -62,6 +62,7 @@ export const LocalessServerDocument = forwardRef<HTMLElement, LocalessServerDocu
       assets={document.assets}
       links={document.links}
       references={document.references}
+      locale={document.locale}
     />
   );
 });

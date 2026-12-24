@@ -1,3 +1,5 @@
+import type { LiveEdit } from './live-edit.js';
+
 /** Every event the Localess Visual Editor can send to the previewed app. */
 export type EventToAppType = 'save' | 'publish' | 'unpublish' | 'pong' | 'input' | 'change' | 'enterSchema' | 'hoverSchema' | 'leaveSchema';
 
@@ -11,8 +13,8 @@ export type EventToApp =
   | { type: 'unpublish'; documentId: string }
   | { type: 'pong' }
   | { type: 'leaveSchema' }
-  | { type: 'input'; documentId: string; data: any }
-  | { type: 'change'; documentId: string; data: any }
+  | ({ type: 'input'; documentId: string } & LiveEdit)
+  | ({ type: 'change'; documentId: string } & LiveEdit)
   /**
    * The editor opened a schema block in its form. `root` is `true` when it went back to the
    * document root, which the sync script treats as clearing the selection.
@@ -25,7 +27,7 @@ export type EventCallback = (event: EventToApp) => void;
 /**
  * Narrows {@link EventToApp} down to the variant(s) matching event type `T`.
  * Subscribing to `'input' | 'change'` narrows the callback's `event` to the
- * variants carrying `data`.
+ * variants carrying a {@link LiveEdit}.
  */
 export type EventToAppOf<T extends EventToAppType> = Extract<EventToApp, { type: T }>;
 

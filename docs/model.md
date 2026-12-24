@@ -1,71 +1,43 @@
-# @localess/model Reference
+# @localess/model — contributor notes
 
-Shared domain-model types for the Localess headless CMS — content, asset,
-link, and translation shapes used across every other package in this SDK.
+The shared domain-model types of the Localess API, the schema wire model, three pure helpers over them (`findLink`, `findReference`,
+`findAsset`), and `schemaTypeName`, a schema id's type name. **No dependencies of any kind**: `package.json` has no `dependencies` key, and
+every other package depends on this one. One of three root packages, alongside `@localess/richtext` and `@localess/schema`. Built with Vite
+in library mode, one entry, ESM-only (`"type": "module"`, [ADR 015](decisions/015-esm-only-packages.md)). See
+[ADR 009](decisions/009-shared-model-package.md) for the why.
 
-**Zero production dependencies** — one of three root packages, alongside
-`@localess/richtext` and `@localess/schema`. → [ADR 009](decisions/009-shared-model-package.md)
+**The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/model/docs/`](../packages/model/docs),
+indexed by [`packages/model/AGENTS.md`](../packages/model/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
+copy:
 
-## Installation
+| Topic                                                                                           | File                                                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Content<T>`, `ContentData`, field values, the resolved maps, `Space`, `Locale`, `Translations` | [`content.md`](../packages/model/docs/content.md)                     |
+| `findLink`, `findReference`, `findAsset`                                                        | [`helpers.md`](../packages/model/docs/helpers.md)                     |
+| `AssetMetadata`, `AssetTransformParams`                                                         | [`assets.md`](../packages/model/docs/assets.md)                       |
+| `SchemaExport`, `SchemaField` and the rest of the wire model                                    | [`schema-wire-model.md`](../packages/model/docs/schema-wire-model.md) |
+| Every export                                                                                    | [`api-reference.md`](../packages/model/docs/api-reference.md)         |
 
-```bash
-npm install @localess/model
-```
+`node scripts/verify-agent-docs.mjs model` (after `npm run build:model`) fails when a link or anchor breaks, a doc file is missing from the
+index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.
 
-Most consumers don't install this directly — it's a dependency of
-`@localess/client`, `@localess/richtext`, `@localess/schema`, every
-framework package, and `@localess/cli`, all of which re-export the types
-they need through their own public API.
+The module map and the steps for adding a model or a helper are in [`packages/model/CONTRIBUTING.md`](../packages/model/CONTRIBUTING.md).
 
-## Types
+## Design decisions
 
-| Type | Purpose |
-|---|---|
-| `Locale` | A single locale (`id`, `name`) |
-| `Space` | A Localess space — locales, fallback locale, timestamps |
-| `Content<T>` | A content document — metadata, the `locale` actually served, plus typed `data`, `links`, `references`, `assets` |
-| `ContentData` | The typed, schema-shaped payload of a content document (`_id`, `_schema`, plus schema fields) |
-| `ContentDataField` | The union of possible field value types inside `ContentData` |
-| `ContentDataSchema` | The `_id`/`_schema` pair every `ContentData` carries |
-| `ContentMetadata` | Navigation-oriented content summary (slug, kind, timestamps). Deliberately has **no** `locale` — it types `Links` and `getLinks()`, which carry none |
-| `ContentAsset` | A reference to an asset (`kind: 'ASSET'`, `uri`) |
-| `ContentLink` | A reference to a link (`kind: 'LINK'`, `target`, `type`, `uri`) |
-| `ContentReference` | A reference to another content document (`kind: 'REFERENCE'`, `uri`) |
-| `ContentRichText` | A rich text content node (`type?`, `content?`) |
-| `Links` | Key-value map of content id → `ContentMetadata` |
-| `References` | Key-value map of content id → `Content`. Which fields a value carries depends on the endpoint that produced the map — see e.g. `ContentFetchParams.resolveReference` |
-| `Assets` | Key-value map of asset id → `AssetMetadata` |
-| `AssetMetadata` | Resolved asset metadata (`id`, `name`, `extension`, `type`, `size`, `alt?`, `width?`, `height?`, `duration?`) |
-| `AssetTransformParams` | Optional image-transform query parameters for asset URLs |
-| `Translations` | Key-value map of translation id → translated string |
-
-### Schema wire model
-
-Moved here from `@localess/schema` (ADR 009) — the wire-format types every `SchemaExport` round-trips through.
-
-| Type | Purpose |
-|---|---|
-| `SchemaType` | Schema kind — `'ROOT'` (content type), `'NODE'` (nested component), `'ENUM'` (fixed option set) |
-| `SchemaFieldKind` | Field kind discriminator — the 18 exact backend enum values (`'TEXT'`, `'NUMBER'`, `'ASSET'`, `'SCHEMAS'`, …) |
-| `AssetFileType` | Restriction for `ASSET`/`ASSETS` fields — `'ANY' \| 'IMAGE' \| 'VIDEO' \| 'TEXT' \| 'AUDIO' \| 'APPLICATION'` |
-| `SchemaEnumValue` | A single named value of an `ENUM` schema — `{ name, value }` |
-| `SchemaFieldBase` | Properties every field kind shares — `{ name, kind, displayName?, required?, description?, defaultValue? }` |
-| `SchemaFieldTranslatable` | `{ translatable?: boolean }`, mixed into every kind except `REFERENCE`/`REFERENCES`/`SCHEMA`/`SCHEMAS` — the Studio editor never translates those. On a `SchemaField` union, narrow by `kind` or check `'translatable' in field` before reading it |
-| `TranslatableSchemaFieldKind` | The kinds that accept `translatable` — `SchemaFieldKind` minus `REFERENCE`/`REFERENCES`/`SCHEMA`/`SCHEMAS` |
-| `SchemaField` | Discriminated union of all 18 field-kind interfaces below, each extending `SchemaFieldBase` — see `@localess/schema`'s field-kind table for inferred content types |
-| `SchemaFieldText`, `SchemaFieldTextarea`, `SchemaFieldRichText`, `SchemaFieldMarkdown` | Text-like kinds — `minLength?`, `maxLength?` |
-| `SchemaFieldNumber` | `NUMBER` — `minValue?`, `maxValue?` |
-| `SchemaFieldColor`, `SchemaFieldDate`, `SchemaFieldDateTime`, `SchemaFieldBoolean`, `SchemaFieldLink` | `COLOR`/`DATE`/`DATETIME`/`BOOLEAN`/`LINK` — no extra properties |
-| `SchemaFieldOption`, `SchemaFieldOptions` | `OPTION`/`OPTIONS` — required `source` (ENUM schema id); `OPTIONS` adds `minValues?`, `maxValues?` |
-| `SchemaFieldReference`, `SchemaFieldReferences` | `REFERENCE`/`REFERENCES` — `path?` |
-| `SchemaFieldAsset`, `SchemaFieldAssets` | `ASSET`/`ASSETS` — `fileTypes?: AssetFileType[]`, `fileType?: AssetFileType` |
-| `SchemaFieldSchema`, `SchemaFieldSchemas` | `SCHEMA`/`SCHEMAS` — `schemas?: string[]` (allowed NODE schema ids; when absent or empty the editor can add no block) |
-| `SchemaComponentExport` | Wire shape of a `ROOT`/`NODE` schema — `{ id, type, displayName?, description?, labels?, previewField?, fields? }` |
-| `SchemaEnumExport` | Wire shape of an `ENUM` schema — `{ id, type: 'ENUM', displayName?, description?, labels?, values? }` |
-| `SchemaExport` | `SchemaComponentExport \| SchemaEnumExport` — what `@localess/cli`'s `schema pull`/`push` and `@localess/schema`'s `toSchemaExport()` produce/consume |
-
-`@localess/schema` re-exports every type in this table unchanged (`packages/schema/src/models.ts` is `export * from '@localess/model'`), so consumers of that package never need to import `@localess/model` directly. All string literals mirror the Localess backend enums exactly; see `packages/model/CONTRIBUTING.md` before changing them.
-
-## Adding a new shared model
-
-See `packages/model/CONTRIBUTING.md`.
+- **`ContentData` has no fields of its own** (5.0.0). It was an index signature over `any`, so every field of untyped content was `any`. Now
+  fields come from the type passed in (`Content<Page>`), generated by `localess type generate` or inferred by `@localess/schema`.
+- **`Links`, `References` and `Assets` keep a plain `[key: string]: T` index signature.** `T | undefined` would make `Object.values(links)`
+  yield `(T | undefined)[]`, which breaks the usual prerender loop over `getLinks()`. A lookup can still miss (deleted, unpublished,
+  unresolved), so their JSDoc points users at `noUncheckedIndexedAccess`, and SDK code checks every lookup.
+- **`ContentMetadata` has no `locale`.** It types `Links` and `getLinks()`, which carry none; `locale` is on `Content`, and it is the locale
+  served, not the one asked for.
+- **The helpers live here, not in `@localess/client`** (amendment to ADR 009): schema components call them in the browser, and every package
+  that renders content depends on this one. They are pure, with no I/O, and look up with `Object.hasOwn` so a `uri` such as `toString`
+  misses instead of returning an `Object.prototype` member. Framework packages re-export them through their utils module (CLAUDE.md rule 7);
+  `@localess/client` re-exports them too, so `findLink` imports from it keep working.
+- **The schema wire model moved here from `@localess/schema`** (ADR 009), so `@localess/schema` and `@localess/cli` agree on the format
+  without depending on each other. Its string literals mirror the backend enums exactly; see `packages/model/CONTRIBUTING.md` before
+  changing them.
+- **Re-exported whole.** `@localess/client`, `@localess/schema` and each framework package have `export type * from '@localess/model'` in
+  their public entry point, so their users never import this package directly.

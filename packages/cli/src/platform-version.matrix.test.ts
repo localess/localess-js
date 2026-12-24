@@ -18,6 +18,22 @@ function commandPaths(command: Command, prefix: string[] = []): string[] {
   return paths;
 }
 
+/** Every runnable command. */
+function leaves(command: Command): Command[] {
+  return command.commands.flatMap(child => (child.commands.length > 0 ? leaves(child) : [child]));
+}
+
+describe('program', () => {
+  it('is named as the binary, so the usage line can be typed', () => {
+    expect(program.name()).toBe('localess');
+  });
+
+  it('offers -v, --verbose on every command', () => {
+    const without = leaves(program).filter(command => !command.options.some(option => option.flags === '-v, --verbose'));
+    expect(without.map(command => command.name())).toEqual([]);
+  });
+});
+
 describe('COMMAND_REQUIREMENTS', () => {
   it('covers every command exactly, with no missing or stale entries', () => {
     // Both directions on purpose: a new command without an entry would silently inherit
@@ -38,7 +54,7 @@ describe('COMMAND_REQUIREMENTS', () => {
       .map(([command]) => command)
       .sort();
 
-    // login/logout manage credentials; schema validate only reads local files.
-    expect(exempt).toEqual(['login', 'logout', 'schema validate']);
+    // logout empties the credentials file; schema validate and agents-md only read local files.
+    expect(exempt).toEqual(['agents-md', 'logout', 'schema validate']);
   });
 });

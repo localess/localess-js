@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clearLiveEdit, consumeLiveEdit, markLiveEditable, setLiveEdit } from './live-edit-cache';
+import { clearLiveEdit, consumeLiveEdit, markLiveEditable, setLiveEdit } from './live-edit-cache.js';
 
 const revalidatePathMock = vi.fn();
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }));
+vi.mock('next/cache.js', () => ({ revalidatePath: revalidatePathMock }));
 
 const isSyncConfiguredMock = vi.fn(() => true);
-vi.mock('../core/client', async importOriginal => {
-  const actual = await importOriginal<typeof import('../core/client')>();
+vi.mock('../core/client.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('../core/client.js')>();
   return { ...actual, isSyncConfigured: () => isSyncConfiguredMock() };
 });
 
@@ -27,26 +27,35 @@ describe('localessLiveEditAction', () => {
   });
 
   it('caches the data and revalidates on an input event', async () => {
-    const { localessLiveEditAction } = await import('./live-edit-action');
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Updated' } });
 
-    expect(consumeLiveEdit('doc-1')).toEqual({ title: 'Updated' });
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' } });
     expect(revalidatePathMock).toHaveBeenCalledWith('/home');
   });
 
   it('caches the data and revalidates on a change event', async () => {
-    const { localessLiveEditAction } = await import('./live-edit-action');
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'change', data: { title: 'Updated' } });
 
-    expect(consumeLiveEdit('doc-1')).toEqual({ title: 'Updated' });
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' } });
     expect(revalidatePathMock).toHaveBeenCalledWith('/home');
   });
 
+  it('caches the links, references and assets sent with the data', async () => {
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } }, assets: {} } as any;
+
+    await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'change', data: { title: 'Updated' }, ...maps });
+
+    expect(consumeLiveEdit('doc-1')).toEqual({ data: { title: 'Updated' }, ...maps });
+  });
+
   it('clears the cache entry and still revalidates on a save event', async () => {
-    const { localessLiveEditAction } = await import('./live-edit-action');
-    setLiveEdit('doc-1', { title: 'Stale' });
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
+    setLiveEdit('doc-1', { data: { title: 'Stale' } });
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'save' });
 
@@ -56,7 +65,7 @@ describe('localessLiveEditAction', () => {
 
   it('does not call revalidatePath when NEXT_RUNTIME is unset', async () => {
     delete process.env.NEXT_RUNTIME;
-    const { localessLiveEditAction } = await import('./live-edit-action');
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
 
     await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Updated' } });
 
@@ -65,7 +74,7 @@ describe('localessLiveEditAction', () => {
 
   it('logs and returns without caching or revalidating when id or path is missing', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { localessLiveEditAction } = await import('./live-edit-action');
+    const { localessLiveEditAction } = await import('./live-edit-action.js');
 
     await localessLiveEditAction({ id: '', path: '/home', type: 'input', data: { title: 'x' } });
 
@@ -79,7 +88,7 @@ describe('localessLiveEditAction', () => {
 
     it('when enableSync is not set server-side', async () => {
       isSyncConfiguredMock.mockReturnValue(false);
-      const { localessLiveEditAction } = await import('./live-edit-action');
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Injected' } });
 
@@ -88,7 +97,7 @@ describe('localessLiveEditAction', () => {
     });
 
     it('when the id was never rendered by this server', async () => {
-      const { localessLiveEditAction } = await import('./live-edit-action');
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'unknown-doc', path: '/home', type: 'input', data: { title: 'Injected' } });
 
@@ -97,7 +106,7 @@ describe('localessLiveEditAction', () => {
     });
 
     it.each(['home', '//evil.example.com', '/\\evil', `/${'a'.repeat(2048)}`])('when the path is %s', async path => {
-      const { localessLiveEditAction } = await import('./live-edit-action');
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'doc-1', path, type: 'input', data: { title: 'Injected' } });
 
@@ -106,7 +115,7 @@ describe('localessLiveEditAction', () => {
     });
 
     it('when the type is unknown', async () => {
-      const { localessLiveEditAction } = await import('./live-edit-action');
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'bogus' as never, data: { title: 'Injected' } });
 
@@ -115,9 +124,20 @@ describe('localessLiveEditAction', () => {
     });
 
     it.each([undefined, null, 'text', ['a']])('when input data is %s', async data => {
-      const { localessLiveEditAction } = await import('./live-edit-action');
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
 
       await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data });
+
+      expect(consumeLiveEdit('doc-1')).toBeUndefined();
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['links', 'references', 'assets'])('when input %s are not an object', async map => {
+      const { localessLiveEditAction } = await import('./live-edit-action.js');
+
+      for (const value of [null, 'text', ['a']]) {
+        await localessLiveEditAction({ id: 'doc-1', path: '/home', type: 'input', data: { title: 'Injected' }, [map]: value });
+      }
 
       expect(consumeLiveEdit('doc-1')).toBeUndefined();
       expect(revalidatePathMock).not.toHaveBeenCalled();

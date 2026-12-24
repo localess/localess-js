@@ -1,9 +1,7 @@
-import type { LocalessClientOptions } from '@localess/client';
-
-import { LocalessSchemaProps } from './localess-schema-props';
+import { LocalessSchemaProps } from './localess-schema-props.js';
 
 export type { LocalessClient, LocalessClientOptions } from '@localess/client';
-export { LocalessApiError } from '@localess/client';
+export { LocalessApiError, LocalessNetworkError } from '@localess/client';
 
 /**
  * A React component accepting {@link LocalessSchemaProps} for *some* schema-specific
@@ -16,7 +14,7 @@ export { LocalessApiError } from '@localess/client';
  * pattern) is never assignable to a registry slot typed with a concrete `ContentData` — only
  * `any` keeps every schema-specific component assignable here.
  *
- * Only used at the **registration** surface (`localessInit`'s `components`/`fallbackComponent`).
+ * Only used at the **registration** surface (`defineLocaless`'s `components`/`fallbackComponent`).
  * The registry's internal storage
  * and lookup (`getComponent`/`getFallbackComponent`) intentionally stay typed as the looser
  * `React.ElementType` — the render call sites pass a `ref` through, which only
@@ -26,35 +24,49 @@ export { LocalessApiError } from '@localess/client';
 export type AnyLocalessComponent = React.ComponentType<LocalessSchemaProps<any>>;
 
 /**
- * Initialization options for {@link localessInit}.
- *
- * Extends {@link LocalessClientOptions} (origin, spaceId, token, version, debug, cacheTTL)
- * with React-specific settings for component mapping and Visual Editor sync.
+ * Options of {@link defineLocaless}: the space, the components and Visual Editor sync. The token, the content version and the
+ * cache belong to the client that fetches, `localessClient()`.
  */
-export type LocalessOptions = LocalessClientOptions & {
+export type LocalessOptions = {
+  /** Address of your Localess instance, with protocol, such as `https://cms.example.com`. */
+  origin: string;
+  /** Localess space ID, from the space's settings. */
+  spaceId: string;
+  /**
+   * Turns on the sync script's own messages, and prints the configuration in production too.
+   *
+   * @default false
+   */
+  debug?: boolean;
   /**
    * Map of schema keys to React components used by {@link LocalessComponent} and
    * {@link LocalessServerComponent} to render content blocks.
    *
-   * Keys must match the `_schema` field of your Localess content objects.
-   * Use lowercase hyphenated names by convention (e.g. `'hero-section'`).
+   * Keys must match the `_schema` field of your Localess content objects: the schema id,
+   * letters and digits starting with a letter (e.g. `'HeroSection'`).
    *
    * @example
    * ```ts
    * components: {
-   *   'page': PageComponent,
-   *   'hero-section': HeroSection,
-   *   'nav-menu': NavMenu,
+   *   Page: PageComponent,
+   *   HeroSection: HeroSection,
+   *   NavMenu: NavMenu,
    * }
    * ```
    */
   components?: Record<string, AnyLocalessComponent>;
   /**
-   * Fallback React component rendered when `_schema` has no match in the registry.
-   * Receives the same `data`, `links`, and `references` props as any registered component.
-   * If omitted, an inline error message is rendered instead.
+   * What a block renders when its schema has no component in `components`, such as a schema added in Localess
+   * after the app was built:
+   *
+   * - **a component**: that component, with the same props as a schema component (`data`, `links`, `references`,
+   *   `assets` and `locale`);
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
+   *
+   * The Vite plugin (`@localess/react/vite`) takes the path of the component's file instead of the component.
    */
-  fallbackComponent?: AnyLocalessComponent;
+  fallbackComponent?: AnyLocalessComponent | false;
   /**
    * When `true`, injects the Localess Visual Editor sync script (`sync-v1.js`) into
    * `<head>` so that `input` and `change` events from the editor reach the app.

@@ -6,51 +6,69 @@
 /**
  * Content Asset define reference to a Asset.
  */
-export interface ContentAsset {
+export type LocalessContentAsset = {
   /** Define the type of Asset */
-  kind: 'ASSET';
+  kind: 'asset';
   /** Unique identifier for the asset. */
   uri: string;
-}
+};
 
 /**
  * Content Link define reference to a Link.
  */
-export interface ContentLink {
+export type LocalessContentLink = {
   /** Define the type of Link */
-  kind: 'LINK';
+  kind: 'link';
   /** Define the target of the link. _blank for new tab and _self for same tab. */
   target: '_blank' | '_self';
   /** Define the type of Link. URL for external links and Content for internal links. */
   type: 'url' | 'content';
   /** If type is content, then it will be Content ID. Otherwise it will be URL. */
   uri: string;
-}
+};
 
 /**
  * Content Reference define reference to a Content.
  */
-export interface ContentReference {
+export type LocalessContentReference = {
   /** Define the type of Reference */
-  kind: 'REFERENCE';
+  kind: 'reference';
   /** Unique identifier for the Content Document. */
   uri: string;
-}
+};
 
 /**
- * Content RichText define content as JSON Object.
+ * A rich text mark: inline formatting on a `text` node (`bold`, `italic`, `link` with `attrs.href`, …).
  */
-export interface ContentRichText {
-  /** Define the type of Content Node */
-  type?: string;
-  /** List of Content Nodes */
-  content?: ContentRichText[];
-}
+export type LocalessContentRichTextMark = {
+  /** The mark's name, e.g. `bold` or `link`. */
+  type: string;
+  /** The mark's attributes, e.g. `href` and `target` of a `link`. */
+  attrs?: { [name: string]: string | number | boolean | null | undefined };
+};
+
+/**
+ * A rich text field value as Localess stores it (TipTap JSON): a `doc` node whose `content` holds the block nodes.
+ */
+export type LocalessContentRichText = {
+  /** The node's name: `doc` for a field value, then `paragraph`, `heading`, `text`, …. */
+  type: string;
+  /** The child nodes. */
+  content?: LocalessContentRichText[];
+  /** The text of a `text` node. */
+  text?: string;
+  /** The formatting of a `text` node. */
+  marks?: LocalessContentRichTextMark[];
+  /** The node's attributes, e.g. `level` of a `heading`. */
+  attrs?: { [name: string]: string | number | boolean | LocalessContentAsset | null | undefined };
+  /** Never set: tells a rich text value apart from a link, asset or reference, which carry one. */
+  kind?: never;
+};
 
 /**
  * A button
  */
-export interface Button {
+export type Button = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
@@ -58,33 +76,260 @@ export interface Button {
   /** Text that will appear inside the button */
   label: string;
   type: ButtonType;
-}
+};
 
 /**
  * It will define the visual part of a button.
  */
 export type ButtonType = 'primary' | 'secondary';
 
-export interface Page {
+/**
+ * A chart, rendered by a server component
+ */
+export type Chart = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'Chart';
+  title: string;
+};
+
+/**
+ * A note rendered in the browser only
+ */
+export type ClientNote = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'ClientNote';
+  text: string;
+};
+
+/**
+ * A block no playground has a component for
+ */
+export type NewBlock = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'NewBlock';
+  text: string;
+};
+
+export type Page = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'Page';
+  blocks?: (Chart | ClientNote | NewBlock | RichText | Section | TeaserCard)[];
   buttons?: Button[];
   /** Rich Text example */
-  content?: ContentRichText;
+  content?: LocalessContentRichText;
+  cta?: LocalessContentLink;
   description?: string;
+  hero?: LocalessContentAsset;
+  related?: LocalessContentReference;
   title?: string;
-}
+  website?: LocalessContentLink;
+};
 
-export interface Section {
+/**
+ * A block named like the SDK's LocalessRichText component
+ */
+export type RichText = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'RichText';
+  text: string;
+};
+
+export type Section = {
   /** Unique identifier of a component in a content. */
   _id: string;
   /** Unique identifier for the Schema object. */
   _schema: 'Section';
-}
+};
+
+export type Card = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'card';
+  title?: string;
+};
+
+export type Cardplain = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'cardplain';
+  title?: string;
+};
+
+export type Colour = 'red' | 'green' | 'blue';
+
+export type Edgecases = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'edgecases';
+  deletedAsset?: LocalessContentAsset;
+  deletedLink?: LocalessContentLink;
+  deletedReference?: LocalessContentReference;
+  emptyAsset?: LocalessContentAsset;
+  emptyContentLink?: LocalessContentLink;
+  emptyLink?: LocalessContentLink;
+  emptyReference?: LocalessContentReference;
+  folderLink?: LocalessContentLink;
+  nestedReference?: LocalessContentReference;
+  title?: string;
+  unpublishedLink?: LocalessContentLink;
+  unpublishedReference?: LocalessContentReference;
+};
+
+export type Fieldsi18n = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'fieldsi18n';
+  asset?: LocalessContentAsset;
+  assets?: LocalessContentAsset[];
+  block?: Card;
+  blocks?: Card[];
+  boolean?: boolean;
+  color?: string;
+  date?: string;
+  datetime?: string;
+  link?: LocalessContentLink;
+  markdown?: string;
+  number?: number;
+  option?: Colour;
+  options?: Colour[];
+  reference?: LocalessContentReference;
+  references?: LocalessContentReference[];
+  richtext?: LocalessContentRichText;
+  text?: string;
+  textarea?: string;
+};
+
+export type Fieldsplain = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'fieldsplain';
+  asset?: LocalessContentAsset;
+  assets?: LocalessContentAsset[];
+  block?: Cardplain;
+  blocks?: Cardplain[];
+  boolean?: boolean;
+  color?: string;
+  date?: string;
+  datetime?: string;
+  link?: LocalessContentLink;
+  markdown?: string;
+  number?: number;
+  option?: Colour;
+  options?: Colour[];
+  reference?: LocalessContentReference;
+  references?: LocalessContentReference[];
+  richtext?: LocalessContentRichText;
+  text?: string;
+  textarea?: string;
+};
+
+export type Level1 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level1';
+  child?: Level2;
+  title?: string;
+};
+
+export type Level2 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level2';
+  child?: Level3;
+  title?: string;
+};
+
+export type Level3 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level3';
+  child?: Level4;
+  title?: string;
+};
+
+export type Level4 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level4';
+  child?: Level5;
+  title?: string;
+};
+
+export type Level5 = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'level5';
+  title?: string;
+};
+
+export type Nestedpage = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'nestedpage';
+  child?: Level1;
+  title?: string;
+};
+
+export type RichTextPage = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'rich-text-page';
+  markdown?: string;
+  richtext?: LocalessContentRichText;
+};
+
+export type Target = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'target';
+  title?: string;
+};
+
+export type Targetref = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'targetref';
+  reference?: LocalessContentReference;
+  title?: string;
+};
 
 /**
-* ContentData defined Object to connect all possible root Schemas.
+ * A teaser card: its schema id is not a type name
+ */
+export type TeaserCard = {
+  /** Unique identifier of a component in a content. */
+  _id: string;
+  /** Unique identifier for the Schema object. */
+  _schema: 'teaser-card';
+  text: string;
+  title: string;
+};
+
+/**
+* LocalessContentData defined Object to connect all possible root Schemas.
 */
-export type ContentData = Page;
+export type LocalessContentData = Page | Edgecases | Fieldsi18n | Fieldsplain | Nestedpage | RichTextPage | Target | Targetref;

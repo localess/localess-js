@@ -1,0 +1,5 @@
+---
+const props = JSON.stringify(Astro.props);
+---
+
+<div data-props={props} data-children={String(Astro.slots.has('default'))}><slot /></div>

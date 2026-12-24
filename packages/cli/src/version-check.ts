@@ -1,7 +1,10 @@
-import chalk from 'chalk';
+import { chalkStderr as chalk } from './color';
+import { request } from './http';
+import { verbose } from './verbose';
 
 const PACKAGE_NAME = '@localess/cli';
 const REGISTRY_BASE = `https://registry.npmjs.org/${PACKAGE_NAME}`;
+const SKIP_UPDATE_CHECK_ENV_VAR = 'LOCALESS_SKIP_UPDATE_CHECK';
 
 type ParsedVersion = {
   major: number;
@@ -43,7 +46,7 @@ export function isNewer(candidate: string, current: string): boolean {
 
 async function fetchTag(tag: string, signal: AbortSignal): Promise<string | null> {
   try {
-    const res = await fetch(`${REGISTRY_BASE}/${tag}`, { signal });
+    const res = await request(`${REGISTRY_BASE}/${tag}`, { signal });
     if (!res.ok) return null;
     const data = (await res.json()) as { version: string };
     return data.version;
@@ -58,25 +61,23 @@ function visibleLength(s: string): number {
 }
 
 /**
- * Renders lines inside a box, padded to the widest line.
+ * Renders lines inside a box for stderr, padded to the widest line.
  *
  * Width is measured with {@link visibleLength} so ANSI colour codes don't inflate it.
  *
  * @param lines - Already-coloured content lines, each with its own leading/trailing spacing.
- * @param color - Border colour.
  * @returns The boxed message, with a blank line above and below.
  */
-export function buildBox(lines: string[], color: 'yellow' | 'red' = 'yellow'): string {
-  const paint = color === 'red' ? chalk.red : chalk.yellow;
+function buildBox(lines: string[]): string {
   const width = Math.max(...lines.map(visibleLength));
   const pad = (s: string) => s + ' '.repeat(width - visibleLength(s));
-  const border = paint('─'.repeat(width + 1));
+  const border = chalk.yellow('─'.repeat(width + 1));
 
   return [
     '',
-    paint('┌') + border + paint('┐'),
-    ...lines.map(line => paint('│') + ' ' + pad(line) + paint('│')),
-    paint('└') + border + paint('┘'),
+    chalk.yellow('┌') + border + chalk.yellow('┐'),
+    ...lines.map(line => chalk.yellow('│') + ' ' + pad(line) + chalk.yellow('│')),
+    chalk.yellow('└') + border + chalk.yellow('┘'),
     '',
   ].join('\n');
 }
@@ -88,7 +89,27 @@ function buildUpdateMessage(currentVersion: string, latestVersion: string, tag: 
   ]);
 }
 
+/**
+ * Why the npm update check should not run, or `null` to run it: `LOCALESS_SKIP_UPDATE_CHECK` or `NO_UPDATE_NOTIFIER`
+ * set to any value, or `CI` set to anything but `false`/`0` (CI installs from the lockfile, so the notice is noise there).
+ */
+export function updateCheckSkipReason(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env[SKIP_UPDATE_CHECK_ENV_VAR]) return `${SKIP_UPDATE_CHECK_ENV_VAR} is set`;
+  if (env['NO_UPDATE_NOTIFIER']) return 'NO_UPDATE_NOTIFIER is set';
+  if (env['CI'] && env['CI'] !== 'false' && env['CI'] !== '0') return 'CI is set';
+  return null;
+}
+
+/**
+ * Asks the npm registry for a newer `@localess/cli`. Returns the notice to print, or `null` when there is none, the
+ * check is switched off ({@link updateCheckSkipReason}), or the registry can't be reached within 3 seconds.
+ */
 export async function checkForUpdate(currentVersion: string): Promise<string | null> {
+  const skip = updateCheckSkipReason();
+  if (skip) {
+    verbose(`update check: skipped, ${skip}`);
+    return null;
+  }
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3000);
@@ -112,6 +133,10 @@ export async function checkForUpdate(currentVersion: string): Promise<string | n
     if (devVersion && isNewer(devVersion, currentVersion)) {
       return buildUpdateMessage(currentVersion, devVersion, 'dev');
     }
+
+    verbose(
+      stableVersion || devVersion ? `update check: ${currentVersion} is up to date` : 'update check: the registry gave no version, ignored'
+    );
   } catch {
     // Silently ignore network errors or timeouts
   }

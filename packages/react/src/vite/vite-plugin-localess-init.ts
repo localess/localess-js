@@ -1,37 +1,31 @@
 import type { Plugin } from 'vite';
 
-import { VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID } from './vite-plugin-localess-components';
+import { VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID } from './vite-plugin-localess-components.js';
 
-const VIRTUAL_MODULE_ID = 'virtual:localess-init';
+const VIRTUAL_MODULE_ID = 'virtual:localess';
 const RESOLVED_VIRTUAL_MODULE_ID = `\0${VIRTUAL_MODULE_ID}`;
 
 export interface LocalessInitOptions {
+  /** Address of your Localess instance, with protocol, such as `https://cms.example.com`. */
   origin: string;
+  /** Localess space ID, from the space's settings. */
   spaceId: string;
-  token: string;
-  version?: 'draft';
-  cacheTTL?: number | false;
+  /** Turns on the sync script's own messages. */
   debug?: boolean;
+  /** Loads the Visual Editor sync script when the page is open in the editor, for live edits. */
   enableSync?: boolean;
 }
 
 /**
- * Builds `virtual:localess-init`, calling `localessInit()` with the merged
- * component registry from `virtual:localess-components`, identically on
+ * Builds `virtual:localess`, calling `defineLocaless()` with the component
+ * registry and fallback component from `virtual:localess-components`, identically on
  * every Vite build graph (SSR and client alike).
  *
- * KNOWN GAP (tracked, not yet fixed): this ships the secret `token` to the
- * browser bundle unconditionally, on both the SSR and client graphs.
- * `@localess/client`/`@localess/react` are documented as server-side only
- * precisely because a secret token must never reach client-side code (see
- * `docs/decisions/001-server-side-only.md`). This plugin is a deliberate,
- * temporary exception to that rule — do not copy this pattern into
- * `@localess/astro` or `@localess/angular`, which remain secret-only. A
- * public/scoped-token mechanism should replace this before recommending
- * `enableSync` (or any client-facing use of this plugin) for production
- * deployments.
+ * Both graphs get the options as they are, so only the named ones are written: a `token` passed by mistake never reaches
+ * the browser bundle.
  */
-export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
+export function vitePluginLocalessInit({ origin, spaceId, debug, enableSync }: LocalessInitOptions): Plugin {
+  const options = JSON.stringify({ origin, spaceId, debug, enableSync });
   return {
     name: 'vite-plugin-localess-init',
     async resolveId(id: string) {
@@ -43,12 +37,15 @@ export function vitePluginLocalessInit(options: LocalessInitOptions): Plugin {
       if (id !== RESOLVED_VIRTUAL_MODULE_ID) {
         return;
       }
+      if (!origin || !spaceId) {
+        throw new Error('[@localess/react/vite] localess() requires "origin" and "spaceId".');
+      }
 
       return {
         code: `
-          import { localessInit } from "@localess/react";
-          import { localessComponents } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
-          localessInit({ ...${JSON.stringify(options)}, components: localessComponents });
+          import { defineLocaless } from "@localess/react";
+          import { localessComponents, localessFallbackComponent } from "${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}";
+          defineLocaless({ ...${options}, components: localessComponents, fallbackComponent: localessFallbackComponent, __configPrinted: true });
         `,
         moduleType: 'js',
       };

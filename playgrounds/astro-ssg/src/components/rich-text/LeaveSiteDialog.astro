@@ -1,0 +1,34 @@
+---
+/** Asks before a visitor follows a link marked `data-leave-site`. Once per page, in the layout: a link sits in a `<p>`, which can't hold it. */
+---
+
+<dialog
+  id="leave-site-dialog"
+  data-e2e="leave-dialog"
+  aria-labelledby="leave-site"
+  class="m-auto max-w-md rounded-lg bg-white p-6 text-zinc-800 shadow-xl backdrop:bg-zinc-900/60 dark:bg-zinc-800 dark:text-zinc-200"
+>
+  <h2 id="leave-site" class="text-lg font-semibold">You are leaving our site</h2>
+  <p class="my-4 break-words"><span data-leave-site-url></span> opens in a new tab.</p>
+  <form method="dialog" class="flex justify-end gap-4">
+    <button data-e2e="leave-stay">Stay here</button>
+    <a target="_blank" rel="noopener noreferrer" data-e2e="leave-continue" class="font-semibold text-teal-600 dark:text-teal-400">Continue</a>
+  </form>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#leave-site-dialog');
+  const url = dialog?.querySelector<HTMLElement>('[data-leave-site-url]');
+  const proceed = dialog?.querySelector<HTMLAnchorElement>('a');
+
+  // On the document, so it also works for links a live edit adds to the page.
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-leave-site]') : null;
+    if (!link || !dialog || !url || !proceed) return;
+    event.preventDefault();
+    url.textContent = link.href;
+    proceed.href = link.href;
+    dialog.showModal();
+  });
+  proceed?.addEventListener('click', () => dialog?.close());
+</script>

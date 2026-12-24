@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile as nodeReadFile, rm, writeFile as nodeWriteFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile as nodeReadFile, rm, stat, writeFile as nodeWriteFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,6 +10,7 @@ vi.mock('node:fs/promises', async () => {
   const actual = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
   return {
     ...actual,
+    chmod: vi.fn(actual.chmod),
     mkdir: vi.fn(actual.mkdir),
     writeFile: vi.fn(actual.writeFile),
   };
@@ -41,6 +42,7 @@ describe('writeFile / readFile', () => {
   let dir: string;
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     dir = await mkdtemp(join(tmpdir(), 'localess-cli-'));
   });
 
@@ -54,6 +56,17 @@ describe('writeFile / readFile', () => {
     await writeFile(filePath, JSON.stringify({ a: 1 }));
 
     expect(await readFile(filePath)).toBe(JSON.stringify({ a: 1 }));
+  });
+
+  it('writes a bare file name to the current directory', async () => {
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      await writeFile('bare.json', '{}');
+      expect(await readFile(join(dir, 'bare.json'))).toBe('{}');
+    } finally {
+      process.chdir(cwd);
+    }
   });
 
   it('overwrites existing file content', async () => {
@@ -70,6 +83,24 @@ describe('writeFile / readFile', () => {
     await writeFile(filePath, '{}', { mode: 0o600 });
 
     expect(await readFile(filePath)).toBe('{}');
+  });
+
+  it('sets the mode on a file that already exists with a wider one', async () => {
+    const filePath = join(dir, 'credentials.json');
+    await nodeWriteFile(filePath, 'old', { mode: 0o644 });
+
+    await writeFile(filePath, '{}', { mode: 0o600 });
+
+    expect(await readFile(filePath)).toBe('{}');
+    expect(chmod).toHaveBeenCalledWith(filePath, 0o600);
+    // Windows keeps only a read-only flag, so the bits can only be read back elsewhere.
+    if (process.platform !== 'win32') expect((await stat(filePath)).mode & 0o777).toBe(0o600);
+  });
+
+  it('leaves the mode alone when none is asked for', async () => {
+    await writeFile(join(dir, 'de.json'), '{}');
+
+    expect(chmod).not.toHaveBeenCalled();
   });
 
   it('propagates the error when creating the parent directory fails', async () => {
@@ -119,6 +150,11 @@ describe('ensureGitignore', () => {
 
     const content = await nodeReadFile(join(dir, '.gitignore'), 'utf-8');
     expect(content).toBe('node_modules\n.localess\n');
+  });
+
+  it('tells whether it changed the file', async () => {
+    expect(await ensureGitignore(dir, '.localess')).toBe(true);
+    expect(await ensureGitignore(dir, '.localess')).toBe(false);
   });
 
   it('does not duplicate an entry that is already present', async () => {

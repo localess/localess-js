@@ -3,6 +3,6 @@ import { defineSchema } from '@localess/schema';
 
 export const Section = defineSchema({
   id: 'Section',
-  type: 'NODE',
+  type: 'node',
   displayName: 'Section',
 });

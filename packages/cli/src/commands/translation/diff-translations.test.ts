@@ -36,3 +36,17 @@ describe('diffTranslations', () => {
     expect(diffTranslations({}, {})).toEqual([]);
   });
 });
+
+// Keys are compared as own properties: `toString` or `constructor` is a key like any other, not the inherited method.
+describe('diffTranslations with keys named like Object.prototype members', () => {
+  it('reports a remote-only "toString" as stale, so the diff is not "in sync"', () => {
+    expect(diffTranslations({ title: 'Title' }, { title: 'Title', toString: 'Text' })).toEqual([
+      { key: 'title', status: 'unchanged' },
+      { key: 'toString', status: 'stale' },
+    ]);
+  });
+
+  it('reports a local-only "constructor" as create, not update', () => {
+    expect(diffTranslations({ constructor: 'Builder' }, {})).toEqual([{ key: 'constructor', status: 'create' }]);
+  });
+});

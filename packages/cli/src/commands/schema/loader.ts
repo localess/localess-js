@@ -1,9 +1,10 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { LocalessSchemaConfig } from './schema-lib';
+import type { LocalessSchemaConfig } from '../../schema-lib';
+import { verbose } from '../../verbose';
 
-const SCHEMA_TYPES = ['ROOT', 'NODE', 'ENUM'];
+const SCHEMA_TYPES = ['root', 'node', 'enum'];
 
 /**
  * Structural check for a defineConfig() result — recognizes definitions by shape,
@@ -29,7 +30,15 @@ export function isSchemaConfig(value: unknown): value is LocalessSchemaConfig {
 export async function loadSchemaConfig(entryPath: string): Promise<LocalessSchemaConfig> {
   const { createJiti } = await import('jiti');
   const jiti = createJiti(import.meta.url);
-  const moduleExports = (await jiti.import(pathToFileURL(resolve(entryPath)).href)) as Record<string, unknown>;
+  const file = resolve(entryPath);
+  verbose(`running ${file} to load its schemas`);
+  const moduleExports = (await jiti.import(pathToFileURL(file).href).catch((error: NodeJS.ErrnoException) => {
+    // Only the entry itself: a module it imports that is missing keeps its own message.
+    if (error.code === 'MODULE_NOT_FOUND' && error.message.startsWith(`Cannot find module '${file}'`)) {
+      throw new Error(`Schema file not found: ${entryPath}`);
+    }
+    throw error;
+  })) as Record<string, unknown>;
   const candidates = [moduleExports.default, ...Object.values(moduleExports)];
   for (const candidate of candidates) {
     if (isSchemaConfig(candidate)) return candidate;

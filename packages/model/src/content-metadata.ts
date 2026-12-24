@@ -1,7 +1,7 @@
 /**
  * Content Metadata defines short information about a Content for navigation reason.
  */
-export interface ContentMetadata {
+export type ContentMetadata = {
   /**
    * Date and Time at which the Content was created.
    */
@@ -18,9 +18,9 @@ export interface ContentMetadata {
   id: string;
 
   /**
-   * Define the type of Content, whether it is a FOLDER or DOCUMENT.
+   * Define the type of Content, whether it is a `folder` or `document`.
    */
-  kind: 'FOLDER' | 'DOCUMENT';
+  kind: 'folder' | 'document';
 
   /**
    * Name of the Content
@@ -46,4 +46,4 @@ export interface ContentMetadata {
    * Date and Time at which the Content was updated.
    */
   updatedAt: string;
-}
+};

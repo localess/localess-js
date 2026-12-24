@@ -1,32 +1,29 @@
 import process from 'node:process';
 
-import { confirm } from '@inquirer/prompts';
 import { Command } from 'commander';
 
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
-import { LocalessApiError } from '../../../models';
+import { reportError } from '../../../errors';
+import { toSchemaExport, validate } from '../../../schema-lib';
 import { getSession } from '../../../session';
-import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff } from '../diff-schemas';
+import { pluralize } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
+import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
-import { toSchemaExport, validate } from '../schema-lib';
+import { findPushProblems } from './check';
 
 type PushOptions = {
   dryRun?: boolean;
-  delete?: boolean;
   all?: boolean;
-  yes?: boolean;
-  verbose?: boolean;
 };
 
 export const schemaPushCommand = new Command('push')
-  .description('Push code-defined schemas to your Localess space')
+  .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
-  .option('--dry-run', 'Report what would change without writing')
-  .option('--delete', 'Also delete schemas that exist on the server but not in code (sync mode)')
+  .option('--dry-run', 'Print what would change and send nothing')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
-  .option('-y, --yes', 'Skip the deletion confirmation prompt')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: PushOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
@@ -39,11 +36,11 @@ export const schemaPushCommand = new Command('push')
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
     try {
       const config = await loadSchemaConfig(entry);
       const validation = validate(config);
+      verbose(`validated ${pluralize(config.schemas.length, 'schema')}: ${pluralize(validation.issues.length, 'issue')}`);
       for (const issue of validation.issues) {
         const line = `${issue.severity.toUpperCase()} ${issue.code} ${issue.path} — ${issue.message}`;
         if (issue.severity === 'error') console.error(line);
@@ -55,40 +52,45 @@ export const schemaPushCommand = new Command('push')
         return;
       }
       const local = toSchemaExport(config);
-      console.log('Fetching schemas from Localess...');
       const remote = await client.getSchemas();
       const entries = diffSchemas(local, remote);
+      verbose(`compared ${local.length} in code with ${remote.length} in Localess`);
       printDiffReport(
         entries.map(item => ({ label: item.id, status: item.status })),
-        { all: options.all, noun: 'schema' }
+        { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
-      const stale = entries.filter(item => item.status === 'stale').map(item => item.id);
-      if (stale.length > 0 && !options.delete) {
-        console.warn(`Stale on server (kept — use --delete to remove): ${stale.join(', ')}`);
+      const stale = entries.filter(item => item.status === 'stale').length;
+      if (stale > 0) {
+        console.warn(
+          stale === 1
+            ? '1 schema only in Localess is kept. Delete it in the app if you no longer need it.'
+            : `${stale} schemas only in Localess are kept. Delete them in the app if you no longer need them.`
+        );
       }
-      if (stale.length > 0 && options.delete && !options.yes && !options.dryRun) {
-        const proceed = await confirm({ message: `Delete ${stale.length} schema(s) from the server: ${stale.join(', ')}?` });
-        if (!proceed) {
-          console.log('Aborted.');
-          process.exit(1);
-          return;
-        }
+      // The server's checks, run here first: a refused push is found before it is sent.
+      const problems = findPushProblems(local, remote);
+      verbose(`checked whether Localess would accept the push: ${pluralize(problems.length, 'problem')}`);
+      if (problems.length > 0) {
+        for (const problem of problems) console.error(problem);
+        console.error('Aborting: fix these before pushing.');
+        process.exit(1);
+        return;
       }
-      const type = options.delete ? 'sync' : 'upsert';
-      const response = await client.pushSchemas({
-        type,
-        ...(options.dryRun ? { dryRun: true } : {}),
-        schemas: local,
-      });
-      const { counts } = response;
-      console.log(
-        `${response.dryRun ? '[DryRun] ' : ''}created: ${counts.created}, updated: ${counts.updated}, deleted: ${counts.deleted}, unchanged: ${counts.unchanged}`
-      );
-      printSchemaDiffMismatches(reconcileSchemaDiff(entries, type, response));
+      const count = (status: string) => entries.filter(item => item.status === status).length;
+      const [created, updated, unchanged] = [count('create'), count('update'), count('unchanged')];
+      if (created + updated === 0) {
+        console.log(`No schemas to create or update (${unchanged} unchanged).`);
+        return;
+      }
+      if (options.dryRun) {
+        console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
+        return;
+      }
+      const response = await client.pushSchemas(local);
+      console.log(response.message);
+      printSchemaDiffMismatches(reconcileSchemaDiff(entries, response));
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to push schemas:', error);
-      }
+      reportError('Failed to push schemas', error);
       process.exit(1);
     }
   });

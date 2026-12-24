@@ -1,87 +1,53 @@
-import chalk from 'chalk';
+import { parseVersion } from './version-check';
 
-import { getSession } from './session';
-import { buildBox, parseVersion } from './version-check';
-
-/**
- * Where the platform publishes its version.
- *
- * A static asset rather than an API endpoint: the Angular build already emits this file
- * (`scripts/generate-version.js`) and Firebase Hosting already serves it publicly on every
- * deployed instance, so the check works against platforms in the field today instead of only
- * ones upgraded to expose a new route. The trade-off is that it is a build artifact, not an
- * API contract — an API-only or emulator-only deployment won't serve it, which surfaces as
- * "unknown" and lets the command proceed.
- */
-const VERSION_ASSET_PATH = '/assets/version.json';
-const FETCH_TIMEOUT_MS = 3000;
-
-/** Set to any value to bypass the compatibility check entirely. */
-const SKIP_ENV_VAR = 'LOCALESS_SKIP_VERSION_CHECK';
+/** The response header of the Management API that holds the version of Localess, since 5.0.0. */
+const VERSION_HEADER = 'x-localess-version';
 
 /**
- * Minimum platform version each command needs, keyed by its full command path.
+ * Minimum version of Localess each command needs, keyed by its full command path.
  *
- * `null` means the command never talks to the platform, so no version can apply — `login` and
- * `logout` run before or after credentials exist, and `schema validate` only reads local files.
- * Those are skipped rather than checked, so they keep working offline and against any platform.
+ * `null` means the command never talks to Localess, so no version can apply: `logout`, `schema validate` and
+ * `agents-md` only touch local files.
  *
  * Every command must appear here. `platform-version.matrix.test.ts` walks the Commander tree
  * and fails when an entry is missing or stale, so adding a command forces a deliberate choice
  * instead of silently inheriting one.
  *
- * The values are minimums, not ranges. A future platform that breaks a command cannot be known
- * from here, so that direction is covered by the separate rule that the CLI and platform must
- * share a major version — see {@link checkPlatformCompatibility}.
+ * The values are minimums, not ranges: a newer Localess, a newer major included, is accepted. What it answers under
+ * `/api/management/v1` stays compatible, and an endpoint that can't serve this CLI says so itself, with a `426`
+ * ({@link requiredCliVersion}).
  */
 export const COMMAND_REQUIREMENTS: Record<string, string | null> = {
-  login: null,
+  'agents-md': null,
+  login: '5.0.0',
   logout: null,
   'schema validate': null,
-  'schema pull': '4.1.0',
-  'schema diff': '4.1.0',
-  'schema push': '4.1.0',
-  'translation pull': '4.1.0',
-  'translation push': '4.1.0',
-  'translation diff': '4.1.0',
-  'type generate': '4.1.0',
+  'schema pull': '5.0.0',
+  'schema diff': '5.0.0',
+  'schema push': '5.0.0',
+  'translation pull': '5.0.0',
+  'translation push': '5.0.0',
+  'translation diff': '5.0.0',
+  'type generate': '5.0.0',
 };
 
-/** Why a command cannot run against the platform it found. */
-export type IncompatibilityReason = 'major-mismatch' | 'below-minimum';
+/** What to do with a Localess 4, which has no Management API. */
+export const LOCALESS_4_HINT = 'For Localess 4, install the CLI made for it: npm install --save-dev @localess/cli@4';
 
-/**
- * Outcome of the preflight check.
- *
- * `blocked` means the caller must stop before running the command; the message has already
- * been printed.
- */
-export type CompatibilityResult = 'ok' | 'unknown' | 'skipped' | 'blocked';
+/** `major.minor.patch` with an optional pre-release. Anything else, e.g. a header a proxy rewrote, reads as unknown. */
+const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
-/**
- * Reads the platform's version from its published version asset.
- *
- * Never throws and never rejects: a missing file, non-2xx status, malformed body, unreachable
- * host or timeout all resolve to `null`, meaning "unknown". The compatibility check treats
- * unknown as "proceed", so a network problem can never stop a command from running.
- *
- * @param origin - Platform origin, with or without a trailing slash.
- * @returns The platform's semver string, or `null` when it can't be determined.
- */
-export async function fetchPlatformVersion(origin: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const url = `${origin.replace(/\/+$/, '')}${VERSION_ASSET_PATH}`;
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) return null;
-    const data = (await response.json()) as { version?: unknown };
-    return typeof data?.version === 'string' && data.version !== '' ? data.version : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
+let runningCommand: string | undefined;
+
+/** Names the command about to run, e.g. `schema push`, whose minimum {@link platformProblem} applies. */
+export function setRunningCommand(commandPath: string): void {
+  runningCommand = commandPath;
+}
+
+/** The version of Localess that sent `response`, or `undefined` when it names none or something else than a version. */
+export function platformVersion(response: Response): string | undefined {
+  const value = response.headers.get(VERSION_HEADER)?.trim();
+  return value && SEMVER.test(value) ? value : undefined;
 }
 
 /**
@@ -101,77 +67,26 @@ export function isAtLeast(version: string, minimum: string): boolean {
 }
 
 /**
- * Applies both rules: the CLI and platform must share a major version, and the platform must
- * meet the command's recorded minimum.
+ * Why the running command can't work with the Localess of version `found`, or `undefined` when it can. An unknown
+ * version is no problem: only a confirmed one stops a command.
  *
- * @param cliVersion - This CLI's version.
- * @param platformVersion - The platform's version.
- * @param minimum - The command's minimum platform version.
- * @returns The reason the command cannot run, or `null` when it can.
+ * @param found - The version {@link platformVersion} read from an answer.
+ * @param command - The command's path. Defaults to the one {@link setRunningCommand} named.
  */
-export function incompatibilityReason(cliVersion: string, platformVersion: string, minimum: string): IncompatibilityReason | null {
-  if (parseVersion(cliVersion).major !== parseVersion(platformVersion).major) return 'major-mismatch';
-  if (!isAtLeast(platformVersion, minimum)) return 'below-minimum';
-  return null;
+export function platformProblem(found: string | undefined, command: string | undefined = runningCommand): string | undefined {
+  const minimum = command && COMMAND_REQUIREMENTS[command];
+  if (!found || !minimum || isAtLeast(found, minimum)) return undefined;
+  return `"localess ${command}" needs Localess ${minimum} or later, and this one is ${found}. Update Localess, or use an older @localess/cli.`;
 }
 
-function buildIncompatibilityMessage(
-  commandPath: string,
-  cliVersion: string,
-  platformVersion: string,
-  minimum: string,
-  reason: IncompatibilityReason
-): string {
-  const cliMajor = parseVersion(cliVersion).major;
-  const platformMajor = parseVersion(platformVersion).major;
-
-  const explanation =
-    reason === 'major-mismatch'
-      ? `  CLI ${chalk.cyan(cliVersion)} requires a ${chalk.cyan(`${cliMajor}.x.x`)} platform, but found ${chalk.yellow(platformVersion)}  `
-      : `  ${chalk.cyan(commandPath)} requires platform ${chalk.cyan(`>= ${minimum}`)}, but found ${chalk.yellow(platformVersion)}  `;
-
-  return buildBox(
-    [
-      `  ${chalk.bold(`Incompatible versions — ${commandPath} aborted`)}  `,
-      explanation,
-      `  Install a matching CLI: ${chalk.cyan(`npm install --save-dev @localess/cli@${platformMajor}`)}  `,
-      `  Bypass with ${chalk.dim(SKIP_ENV_VAR + '=1')}  `,
-    ],
-    'red'
-  );
+/** The CLI version an endpoint asks for in a `426` answer (`details.minimumVersion`), or `undefined` for any other answer. */
+export function requiredCliVersion(status: number, body: unknown): string | undefined {
+  if (status !== 426 || !body || typeof body !== 'object') return undefined;
+  const minimum = (body as { details?: { minimumVersion?: unknown } | null }).details?.minimumVersion;
+  return typeof minimum === 'string' && SEMVER.test(minimum) ? minimum : undefined;
 }
 
-/**
- * Verifies the platform can run this command, before the command does anything.
- *
- * Blocks on a confirmed incompatibility — every command, not just the ones that write, because
- * an unmet requirement means the command cannot work correctly.
- *
- * Skips silently, without printing, whenever the answer cannot be trusted or does not apply:
- * the bypass variable is set, the command never talks to the platform, the command is unknown
- * (`--help` and friends), or no credentials are configured — that last case is left to the
- * command itself, which reports it with a better message. An undeterminable platform version
- * is `unknown` and also proceeds, so a network problem never stops a command.
- *
- * @param commandPath - Space-separated command path, e.g. `schema push`.
- * @param cliVersion - This CLI's version.
- * @returns What the caller should do next.
- */
-export async function checkPlatformCompatibility(commandPath: string, cliVersion: string): Promise<CompatibilityResult> {
-  if (process.env[SKIP_ENV_VAR]) return 'skipped';
-
-  const minimum = COMMAND_REQUIREMENTS[commandPath];
-  if (minimum === null || minimum === undefined) return 'skipped';
-
-  const session = await getSession();
-  if (!session.isLoggedIn) return 'skipped';
-
-  const platformVersion = await fetchPlatformVersion(session.origin);
-  if (!platformVersion) return 'unknown';
-
-  const reason = incompatibilityReason(cliVersion, platformVersion, minimum);
-  if (!reason) return 'ok';
-
-  console.error(buildIncompatibilityMessage(commandPath, cliVersion, platformVersion, minimum, reason));
-  return 'blocked';
+/** How to get from this CLI to one of version `required` or later. */
+export function updateCliHint(required: string, cliVersion: string): string {
+  return `This Localess needs @localess/cli ${required} or later. You have ${cliVersion}. Run: npm install --save-dev @localess/cli@${parseVersion(required).major}`;
 }

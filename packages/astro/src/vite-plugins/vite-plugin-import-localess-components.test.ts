@@ -1,180 +1,214 @@
-import { describe, expect, it, vi } from 'vitest';
+import { schemaTypeName } from '@localess/model';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  createComponentRegistrationParts,
-  generateModuleCode,
-  resolveFallbackComponent,
-  resolveUserComponents,
+  componentPath,
+  componentsGlob,
+  generateComponentsModuleCode,
+  type ManualComponentRegistration,
+  VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID,
   vitePluginImportLocalessComponents,
-} from './vite-plugin-import-localess-components';
+} from './vite-plugin-import-localess-components.js';
 
-describe('vite-plugin-import-localess-components', () => {
-  describe('createComponentRegistrationParts', () => {
-    it('generates structured parts with a getter wrapper for TDZ avoidance', () => {
-      const parts = createComponentRegistrationParts({
-        componentName: 'hero',
-        importPath: '/src/localess/Hero.astro',
-      });
+type Loader = () => Promise<unknown>;
+type Registry = { localessComponents: Record<string, Loader>; localessFallbackComponent: Loader | false | undefined };
 
-      expect(parts.importStatement).toBe(`import __hero_component__ from '/src/localess/Hero.astro';`);
-      expect(parts.wrapperDefinition).toBe(`const __hero_wrapper__ = { get default() { return __hero_component__; } };`);
-      expect(parts.registrationCall).toBe(`registerComponent("hero", __hero_wrapper__);`);
-    });
+/**
+ * Runs the generated module with its imports stubbed: `schemaTypeName` is the real one, `import.meta.glob` returns
+ * `modules`, and each manual or fallback import is the value given for it.
+ */
+function evaluate(code: string, modules: Record<string, unknown> = {}, imports: Record<string, unknown> = {}): Registry {
+  const body = code
+    .replace(/^\s*import .*;$/gm, '')
+    .replace(/import\.meta\.glob\(.*\{ eager: true \}\)/, '__globbed__')
+    .replace(/export \{ localessComponents, localessFallbackComponent \};?/, 'return { localessComponents, localessFallbackComponent };');
+  const names = Object.keys(imports);
+  return new Function('schemaTypeName', '__globbed__', ...names, body)(schemaTypeName, modules, ...names.map(name => imports[name]));
+}
+
+const manual = (key: string, importPath: string): ManualComponentRegistration => ({ key, importPath });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('componentsGlob', () => {
+  it('finds .astro files in subfolders', () => {
+    expect(componentsGlob('src/components/localess/')).toBe('/src/components/localess/**/*.astro');
+  });
+});
+
+describe('componentPath', () => {
+  it('resolves a path against componentsDir, adding .astro when it is missing', () => {
+    expect(componentPath('src/components/localess', 'sections/Hero')).toBe('/src/components/localess/sections/Hero.astro');
+    expect(componentPath('src/components/localess', 'sections/Hero.astro')).toBe('/src/components/localess/sections/Hero.astro');
   });
 
-  describe('generateModuleCode', () => {
-    it('globs componentsDir recursively for auto-discovery', () => {
-      const code = generateModuleCode('/src', null, []);
+  it('resolves a path against the project root without componentsDir', () => {
+    expect(componentPath(undefined, 'src/blocks/Hero')).toBe('/src/blocks/Hero.astro');
+  });
+});
 
-      expect(code).toContain(`import.meta.glob('/src/**/*.astro'`);
-      expect(code).toContain('eager: true');
-      expect(code).toContain('import { normalizeComponentKey }');
-      expect(code).toContain('export { localessComponents }');
-    });
+describe('generateComponentsModuleCode', () => {
+  it('reads no folder without componentsDir', () => {
+    const code = generateComponentsModuleCode(undefined, []);
 
-    it('registers glob components before manual components', () => {
-      const manual = [createComponentRegistrationParts({ componentName: 'hero', importPath: '/src/localess/Hero.astro' })];
-      const code = generateModuleCode('/src', null, manual);
-
-      const globLoopIndex = code.indexOf('for (const filePath in modules)');
-      const manualRegisterIndex = code.indexOf(`registerComponent("hero"`);
-
-      expect(globLoopIndex).toBeGreaterThan(-1);
-      expect(manualRegisterIndex).toBeGreaterThan(globLoopIndex);
-    });
-
-    it('includes the fallback registration last when provided', () => {
-      const fallback = createComponentRegistrationParts({
-        componentName: 'FallbackComponent',
-        importPath: '@localess/astro/FallbackComponent.astro',
-      });
-      const manual = [createComponentRegistrationParts({ componentName: 'hero', importPath: '/src/localess/Hero.astro' })];
-      const code = generateModuleCode('/src', fallback, manual);
-
-      const heroIndex = code.indexOf(`registerComponent("hero"`);
-      const fallbackIndex = code.indexOf(`registerComponent("FallbackComponent"`);
-
-      expect(heroIndex).toBeGreaterThan(-1);
-      expect(fallbackIndex).toBeGreaterThan(heroIndex);
-    });
-
-    it('registers with the wrapper, never the raw component reference (TDZ fix)', () => {
-      const manual = [createComponentRegistrationParts({ componentName: 'hero', importPath: '/src/localess/Hero.astro' })];
-      const code = generateModuleCode('/src', null, manual);
-
-      expect(code).not.toContain(`registerComponent("hero", __hero_component__)`);
-      expect(code).toContain(`registerComponent("hero", __hero_wrapper__)`);
-    });
+    expect(code).not.toContain('import.meta.glob');
+    expect(Object.keys(evaluate(code).localessComponents)).toEqual([]);
   });
 
-  describe('resolveFallbackComponent', () => {
-    it('returns null when the fallback is disabled', async () => {
-      const ctx = { resolve: vi.fn() };
-      const result = await resolveFallbackComponent(ctx, '/src', false);
-      expect(result).toBeNull();
-      expect(ctx.resolve).not.toHaveBeenCalled();
+  it('globs componentsDir eagerly and imports schemaTypeName from the package', () => {
+    const code = generateComponentsModuleCode('src/components/localess', []);
+
+    expect(code).toContain(`import.meta.glob("/src/components/localess/**/*.astro", { eager: true })`);
+    expect(code).toContain(`import { schemaTypeName } from '@localess/astro';`);
+  });
+
+  it('serves a file to the schema its name gives, however either is spelled, as a loader', async () => {
+    const { localessComponents } = evaluate(generateComponentsModuleCode('src', []), {
+      '/src/hero-banner.astro': { default: 'HeroBannerComponent' },
+      '/src/Page.astro': { default: 'PageComponent' },
     });
 
-    it('uses the built-in FallbackComponent without resolving when no custom one is given', async () => {
-      const ctx = { resolve: vi.fn() };
-      const result = await resolveFallbackComponent(ctx, '/src', true);
-      expect(result?.importStatement).toContain('@localess/astro/FallbackComponent.astro');
-      expect(ctx.resolve).not.toHaveBeenCalled();
+    for (const id of ['hero-banner', 'hero_banner', 'heroBanner', 'HeroBanner']) {
+      expect(await localessComponents[id]()).toBe('HeroBannerComponent');
+      expect(Object.hasOwn(localessComponents, id)).toBe(true);
+    }
+    expect(await localessComponents['page']()).toBe('PageComponent');
+    expect(Object.keys(localessComponents)).toEqual(['Page', 'HeroBanner']);
+  });
+
+  it('reports a schema with no component as absent', () => {
+    const { localessComponents } = evaluate(generateComponentsModuleCode('src', []), { '/src/Page.astro': { default: 'P' } });
+
+    expect(localessComponents['Footer']).toBeUndefined();
+    expect('Footer' in localessComponents).toBe(false);
+  });
+
+  it('lets a components entry win over a file with its name, without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const code = generateComponentsModuleCode('src', [manual('hero-banner', '/src/custom/Hero.astro')]);
+
+    const { localessComponents } = evaluate(
+      code,
+      { '/src/HeroBanner.astro': { default: 'FileHero' } },
+      { __manual_component_0__: 'ManualHero' }
+    );
+
+    expect(await localessComponents['HeroBanner']()).toBe('ManualHero');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps the first of two files with one name, in path order, and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { localessComponents } = evaluate(generateComponentsModuleCode('src', []), {
+      '/src/sections/Hero.astro': { default: 'SectionsHero' },
+      '/src/blocks/hero.astro': { default: 'BlocksHero' },
     });
 
-    it('resolves a custom fallback component through the plugin context', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue({ id: '/resolved/Custom.astro' }) };
-      const result = await resolveFallbackComponent(ctx, '/src', true, 'Custom.astro');
-      expect(ctx.resolve).toHaveBeenCalledWith('/src/Custom.astro');
-      expect(result?.importStatement).toContain('/resolved/Custom.astro');
-    });
+    expect(await localessComponents['Hero']()).toBe('BlocksHero');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"Hero": /src/blocks/hero.astro is used, /src/sections/Hero.astro is ignored')
+    );
+  });
 
-    it('throws when the custom fallback component cannot be resolved', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue(undefined) };
-      await expect(resolveFallbackComponent(ctx, '/src', true, 'Missing.astro')).rejects.toThrow(
-        /Custom fallback component could not be found/
+  it('warns when two components entries take one name', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const code = generateComponentsModuleCode(undefined, [manual('hero', '/a.astro'), manual('Hero', '/b.astro')]);
+
+    const { localessComponents } = evaluate(code, {}, { __manual_component_0__: 'A', __manual_component_1__: 'B' });
+
+    expect(await localessComponents['Hero']()).toBe('A');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"Hero": components.hero is used, components.Hero is ignored'));
+  });
+
+  it('reads a statically imported component through a getter, when the loader runs', () => {
+    const code = generateComponentsModuleCode(undefined, [manual('hero', '/src/Hero.astro')]);
+
+    expect(code).toContain('import __manual_component_0__ from "/src/Hero.astro";');
+    expect(code).toContain('{ get default() { return __manual_component_0__; } }');
+  });
+
+  it('exports the fallback component apart from the registry, false as given, or undefined without one', async () => {
+    const code = generateComponentsModuleCode('src', [], '/src/Fallback.astro', ['/src/Fallback.astro']);
+    const { localessComponents, localessFallbackComponent } = evaluate(
+      code,
+      { '/src/Fallback.astro': { default: 'FallbackFile' }, '/src/Page.astro': { default: 'P' } },
+      { __fallback_component__: 'Fallback' }
+    );
+
+    expect(code).toContain('import __fallback_component__ from "/src/Fallback.astro";');
+    expect(await (localessFallbackComponent as Loader)()).toBe('Fallback');
+    expect(Object.keys(localessComponents)).toEqual(['Page']);
+    expect(evaluate(generateComponentsModuleCode(undefined, [], false)).localessFallbackComponent).toBe(false);
+    expect(evaluate(generateComponentsModuleCode(undefined, [])).localessFallbackComponent).toBeUndefined();
+  });
+
+  it('escapes paths, so a quote in one does not break the module', () => {
+    const code = generateComponentsModuleCode("src/it's", [manual("it's", "/src/it's/Hero.astro")]);
+
+    expect(() => evaluate(code, {}, { __manual_component_0__: 'Hero' })).not.toThrow();
+  });
+});
+
+describe('vitePluginImportLocalessComponents', () => {
+  const load = (options: Parameters<typeof vitePluginImportLocalessComponents>[0], resolve: (id: string) => unknown) =>
+    (vitePluginImportLocalessComponents(options).load as any).call(
+      { resolve: async (id: string) => resolve(id) },
+      `\0${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}`
+    );
+
+  it('resolves the virtual module id', async () => {
+    const resolved = await (vitePluginImportLocalessComponents().resolveId as any)(VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID);
+
+    expect(resolved).toBe(`\0${VIRTUAL_LOCALESS_COMPONENTS_MODULE_ID}`);
+  });
+
+  it('ignores other module ids', async () => {
+    expect(await (vitePluginImportLocalessComponents().resolveId as any)('some-other-module')).toBeUndefined();
+    expect(await (vitePluginImportLocalessComponents().load as any)('some-other-module')).toBeUndefined();
+  });
+
+  it('resolves components entries against componentsDir', async () => {
+    const loaded = await load({ componentsDir: 'src/components', components: { hero: 'sections/Hero' } }, id => ({ id }));
+
+    expect(loaded.code).toContain('import __manual_component_0__ from "/src/components/sections/Hero.astro";');
+  });
+
+  it('resolves components entries against the project root without componentsDir', async () => {
+    const loaded = await load({ components: { hero: 'src/blocks/Hero.astro' } }, id => ({ id }));
+
+    expect(loaded.code).toContain('import __manual_component_0__ from "/src/blocks/Hero.astro";');
+    expect(loaded.code).not.toContain('import.meta.glob');
+  });
+
+  it('resolves a fallbackComponent path like a components entry, and leaves the file out of the folder', async () => {
+    const loaded = await load({ componentsDir: 'src', fallbackComponent: 'Fallback' }, id => ({ id }));
+
+    expect(loaded.code).toContain('import __fallback_component__ from "/src/Fallback.astro";');
+    expect(loaded.code).toContain('new Set(["/src/Fallback.astro"])');
+  });
+
+  it('passes a false fallback on, with nothing to resolve', async () => {
+    const loaded = await load({ componentsDir: 'src', fallbackComponent: false }, () => null);
+
+    expect(loaded.code).toContain('const localessFallbackComponent = false;');
+    expect(loaded.code).not.toContain('__fallback_component__');
+  });
+
+  it('fails the build when a components entry does not resolve, with or without a fallback', async () => {
+    const resolve = (id: string) => (id === '/src/Fallback.astro' ? { id } : null);
+    for (const fallbackComponent of [undefined, 'Fallback']) {
+      await expect(load({ componentsDir: 'src', components: { hero: 'Missing' }, fallbackComponent }, resolve)).rejects.toThrow(
+        '[@localess/astro] components.hero: "/src/Missing.astro" does not exist.'
       );
-    });
+    }
   });
 
-  describe('resolveUserComponents', () => {
-    it('returns an empty array and resolves nothing for an empty components map', async () => {
-      const ctx = { resolve: vi.fn() };
-      const result = await resolveUserComponents(ctx, {}, '/src', false);
-      expect(result).toEqual([]);
-      expect(ctx.resolve).not.toHaveBeenCalled();
-    });
-
-    it('keeps the schema key verbatim under the default exact strategy', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue({ id: '/resolved/Hero.astro' }) };
-      const result = await resolveUserComponents(ctx, { HeroBlock: 'Hero.astro' } as any, '/src', false);
-      expect(result[0].registrationCall).toContain(`registerComponent("HeroBlock"`);
-      expect(result[0].importStatement).toContain('/resolved/Hero.astro');
-    });
-
-    it('normalizes the schema key under a configured strategy', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue({ id: '/resolved/Hero.astro' }) };
-      const result = await resolveUserComponents(ctx, { HeroBlock: 'Hero.astro' } as any, '/src', false, 'camelCase');
-      expect(result[0].registrationCall).toContain(`registerComponent("heroBlock"`);
-    });
-
-    it('emits a valid identifier for a kebab-case schema key', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue({ id: '/resolved/Hero.astro' }) };
-      const result = await resolveUserComponents(ctx, { 'hero-block': 'Hero.astro' } as any, '/src', false);
-      // The registry key keeps the hyphen; the generated *variable* names must not,
-      // or the emitted module is a syntax error.
-      expect(result[0].registrationCall).toContain(`registerComponent("hero-block"`);
-      expect(result[0].importStatement).not.toMatch(/__[A-Za-z0-9_$]*-/);
-      expect(result[0].wrapperDefinition).not.toMatch(/__[A-Za-z0-9_$]*-/);
-      expect(
-        () => new Function(`${result[0].importStatement.replace(/^import (\S+) from .*$/, 'let $1;')}\n${result[0].wrapperDefinition}`)
-      ).not.toThrow();
-    });
-
-    it('throws when a component cannot be resolved and fallback is disabled', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue(undefined) };
-      await expect(resolveUserComponents(ctx, { Hero: 'Hero.astro' } as any, '/src', false)).rejects.toThrow(
-        /Component could not be found for schema "Hero"/
-      );
-    });
-
-    it('skips an unresolvable component instead of throwing when fallback is enabled', async () => {
-      const ctx = { resolve: vi.fn().mockResolvedValue(undefined) };
-      const result = await resolveUserComponents(ctx, { Hero: 'Hero.astro' } as any, '/src', true);
-      expect(result).toEqual([]);
-    });
-
-    it('resolves the components it can and skips the rest when fallback is enabled', async () => {
-      const ctx = {
-        resolve: vi.fn().mockImplementation(async (path: string) => (path.includes('Hero') ? { id: path } : undefined)),
-      };
-      const result = await resolveUserComponents(ctx, { Hero: 'Hero.astro', Missing: 'Missing.astro' } as any, '/src', true);
-      expect(result).toHaveLength(1);
-      expect(result[0].registrationCall).toContain(`registerComponent("Hero"`);
-    });
-  });
-
-  describe('vitePluginImportLocalessComponents', () => {
-    it('resolveId claims the virtual module id and passes through everything else', async () => {
-      const plugin = vitePluginImportLocalessComponents({}, '/src', false);
-      const resolved = await (plugin.resolveId as any)('virtual:import-localess-components');
-      expect(resolved).toBeTruthy();
-      expect(await (plugin.resolveId as any)('something-else')).toBeUndefined();
-    });
-
-    it('load returns undefined for any id other than the resolved virtual module', async () => {
-      const plugin = vitePluginImportLocalessComponents({}, '/src', false);
-      expect(await (plugin.load as any)('not-the-virtual-module')).toBeUndefined();
-    });
-
-    it('load resolves the fallback and user components, then generates the module code', async () => {
-      const plugin = vitePluginImportLocalessComponents({ Hero: 'Hero.astro' } as any, '/src', true);
-      const resolvedId = await (plugin.resolveId as any)('virtual:import-localess-components');
-      const ctx = { resolve: vi.fn().mockResolvedValue({ id: '/resolved/Hero.astro' }) };
-      const result = await (plugin.load as any).call(ctx, resolvedId);
-      expect(result?.moduleType).toBe('js');
-      expect(result?.code).toContain(`registerComponent("Hero"`);
-      expect(result?.code).toContain('FallbackComponent');
-    });
+  it('fails the build when the fallback component does not resolve', async () => {
+    await expect(load({ fallbackComponent: 'Missing' }, () => null)).rejects.toThrow(
+      '[@localess/astro] fallbackComponent: "/Missing.astro" does not exist.'
+    );
   });
 });

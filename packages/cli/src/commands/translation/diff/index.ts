@@ -1,22 +1,18 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 import { localessCliClient } from '../../../client';
-import { printDiffReport } from '../../../diff-report';
-import { readFile } from '../../../file';
-import { LocalessApiError, TranslationFileFormat, Translations } from '../../../models';
-import { zLocaleTranslationsSchema } from '../../../models';
+import { DIFF_FAILED_EXIT_CODE, exitDiffUsageErrors, printDiffReport } from '../../../diff-report';
+import { reportError } from '../../../errors';
+import { TranslationFileFormat, zLocaleTranslationsSchema } from '../../../models';
 import { getSession } from '../../../session';
-import { nestedObjectToFlat } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffTranslations } from '../diff-translations';
-import { explainRawUnsupported, fetchTranslations, findUnknownLocale, resolveTranslationSource, type TranslationSource } from '../source';
+import { flattenNested, readTranslationsFile } from '../read-translations-file';
 
 export type TranslationsDiffOptions = {
   path: string;
   format: TranslationFileFormat;
-  draft?: boolean;
-  raw?: boolean;
   all?: boolean;
-  verbose?: boolean;
 };
 
 /** Direction-neutral: the same difference means "push would add it" or "pull would remove it". */
@@ -24,74 +20,42 @@ const TRANSLATION_DIFF_LABELS = { create: 'Only in file', update: 'Different', s
 
 export const translationDiffCommand = new Command('diff')
   .argument('<locale>', 'Locale to diff')
-  .description('Compare a local translations file with your Localess space — published by default, --draft or --raw (exit 1 on drift)')
+  .description('Compare a local translations file with the values stored in your Localess space (exit 1 on drift, 2 on failure)')
   .requiredOption('-p, --path <path>', 'Path to the translations file to compare')
-  .option('-f, --format <format>', `File format. Possible values are : ${Object.values(TranslationFileFormat)}`, TranslationFileFormat.FLAT)
-  .option('--draft', 'Compare against the draft version of translations')
-  .option('--raw', 'Compare against the values stored for this locale, without fallback filling (what push acts on)')
+  .addOption(
+    new Option('-f, --format <format>', 'File format').choices(Object.values(TranslationFileFormat)).default(TranslationFileFormat.FLAT)
+  )
   .option('-a, --all', 'Also print unchanged keys')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .option(...VERBOSE_OPTION)
+  .exitOverride(exitDiffUsageErrors)
   .action(async (locale: string, options: TranslationsDiffOptions) => {
-    if (!Object.values(TranslationFileFormat).includes(options.format)) {
-      console.error('Invalid format provided. Possible values are :', Object.values(TranslationFileFormat));
-      process.exit(1);
-      return;
-    }
-    let source: TranslationSource;
-    try {
-      source = resolveTranslationSource(options);
-    } catch (error) {
-      console.error((error as Error).message);
-      process.exit(1);
-      return;
-    }
-
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
       console.error('Please log in first using "localess login" command');
-      process.exit(1);
+      process.exit(DIFF_FAILED_EXIT_CODE);
       return;
     }
     const client = localessCliClient({
       origin: session.origin,
       spaceId: session.space,
       token: session.token,
-      ...(options.verbose ? { debug: true } : {}),
     });
 
-    // The published and draft endpoints silently serve the fallback locale for a locale the space
-    // lacks; the stored-values endpoint answers 400 itself.
-    if (source !== 'raw') {
-      const localeIds = await findUnknownLocale(client, locale);
-      if (localeIds) {
-        console.error(`Locale '${locale}' is not in this space. Available locales: ${localeIds.join(', ')}`);
-        process.exit(1);
+    try {
+      const parsed = await readTranslationsFile(options.path);
+      const result = zLocaleTranslationsSchema.safeParse(options.format === TranslationFileFormat.NESTED ? flattenNested(parsed) : parsed);
+      if (!result.success) {
+        console.error(`Values must be strings: ${result.error.issues.map(issue => issue.path.join('.')).join(', ')}`);
+        process.exit(DIFF_FAILED_EXIT_CODE);
         return;
       }
-    }
+      const local = result.data;
 
-    console.log('Reading translations file from:', options.path);
-    const fileContent = await readFile(options.path);
-    const parsed = JSON.parse(fileContent);
-
-    let local: Translations;
-    if (options.format === TranslationFileFormat.NESTED) {
-      local = nestedObjectToFlat(parsed);
-    } else {
-      local = parsed;
-    }
-
-    const pResult = zLocaleTranslationsSchema.safeParse(local);
-    if (!pResult.success) {
-      console.error('Invalid translations file format:', pResult.error);
-      process.exit(1);
-      return;
-    }
-
-    try {
-      const remote = await fetchTranslations(client, locale, source);
+      // A locale the space lacks answers 400, explained by the client's error box.
+      const remote = await client.getTranslationValues(locale);
       const entries = diffTranslations(local, remote);
+      verbose(`compared ${Object.keys(local).length} keys in the file with ${Object.keys(remote).length} in Localess`);
       const { drift } = printDiffReport(
         entries.map(item => ({ label: item.key, status: item.status })),
         { all: options.all, noun: 'translation', labels: TRANSLATION_DIFF_LABELS }
@@ -100,10 +64,7 @@ export const translationDiffCommand = new Command('diff')
         process.exit(1);
       }
     } catch (error) {
-      if (!(error instanceof LocalessApiError)) {
-        console.error('Failed to diff translations:', error);
-      }
-      explainRawUnsupported(error, source);
-      process.exit(1);
+      reportError('Failed to diff translations', error);
+      process.exit(DIFF_FAILED_EXIT_CODE);
     }
   });

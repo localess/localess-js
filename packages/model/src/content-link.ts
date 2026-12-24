@@ -1,11 +1,11 @@
 /**
  * Content Link define reference to a Link.
  */
-export interface ContentLink {
+export type ContentLink = {
   /**
    * Define the type of Link
    */
-  kind: 'LINK';
+  kind: 'link';
 
   /**
    * Define the target of the link. _blank for the new tab and _self for the same tab.
@@ -21,4 +21,4 @@ export interface ContentLink {
    * If the type is content, then it will be Content ID. Otherwise, it will be URL.
    */
   uri: string;
-}
+};

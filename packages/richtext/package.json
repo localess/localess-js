@@ -1,57 +1,61 @@
 {
   "name": "@localess/richtext",
-  "version": "4.1.0",
-  "description": "Framework-neutral rich text model and renderer for Localess's TipTap JSON content.",
+  "version": "5.0.0",
+  "description": "Framework-neutral rich text model, HTML renderer, and HTML and Markdown parsers for Localess's TipTap JSON content.",
   "keywords": [
     "localess",
-    "sdk",
+    "cms",
+    "headless-cms",
     "richtext",
+    "rich-text",
     "tiptap",
-    "javascript",
+    "prosemirror",
+    "html",
+    "markdown",
+    "parser",
+    "renderer",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/richtext#readme",
   "sideEffects": false,
   "files": [
     "dist",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./test-utils": {
       "types": "./dist/test-utils/index.d.ts",
-      "import": "./dist/test-utils/index.mjs",
-      "require": "./dist/test-utils/index.js"
+      "default": "./dist/test-utils/index.js"
     },
     "./html-parser": {
       "types": "./dist/html-parser/index.d.ts",
-      "import": "./dist/html-parser/index.mjs",
-      "require": "./dist/html-parser/index.js"
+      "default": "./dist/html-parser/index.js"
     },
     "./markdown-parser": {
       "types": "./dist/markdown-parser/index.d.ts",
-      "import": "./dist/markdown-parser/index.mjs",
-      "require": "./dist/markdown-parser/index.js"
+      "default": "./dist/markdown-parser/index.js"
     }
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/richtext"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
@@ -61,31 +65,30 @@
     "@localess/model": "*"
   },
   "devDependencies": {
-    "@tiptap/extension-blockquote": "^3.30.2",
-    "@tiptap/extension-bold": "^3.22.5",
-    "@tiptap/extension-bullet-list": "^3.22.5",
-    "@tiptap/extension-code": "^3.22.5",
-    "@tiptap/extension-code-block-lowlight": "^3.22.5",
-    "@tiptap/extension-document": "^3.22.5",
-    "@tiptap/extension-heading": "^3.22.5",
-    "@tiptap/extension-history": "^3.22.5",
-    "@tiptap/extension-horizontal-rule": "^3.30.2",
-    "@tiptap/extension-italic": "^3.22.5",
-    "@tiptap/extension-link": "^3.22.5",
-    "@tiptap/extension-list-item": "^3.22.5",
-    "@tiptap/extension-ordered-list": "^3.22.5",
-    "@tiptap/extension-paragraph": "^3.22.5",
-    "@tiptap/extension-strike": "^3.22.5",
-    "@tiptap/extension-text": "^3.22.5",
-    "@tiptap/extension-underline": "^3.22.5",
-    "@tiptap/html": "^3.22.5",
-    "@types/markdown-it": "^14.1.2",
-    "@types/node": "^24",
-    "happy-dom": "^20.9.0",
-    "markdown-it": "^14.1.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.16",
-    "vite-plugin-dts": "^5.0.0"
+    "@tiptap/extension-blockquote": "^3.35.3",
+    "@tiptap/extension-bold": "^3.35.3",
+    "@tiptap/extension-bullet-list": "^3.35.3",
+    "@tiptap/extension-code": "^3.35.3",
+    "@tiptap/extension-code-block-lowlight": "^3.35.3",
+    "@tiptap/extension-document": "^3.35.3",
+    "@tiptap/extension-hard-break": "^3.35.3",
+    "@tiptap/extension-heading": "^3.35.3",
+    "@tiptap/extension-history": "^3.35.3",
+    "@tiptap/extension-horizontal-rule": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-italic": "^3.35.3",
+    "@tiptap/extension-link": "^3.35.3",
+    "@tiptap/extension-list-item": "^3.35.3",
+    "@tiptap/extension-ordered-list": "^3.35.3",
+    "@tiptap/extension-paragraph": "^3.35.3",
+    "@tiptap/extension-strike": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-text": "^3.35.3",
+    "@tiptap/extension-underline": "^3.35.3",
+    "@tiptap/html": "^3.35.3",
+    "@types/markdown-it": "^14.2.0",
+    "happy-dom": "^20.14.6",
+    "markdown-it": "^14.3.4"
   },
   "engines": {
     "node": ">= 24.0.0"

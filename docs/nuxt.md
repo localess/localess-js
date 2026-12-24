@@ -1,221 +1,61 @@
-# `@localess/nuxt`
+# @localess/nuxt — contributor notes
 
-Nuxt 4 module wrapping `@localess/vue`. It replaces the hand-written Nuxt plugin that Nuxt
-consumers previously had to author themselves, and adds the two things that plugin could not do:
-component auto-registration and a server-only client that can read draft content.
+Nuxt 4 module wrapping `@localess/vue` (ADR 011): it reads the `localess` key of `nuxt.config.ts`, writes the public options to
+`runtimeConfig.public.localess` and the token to `runtimeConfig.localess`, calls `@localess/vue`'s `defineLocaless()`, generates the
+component registry from `componentsDir`, auto-imports the components and composables, provides `useLocalessServerClient()` through
+`#localess/server`, and adds a DevTools tab in development.
 
-Everything in [docs/vue.md](vue.md) still applies — the components, composables, and rich text
-renderer are `@localess/vue`'s. This document covers only the Nuxt layer.
+**The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/nuxt/docs/`](../packages/nuxt/docs),
+indexed by [`packages/nuxt/AGENTS.md`](../packages/nuxt/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
+copy:
 
-## Install
+| Topic                                                                                       | File                                                             |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Install, options, the token, runtime config variables                                       | [`setup.md`](../packages/nuxt/docs/setup.md)                     |
+| SSR, SSG and SPA, each with a complete example                                              | [`nuxt.md`](../packages/nuxt/docs/nuxt.md)                       |
+| `useLocalessServerClient()`, caching, slugs, locales, 404s, links, translations             | [`fetching.md`](../packages/nuxt/docs/fetching.md)               |
+| Registration, which schema a file serves, overrides, DevTools, rendering, schema components | [`components.md`](../packages/nuxt/docs/components.md)           |
+| `findLink`, `findReference`, `findAsset`, assets, rich text                                 | [`content-helpers.md`](../packages/nuxt/docs/content-helpers.md) |
+| Preview deployment, drafts, CSP, sync events                                                | [`visual-editor.md`](../packages/nuxt/docs/visual-editor.md)     |
+| Exports, auto-imports, every option                                                         | [`api-reference.md`](../packages/nuxt/docs/api-reference.md)     |
 
-```bash
-npm install @localess/nuxt
-```
+`node scripts/verify-agent-docs.mjs nuxt` (after `npm run build:nuxt`) fails when a link or anchor breaks, a doc file is missing from the
+index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.
 
-Requires Nuxt `^4.0.0`.
+The docs must stand alone: a Nuxt user may read them without `@localess/vue`'s, so they repeat what a Nuxt app needs of the components, rich
+text and sync API, and name `@localess/vue` rather than link into it. A change to those in `@localess/vue` usually needs a matching line
+here.
 
-## Configure
+## Source layout
 
-```typescript
-// nuxt.config.ts
-export default defineNuxtConfig({
-  modules: ['@localess/nuxt'],
-  localess: {
-    origin: 'https://my.localess.app',
-    spaceId: 'abc123',
-    token: process.env.LOCALESS_PUBLIC_TOKEN,
-    serverToken: process.env.LOCALESS_TOKEN,
-    componentsDir: '~/components/localess',
-    enableSync: true,
-    debug: false,
-  },
-});
-```
+| Path                    | What it is                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `src/module.ts`         | The module: validation, runtime config split, registry template, auto-imports, `#localess/server` alias, DevTools route |
+| `src/types.ts`          | `ModuleOptions`, `PublicModuleOptions`, `PrivateModuleOptions`                                                          |
+| `src/runtime/plugin.ts` | Calls `defineLocaless()` from `@localess/vue` with the public options and the generated registry                        |
+| `src/runtime/server/`   | `useLocalessServerClient()`, memoised per server process                                                                |
+| `src/registry.ts`       | Which components are registered: overrides, collisions, the build warning                                               |
+| `src/devtools.ts`       | The DevTools payload and page                                                                                           |
 
-There is no plugin file to write. If you previously had `plugins/localess.ts` calling
-`vueApp.use(Localess, ...)`, delete it — the module registers the plugin, and running both would
-initialise the client twice.
+Adding a module option step by step: [`packages/nuxt/CONTRIBUTING.md`](../packages/nuxt/CONTRIBUTING.md).
 
-## Options
+## Design decisions
 
-| Option | Type | Default | Runtime |
-|---|---|---|---|
-| `origin` | `string` | — (required) | public |
-| `spaceId` | `string` | — (required) | public |
-| `token` | `string?` | — | **public** — reaches the browser |
-| `serverToken` | `string?` | — | **private** — server only |
-| `componentsDir` | `string?` | `'~/components/localess'` | build time |
-| `componentNaming` | strategy name | `'exact'` | build time |
-| `devtools` | `boolean?` | `true` | dev only |
-| `components` | `Record<string, string>?` | `{}` | build time |
-| `enableSync` | `boolean?` | `false` | public |
-| `debug` | `boolean?` | `false` | public |
-| `cacheTTL` | `number \| false?` | — | private |
-
-Validation happens at build time, not at runtime: missing `origin` or `spaceId` fails the build, as
-does configuring neither token.
-
-## The token split
-
-Nuxt hands one config object to two runtimes, which makes it the framework where leaking a secret
-token is easiest. The module therefore takes **two differently-named tokens** rather than one token
-plus a mode flag:
-
-| | `token` | `serverToken` |
-|---|---|---|
-| Written to | `runtimeConfig.public.localess` | `runtimeConfig.localess` |
-| Reaches the browser | **yes** | no |
-| Read by | the Vue plugin, `useLocaless()` | `useLocalessServerClient()` |
-| Can read drafts | no | yes |
-
-Only put a token marked **public** in Localess into `token`. Public tokens are read-only and see
-published content and translations only. The module cannot detect a secret token placed in `token` —
-that is the one failure mode it cannot catch for you.
-
-Configure only `serverToken` and the module warns at build time that client-side fetching is
-disabled; `useLocaless()` then throws in the browser. That is a supported setup for apps that fetch
-everything server-side.
-
-Compare `@storyblok/nuxt`, which has a single `accessToken` and a boolean `enableServerClient` whose
-default (`false`) writes that token into the client bundle. The two-name split exists specifically
-to make that class of mistake unrepresentable. See
-[ADR 011](decisions/011-nuxt-module-depends-on-vue.md).
-
-## Components
-
-Every `.vue` file under `componentsDir` is registered automatically, keyed by its filename verbatim
-(`Page.vue` -> `Page`). `LocalessComponent` resolves by `data._schema`, which Localess reports
-exactly as the schema was named — so name the file after the schema and it resolves with no
-configuration.
-
-If your filenames and schema names follow different conventions, set `componentNaming` (see below)
-rather than renaming files.
-
-Override explicitly when the filename cannot match the schema name:
-
-```typescript
-localess: {
-  components: {
-    Page: 'blocks/CustomPage.vue',
-    Hero: 'blocks/Hero.vue#HeroBlock',
-  },
-}
-```
-
-Paths are relative to `componentsDir`; `#ExportName` selects a named export. Overrides win over
-discovered components. In `nuxt dev` the registry regenerates when a `.vue` file is added or removed
-under `componentsDir`.
-
-## Auto-imports
-
-Available without an import statement:
-
-- **Composables** — `useLocaless`, `useLocalessSync`, `useLocalessRichText`,
-  `useLocalessRichTextHtml`, `renderRichText`, `renderRichTextToHtml`, `localessEditable`,
-  `localessEditableField`
-- **Components** — `LocalessDocument`, `LocalessComponent`, `LocalessRichText`
-
-## Fetching server-side
-
-```typescript
-// server/api/content.ts
-import { useLocalessServerClient } from '#localess/server';
-import { LocalessApiError } from '@localess/vue';
-
-export default defineEventHandler(async event => {
-  const client = useLocalessServerClient();
-  try {
-    return await client.getContentBySlug('home', { locale: 'en' });
-  } catch (error) {
-    if (error instanceof LocalessApiError && error.status === 404) {
-      throw createError({ statusCode: 404, statusMessage: 'Not found' });
-    }
-    throw error;
-  }
-});
-```
-
-```vue
-<script setup lang="ts">
-const { data: content } = await useAsyncData('home', () => $fetch('/api/content'));
-</script>
-
-<template>
-  <LocalessDocument v-if="content" :document="content" />
-</template>
-```
-
-The client is memoised for the server process lifetime, so its in-memory cache is shared across
-requests. That is safe because every caller uses the same `serverToken` and therefore has identical
-permissions — unlike a cache shared between *different* tokens, which
-[ADR 003](decisions/003-ttl-cache-design.md) warns against.
-
-Calling `useLocalessServerClient()` in client code throws with a message naming the cause rather
-than silently returning an unauthenticated client.
-
-## Visual Editor
-
-`enableSync: true` loads the sync script, and edits in Localess Studio update the running app in
-`nuxt dev`. It only has an effect inside the Studio iframe, so leaving it on in production is
-harmless but pointless.
-
-## DevTools
-
-The module registers a **Localess** tab in Nuxt DevTools (`Shift + Alt + D`). It shows:
-
-- the resolved origin and space, with a link into Localess Studio
-- which token kinds are configured — **presence only, never the values**
-- the active `componentNaming` strategy and `componentsDir`
-- the component registry: every discovered file, the key it is registered under, and the key a
-  `_schema` must resolve to in order to match it
-
-That last table is the point. When a block silently renders nothing, the usual cause is a file name
-that does not reconcile with the schema name — the *Resolves as* column makes that visible instead of
-leaving you to infer it from a missing component.
-
-Colliding keys are called out explicitly, since only the first registration wins.
-
-Served from a dev-only route (`/__localess`) and re-read per request, so adding or removing a
-component is reflected without a restart. Never registered in a production build. Turn it off with
-`devtools: false`.
-
-## Reference
-
-| Export | From | Kind |
-|---|---|---|
-| default module | `@localess/nuxt` | Nuxt module |
-| `ModuleOptions` | `@localess/nuxt` | type |
-| `useLocalessServerClient()` | `#localess/server` | function |
-| `useLocalessServerClient()` | `@localess/nuxt/server` | function (same export, package subpath) |
-| `PublicModuleOptions`, `PrivateModuleOptions` | `@localess/nuxt` | type — the `runtimeConfig.public.localess` / `runtimeConfig.localess` shapes |
-
-## Component naming strategies
-
-A Localess schema can be named anything; every framework has its own file-naming convention. The
-`componentNaming` option reconciles them by normalizing **both** the registry key and the incoming
-`data._schema` before they are compared.
-
-| Strategy | `HeroBanner` / `hero-banner` / `hero_banner` -> |
-|---|---|
-| `exact` *(default)* | unchanged — matches only an identical spelling |
-| `camelCase` | `heroBanner` |
-| `PascalCase` | `HeroBanner` |
-| `kebab-case` | `hero-banner` |
-| `snake_case` | `hero_banner` |
-| `lowercase` | `herobanner` — separators dropped entirely |
-
-Every strategy except `exact` is case- and separator-insensitive, so they differ only in the shape of
-the key they produce, not in what they match.
-
-Name your component files after your schemas and the default `exact` works with no configuration.
-Reach for another strategy when the two conventions genuinely differ — e.g. schemas named
-`hero-banner` and files named `HeroBanner`.
-
-Under any strategy other than `exact`, two files that normalize to the same key (`HeroBanner` and
-`hero-banner` in one directory) collide; the SDK logs a warning naming both and keeps the first.
-
-See [ADR 012](decisions/012-component-naming-strategies.md).
-
-`componentNaming` is applied when the component registry is generated at build time, so it never
-reaches `runtimeConfig` and the runtime Vue plugin knows nothing about it. Strategy names only.
+- **One token, for the server.** `token` goes to the private runtime config only; `module.setup.test.ts` asserts nothing private reaches
+  `runtimeConfig.public`. The public `token` option of 4.x is gone (since 5.0.0): only an SPA (`ssr: false`, static host) creates its own
+  `localessClient()` in the browser, with a Public token. → [ADR 011](decisions/011-nuxt-module-depends-on-vue.md)
+- **The registry is generated with static imports**, not `import.meta.glob`: the glob that `@localess/vue/vite` emits resolves against the
+  Vite root, which differs between Nuxt's client and Nitro builds and cannot express a Windows absolute path.
+- **Components from the folder are matched by schema type name** (ADR 016,
+  [decisions/016-component-folders.md](decisions/016-component-folders.md)), as in `@localess/vue/vite`, and none of it reaches
+  `runtimeConfig`. The module also follows Nuxt's own conventions: aliases in `componentsDir`, `isIgnored()`, mode suffixes with
+  `createClientOnly` for `.client.vue`, and a `components:extend` hook that keeps the folder's files out of Nuxt's global components.
+- **The runtime plugin calls `defineLocaless()` on both sides**, with no token: it holds the component registry and the asset address.
+  Nitro's server routes do not run it, so there a URL comes from `useLocalessServerClient().assetLink()`, not `resolveAsset()`.
+- **`version` and `cacheTTL` apply to the server client alone**, from the private runtime config, which `NUXT_LOCALESS_VERSION` and
+  `NUXT_LOCALESS_CACHE_TTL` replace at run time: `nuxt-ssr` shows drafts from the same build that way. An unset `version` arrives as `''`
+  (Nuxt keeps every key overridable), so the server client passes on `'draft'` only.
+- **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
+  4.x.
+- **Not yet on nuxt.com/modules.** The `nuxt-module` keyword helps npm search only; the module list is changed by a pull request to
+  `nuxt/modules`, planned after 5.0.0 is published ([roadmap/nuxt-modules-listing.md](roadmap/nuxt-modules-listing.md)).

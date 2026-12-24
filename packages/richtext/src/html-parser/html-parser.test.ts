@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RichTextParseError } from '../parse-common';
-import { renderRichTextToHtml } from '../render-html';
-import { parseHtmlToRichText } from './index';
+import { RichTextParseError } from '../parse-common.js';
+import { renderRichTextToHtml } from '../render-html.js';
+import { parseHtmlToRichText } from './index.js';
 
 const parse = (html: string, options?: Parameters<typeof parseHtmlToRichText>[1]) => parseHtmlToRichText(html, options);
 const content = (html: string) => parse(html).doc.content ?? [];
@@ -135,6 +135,97 @@ describe('block nodes', () => {
   });
 });
 
+describe('loose text', () => {
+  const roundTrip = (html: string) => renderRichTextToHtml(parse(html).doc);
+  const noBareText = (html: string) => content(html).every(node => node.type !== 'text');
+
+  it.each([
+    ['inline content at the top level', 'hello <b>x</b>', '<p>hello <strong>x</strong></p>'],
+    ['inline elements with a space between them', '<b>a</b> <i>b</i>', '<p><strong>a</strong> <em>b</em></p>'],
+    ['text after a paragraph', '<p>a</p>b', '<p>a</p><p>b</p>'],
+    ['text around a paragraph', 'a<p>b</p>c', '<p>a</p><p>b</p><p>c</p>'],
+    ['text in sibling divs', '<div>a</div><div>b</div>', '<p>a</p><p>b</p>'],
+    ['text and a heading in a section', '<section>\n  <h2>T</h2>\n  text\n</section>', '<h2>T</h2><p>text</p>'],
+    ['text in divs in a list item', '<ul><li><div>a</div><div>b</div></li></ul>', '<ul><li><p>a</p><p>b</p></li></ul>'],
+    ['whitespace at the ends of loose text', ' <b>a</b> b ', '<p><strong>a</strong> b</p>'],
+  ])('wraps %s in paragraphs', (_label, html, expected) => {
+    expect(roundTrip(html)).toBe(expected);
+    expect(noBareText(html)).toBe(true);
+  });
+
+  it('gives each part of an unwrapped element a paragraph', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(roundTrip('<dl><dt>a</dt><dd>b</dd></dl>')).toBe('<p>a</p><p>b</p>');
+    expect(noBareText('<dl><dt>a</dt><dd>b</dd></dl>')).toBe(true);
+  });
+
+  it('does not wrap a block-level wrapper inside a paragraph', () => {
+    expect(roundTrip('<p>a<div>b</div>c</p>')).toBe('<p>abc</p>');
+  });
+
+  it('drops whitespace between blocks', () => {
+    expect(content('<p>a</p>\n  <p>b</p>\n')).toHaveLength(2);
+    expect(content('<b>a</b>\n')).toEqual([{ type: 'paragraph', content: [{ type: 'text', text: 'a', marks: [{ type: 'bold' }] }] }]);
+  });
+});
+
+describe('the content each node has in the editor', () => {
+  const roundTrip = (html: string) => renderRichTextToHtml(parse(html).doc);
+
+  it.each([
+    [
+      'a list item without an end tag',
+      '<ul><li>a<li>b<ul><li>c</ul></ul>',
+      '<ul><li><p>a</p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul>',
+    ],
+    ['a paragraph without an end tag', '<p>a<p>b', '<p>a</p><p>b</p>'],
+    [
+      'cells and rows without end tags',
+      '<table><tr><td>a<td>b<tr><td>c</table>',
+      '<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></tbody></table>',
+    ],
+    [
+      'content after a nested list',
+      '<ul><li>a<ul><li>b</li></ul>c</li><li>d</li></ul>',
+      '<ul><li><p>a</p><ul><li><p>b</p></li></ul><p>c</p></li><li><p>d</p></li></ul>',
+    ],
+    [
+      'content after nested marks and quotes',
+      '<blockquote><blockquote>a</blockquote><b>b<b>c</b>d</b></blockquote>',
+      '<blockquote><blockquote><p>a</p></blockquote><p><strong>bcd</strong></p></blockquote>',
+    ],
+    [
+      'a list next to the items of a list',
+      '<ul><li>a</li><ul><li>b</li></ul><li>c</li></ul>',
+      '<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ul>',
+    ],
+    ['text next to the items of a list', '<ul>a <b>b</b><li>c</li></ul>', '<ul><li><p>a <strong>b</strong></p></li><li><p>c</p></li></ul>'],
+    ['items without a list', '<li>a</li><li>b</li><p>c</p>', '<ul><li><p>a</p></li><li><p>b</p></li></ul><p>c</p>'],
+    ['a list in a paragraph', '<p>a<ul><li>b</li></ul>c</p>', '<p>a</p><ul><li><p>b</p></li></ul><p>c</p>'],
+    ['blocks in a heading', '<h1><p>a</p><p>b</p></h1>', '<h1>a<br>b</h1>'],
+    ['a link in a link', '<a href="/a">a<a href="/b">b</a></a>', '<p><a href="/a">a</a><a href="/b">b</a></p>'],
+    ['an empty list', 'a<ul></ul>', '<p>a</p>'],
+  ])('fits %s', (_label, html, expected) => {
+    expect(roundTrip(html)).toBe(expected);
+  });
+
+  it('starts a list item with a paragraph, which is not shown before another block', () => {
+    expect(parse('<ul><li><h2>a</h2></li><li></li></ul>').doc.content).toEqual([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [{ type: 'paragraph' }, { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'a' }] }],
+          },
+          { type: 'listItem', content: [{ type: 'paragraph' }] },
+        ],
+      },
+    ]);
+    expect(roundTrip('<ul><li><h2>a</h2></li></ul>')).toBe('<ul><li><h2>a</h2></li></ul>');
+  });
+});
+
 describe('marks', () => {
   const mark = (html: string) => (content(html)[0] as any).content[0].marks;
 
@@ -208,34 +299,36 @@ describe('href sanitization', () => {
 });
 
 describe('unsupported policy', () => {
-  const table = '<table><tr><td>cell</td></tr></table>';
+  const details = '<details><summary>more</summary></details>';
 
   it('unwraps by default, keeping the text', () => {
-    const { doc, unsupported } = parse(table);
+    const { doc, unsupported } = parse(details);
 
-    expect(renderRichTextToHtml(doc)).toContain('cell');
-    expect(unsupported.map(u => u.element)).toContain('table');
-    expect(unsupported.every(u => u.action === 'unwrapped')).toBe(true);
+    expect(renderRichTextToHtml(doc)).toBe('<p>more</p>');
+    expect(unsupported).toEqual([
+      { element: 'details', action: 'unwrapped', count: 1 },
+      { element: 'summary', action: 'unwrapped', count: 1 },
+    ]);
   });
 
   it('skips the element and its content with skip', () => {
-    const { doc, unsupported } = parse(table, { unsupported: 'skip' });
+    const { doc, unsupported } = parse(details, { unsupported: 'skip' });
 
-    expect(renderRichTextToHtml(doc)).not.toContain('cell');
-    expect(unsupported[0]).toEqual({ element: 'table', action: 'skipped', count: 1 });
+    expect(renderRichTextToHtml(doc)).toBe('');
+    expect(unsupported).toEqual([{ element: 'details', action: 'skipped', count: 1 }]);
   });
 
   it('throws with throw, naming the element', () => {
-    expect(() => parse(table, { unsupported: 'throw' })).toThrow(RichTextParseError);
-    expect(() => parse(table, { unsupported: 'throw' })).toThrow(/table/);
+    expect(() => parse(details, { unsupported: 'throw' })).toThrow(RichTextParseError);
+    expect(() => parse(details, { unsupported: 'throw' })).toThrow(/details/);
   });
 
   it('exposes the element on the error', () => {
     try {
-      parse(table, { unsupported: 'throw' });
+      parse(details, { unsupported: 'throw' });
       expect.unreachable('should have thrown');
     } catch (error) {
-      expect((error as RichTextParseError).element).toBe('table');
+      expect((error as RichTextParseError).element).toBe('details');
     }
   });
 
@@ -246,9 +339,9 @@ describe('unsupported policy', () => {
   });
 
   it('reports each element type separately', () => {
-    const { unsupported } = parse('<aside>a</aside><table><td>b</td></table>');
+    const { unsupported } = parse('<aside>a</aside><video>b</video>');
 
-    expect(unsupported.map(u => u.element).sort()).toEqual(['aside', 'table', 'td']);
+    expect(unsupported.map(u => u.element)).toEqual(['aside', 'video']);
   });
 
   it('is empty for fully representable input', () => {
@@ -274,9 +367,9 @@ describe('warnings', () => {
   it('warns separately for different element types', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    parse('<aside>a</aside><table>b</table>');
+    parse('<aside>a</aside><video>b</video>');
 
-    expect(warn.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it('resets between parses', () => {
@@ -319,5 +412,74 @@ describe('entities', () => {
     const marks = (content('<p><a href="/a?x=1&amp;y=2">x</a></p>')[0] as any).content[0].marks;
 
     expect(marks[0].attrs.href).toBe('/a?x=1&y=2');
+  });
+});
+
+describe('tables, images and line breaks', () => {
+  const shown = (html: string) => renderRichTextToHtml(parse(html).doc);
+
+  it('converts a table with its header, alignment and spans', () => {
+    const { doc, unsupported } = parse(
+      '<table><caption>Prices</caption><colgroup><col></colgroup><thead><tr><th align="RIGHT">a</th><th>b</th></tr></thead>' +
+        '<tfoot><tr><td colspan="2" style="color: red; text-align: center"><b>c</b></td></tr></tfoot></table>'
+    );
+
+    expect(renderRichTextToHtml(doc)).toBe(
+      '<p>Prices</p><table><thead><tr><th align="right">a</th><th>b</th></tr></thead>' +
+        '<tbody><tr><td colspan="2" align="center"><strong>c</strong></td></tr></tbody></table>'
+    );
+    expect(unsupported.map(u => u.element)).toEqual(['caption']);
+  });
+
+  it('gives every cell a paragraph, as the editor stores it', () => {
+    expect((parse('<table><tr><td>a</td><td></td></tr></table>').doc.content![0] as any).content[0].content).toEqual([
+      { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }] },
+      { type: 'tableCell', content: [{ type: 'paragraph' }] },
+    ]);
+  });
+
+  it('drops a table without cells', () => {
+    expect(parse('<p>a</p><table></table><table><tr></tr></table>').doc.content).toHaveLength(1);
+  });
+
+  it.each([
+    ['a table in a cell', '<table><tr><td>a<table><tr><td>b</td></tr></table></td></tr></table>', 2],
+    ['cells without a row', '<table><td>a</td><td>b</td></table>', 1],
+  ])('keeps the text of %s', (_label, html, tables) => {
+    expect(shown(html).match(/<table>/g)).toHaveLength(tables);
+    expect(shown(html)).toContain('b</td>');
+  });
+
+  it('closes a paragraph at a table, and ignores a cell outside one', () => {
+    expect(shown('<p>a<table><tr><td>b</td></tr></table>')).toBe('<p>a</p><table><tbody><tr><td>b</td></tr></tbody></table>');
+    expect(shown('<td>a</td><tr>b</tr>')).toBe('<p>a</p><p>b</p>');
+    expect(shown('<h1>a <table><tr><td>b</td></tr></table></h1>')).toBe('<h1>a b</h1>');
+  });
+
+  it('converts images, with the marks around them', () => {
+    expect(shown('<p>See <a href="/x"><img src="/a.png" alt="A" title="T" onerror="x"> it</a></p>')).toBe(
+      '<p>See <a href="/x"><img src="/a.png" alt="A" title="T"> it</a></p>'
+    );
+  });
+
+  it('puts an image outside a paragraph in one, as the editor stores it', () => {
+    expect(parse('<div><img src="/a.png" alt="A"></div>').doc.content).toEqual([
+      { type: 'paragraph', content: [{ type: 'image', attrs: { src: '/a.png', alt: 'A', title: null } }] },
+    ]);
+    expect(shown('<div><img src="/a.png" alt="A"></div>')).toBe('<img src="/a.png" alt="A">');
+    expect(shown('<img src="/a.png" alt="A"> <img src="/b.png" alt="B">')).toBe(
+      '<p><img src="/a.png" alt="A"> <img src="/b.png" alt="B"></p>'
+    );
+    expect(shown('text <img src="/a.png" alt="A">')).toBe('<p>text <img src="/a.png" alt="A"></p>');
+  });
+
+  it('shows the alt of an image with an unsafe src', () => {
+    expect(shown('<img src="java&#x09;script:alert(1)" alt="A">')).toBe('<p>A</p>');
+  });
+
+  it('converts line breaks, without the whitespace after them', () => {
+    expect(shown('<p>a<br>\n  <b>b</b><br/>c</p>')).toBe('<p>a<br><strong>b</strong><br>c</p>');
+    expect(shown('<div>a<br></div><br><div>b</div>')).toBe('<p>a</p><p>b</p>');
+    expect(shown('<pre><code>a<br>b</code></pre>')).toBe('<pre><code>a b</code></pre>');
   });
 });

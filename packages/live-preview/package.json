@@ -1,38 +1,40 @@
 {
   "name": "@localess/live-preview",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "Framework-neutral Visual Editor bridge for Localess — sync script loading, editable attributes, and editor events.",
   "keywords": [
     "localess",
-    "sdk",
-    "visual-editor",
+    "cms",
+    "headless-cms",
     "live-preview",
-    "javascript",
+    "visual-editor",
+    "visual-editing",
+    "preview",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/live-preview#readme",
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/live-preview"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "files": [
     "dist",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "default": "./dist/index.js"
     }
   },
   "private": false,
@@ -48,11 +50,7 @@
     "@localess/model": "*"
   },
   "devDependencies": {
-    "@types/node": "^24",
-    "happy-dom": "^20.9.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.16",
-    "vite-plugin-dts": "^5.0.0"
+    "happy-dom": "^20.14.6"
   },
   "engines": {
     "node": ">= 24.0.0"

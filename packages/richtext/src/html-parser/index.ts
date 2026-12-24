@@ -1,9 +1,9 @@
-import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common';
-import { tokensToNodes } from './to-model';
-import { tokenizeHtml } from './tokenizer';
+import { emptyDocument, type RichTextParseOptions, type RichTextParseResult, UnsupportedTracker } from '../parse-common.js';
+import { tokensToNodes } from './to-model.js';
+import { tokenizeHtml } from './tokenizer.js';
 
-export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common';
-export { RichTextParseError } from '../parse-common';
+export type { RichTextParseOptions, RichTextParseResult, RichTextUnsupportedPolicy, RichTextUnsupportedReport } from '../parse-common.js';
+export { RichTextParseError } from '../parse-common.js';
 
 /**
  * Parses an HTML string into a Localess rich text document.
@@ -16,11 +16,13 @@ export { RichTextParseError } from '../parse-common';
  * dependency.
  *
  * Supported: `p`, `h1`–`h6`, `ul`, `ol` (with `start`), `li`, `pre`/`code`
- * blocks (with `language-*`), and the marks `strong`/`b`, `em`/`i`,
- * `s`/`strike`/`del`, `u`, `code`, `a`. Structural wrappers such as `div` and
+ * blocks (with `language-*`), `blockquote`, `hr`, `table`, `img`, `br`, and the
+ * marks `strong`/`b`, `em`/`i`, `s`/`strike`/`del`, `u`, `code`, `a`. Structural wrappers such as `div` and
  * `span` are transparent; `script` and `style` are always dropped.
  *
- * Link hrefs pass through the same allowlist the renderer applies, so
+ * The document can be rendered, or stored in a rich text field.
+ *
+ * Link hrefs and image sources pass through the same allowlist the renderer applies, so
  * `javascript:` and `data:` become `""`.
  *
  * Never throws for malformed input — except under `unsupported: 'throw'`.

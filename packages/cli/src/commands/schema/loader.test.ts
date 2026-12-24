@@ -11,8 +11,8 @@ describe('isSchemaConfig', () => {
     expect(
       isSchemaConfig({
         schemas: [
-          { id: 'Button', type: 'NODE' },
-          { id: 'Kind', type: 'ENUM' },
+          { id: 'Button', type: 'node' },
+          { id: 'Kind', type: 'enum' },
         ],
       })
     ).toBe(true);
@@ -22,7 +22,7 @@ describe('isSchemaConfig', () => {
     expect(isSchemaConfig(null)).toBe(false);
     expect(isSchemaConfig({})).toBe(false);
     expect(isSchemaConfig({ schemas: 'nope' })).toBe(false);
-    expect(isSchemaConfig({ schemas: [{ id: 42, type: 'NODE' }] })).toBe(false);
+    expect(isSchemaConfig({ schemas: [{ id: 42, type: 'node' }] })).toBe(false);
     expect(isSchemaConfig({ schemas: [{ id: 'X1', type: 'WEIRD' }] })).toBe(false);
   });
 });
@@ -33,7 +33,7 @@ describe('loadSchemaConfig', () => {
     const entry = join(dir, 'index.ts');
     writeFileSync(
       entry,
-      `export const config = { schemas: [{ id: 'Button', type: 'NODE' as const, fields: [{ name: 'label', kind: 'TEXT' as const }] }] };`
+      `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
     );
     const config = await loadSchemaConfig(entry);
     expect(config.schemas[0].id).toBe('Button');
@@ -42,9 +42,13 @@ describe('loadSchemaConfig', () => {
   it('finds the default export when no named export matches', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'localess-schema-'));
     const entry = join(dir, 'default.ts');
-    writeFileSync(entry, `export default { schemas: [{ id: 'Page', type: 'ROOT' as const }] };`);
+    writeFileSync(entry, `export default { schemas: [{ id: 'Page', type: 'root' as const }] };`);
     const config = await loadSchemaConfig(entry);
     expect(config.schemas[0].id).toBe('Page');
+  });
+
+  it('names a missing entry file as it was given', async () => {
+    await expect(loadSchemaConfig('gone/schemas.ts')).rejects.toThrow(/^Schema file not found: gone\/schemas\.ts$/);
   });
 
   it('throws a helpful error when no config export exists', async () => {

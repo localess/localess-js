@@ -6,10 +6,11 @@
         @for (locale of LOCALES; track locale.id) {
           <li>
             <a
-              href="/{{locale.id}}"
+              [routerLink]="'/' + locale.id"
               [class]="localeLinkClass(locale.id)"
-              [attr.aria-current]="locale.id === currentLocale() ? 'page' : null">
-              {{locale.name}}
+              [attr.aria-current]="locale.id === currentLocale() ? 'page' : null"
+              [attr.data-e2e]="'locale-' + locale.id">
+              {{localeName(locale, loadedTranslations())}}
             </a>
           </li>
         }

@@ -1,0 +1,13 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+/** A `codeBlock` with its language as a caption. A syntax highlighter would take `text`, the code as one string. */
+export type Props = LocalessRichTextComponentProps['codeBlock'];
+
+const { language } = Astro.props;
+---
+
+<figure>
+  {language && <figcaption data-e2e="code-language">{language}</figcaption>}
+  <pre><code><slot /></code></pre>
+</figure>

@@ -1,6 +1,5 @@
 import { Directive, ElementRef, input, OnInit } from '@angular/core';
-
-import type { ContentDataSchema } from '../models';
+import type { ContentDataSchema } from '@localess/model';
 
 @Directive({
   selector: '[data-ll-id]',

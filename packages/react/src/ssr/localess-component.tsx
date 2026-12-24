@@ -1,8 +1,9 @@
+import type { Assets, ContentData, Links, References } from '@localess/model';
 import { forwardRef } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { getComponent, getFallbackComponent } from '../core/client';
-import { Assets, ContentData, Links, References } from '../core/models';
+import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+import { getComponent, getFallbackComponent } from '../core/client.js';
+import { MissingComponent } from '../core/components/missing-component.js';
 
 /**
  * Props for {@link LocalessServerComponent}.
@@ -12,7 +13,7 @@ import { Assets, ContentData, Links, References } from '../core/models';
 export type LocalessServerComponentProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**
@@ -30,6 +31,11 @@ export type LocalessServerComponentProps<T extends ContentData = ContentData> = 
    * Pass through to child components that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested blocks with `links`, to format dates and numbers.
+   */
+  locale?: string;
 };
 
 /**
@@ -41,7 +47,8 @@ export type LocalessServerComponentProps<T extends ContentData = ContentData> = 
  * - Server-side rendering where live editing is not needed
  *
  * Looks up `data._schema` in the component registry, renders the matched component,
- * falls back to the `fallbackComponent` if registered, or renders an inline error.
+ * falls back to the `fallbackComponent` if registered, or renders a message naming the missing component, and
+ * warns once per schema in the console.
  *
  * **No `'use client'` directive** — safe to render in React Server Components.
  * If you need live Visual Editor editing use {@link LocalessComponent} from
@@ -57,7 +64,7 @@ export type LocalessServerComponentProps<T extends ContentData = ContentData> = 
  * ```
  */
 export const LocalessServerComponent = forwardRef<HTMLElement, LocalessServerComponentProps>(
-  ({ data, assets, links, references, ...restProps }, ref) => {
+  ({ data, assets, links, references, locale, ...restProps }, ref) => {
     if (!data) {
       console.error('LocalessServerComponent property %cdata%c is not provided.', FONT_BOLD, FONT_NORMAL);
       return (
@@ -69,19 +76,16 @@ export const LocalessServerComponent = forwardRef<HTMLElement, LocalessServerCom
     // Find Component from Mapping
     const Comp = getComponent(data._schema);
     if (Comp) {
-      return <Comp ref={ref} data={data} assets={assets} links={links} references={references} {...restProps} />;
+      return <Comp ref={ref} data={data} assets={assets} links={links} references={references} locale={locale} {...restProps} />;
     }
     // Try to use Fallback Component
     const FallbackComponent = getFallbackComponent();
+    if (FallbackComponent === false) return null;
     if (FallbackComponent) {
-      return <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} {...restProps} />;
+      return (
+        <FallbackComponent ref={ref} data={data} assets={assets} links={links} references={references} locale={locale} {...restProps} />
+      );
     }
-    // Missing Configuration case
-    return (
-      <p>
-        <b>LocalessServerComponent</b> could not found component with key <b>{data._schema}</b>. <br />
-        Please check if your configuration is correct.
-      </p>
-    );
+    return <MissingComponent schema={data._schema} />;
   }
 );

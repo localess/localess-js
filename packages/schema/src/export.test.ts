@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
-import { toSchemaExport } from './export';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
+import { toSchemaExport } from './export.js';
 
 describe('toSchemaExport', () => {
   it('emits wire-shaped exports and preserves order', () => {
     const ButtonType = defineEnum({ id: 'ButtonType', values: [{ name: 'P', value: 'primary' }] });
     const Button = defineSchema({
       id: 'Button',
-      type: 'NODE',
+      type: 'node',
       displayName: 'Button',
-      fields: [{ name: 'kind', kind: 'OPTION', source: ButtonType }],
+      fields: [{ name: 'kind', kind: 'option', source: ButtonType }],
     });
     expect(toSchemaExport(defineConfig({ schemas: [Button, ButtonType] }))).toEqual([
-      { id: 'Button', type: 'NODE', displayName: 'Button', fields: [{ name: 'kind', kind: 'OPTION', source: 'ButtonType' }] },
-      { id: 'ButtonType', type: 'ENUM', values: [{ name: 'P', value: 'primary' }] },
+      { id: 'Button', type: 'node', displayName: 'Button', fields: [{ name: 'kind', kind: 'option', source: 'ButtonType' }] },
+      { id: 'ButtonType', type: 'enum', values: [{ name: 'P', value: 'primary' }] },
     ]);
   });
 
   it('drops undefined-valued keys', () => {
-    const Bare = defineSchema({ id: 'Bare', type: 'NODE', displayName: undefined });
+    const Bare = defineSchema({ id: 'Bare', type: 'node', displayName: undefined });
     const [exported] = toSchemaExport(defineConfig({ schemas: [Bare] }));
     expect('displayName' in exported).toBe(false);
     expect('fields' in exported).toBe(false);
@@ -28,11 +28,11 @@ describe('toSchemaExport', () => {
   it('round-trips through JSON unchanged', () => {
     const Page = defineSchema({
       id: 'Page',
-      type: 'ROOT',
+      type: 'root',
       previewField: 'title',
       fields: [
-        { name: 'title', kind: 'TEXT', required: true, translatable: true, maxLength: 50 },
-        { name: 'blocks', kind: 'SCHEMAS', schemas: ['Button'] },
+        { name: 'title', kind: 'text', required: true, translatable: true, maxLength: 50 },
+        { name: 'blocks', kind: 'schemas', schemas: ['Button'] },
       ],
     });
     const exported = toSchemaExport(defineConfig({ schemas: [Page] }));

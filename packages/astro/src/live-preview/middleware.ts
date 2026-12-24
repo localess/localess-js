@@ -2,10 +2,12 @@ import { defineMiddleware } from 'astro/middleware';
 // @ts-expect-error — resolved by vite-plugin-localess-options at the consumer's build time, not this package's own build.
 import options from 'virtual:localess-options';
 
+import type { LiveEdit } from '../models/index.js';
+
 /**
  * Intercepts Visual Editor live-preview POST requests (sent by `handleLocalessMessage`)
- * and stashes the draft content, with the id of the document it belongs to, into
- * `context.locals._localess_preview_data` so page
+ * and stashes the latest edit of each document, by document id, into
+ * `context.locals._localess_preview_edits` so page
  * frontmatter can prefer it over a fresh API fetch — see `getLivePayload`.
  *
  * Validates the request is same-origin (`Sec-Fetch-Site: same-origin`, set automatically
@@ -25,8 +27,11 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     if (sameOrigin && expectedSpaceId) {
       try {
         const body = await request.clone().json();
-        if (body?.spaceId === expectedSpaceId && typeof body?.documentId === 'string' && body?.data) {
-          locals._localess_preview_data = { documentId: body.documentId, data: body.data };
+        if (body?.spaceId === expectedSpaceId && isRecord(body?.edits)) {
+          const edits = Object.fromEntries(Object.entries(body.edits).filter((entry): entry is [string, LiveEdit] => isLiveEdit(entry[1])));
+          if (Object.keys(edits).length > 0) {
+            locals._localess_preview_edits = edits;
+          }
         }
       } catch (error) {
         console.error('[Localess] Error reading live-preview request body:', error);
@@ -35,3 +40,15 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
   }
   return next();
 });
+
+function isLiveEdit(value: unknown): value is LiveEdit {
+  return (
+    isRecord(value) &&
+    isRecord(value['data']) &&
+    [value['links'], value['references'], value['assets']].every(map => map === undefined || isRecord(map))
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

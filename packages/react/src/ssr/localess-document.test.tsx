@@ -1,13 +1,17 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { localessInit } from '../core/client';
-import { LocalessServerDocument } from './localess-document';
+import { defineLocaless } from '../core/client.js';
+import { LocalessServerDocument } from './localess-document.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 function Page({ data }: any) {
   return <p>{data.title}</p>;
+}
+
+function DatedPage({ data, locale }: any) {
+  return <p>{`${data.title} (${locale})`}</p>;
 }
 
 describe('LocalessServerDocument', () => {
@@ -16,11 +20,19 @@ describe('LocalessServerDocument', () => {
   });
 
   it('renders the registered component using document.data', () => {
-    localessInit({ ...baseOptions, components: { page: Page } });
+    defineLocaless({ ...baseOptions, components: { page: Page } });
 
     render(<LocalessServerDocument document={{ _id: 'c1', _schema: 'page', data: { _schema: 'page', title: 'Hello' } } as any} />);
 
     expect(screen.getByText('Hello')).toBeDefined();
+  });
+
+  it('passes document.locale to the component', () => {
+    defineLocaless({ ...baseOptions, components: { page: DatedPage } });
+
+    render(<LocalessServerDocument document={{ id: 'c1', locale: 'de', data: { _schema: 'page', title: 'Hello' } } as any} />);
+
+    expect(screen.getByText('Hello (de)')).toBeDefined();
   });
 
   it('renders an inline error when document.data is missing', () => {

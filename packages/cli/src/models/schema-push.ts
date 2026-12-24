@@ -1,30 +1,24 @@
-import type { SchemaExport } from './';
+import type { SchemaExport } from '@localess/model';
 
-/** Push mode: upsert never deletes; sync additionally deletes schemas absent from the payload. */
-export type SchemaPushType = 'upsert' | 'sync';
-
+/** Body of `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). */
 export interface SchemaPushRequest {
-  dryRun?: boolean;
-  type: SchemaPushType;
   schemas: SchemaExport[];
 }
 
 export interface SchemaPushCounts {
   created: number;
   updated: number;
-  deleted: number;
   unchanged: number;
 }
 
+/** Schema names, in the order of the push. */
 export interface SchemaPushIds {
   created: string[];
   updated: string[];
-  deleted: string[];
 }
 
 export interface SchemaPushResponse {
   message: string;
   counts: SchemaPushCounts;
   ids: SchemaPushIds;
-  dryRun?: boolean;
 }

@@ -11,6 +11,7 @@ export * from './localess.components';
 export * from './localess.config';
 export * from './localess.providers';
 export type * from './models';
+export { LocalessApiError, LocalessNetworkError } from './models';
 export * from './pipes/asset.pipe';
 export * from './pipes/link.pipe';
 export * from './pipes/rich-text.pipe';
@@ -23,3 +24,17 @@ export * from './services/sync.service';
 export * from './services/translation.service';
 export * from './utils';
 export * from '@localess/client';
+export type * from '@localess/model';
+/*
+ * Named, so they take precedence over the deprecated re-exports of the same names that `export *` brings in.
+ */
+export type { EventCallback, EventToApp, EventToAppOf, EventToAppType, LiveEdit, LocalessSync } from '@localess/live-preview';
+export {
+  applyLiveEdit,
+  isBrowser,
+  isIframe,
+  isServer,
+  loadLocalessSync,
+  localessEditable,
+  localessEditableField,
+} from '@localess/live-preview';

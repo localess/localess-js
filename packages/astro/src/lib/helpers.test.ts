@@ -1,39 +1,55 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyLiveEdit } from '@localess/live-preview';
+import type { Content } from '@localess/model';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getLivePayload, getLocalessClient, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './helpers';
-
-describe('getLocalessClient', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
-    vi.restoreAllMocks();
-  });
-
-  it('throws when no client has been initialized', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => getLocalessClient()).toThrow('[Localess] No client found.');
-  });
-
-  it('returns the client set on globalThis by virtual:localess-init', () => {
-    const fakeClient = { getContentBySlug: vi.fn() } as any;
-    (globalThis as any).localessClientInstance = fakeClient;
-
-    expect(getLocalessClient()).toBe(fakeClient);
-  });
-});
+import { getLivePayload, resolveAsset, resolveAssetDownload, resolveAssetOriginal } from './helpers.js';
 
 describe('getLivePayload', () => {
-  it('returns the preview data for the edited document', async () => {
-    const data = { _id: '1', _schema: 'page' };
-    const result = await getLivePayload({ locals: { _localess_preview_data: { documentId: 'doc-1', data } } }, 'doc-1');
+  it('returns the edit of the document, with its links, references and assets', async () => {
+    const edit = { data: { _id: '1', _schema: 'page' }, links: { l1: { id: 'l1' } as any }, references: {}, assets: {} };
+    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': edit } } }, 'doc-1');
 
-    expect(result).toEqual({ data });
+    expect(result).toEqual(edit);
   });
 
-  it('returns an empty object for another document on the same page', async () => {
+  it('returns an edit applyLiveEdit takes once its data is checked, as a page does', async () => {
+    type Page = { _id: string; _schema: 'page'; title: string };
+    const content = { id: 'doc-1', data: { _id: '1', _schema: 'page', title: 'Old' }, links: {} } as Content<Page>;
+    const links = { l1: { id: 'l1' } as any };
+    const locals = { _localess_preview_edits: { 'doc-1': { data: { _id: '1', _schema: 'page', title: 'New' }, links, assets: {} } } };
+
+    const preview = await getLivePayload<Page>({ locals }, content.id);
+    const shown: Content<Page> = preview.data ? applyLiveEdit(content, preview) : content;
+
+    expect(shown).toEqual({ id: 'doc-1', data: { _id: '1', _schema: 'page', title: 'New' }, links });
+  });
+
+  it('returns the preview data of each edited document on the same page', async () => {
+    const page = { _id: '1', _schema: 'page' };
+    const header = { _id: '2', _schema: 'header' };
+    const locals = { _localess_preview_edits: { 'doc-1': { data: page }, header: { data: header } } };
+
+    expect(await getLivePayload({ locals }, 'doc-1')).toEqual({ data: page });
+    expect(await getLivePayload({ locals }, 'header')).toEqual({ data: header });
+  });
+
+  it('returns an empty object for a document the editor has not edited', async () => {
     const data = { _id: '1', _schema: 'page' };
-    const result = await getLivePayload({ locals: { _localess_preview_data: { documentId: 'doc-1', data } } }, 'header');
+    const result = await getLivePayload({ locals: { _localess_preview_edits: { 'doc-1': { data } } } }, 'header');
 
     expect(result).toEqual({});
+  });
+
+  it('returns an empty object for an id that only an object prototype has', async () => {
+    const result = await getLivePayload({ locals: { _localess_preview_edits: {} } }, 'constructor');
+
+    expect(result).toEqual({});
+  });
+
+  it('takes the locals of a site that declares its own App.Locals', async () => {
+    const locals: { startedAt: number } = { startedAt: 1 };
+
+    expect(await getLivePayload({ locals }, 'doc-1')).toEqual({});
   });
 
   it('returns an empty object when locals has no preview data', async () => {
@@ -43,53 +59,39 @@ describe('getLivePayload', () => {
   });
 });
 
-describe('resolveAsset', () => {
+describe('asset URLs', () => {
+  const asset = { kind: 'asset' as const, uri: 'a/b' };
+  const base = 'https://cms.example.com/api/cdn/v1/spaces/space-1/assets/';
+
+  beforeEach(() => {
+    vi.stubGlobal('__LOCALESS_ASTRO_ASSET_PATH__', base);
+  });
+
   afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+    vi.unstubAllGlobals();
   });
 
-  it("delegates to the client's assetLink method", () => {
-    const assetLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png?w=200');
-    (globalThis as any).localessClientInstance = { assetLink };
-
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
-    const url = resolveAsset(asset, { w: 200 });
-
-    expect(assetLink).toHaveBeenCalledWith(asset, { w: 200 });
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png?w=200');
-  });
-});
-
-describe('resolveAssetOriginal', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+  it('point to the space of the integration', () => {
+    expect(resolveAsset(asset)).toBe(`${base}a%2Fb`);
+    expect(resolveAsset(asset, { w: 800 })).toBe(`${base}a%2Fb?w=800`);
+    expect(resolveAssetOriginal(asset)).toBe(`${base}a%2Fb/original`);
+    expect(resolveAssetDownload(asset)).toBe(`${base}a%2Fb/download`);
   });
 
-  it("delegates to the client's assetOriginalLink method", () => {
-    const assetOriginalLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/original');
-    (globalThis as any).localessClientInstance = { assetOriginalLink };
-
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
-    const url = resolveAssetOriginal(asset);
-
-    expect(assetOriginalLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/original');
-  });
-});
-
-describe('resolveAssetDownload', () => {
-  afterEach(() => {
-    delete (globalThis as any).localessClientInstance;
+  it.each([undefined, { kind: 'asset' }, { kind: 'asset', uri: '' }])('are empty for an empty field: %o', empty => {
+    expect(resolveAsset(empty as any)).toBe('');
+    expect(resolveAsset(empty as any, { w: 800 })).toBe('');
+    expect(resolveAssetOriginal(empty as any)).toBe('');
+    expect(resolveAssetDownload(empty as any)).toBe('');
   });
 
-  it("delegates to the client's assetDownloadLink method", () => {
-    const assetDownloadLink = vi.fn().mockReturnValue('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/download');
-    (globalThis as any).localessClientInstance = { assetDownloadLink };
+  it('refuse a size that is not a whole number in range', () => {
+    expect(() => resolveAsset(asset, { w: 0 })).toThrow(TypeError);
+  });
 
-    const asset = { kind: 'ASSET' as const, uri: 'logo.png' };
-    const url = resolveAssetDownload(asset);
+  it('are empty without the integration', () => {
+    vi.unstubAllGlobals();
 
-    expect(assetDownloadLink).toHaveBeenCalledWith(asset);
-    expect(url).toBe('https://cms.example.com/api/v1/spaces/space-1/assets/logo.png/download');
+    expect(resolveAsset(asset)).toBe('');
   });
 });

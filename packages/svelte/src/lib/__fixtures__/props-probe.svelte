@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Assets, ContentDataSchema, Links, References } from '../models';
+  import type { Assets, ContentDataSchema, Links, References } from '@localess/model';
 
   let { data, assets, links, references }: { data: ContentDataSchema; assets?: Assets; links?: Links; references?: References } =
     $props();

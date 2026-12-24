@@ -46,6 +46,38 @@ jobs:
       - name: Build all packages
         run: npm run build
 
+      # The packages against a mock of the Localess API (e2e/): no real space, no token, no network.
+      # After the build, since the tests import each package's dist.
+      - name: E2E against the mock Localess API
+        run: npm run test:e2e
+
+      # Builds every playground, the way a user's app builds the packages, against the same mock:
+      # checks each build, the pages the static ones prerender, and that no file a browser loads
+      # holds the mock's Preview token. After the build, since the playgrounds use each package's dist.
+      - name: Playgrounds against the mock Localess API
+        run: npm run test:playgrounds -- --faults
+
+      # Playwright's advice is to install the browser on each run rather than cache it: restoring takes about as long, and
+      # the system libraries it needs on Linux are not cacheable. Only Chromium's headless shell, the one the tests run.
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Opens the playgrounds the previous step built in Chromium (e2e/browser/), each served the way it is deployed:
+      # hydration with no second read of Localess, client-side navigation, images, Localess failing in the browser,
+      # and the Visual Editor's live edits in an iframe. No request may carry the mock's Preview token.
+      - name: Playgrounds in a browser
+        run: npm run test:browser
+
+      - name: Upload the browser tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results-${{ github.job }}
+          path: e2e/browser/.results/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
       # test:coverage, not test: it runs the same suites and additionally enforces the per-package
       # coverage thresholds, so this one step subsumes everything build.yml checked on push.
       - name: Test all packages with coverage thresholds
@@ -59,6 +91,15 @@ jobs:
       # TypeScript with no entry points and still passed everything else.
       - name: Pack smoke test
         run: node scripts/pack-smoke-test.mjs
+
+      # The agent docs packages ship (ADR 014): links, index, byte budget, every export documented.
+      # After the build, since it reads each entry point's .d.ts.
+      - name: Agent docs
+        run: node scripts/verify-agent-docs.mjs
+
+      # Type-checks the code examples of the docs, READMEs and upgrade guide against the built packages.
+      - name: Doc examples
+        run: npm run test:docs
 
       - name: Publish all packages to npm
         run: |
@@ -170,6 +211,38 @@ jobs:
       - name: Build all packages
         run: npm run build
 
+      # The packages against a mock of the Localess API (e2e/): no real space, no token, no network.
+      # After the build, since the tests import each package's dist.
+      - name: E2E against the mock Localess API
+        run: npm run test:e2e
+
+      # Builds every playground, the way a user's app builds the packages, against the same mock:
+      # checks each build, the pages the static ones prerender, and that no file a browser loads
+      # holds the mock's Preview token. After the build, since the playgrounds use each package's dist.
+      - name: Playgrounds against the mock Localess API
+        run: npm run test:playgrounds -- --faults
+
+      # Playwright's advice is to install the browser on each run rather than cache it: restoring takes about as long, and
+      # the system libraries it needs on Linux are not cacheable. Only Chromium's headless shell, the one the tests run.
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Opens the playgrounds the previous step built in Chromium (e2e/browser/), each served the way it is deployed:
+      # hydration with no second read of Localess, client-side navigation, images, Localess failing in the browser,
+      # and the Visual Editor's live edits in an iframe. No request may carry the mock's Preview token.
+      - name: Playgrounds in a browser
+        run: npm run test:browser
+
+      - name: Upload the browser tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results-${{ github.job }}
+          path: e2e/browser/.results/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
       # test:coverage, not test: it runs the same suites and additionally enforces the per-package
       # coverage thresholds, so this one step subsumes everything build.yml checked on push.
       - name: Test all packages with coverage thresholds
@@ -184,7 +257,33 @@ jobs:
       - name: Pack smoke test
         run: node scripts/pack-smoke-test.mjs
 
+      # The agent docs packages ship (ADR 014): links, index, byte budget, every export documented.
+      # After the build, since it reads each entry point's .d.ts.
+      - name: Agent docs
+        run: node scripts/verify-agent-docs.mjs
+
+      # Type-checks the code examples of the docs, READMEs and upgrade guide against the built packages.
+      - name: Doc examples
+        run: npm run test:docs
+
+      # Runs of two pushes can finish in either order, and the last `npm publish --tag dev` decides what
+      # `dev` points to. Only dev's latest commit is published, so an older run, or a rerun of one, never
+      # moves the tag back. Not a `concurrency` group: the latest push would wait for the runs before it,
+      # and cancelling those could stop one halfway through its packages.
+      - name: Check that this is dev's latest commit
+        id: latest
+        run: |
+          LATEST=$(git ls-remote --exit-code origin refs/heads/dev | cut -f1)
+          if [ "$LATEST" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Snapshot not published::dev is at ${LATEST} now; the run of that commit publishes."
+          fi
+        shell: bash
+
       - name: Publish all packages to npm with tag 'dev'
+        if: steps.latest.outputs.publish == 'true'
         run: |
           for pkgdir in packages/*/; do
             if grep -q '"private"\s*:\s*true' "${pkgdir}package.json"; then

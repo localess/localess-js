@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { handleLocalessMessage } from './handle-localess-message';
+let handleLocalessMessage: typeof import('./handle-localess-message.js').handleLocalessMessage;
 
 describe('handleLocalessMessage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ handleLocalessMessage } = await import('./handle-localess-message.js'));
     vi.useFakeTimers();
     document.body.innerHTML = '<div data-ll-id="1" data-ll-schema="page">Old</div>';
   });
@@ -49,8 +51,52 @@ describe('handleLocalessMessage', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://example.com/',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ documentId: 'doc-1', data, spaceId: 'space-1' }) })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ edits: { 'doc-1': { data } }, spaceId: 'space-1' }) })
     );
+  });
+
+  it('sends the latest edits of every document edited since the page loaded', async () => {
+    (window as any).__localessSpaceId = 'space-1';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('<div data-ll-id="1" data-ll-schema="page">New</div>', { status: 200 }));
+    vi.stubGlobal('location', { ...window.location, href: 'https://example.com/' });
+
+    const typed = { _id: '1', _schema: 'page', title: 'Typed' };
+    const changed = { _id: '1', _schema: 'page', title: 'Changed' };
+    const header = { _id: '2', _schema: 'header', title: 'Header' };
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: typed } as any);
+    await handleLocalessMessage({ type: 'change', documentId: 'doc-1', data: changed } as any);
+    await vi.advanceTimersByTimeAsync(500);
+    await handleLocalessMessage({ type: 'input', documentId: 'header', data: header } as any);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchSpy.mock.calls[0][1]!.body as string)).toEqual({ edits: { 'doc-1': { data: changed } }, spaceId: 'space-1' });
+    expect(JSON.parse(fetchSpy.mock.calls[1][1]!.body as string)).toEqual({
+      edits: { 'doc-1': { data: changed }, header: { data: header } },
+      spaceId: 'space-1',
+    });
+  });
+
+  it('sends the links, references and assets of an edit, and those of the edit before when it has none', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('<p></p>', { status: 200 }));
+    vi.stubGlobal('location', { ...window.location, href: 'https://example.com/' });
+    const maps = { links: { l1: { id: 'l1' } }, references: { r1: { id: 'r1' } }, assets: { a1: { id: 'a1' } } };
+    const empty = { links: {}, references: {}, assets: {} };
+
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'First' }, ...maps } as any);
+    await vi.advanceTimersByTimeAsync(500);
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'Second' } } as any);
+    await vi.advanceTimersByTimeAsync(500);
+    await handleLocalessMessage({ type: 'input', documentId: 'doc-1', data: { title: 'Third' }, ...empty } as any);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(fetchSpy.mock.calls.map(call => JSON.parse(call[1]!.body as string).edits)).toEqual([
+      { 'doc-1': { data: { title: 'First' }, ...maps } },
+      { 'doc-1': { data: { title: 'Second' }, ...maps } },
+      { 'doc-1': { data: { title: 'Third' }, ...empty } },
+    ]);
   });
 
   it('morphdom-patches the DOM with the response body, keyed by data-ll-id', async () => {

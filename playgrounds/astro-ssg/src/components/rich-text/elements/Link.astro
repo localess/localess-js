@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['link'];
+
+const { href, target, rel } = Astro.props;
+---
+
+<a data-override="link" {href} {target} {rel} class="font-semibold"><slot /></a>

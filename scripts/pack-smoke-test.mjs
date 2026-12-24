@@ -13,12 +13,19 @@
  * `module`, `typings` or `exports` at all: it installed cleanly and then failed at
  * `ERR_MODULE_NOT_FOUND` on first import. Nothing in lint, build, test or the manifest checks
  * looks at the tarball, so nothing caught it. Run it after the build, before publishing.
+ *
+ * It also requires the agent docs (ADR 014) and `LICENSE`, which npm adds only from the package's
+ * own folder, not from the monorepo root, and rejects a tarball that ships a bundled copy of a dependency, or imports a
+ * package its manifest does not declare.
  */
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import ts from 'typescript';
 
 import { resolvePublishDir } from './verify-publish-manifests.mjs';
 
@@ -26,7 +33,21 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const ENTRY_FIELDS = ['main', 'module', 'browser', 'svelte', 'types', 'typings'];
 
-const REQUIRED_FILES = ['SKILL.md'];
+/**
+ * The agent docs a tarball must hold (ADR 014): `AGENTS.md` and every `docs/*.md` for a package that has moved to
+ * them; `SKILL.md` for one that has not.
+ */
+export function requiredAgentFiles(packageDir) {
+  if (!existsSync(resolve(packageDir, 'AGENTS.md'))) return ['SKILL.md'];
+  const docsDir = resolve(packageDir, 'docs');
+  const docs = existsSync(docsDir)
+    ? readdirSync(docsDir, { recursive: true })
+        .map(name => String(name).split(sep).join('/'))
+        .filter(name => name.endsWith('.md'))
+        .map(name => `docs/${name}`)
+    : [];
+  return ['AGENTS.md', ...docs.sort()];
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -132,6 +153,44 @@ export function packedFiles(publishDir) {
 }
 
 /**
+ * Lists the tarball files that are a copy of another package. A `preserveModules` build writes a dependency it was not
+ * told to leave external under `node_modules/` (`dist/node_modules/morphdom/…`) or, for a workspace package, under that
+ * package's own `dist/` (`dist/model/dist/index.js`). The app then loads two copies, and the package's
+ * `dependencies` entry no longer decides which version runs.
+ *
+ * @param {Iterable<string>} files Paths as `npm pack` reports them.
+ * @returns {string[]}
+ */
+export function bundledDependencyFiles(files) {
+  return [...files].filter(path => /(^|\/)node_modules\//.test(path) || /^dist\/(.+\/)?dist\//.test(path));
+}
+
+/**
+ * Lists the packages a tarball's JavaScript imports that its manifest declares neither as a dependency nor as a peer.
+ * npm usually hoists such a package within reach, which hides the mistake here: `@localess/nuxt` imported `h3` that
+ * way, and failed to load under pnpm with `hoist: false`. Relative, `#` and `scheme:` specifiers name no package.
+ *
+ * @param {Record<string, unknown>} manifest Parsed package.json.
+ * @param {Iterable<{ path: string, code: string }>} sources The tarball's `.js` and `.mjs` files.
+ * @returns {{ name: string, path: string }[]} Each undeclared package once, with the first file that imports it.
+ */
+export function undeclaredImports(manifest, sources) {
+  const declared = new Set([manifest.name, ...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})]);
+  const undeclared = new Map();
+  for (const { path, code } of sources) {
+    for (const { fileName: specifier } of ts.preProcessFile(code, true, true).importedFiles) {
+      if (/^[./#]/.test(specifier) || specifier.includes(':') || isBuiltin(specifier)) continue;
+      const name = specifier
+        .split('/')
+        .slice(0, specifier.startsWith('@') ? 2 : 1)
+        .join('/');
+      if (!declared.has(name) && !undeclared.has(name)) undeclared.set(name, path);
+    }
+  }
+  return [...undeclared].map(([name, path]) => ({ name, path }));
+}
+
+/**
  * Collects every way a package's tarball would fail a consumer.
  *
  * @param {string} root Absolute path to the monorepo root.
@@ -168,7 +227,8 @@ export function packSmokeTest(root) {
       );
     }
 
-    if (types.length === 0) {
+    const importable = targets.some(t => !t.label.startsWith('bin') && !t.path.endsWith('package.json'));
+    if (importable && types.length === 0) {
       problems.push(`${name} — ships no type declarations (no types, typings or exports types condition).`);
     }
 
@@ -178,10 +238,29 @@ export function packSmokeTest(root) {
       }
     }
 
-    for (const required of REQUIRED_FILES) {
+    if (!files.has('LICENSE')) {
+      problems.push(`${name} — LICENSE is not in the tarball. The MIT license must ship with every copy.`);
+    }
+
+    for (const required of requiredAgentFiles(packageDir)) {
       if (!files.has(required)) {
         problems.push(`${name} — ${required} is not in the tarball. It ships to downstream AI agents.`);
       }
+    }
+
+    const bundled = bundledDependencyFiles(files);
+    if (bundled.length > 0) {
+      problems.push(
+        `${name} — ships a bundled copy of a dependency (${bundled.slice(0, 3).join(', ')}${bundled.length > 3 ? ', …' : ''}). ` +
+          `Add it to the build's external list.`,
+      );
+    }
+
+    const sources = [...files]
+      .filter(path => /\.m?js$/.test(path))
+      .map(path => ({ path, code: readFileSync(resolve(publishDir, path), 'utf-8') }));
+    for (const undeclared of undeclaredImports(manifest, sources)) {
+      problems.push(`${name} — ${undeclared.path} imports "${undeclared.name}", which is in neither dependencies nor peerDependencies.`);
     }
 
     summary.push({ name, files: files.size, runtime: runtime.length, types: types.length });

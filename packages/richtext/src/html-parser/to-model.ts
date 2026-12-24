@@ -1,7 +1,9 @@
-import { sanitizeUrl } from '../escape';
-import type { LocalessRichTextMark, LocalessRichTextNode } from '../model';
-import { type UnsupportedTracker } from '../parse-common';
-import { type HtmlToken } from './tokenizer';
+import { addMark, withRequiredBlocks } from '../editor-shape.js';
+import { sanitizeUrl } from '../escape.js';
+import { isInlineNode } from '../inline-nodes.js';
+import type { LocalessRichTextMark, LocalessRichTextNode, LocalessRichTextTableCellAttrs } from '../model.js';
+import { type UnsupportedTracker } from '../parse-common.js';
+import { type HtmlToken } from './tokenizer.js';
 
 /** Tag → mark, the inverse of `MARK_RENDER_MAP`. `b`/`i`/`del`/`s` are accepted as aliases. */
 const MARK_TAGS: Record<string, LocalessRichTextMark['type']> = {
@@ -25,11 +27,52 @@ const BLOCK_TAGS = new Set(['p', 'ul', 'ol', 'li', 'pre', 'blockquote', ...Objec
 /** Nodes whose content is inline only — a `horizontalRule` cannot live inside them. */
 const INLINE_CONTAINERS = new Set<LocalessRichTextNode['type']>(['paragraph', 'heading', 'codeBlock']);
 
-/** Nodes that hold blocks, so bare text inside them is wrapped in a paragraph. */
-const BLOCK_CONTAINERS = new Set<LocalessRichTextNode['type']>(['listItem', 'blockquote']);
+/** The parts of a table the model represents. */
+const TABLE_TAGS: Record<string, LocalessRichTextNode['type']> = {
+  table: 'table',
+  tr: 'tableRow',
+  th: 'tableHeader',
+  td: 'tableCell',
+};
 
 /** Tags that carry no meaning of their own — their children are simply kept. */
-const TRANSPARENT_TAGS = new Set(['html', 'body', 'head', 'div', 'section', 'article', 'main', 'span', 'font', 'tbody', 'thead']);
+const TRANSPARENT_TAGS = new Set(['html', 'body', 'head', 'div', 'section', 'article', 'main', 'span', 'font', 'tbody', 'thead', 'tfoot']);
+
+/**
+ * Tags whose content a browser lays out as a block of its own. When one is unwrapped outside an
+ * inline-only node, its loose text becomes a paragraph of its own, so `<div>a</div><div>b</div>`
+ * gives two paragraphs, not `ab`.
+ */
+const BLOCK_LEVEL_TAGS = new Set([
+  'html',
+  'body',
+  'div',
+  'section',
+  'article',
+  'main',
+  'header',
+  'footer',
+  'nav',
+  'aside',
+  'address',
+  'figure',
+  'figcaption',
+  'table',
+  'caption',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'td',
+  'th',
+  'dl',
+  'dt',
+  'dd',
+  'form',
+  'fieldset',
+  'details',
+  'summary',
+]);
 
 /** Tags dropped entirely, content and all, regardless of policy. */
 const DROPPED_TAGS = new Set(['script', 'style', 'title', 'meta', 'link', 'base', 'noscript']);
@@ -61,10 +104,26 @@ function linkMark(attrs: Record<string, string>): LocalessRichTextMark {
   };
 }
 
+function tableCellAttrs(attrs: Record<string, string>): LocalessRichTextTableCellAttrs {
+  const align = /(?:^|;)\s*text-align\s*:\s*(left|center|right)\b/i.exec(attrs.style ?? '')?.[1] ?? attrs.align;
+  const colspan = Number.parseInt(attrs.colspan ?? '', 10);
+  const rowspan = Number.parseInt(attrs.rowspan ?? '', 10);
+  return {
+    ...(/^(?:left|center|right)$/i.test(align ?? '') ? { align: align.toLowerCase() as 'left' | 'center' | 'right' } : {}),
+    ...(colspan > 1 ? { colspan } : {}),
+    ...(rowspan > 1 ? { rowspan } : {}),
+  };
+}
+
 function codeBlockLanguage(attrs: Record<string, string>): string | null {
   const className = attrs.class ?? '';
   const match = /(?:^|\s)language-([^\s]+)/.exec(className);
   return match ? match[1] : null;
+}
+
+function cellNode(type: 'tableHeader' | 'tableCell', attrs: Record<string, string>): LocalessRichTextNode {
+  const cellAttrs = tableCellAttrs(attrs);
+  return { type, ...(Object.keys(cellAttrs).length > 0 ? { attrs: cellAttrs } : {}) };
 }
 
 /** Collapses HTML whitespace the way a browser would for non-preformatted text. */
@@ -72,16 +131,49 @@ function collapseWhitespace(text: string): string {
   return text.replace(/[\t\n\r ]+/g, ' ');
 }
 
-function isBlockNode(node: LocalessRichTextNode): boolean {
-  return node.type !== 'text';
+function isLayout(node: LocalessRichTextNode): boolean {
+  return node.type === 'hardBreak' || (node.type === 'text' && node.text.trim() === '');
+}
+
+/**
+ * Wraps each run of adjacent inline nodes in a paragraph, for a node that holds blocks. Whitespace and
+ * line breaks at either end of a run are layout, not content: they are trimmed, and a run of nothing else
+ * goes.
+ */
+function wrapTextRuns(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let run: LocalessRichTextNode[] = [];
+  const flush = () => {
+    let start = 0;
+    let end = run.length;
+    while (start < end && isLayout(run[start])) start++;
+    while (end > start && isLayout(run[end - 1])) end--;
+    if (end > start) {
+      const content = run.slice(start, end).map(node => ({ ...node }));
+      const [first, last] = [content[0], content[content.length - 1]];
+      if (first.type === 'text') first.text = first.text.trimStart();
+      if (last.type === 'text') last.text = last.text.trimEnd();
+      out.push({ type: 'paragraph', content });
+    }
+    run = [];
+  };
+  for (const node of nodes) {
+    if (isInlineNode(node)) run.push(node);
+    else {
+      flush();
+      out.push(node);
+    }
+  }
+  flush();
+  return out;
 }
 
 /**
  * Folds a token stream into model nodes.
  *
- * Text is only kept where the model can hold it — inside a block node. Text
- * found at the top level is wrapped in a paragraph, matching what the editor
- * would produce.
+ * Text is only kept where the model can hold it — inside a block node. Loose
+ * text where blocks belong (the top level, a list item, a blockquote) is
+ * wrapped in a paragraph, matching what the editor would produce.
  */
 export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker): LocalessRichTextNode[] {
   const root: Frame = { tag: '', node: null, children: [], marks: [], preformatted: false };
@@ -92,19 +184,15 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
   let skipDepth = 0;
   let skipTag = '';
 
-  const appendText = (text: string) => {
+  const appendInline = (node: LocalessRichTextNode) => {
     const frame = top();
-    if (text === '') return;
-    const node: LocalessRichTextNode = { type: 'text', text, ...(frame.marks.length ? { marks: [...frame.marks] } : {}) };
-    // Loose text at the root has nowhere to live; give it a paragraph.
-    if (frame === root) {
-      const last = root.children[root.children.length - 1];
-      if (last && last.type === 'paragraph') (last.content ??= []).push(node);
-      else root.children.push({ type: 'paragraph', content: [node] });
-      return;
-    }
-    frame.children.push(node);
+    frame.children.push(frame.marks.length ? ({ ...node, marks: [...frame.marks] } as LocalessRichTextNode) : node);
   };
+
+  const inInlineContainer = () => stack.some(frame => frame.node && INLINE_CONTAINERS.has(frame.node.type));
+
+  /** The innermost part of a table that is open, or `''`. */
+  const openTablePart = () => stack.findLast(({ node }) => node && Object.values(TABLE_TAGS).includes(node.type))?.node?.type ?? '';
 
   const closeFrame = () => {
     const frame = stack.pop()!;
@@ -112,6 +200,8 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     if (frame.node) {
       if (frame.children.length) (frame.node as any).content = frame.children;
       parent.children.push(frame.node);
+    } else if (BLOCK_LEVEL_TAGS.has(frame.tag) && !inInlineContainer()) {
+      parent.children.push(...wrapTextRuns(frame.children));
     } else {
       parent.children.push(...frame.children);
     }
@@ -126,15 +216,17 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
 
     if (token.kind === 'text') {
       const frame = top();
-      const text = frame.preformatted ? token.text : collapseWhitespace(token.text);
-      // Whitespace between block tags is layout, not content.
-      if (!frame.preformatted && text.trim() === '' && (frame === root || frame.children.every(isBlockNode))) continue;
-      appendText(text);
+      const last = frame.children[frame.children.length - 1];
+      let text = frame.preformatted ? token.text : collapseWhitespace(token.text);
+      // Whitespace at the start of a node, after a block or after a line break is layout, not content.
+      if (!frame.preformatted && text.trim() === '' && last?.type !== 'text' && last?.type !== 'image') continue;
+      if (last?.type === 'hardBreak') text = text.trimStart();
+      if (text !== '') appendInline({ type: 'text', text });
       continue;
     }
 
     if (token.kind === 'close') {
-      const depth = stack.findIndex(frame => frame.tag === token.name);
+      const depth = stack.findLastIndex(frame => frame.tag === token.name);
       if (depth <= 0) continue; // Stray close tag.
       while (stack.length > depth) closeFrame();
       continue;
@@ -151,14 +243,19 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
     }
 
     if (name === 'br') {
-      appendText(' ');
+      appendInline(!top().preformatted ? { type: 'hardBreak' } : { type: 'text', text: ' ' });
+      continue;
+    }
+
+    if (name === 'img') {
+      appendInline({ type: 'image', attrs: { src: sanitizeUrl(attrs.src ?? ''), alt: attrs.alt ?? null, title: attrs.title || null } });
       continue;
     }
 
     if (name === 'hr') {
       // Browsers close an open `<p>` at `<hr>`; inside other inline-only blocks it has nowhere to go.
       if (top().tag === 'p') closeFrame();
-      if (stack.some(frame => frame.node && INLINE_CONTAINERS.has(frame.node.type))) continue;
+      if (inInlineContainer()) continue;
       top().children.push({ type: 'horizontalRule' });
       continue;
     }
@@ -178,9 +275,12 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
       }
       const mark: LocalessRichTextMark = markType === 'link' ? linkMark(attrs) : ({ type: markType } as LocalessRichTextMark);
       if (selfClosing) continue;
-      stack.push({ tag: name, node: null, children: [], marks: [...frame.marks, mark], preformatted: frame.preformatted });
+      stack.push({ tag: name, node: null, children: [], marks: addMark(frame.marks, mark), preformatted: frame.preformatted });
       continue;
     }
+
+    // They hold column widths, which the model has no place for.
+    if (name === 'colgroup' || name === 'col') continue;
 
     if (TRANSPARENT_TAGS.has(name)) {
       if (selfClosing) continue;
@@ -215,6 +315,29 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
       continue;
     }
 
+    const tableType = TABLE_TAGS[name];
+    if (tableType) {
+      if (selfClosing) continue;
+      // Browsers close an open `<p>` at `<table>`, and ignore a row or a cell outside a table.
+      if (name === 'table' && top().tag === 'p') closeFrame();
+      // The end tags of rows and cells are optional: a cell ends the one before it, a row that one's row.
+      const ended = name === 'tr' ? ['tableRow', 'tableHeader', 'tableCell'] : name === 'table' ? [] : ['tableHeader', 'tableCell'];
+      while (ended.includes(openTablePart())) closeFrame();
+      const parent = stack.findLast(frame => frame.node)?.node?.type;
+      const inTable = parent === 'table' || parent === 'tableRow';
+      const fits = name === 'table' ? !inInlineContainer() && !inTable : inTable;
+      const node = tableType === 'tableHeader' || tableType === 'tableCell' ? cellNode(tableType, attrs) : { type: tableType };
+      const frame = top();
+      stack.push({
+        tag: name,
+        node: fits ? (node as LocalessRichTextNode) : null,
+        children: [],
+        marks: [...frame.marks],
+        preformatted: frame.preformatted,
+      });
+      continue;
+    }
+
     // Anything else has no representation — apply the configured policy.
     const action = tracker.record(name);
     if (selfClosing) continue;
@@ -228,20 +351,17 @@ export function tokensToNodes(tokens: HtmlToken[], tracker: UnsupportedTracker):
   }
 
   while (stack.length > 1) closeFrame();
-  return finalize(root.children);
+  return toBlocks(finalize(root.children));
 }
 
 /**
- * Post-pass matching the model's shape rules:
- * `<pre>` wraps a `<code>` in the renderer, so the parser lifts that `code`
- * mark back onto the `codeBlock`'s `language`, and list items and blockquotes
- * always hold blocks rather than bare text.
+ * Post-pass that gives every node the content the editor has for it. HTML nests where the model cannot, on purpose
+ * or because an end tag is left out (`<li>a<li>b`), so a node may become several.
  */
 function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
-  return nodes.map(node => {
-    if (node.type === 'text') return node;
-    const content = (node as any).content as LocalessRichTextNode[] | undefined;
-    if (!content) return node;
+  return nodes.flatMap((node): LocalessRichTextNode | LocalessRichTextNode[] => {
+    if (isInlineNode(node) || node.type === 'horizontalRule') return node;
+    const content = ((node as any).content ?? []) as LocalessRichTextNode[];
 
     if (node.type === 'codeBlock') {
       // A code block holds one plain text run; marks inside it are meaningless.
@@ -255,26 +375,107 @@ function finalize(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
     }
 
     const finalized = finalize(content);
-    if (BLOCK_CONTAINERS.has(node.type) && finalized.some(child => child.type === 'text')) {
-      // A bare `<li>text</li>` or `<blockquote>text</blockquote>` gets its text wrapped in a paragraph.
-      const wrapped: LocalessRichTextNode[] = [];
-      let run: LocalessRichTextNode[] = [];
-      for (const child of finalized) {
-        if (child.type === 'text') run.push(child);
-        else {
-          if (run.length) {
-            wrapped.push({ type: 'paragraph', content: run });
-            run = [];
-          }
-          wrapped.push(child);
-        }
+    switch (node.type) {
+      case 'paragraph':
+        // Browsers end a paragraph at a block.
+        return finalized.every(isInlineNode) ? withContent(node, finalized) : toBlocks(finalized);
+      case 'heading':
+        return withContent(node, toInline(finalized));
+      case 'bulletList':
+      case 'orderedList': {
+        const items = toListItems(finalized);
+        return items.length > 0 ? withContent(node, items) : [];
       }
-      if (run.length) wrapped.push({ type: 'paragraph', content: run });
-      return { ...(node as any), content: wrapped };
+      case 'listItem':
+        // Items inside the item are its siblings: the end tag of a list item is optional.
+        return content.length > 0 ? toListItems(finalized) : withRequiredBlocks(node);
+      case 'table':
+        return tableNodes(finalized);
+      case 'tableRow':
+        return withContent(node, finalized);
+      default:
+        return withRequiredBlocks(withContent(node, toBlocks(finalized)));
     }
-
-    return { ...(node as any), content: finalized };
   });
+}
+
+function withContent(node: LocalessRichTextNode, content: LocalessRichTextNode[]): LocalessRichTextNode {
+  const { content: _, ...rest } = node as { content?: unknown };
+  return { ...rest, ...(content.length > 0 ? { content } : {}) } as LocalessRichTextNode;
+}
+
+/** Nodes as a document, a quote or a cell holds them: text in paragraphs, and list items without a list in one. */
+function toBlocks(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let items: LocalessRichTextNode[] | undefined;
+  for (const node of wrapTextRuns(nodes)) {
+    if (node.type !== 'listItem') {
+      items = undefined;
+      out.push(node);
+    } else if (items) {
+      items.push(node);
+    } else {
+      items = [node];
+      out.push({ type: 'bulletList', content: items });
+    }
+  }
+  return out;
+}
+
+/**
+ * Nodes as a list holds them. What is not in an item gets one, but for a list, which belongs to the item before it:
+ * `<ul><li>a</li><ul>…</ul></ul>` is how word processors nest lists.
+ */
+function toListItems(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const items: LocalessRichTextNode[][] = [];
+  let loose = false;
+  for (const node of wrapTextRuns(nodes)) {
+    const isList = node.type === 'bulletList' || node.type === 'orderedList';
+    if (node.type === 'listItem') items.push([...(node.content ?? [])]);
+    else if (items.length > 0 && (loose || isList)) items[items.length - 1].push(node);
+    else items.push([node]);
+    loose = node.type !== 'listItem' && (loose || !isList);
+  }
+  return items.map(content => withRequiredBlocks({ type: 'listItem', content }));
+}
+
+/** The text, images and line breaks of nodes, for a heading. A block in it is on a line of its own. */
+function toInline(nodes: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const out: LocalessRichTextNode[] = [];
+  let afterBlock = false;
+  for (const node of nodes) {
+    const inline = isInlineNode(node) ? [node] : toInline(((node as any).content ?? []) as LocalessRichTextNode[]);
+    if (inline.length === 0) continue;
+    if (out.length > 0 && (afterBlock || !isInlineNode(node))) out.push({ type: 'hardBreak' });
+    out.push(...inline);
+    afterBlock = !isInlineNode(node);
+  }
+  return out;
+}
+
+/** A table with only rows in it, after what else its element held, such as a caption: browsers put it before the table too. */
+function tableNodes(content: LocalessRichTextNode[]): LocalessRichTextNode[] {
+  const rows: LocalessRichTextNode[] = [];
+  const outside: LocalessRichTextNode[] = [];
+  /** Cells without a row share one. */
+  const looseCells: LocalessRichTextNode[] = [];
+  for (const node of content) {
+    if (node.type === 'tableRow') {
+      const cells = (node.content ?? []).filter(isCell);
+      outside.push(...(node.content ?? []).filter(child => !isCell(child)));
+      if (cells.length > 0) rows.push({ type: 'tableRow', content: cells });
+    } else if (isCell(node)) {
+      if (looseCells.length === 0) rows.push({ type: 'tableRow', content: looseCells });
+      looseCells.push(node);
+    } else {
+      outside.push(node);
+    }
+  }
+  return [...toBlocks(outside), ...(rows.length > 0 ? [{ type: 'table' as const, content: rows }] : [])];
+}
+
+function isCell(node: LocalessRichTextNode): boolean {
+  return node.type === 'tableHeader' || node.type === 'tableCell';
 }
 
 function flattenText(nodes: LocalessRichTextNode[]): string {

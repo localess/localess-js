@@ -41,26 +41,6 @@ describe('types command', () => {
     expect(writeFile).not.toHaveBeenCalled();
   });
 
-  it('passes debug: true to the client when --verbose is provided', async () => {
-    vi.mocked(getSession).mockResolvedValue({
-      isLoggedIn: true,
-      origin: 'https://cms.example.com',
-      space: 'space-1',
-      token: 'token-123',
-    });
-    const getSchemas = vi.fn().mockResolvedValue([]);
-    vi.mocked(localessCliClient).mockReturnValue({ getSchemas } as unknown as ReturnType<typeof localessCliClient>);
-
-    await typeCommand.parseAsync(['generate', '--verbose'], { from: 'user' });
-
-    expect(localessCliClient).toHaveBeenCalledWith({
-      origin: 'https://cms.example.com',
-      spaceId: 'space-1',
-      token: 'token-123',
-      debug: true,
-    });
-  });
-
   it('exits with code 1 when the client fails to fetch schemas', async () => {
     vi.mocked(getSession).mockResolvedValue({
       isLoggedIn: true,
@@ -77,7 +57,7 @@ describe('types command', () => {
 
     await expect(typeCommand.parseAsync(['generate'], { from: 'user' })).rejects.toThrow('exit');
 
-    expect(errorSpy).toHaveBeenCalledWith('Failed to generate types:', expect.any(Error));
+    expect(errorSpy).toHaveBeenCalledWith('Failed to generate types: network down');
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(writeFile).not.toHaveBeenCalled();
   });
@@ -91,8 +71,12 @@ describe('types command', () => {
     });
     const getSchemas = vi.fn().mockResolvedValue([]);
     vi.mocked(localessCliClient).mockReturnValue({ getSchemas } as unknown as ReturnType<typeof localessCliClient>);
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    logSpy.mockClear();
 
     await typeCommand.parseAsync(['generate', '-p', 'generated/localess.ts'], { from: 'user' });
+
+    expect(logSpy.mock.calls).toEqual([['Types for 0 schemas written to generated/localess.ts']]);
 
     expect(localessCliClient).toHaveBeenCalledWith({ origin: 'https://cms.example.com', spaceId: 'space-1', token: 'token-123' });
     expect(getSchemas).toHaveBeenCalled();
