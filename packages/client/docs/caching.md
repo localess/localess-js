@@ -136,4 +136,4 @@ export function revalidatePage(spaceId: string, fullSlug: string) {
 }
 ```
 
-Call it from the route that receives the Localess webhook, after checking that the request comes from Localess.
+Call it from the route that receives the Localess webhook, after checking its signature: [webhooks.md](webhooks.md) has the complete route.

@@ -213,6 +213,9 @@ for (const path of await paths()) {
 - **With the locale in the URL**, list every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
   client does not list a space's locales: keep that list in your app.
 - A document published after the build needs a new build. Have the host answer `404` for a page the build did not write.
+- **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+  events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
+  page, but comes with every saved draft too.
 - **For editors**, build the site a second time, with `VITE_LOCALESS_PREVIEW=true`, `LOCALESS_PREVIEW=true` and a Preview token.
 
 ## SPA: rendered in the browser

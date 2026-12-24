@@ -182,6 +182,9 @@ export default defineConfig({
 - **Keep `failOnError: true`**: without it, a page that could not be fetched is only logged, and the build succeeds without that page.
 - A document published after the build needs a new build. Have your host answer `404` for a page the build did not write, not the home page
   with `200`: the browser would look for the page's content there.
+- **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+  events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
+  page, but comes with every saved draft too.
 - The site is still a live Angular app after it loads, so the Visual Editor works on it.
 
 ## SPA: rendered in the browser

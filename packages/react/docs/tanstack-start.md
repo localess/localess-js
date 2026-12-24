@@ -183,6 +183,10 @@ export const getPage = createServerFn({ method: 'GET' })
 - **A config file does not read `.env` into `process.env`.** Load it before the import runs, for example with `node --env-file=.env`, or set
   the variables in the build's environment.
 
+**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
+but comes with every saved draft too.
+
 **Live editing works on the static files too**: with `enableSync: true` in `localess()`, the browser applies the edits to the content of the
 last build. Build the site twice: the public site with sync off, and a preview build for the editor with sync on and a client with a Preview
 token and `version: 'draft'`, and rebuild the preview on publish.

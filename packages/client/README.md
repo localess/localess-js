@@ -154,6 +154,7 @@ export: [api-reference.md](./docs/api-reference.md).
 | [fetching.md](./docs/fetching.md)           | `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, what the `resolve*` flags return, `findLink`, `findReference`   |
 | [assets.md](./docs/assets.md)               | `assetLink`, `assetOriginalLink`, `assetDownloadLink`, transform parameters and `fit`, `findAsset`, `localessAssets` without a token |
 | [caching.md](./docs/caching.md)             | The client's cache, a cache of your own, `fetchInit` and cache tags                                                                  |
+| [webhooks.md](./docs/webhooks.md)           | Refresh a site after a publish: events, the signature, a Next.js route                                                               |
 | [errors.md](./docs/errors.md)               | `LocalessApiError`, `LocalessNetworkError`, retries, timeouts, cancellation                                                          |
 | [visual-editor.md](./docs/visual-editor.md) | `syncScriptUrl`, and the Visual Editor helpers that moved to `@localess/live-preview`                                                |
 | [api-reference.md](./docs/api-reference.md) | Every export                                                                                                                         |

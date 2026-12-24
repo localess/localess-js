@@ -124,16 +124,34 @@ When `next` has no `tags` of its own, the client tags each request:
 
 `localessCacheTags(spaceId, target)` returns the same list, broadest first, so a route that refreshes pages after a publish builds the tags
 the same way. Revalidate the space tag: a page also shows other documents, through `references` and `links`, so refreshing only the
-published document's own slug leaves those pages stale. Point the space's publish webhook at this route, with the secret in its URL
-(`https://example.com/api/revalidate?secret=…`); the route reads nothing else from the request:
+published document's own slug leaves those pages stale.
+
+In Localess, in your space's Developers → Webhooks, add a webhook with the URL of this route, `https://example.com/api/revalidate`, and the
+events `content.published`, `content.unpublished`, `content.changed` (it covers a deleted or moved page) and `translation.published`. Turn
+on **Sign deliveries**, and keep the secret it shows once, `whsec_…`, in `LOCALESS_WEBHOOK_SECRET`:
 
 ```typescript
 // app/api/revalidate/route.ts
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
 import { localessCacheTags } from '@localess/react/rsc';
 
+/** Whether Localess signed `body`, exactly as received, in the last 5 minutes (https://www.standardwebhooks.com). */
+function isFromLocaless(headers: Headers, body: string): boolean {
+  const key = Buffer.from(process.env.LOCALESS_WEBHOOK_SECRET!.replace('whsec_', ''), 'base64');
+  if (key.length === 0) throw new Error('LOCALESS_WEBHOOK_SECRET is empty');
+
+  const timestamp = headers.get('webhook-timestamp');
+  if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) < 300)) return false;
+
+  const signed = `${headers.get('webhook-id')}.${timestamp}.${body}`;
+  const expected = Buffer.from('v1,' + createHmac('sha256', key).update(signed).digest('base64'));
+  const received = Buffer.from(headers.get('webhook-signature') ?? '');
+  return received.length === expected.length && timingSafeEqual(received, expected);
+}
+
 export async function POST(request: Request) {
-  if (new URL(request.url).searchParams.get('secret') !== process.env.REVALIDATE_SECRET) {
+  if (!isFromLocaless(request.headers, await request.text())) {
     return new Response('Unauthorized', { status: 401 });
   }
   // [localess, localess:space:<spaceId>, …]: index 1 is the space tag, whatever the target
@@ -145,7 +163,12 @@ export async function POST(request: Request) {
 
 `{ expire: 0 }` makes the next request fetch fresh content. `'max'` instead serves the cached page once more while it refreshes in the
 background. The narrower tags (`localess:slug:<fullSlug>`, `localess:links`, `localess:translations:<locale>`) suit a route that knows
-exactly what changed and that no other page shows it.
+exactly what changed and that no other page shows it. The body names it: `{ event, spaceId, timestamp, data: { id, fullSlug } }`, with
+`previousFullSlug` after a rename or a move. A folder sends one event for everything under it.
+
+Localess sends each delivery once, without a retry, so keep a `revalidate` time as well. With a CDN in front of Localess, set the token's
+Cache TTL to `0` (Settings → Access Tokens): the CDN could otherwise answer with the version before for another minute, and Next.js would
+cache that.
 
 A `tags` array of your own replaces the generated tags rather than adding to them. The types are `LocalessFetchInit`
 (`{ next?: { revalidate?, tags? }, cache? }`) and `LocalessCacheTarget` (`{ kind: 'slug', slug }`, `{ kind: 'content', id }`,
@@ -291,6 +314,10 @@ export default async function CmsPage({ params }: { params: Promise<{ path?: str
 A static export is fixed at build time: editors see the content of the last build, with their live edits on top, until the next build. Build
 the site twice: the public export with sync off, and a preview export for the editor with `NEXT_PUBLIC_LOCALESS_PREVIEW=true` and a client
 with a Preview token and `version: 'draft'`, and rebuild the preview on publish.
+
+**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
+but comes with every saved draft too.
 
 With a server, prefer [SSR](#ssr-pages-rendered-on-a-server) and `/rsc`'s `LocalessDocument`, which needs none of this.
 

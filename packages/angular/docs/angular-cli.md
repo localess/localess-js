@@ -163,6 +163,9 @@ export const serverRoutes: ServerRoute[] = [
 - `PrerenderFallback.None` makes a page the build did not write a 404. Have your host answer `404` for it, not the home page with `200`: the
   browser would look for the page's content there. A document published after the build needs a new build, as in any static site. Do not use
   `PrerenderFallback.Client`: the browser would render the page, and need a token to fetch it.
+- **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+  events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
+  page, but comes with every saved draft too.
 - The build fetches published content, with a Preview token too: only `version: 'draft'` puts drafts into the HTML.
 - The site is still a live Angular app after it loads, so the Visual Editor works on it, and a click on a `routerLink` reads the next page's
   prerendered file.
