@@ -7,7 +7,7 @@ export type LocalessConfig = {
   /**
    * A fully qualified domain name with protocol (http/https) and port.
    *
-   * Example: https://my-localess.web.app
+   * Example: https://cms.example.com
    */
   origin: string;
   /**

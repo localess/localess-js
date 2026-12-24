@@ -3,11 +3,11 @@
 In CI, set `LOCALESS_ORIGIN`, `LOCALESS_SPACE` and `LOCALESS_TOKEN` (all three, or the CLI falls back to `.localess/credentials.json`); no
 `localess login` step is needed. In GitHub, create:
 
-| Name              | Kind                 | Holds                                                   |
-| ----------------- | -------------------- | ------------------------------------------------------- |
-| `LOCALESS_TOKEN`  | Secret               | a Management token (`mgt_…`)                            |
-| `LOCALESS_ORIGIN` | Variable (or secret) | the Localess origin, e.g. `https://my-localess.web.app` |
-| `LOCALESS_SPACE`  | Variable (or secret) | the space ID                                            |
+| Name              | Kind                 | Holds                                               |
+| ----------------- | -------------------- | --------------------------------------------------- |
+| `LOCALESS_TOKEN`  | Secret               | a Management token (`mgt_…`)                        |
+| `LOCALESS_ORIGIN` | Variable (or secret) | the Localess origin, e.g. `https://cms.example.com` |
+| `LOCALESS_SPACE`  | Variable (or secret) | the space ID                                        |
 
 Put `env:` on the job, so every step that calls Localess gets all three. Install the project's dependencies with `npm ci` and run the CLI
 with `npx @localess/cli`, so CI uses the version in your lockfile.

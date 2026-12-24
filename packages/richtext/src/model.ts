@@ -1,7 +1,7 @@
 import type { ContentAsset, ContentRichText } from '@localess/model';
 
 /**
- * Attributes of a `link` mark as stored by the Localess Studio editor
+ * Attributes of a `link` mark as stored by the Localess editor
  * (TipTap Link extension JSON).
  */
 export type LocalessRichTextLinkAttrs = {
@@ -13,7 +13,7 @@ export type LocalessRichTextLinkAttrs = {
 
 /**
  * A rich text mark — inline formatting applied to a `text`, `image` or `hardBreak` node.
- * Exactly the mark set the Localess Studio editor can produce.
+ * Exactly the mark set the Localess editor can produce.
  */
 export type LocalessRichTextMark =
   | { type: 'bold' }
@@ -70,7 +70,7 @@ export type LocalessRichTextNode =
 /** A node with an optional stable key injected by `normalizeInput(input, { withKeys: true })`. */
 export type LocalessRichTextNodeWithKey = LocalessRichTextNode & { _key?: string };
 
-/** The root document node (`getJSON()` output of the Studio editor). */
+/** The root document node (`getJSON()` output of the Localess editor). */
 export interface LocalessRichTextDocument {
   type: 'doc';
   content?: LocalessRichTextNode[];

@@ -158,7 +158,7 @@ export const richTextFixtures: RichTextFixture[] = [
   },
   {
     // A full realistic document exercising every node and mark kind together — modeled on a real
-    // Localess Studio editor page, extended with a link and combined marks on one text node
+    // Localess editor page, extended with a link and combined marks on one text node
     // (neither present in the original page) so every kind in model.ts appears at least once.
     title: 'realistic document exercising every node and mark kind together',
     input: doc(

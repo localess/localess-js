@@ -239,7 +239,7 @@ resolveAsset(data.heroImage, { w: 800, h: 600, f: 'webp', q: 90 });
 
 resolveAsset(data.video, { w: 400, thumbnail: true }); // a frame of a video or animated image
 
-resolveAssetOriginal(data.heroImage); // .../assets/{uri}/original: the uploaded bytes, inline
+resolveAssetOriginal(data.heroImage); // .../assets/{uri}/original: the uploaded bytes
 resolveAssetDownload(data.brochure); // .../assets/{uri}/download: the uploaded bytes, as an attachment
 ```
 
@@ -261,16 +261,16 @@ const meta = findAsset(assets, data.image);
 
 ### `AssetTransformParams`
 
-| Param       | Type                                                      | Meaning                                                                                                                  |
-| ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `w`         | `number`                                                  | Width in pixels. Alone, scales proportionally.                                                                           |
-| `h`         | `number`                                                  | Height in pixels. Alone, scales proportionally.                                                                          |
-| `q`         | `number`, 1 to 100                                        | Quality for JPEG, WebP and AVIF; ignored for PNG. Omitted, each encoder uses its own default: JPEG and WebP 80, AVIF 50. |
-| `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format.                                                                                                           |
-| `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | Applies only when both `w` and `h` are set. Default `cover`, which crops; `inside` shrinks to fit without cropping.      |
-| `thumbnail` | `boolean`                                                 | First frame of an animated WebP or GIF, or a frame of a video (set `w` too).                                             |
+| Param       | Type                                                      | Meaning                                                                                                                             |
+| ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `w`         | `number`                                                  | Width in pixels. Alone, scales proportionally.                                                                                      |
+| `h`         | `number`                                                  | Height in pixels. Alone, scales proportionally.                                                                                     |
+| `q`         | `number`, 1 to 100                                        | Quality. On PNG it reduces the image to at most 256 colours. Omitted, each encoder uses its own default: JPEG and WebP 80, AVIF 50. |
+| `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format.                                                                                                                      |
+| `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | Applies only when both `w` and `h` are set. Default `cover`, which crops; `inside` shrinks to fit without cropping.                 |
+| `thumbnail` | `boolean`                                                 | First frame of an animated WebP or GIF, or a frame of a video (set `w` too).                                                        |
 
 SVG files are returned unchanged; `w`, `h` and `f` are ignored for them.
 
 These parameters do not exist: `download` and `f: 'original'` (removed in v4; the API rejects them with `400`). Use `resolveAssetDownload` /
-`resolveAssetOriginal`. To resize without converting, name the source format: `{ w: 400, f: 'jpeg' }`.
+`resolveAssetOriginal`. To resize without converting, leave `f` out: `{ w: 400 }`.

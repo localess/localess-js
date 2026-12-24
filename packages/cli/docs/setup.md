@@ -28,7 +28,7 @@ Authenticate and persist credentials locally. Interactive prompts fill in any mi
 
 ```bash
 localess login \
-  --origin https://my-localess.web.app \
+  --origin https://cms.example.com \
   --space YOUR_SPACE_ID \
   --token YOUR_MANAGEMENT_TOKEN
 ```
@@ -78,7 +78,7 @@ Credentials are resolved in this priority order:
 ### Environment Variables
 
 ```bash
-export LOCALESS_ORIGIN=https://my-localess.web.app
+export LOCALESS_ORIGIN=https://cms.example.com
 export LOCALESS_SPACE=YOUR_SPACE_ID
 export LOCALESS_TOKEN=YOUR_MANAGEMENT_TOKEN
 ```
@@ -90,7 +90,7 @@ Recommended for **CI/CD pipelines** — no `localess login` step needed.
 ```json
 // .localess/credentials.json
 {
-  "origin": "https://my-localess.web.app",
+  "origin": "https://cms.example.com",
   "space": "YOUR_SPACE_ID",
   "token": "YOUR_MANAGEMENT_TOKEN"
 }
@@ -107,8 +107,8 @@ origin.
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `Not logged in`                                                | Not all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN` are set, and there is no `.localess/credentials.json` in the current folder (the path is relative to it) | Run from the folder you logged in from, run `localess login`, or set all three variables                  |
 | A warning that the token does not look like a Management token | A Public or Preview token, or one from before Localess 5.0.0                                                                                                                    | Create a Management token (`mgt_…`) in Settings → Access Tokens                                           |
-| `401`                                                          | The token is invalid, revoked or replaced; or environment variables override a good credentials file                                                                            | Check the `credentials:` line; `localess logout`, then `login` with an active token, or fix the variables |
-| `403`                                                          | The token has no access to this resource                                                                                                                                        | Check the token in Settings → Access Tokens                                                               |
+| `401`                                                          | The token is invalid, deleted or replaced, or belongs to another space; or environment variables override a good credentials file                                               | Check the `credentials:` line; `localess logout`, then `login` with an active token, or fix the variables |
+| `403`                                                          | Something in front of Localess, such as a proxy or a firewall, refused the request                                                                                              | Let the machine that runs the CLI through                                                                 |
 | `404` or `did not answer with JSON`                            | A wrong origin, or Localess older than 5.0.0                                                                                                                                    | Check the origin; use `@localess/cli@4` for Localess 4.x                                                  |
 
 ## Version check

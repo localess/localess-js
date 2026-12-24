@@ -58,7 +58,7 @@ export interface LocalessOptions extends LocalessInitOptions {
  * export default defineConfig({
  *   plugins: [
  *     localess({
- *       origin: 'https://my-localess.web.app',
+ *       origin: 'https://cms.example.com',
  *       spaceId: 'YOUR_SPACE_ID',
  *       enableSync: true,
  *       componentsDir: 'src/lib/components/localess',

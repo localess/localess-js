@@ -47,7 +47,7 @@ export type SchemaFieldBase = {
 
 /**
  * Mixed into the field kinds that can hold a value per locale. `reference`, `references`,
- * `schema` and `schemas` don't: the Studio editor never translates them, and nested blocks
+ * `schema` and `schemas` don't: the Localess editor never translates them, and nested blocks
  * translate their own fields.
  */
 export type SchemaFieldTranslatable = {
@@ -112,13 +112,13 @@ export type SchemaFieldBoolean = SchemaFieldBase &
 
 export type SchemaFieldSchema = SchemaFieldBase & {
   kind: 'schema';
-  /** Allowed `node` schema ids. The Studio editor offers only these; when absent or empty, no block can be added. */
+  /** Allowed `node` schema ids. The Localess editor offers only these; when absent or empty, no block can be added. */
   schemas?: string[];
 };
 
 export type SchemaFieldSchemas = SchemaFieldBase & {
   kind: 'schemas';
-  /** Allowed `node` schema ids. The Studio editor offers only these; when absent or empty, no block can be added. */
+  /** Allowed `node` schema ids. The Localess editor offers only these; when absent or empty, no block can be added. */
   schemas?: string[];
 };
 

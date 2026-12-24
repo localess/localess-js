@@ -101,8 +101,8 @@ const meta = findAsset(assets, data.image); // fetched with resolveAsset: true
   (whole pixels, 1-8192), `q` (1-100), `f` (`'webp' | 'jpeg' | 'png' | 'avif'`), `fit`
   (`'cover' | 'contain' | 'inside' | 'outside' | 'fill'`, when both `w` and `h` are set; `cover`, the default, crops), `thumbnail`. A value
   that is not a whole number in range throws a `TypeError`.
-- `resolveAssetOriginal(asset)` returns the uploaded bytes, served inline; `resolveAssetDownload(asset)` makes the browser save the file.
-  Neither takes parameters.
+- `resolveAssetOriginal(asset)` returns the uploaded bytes; `resolveAssetDownload(asset)` makes the browser save the file. Neither takes
+  parameters.
 - Each gives `''` for an empty field: one left out, and one stored with no `uri`, as Localess served an empty field until it began to leave
   it out. To render nothing for it, check `data.image?.uri`.
 - `findAsset(assets, asset)` returns the asset's `AssetMetadata` (`alt`, `width`, `height`, `size`, `type`, …), or `undefined` when the

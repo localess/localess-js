@@ -47,7 +47,7 @@ export default defineNuxtConfig({
   modules: ['@localess/nuxt'],
   localess: {
     origin: 'https://demo.localess.org',
-    spaceId: 'MmaT4DL0kJ6nXIILUcQF',
+    spaceId: 'your-space-id',
 
     // Stays on the server, read only by useLocalessServerClient().
     token: process.env.LOCALESS_API_TOKEN,

@@ -64,7 +64,7 @@ The browser's console does not get it:
 ```
 [Localess] @localess/react 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 from src/components/localess, 3 set by hand
   Fallback        message naming the schema (default)

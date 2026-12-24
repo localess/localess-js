@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(),
     provideLocaless(
       {
-        origin: 'https://my-localess.web.app',
+        origin: 'https://cms.example.com',
         spaceId: 'YOUR_SPACE_ID',
         enableSync: environment.preview, // true on the deployment editors use: visual-editor.md
       },
@@ -189,7 +189,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideLocaless(
       {
-        origin: 'https://my-localess.web.app',
+        origin: 'https://cms.example.com',
         spaceId: 'YOUR_SPACE_ID',
         enableSync: environment.preview, // true on the deployment editors use: visual-editor.md
       },

@@ -37,7 +37,8 @@ localess schema pull --ts-extensions     # import './button.ts' instead of './bu
 ```
 
 - **Ids.** A schema id starts with a letter, then letters, digits, `-`, `_` or `.`, and ends with a letter or digit, 2-50 characters
-  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_` (`heroImage`). `schema validate` reports both.
+  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_`, and ends with a letter or digit, 2-30
+  characters, without `_i18n_` (`heroImage`). `schema validate` reports both.
 - **File naming.** One file per schema, named by kebab-casing the schema id (`HeroBlock` → `hero-block.ts`; ids that would share a file,
   such as `Button` and `button`, or `Index` and the config's `index.ts`, get `-2`, `-3`, … in id order), each exporting a const named by the
   schema's type name, as `type generate` names its type: the id's PascalCase, `-`, `_` and `.` separating words (`HeroBanner`, `hero-banner`
@@ -143,8 +144,8 @@ as `~ <id>`. And `schema push` asks for no confirmation. Both remove the field f
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
 - Schemas on the server but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many
-  (`1 schema only in Localess is kept. …`). There is no `--delete` (removed before 5.0.0: Localess refuses to delete a schema contents use,
-  and the CLI can't see that usage); delete schemas in the app.
+  (`1 schema only in Localess is kept. …`). There is no `--delete` (removed before 5.0.0: Localess refuses to delete a schema that a
+  document is made from or that a field of another schema lists, and the CLI can't see the documents); delete schemas in the app.
 - Before sending, runs the server's checks against local and remote: a type change
   (`Schema '<id>': its type is <A> and can't change to <B>. Use a new name, or delete the schema in the app first.`); a new id whose type
   name another schema already takes, in code or only in Localess

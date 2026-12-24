@@ -33,7 +33,7 @@ function componentName(component: Component): string {
  *
  * @example
  * ```ts
- * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * export const client = localessClient({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
@@ -66,7 +66,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * import App from './App.vue';
  * import Page from './components/localess/Page.vue';
  *
- * defineLocaless({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', components: { Page } });
+ * defineLocaless({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', components: { Page } });
  *
  * createApp(App).mount('#app');
  * ```

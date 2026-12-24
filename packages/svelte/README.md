@@ -56,7 +56,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
 
   defineLocaless({
     origin: 'https://demo.localess.org',
-    spaceId: 'MmaT4DL0kJ6nXIILUcQF',
+    spaceId: 'your-space-id',
 
     enableSync: LOCALESS_PREVIEW, // only on the deployment editors use
     components: { Page, Button },
@@ -86,7 +86,7 @@ import { localess } from '@localess/svelte/vite';
 export default defineConfig(({ mode }) => ({
   plugins: [
     localess({
-      origin: 'https://my-localess.web.app',
+      origin: 'https://cms.example.com',
       spaceId: 'YOUR_SPACE_ID',
       enableSync: loadEnv(mode, process.cwd(), 'LOCALESS_').LOCALESS_PREVIEW === 'true', // only on the deployment editors use
       componentsDir: 'src/lib/components/localess',
@@ -123,7 +123,7 @@ import { LOCALESS_API_TOKEN } from '$app/env/private';
 
 export const client = localessClient({
   origin: 'https://demo.localess.org',
-  spaceId: 'MmaT4DL0kJ6nXIILUcQF',
+  spaceId: 'your-space-id',
   token: LOCALESS_API_TOKEN, // a Public token, or a Preview token to read drafts
 });
 ```
@@ -226,7 +226,7 @@ attribute the editor quietly ignores.
 
 ## Rich text
 
-`<LocalessRichText content={…} />` renders the Studio editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at
+`<LocalessRichText content={…} />` renders the Localess editor's JSON. It's built on [`@localess/richtext`](../richtext) — **no TipTap at
 runtime**. Add classes with `attributes={{ link: { class: 'link' } }}`, or replace an element with your own Svelte component:
 `components={{ link: RichLink }}`. Both, with links, references and asset URLs (`resolveAsset(data.image)`):
 [content-helpers.md](./docs/content-helpers.md).

@@ -138,7 +138,7 @@ export function defineEnum<const TId extends string, const TValues extends reado
  *
  * Every `kind` accepts `name` (required), plus `displayName?`, `required?`, `description?`,
  * and — except on `reference` / `references` / `schema` / `schemas`, which the
- * Studio editor never translates — `translatable?`. Kind-specific extras:
+ * Localess editor never translates — `translatable?`. Kind-specific extras:
  * - `text` / `textarea` / `richtext` / `markdown` — `minLength?`, `maxLength?`
  * - `number` — `minValue?`, `maxValue?`
  * - `color` / `date` / `datetime` / `boolean` / `link` — no extras
@@ -147,7 +147,7 @@ export function defineEnum<const TId extends string, const TValues extends reado
  * - `reference` / `references` — `path?`
  * - `asset` / `assets` — `fileType?` (the one file type the editor's picker offers)
  * - `schema` / `schemas` — `schemas` (required: the allowed `node` definitions from `defineSchema`,
- *   or their ids — the Studio editor offers exactly these, so an empty list leaves the field unusable)
+ *   or their ids — the Localess editor offers exactly these, so an empty list leaves the field unusable)
  *
  * Full field-kind reference, including the type each kind infers to: `docs/field-kinds.md` in this package.
  *

@@ -28,7 +28,7 @@ export type AnyLocalessComponent = React.ComponentType<LocalessSchemaProps<any>>
  * cache belong to the client that fetches, `localessClient()`.
  */
 export type LocalessOptions = {
-  /** Address of your Localess instance, with protocol, such as `https://my-localess.web.app`. */
+  /** Address of your Localess instance, with protocol, such as `https://cms.example.com`. */
   origin: string;
   /** Localess space ID, from the space's settings. */
   spaceId: string;

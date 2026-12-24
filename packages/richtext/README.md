@@ -8,7 +8,7 @@
 
 # @localess/richtext
 
-The framework-neutral rich text layer for [Localess](https://localess.app): a precise node/mark model for the JSON the Localess Studio
+The framework-neutral rich text layer for [Localess](https://localess.app): a precise node/mark model for the JSON the Localess editor
 editor produces, an HTML renderer, and HTML/Markdown parsers that turn existing content back into that model.
 
 Every framework package (`@localess/react`, `@localess/angular`, `@localess/vue`, `@localess/svelte`, `@localess/astro`) renders rich text
@@ -93,8 +93,8 @@ const html = renderRichTextToHtml(content.data?.content, {
 
 ## The document model
 
-`LocalessRichTextDocument` is the shape the Studio editor emits. Typing a field with it — rather than `@localess/model`'s deliberately loose
-`ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
+`LocalessRichTextDocument` is the shape the Localess editor stores. Typing a field with it — rather than `@localess/model`'s deliberately
+loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
 
 ```ts
 import type { LocalessRichTextDocument } from '@localess/richtext';

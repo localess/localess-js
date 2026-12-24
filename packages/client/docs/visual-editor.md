@@ -7,7 +7,7 @@ token on the server and `version: 'draft'` (`docs/setup.md`).
 ## The sync script URL: `syncScriptUrl`
 
 ```typescript
-client.syncScriptUrl(); // 'https://my-localess.web.app/scripts/sync-v1.js'
+client.syncScriptUrl(); // 'https://cms.example.com/scripts/sync-v1.js'
 ```
 
 For a server-rendered page that adds the `<script>` tag itself. Load it only when the page is inside the editor's iframe; `loadLocalessSync`

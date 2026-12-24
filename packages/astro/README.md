@@ -39,7 +39,7 @@ Two calls: `localess()` sets up rendering, and takes no token. `localessClient()
 
 ```ts
 // src/lib/space.ts
-export const space = { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID' };
+export const space = { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' };
 ```
 
 ```js

@@ -9,8 +9,8 @@ Pass `enableSync: true` to `provideLocaless()`. In the browser, inside an iframe
 apart), it loads the Localess sync script into `<head>`, and `<ll-document>` and `LocalessSyncService` start receiving editor events.
 Outside an iframe, or on the server, nothing loads and they do nothing.
 
-The script loads once the application is stable (`ApplicationRef.whenStable()`), not at bootstrap: it hooks the editable elements present
-when the editor answers, so it waits for lazily registered components to render first. It does under zoneless change detection too.
+The script loads once the application is stable (`ApplicationRef.whenStable()`), not at bootstrap, so that lazily registered components have
+rendered first. It does under zoneless change detection too. Blocks that appear later can be selected as well.
 
 Turn it on only on the deployment editors use, with a flag of your own, not `isDevMode()`: a deployed preview is a production build too. Set
 the flag when you build. `app.config.ts` runs in the browser too, where `process.env` does not exist: reading it there stops the app with
@@ -187,14 +187,15 @@ with it.
 readonly published = localessSyncEvent(['save', 'publish']);
 ```
 
-| Event                          | Carries                                                  | When                                                                                     |
-| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset      |
-| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects |
-| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                            |
-| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                                             |
-| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                |
-| `pong`                         |                                                          | the editor's heartbeat                                                                   |
+| Event                          | Carries                                                  | When                                                                                       |
+| ------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset        |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects   |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                              |
+| `enterSchema`                  | `id`, `schema`, `root?`                                  | the editor opens a block in its form; `root: true` when it goes back to the whole document |
+| `hoverSchema`                  | `id`, `schema`, `field?`                                 | the cursor is over a block, or one of its fields, in the editor's form                     |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                  |
+| `pong`                         |                                                          | the editor answered the sync script, once per page load                                    |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names). `LOCALESS_SYNC_READY` is the injection
 token behind `ready()`.

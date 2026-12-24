@@ -14,7 +14,7 @@ The token is never in the browser. The type `Page` comes from `@localess/cli` ([
 
 ```typescript
 // src/lib/space.ts
-export const space = { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID' }; // not secret
+export const space = { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' }; // not secret
 ```
 
 ```typescript

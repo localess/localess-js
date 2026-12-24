@@ -27,7 +27,7 @@ import { applyLiveEdit, createSyncController } from '@localess/live-preview';
 export const sync = createSyncController();
 
 // Once, at startup, in the browser
-sync.init('https://my-localess.web.app', enableSync);
+sync.init('https://cms.example.com', enableSync);
 
 // In a view that renders one document
 let current = content;
@@ -89,7 +89,7 @@ for content editors.
 Loads the script without a controller. The controller calls it; call it yourself only to load the script and use `window.localess` directly.
 
 ```typescript
-await loadLocalessSync('https://my-localess.web.app', { debug: false, sdk: 'my-integration' });
+await loadLocalessSync('https://cms.example.com', { debug: false, sdk: 'my-integration' });
 window.localess?.on('publish', event => refresh(event.documentId));
 ```
 

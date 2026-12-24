@@ -42,7 +42,7 @@ function componentName(component: Component<any>): string {
  *
  * @example
  * ```ts
- * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * export const client = localessClient({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
@@ -75,7 +75,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  *
  *   let { children } = $props();
  *
- *   defineLocaless({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', components: { Page } });
+ *   defineLocaless({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', components: { Page } });
  * </script>
  *
  * {@render children()}

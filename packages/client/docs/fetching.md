@@ -13,7 +13,7 @@ const content = await client.getContentBySlug<Page>('blog/hello-world', {
   resolveLink: true,
 });
 
-const same = await client.getContentById<Page>('FRnIT7CUABoRCdSVVGGs', { locale: 'de' });
+const same = await client.getContentById<Page>('0199a3f2-7c1e-7b52-9d4e-3f6a8b2c5d10', { locale: 'de' });
 ```
 
 The slug is the document's full slug, folders included, with no locale prefix and **no leading or trailing `/`**: a slug with an empty, `.`
@@ -36,11 +36,14 @@ try {
 
 ### What comes back
 
-`Content<T>`: the document's metadata (`id`, `name`, `slug`, `fullSlug`, `parentSlug`, `publishedAt`, `createdAt`, `updatedAt`), the
-`locale` actually served (after any fallback), `data` of type `T`, and the three maps below when you asked for them.
+`Content<T>`: the document's metadata (`id`, `name`, `slug`, `fullSlug`, `parentSlug`, `createdAt`, `updatedAt`, and `publishedAt` when you
+read published content), the `locale` actually served (after any fallback), `data` of type `T`, and the three maps below when you asked for
+them.
 
-**A locale the space does not have is not an error:** Localess serves the default locale, with status 200. If the locale comes from a URL,
-check it against your own list and answer 404 for any other, or `/xx/about` shows a real page. The client does not list a space's locales.
+**A locale the space does not have is not an error:** Localess serves the default locale, with status 200. So does a locale added to the
+space after the document was last published, until it is published again. A translatable field left empty in a locale has the default
+locale's value. If the locale comes from a URL, check it against your own list and answer 404 for any other, or `/xx/about` shows a real
+page. The client does not list a space's locales.
 
 ### `ContentFetchParams`
 
@@ -128,7 +131,7 @@ const legal = await client.getLinks({ parentSlug: 'legal', excludeChildren: true
 | --------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                | `'document' \| 'folder'` | Only documents, or only folders; both when omitted                                                                         |
 | `parentSlug`          | `string`                 | Only what lies under this slug, such as `'legal/policy'`                                                                   |
-| `excludeChildren`     | `boolean`                | With `parentSlug`: only its direct children, not deeper levels                                                             |
+| `excludeChildren`     | `boolean`                | With `parentSlug`: only its direct children, not deeper levels. Without it: only what lies at the root of the space        |
 | `version`             | `'draft' \| 'published'` | Published (the default): every folder and the published documents. Draft (Preview token): every document, published or not |
 | `fetchInit`, `signal` |                          | As for content                                                                                                             |
 
@@ -139,7 +142,7 @@ A flat map of translation key to text in one locale.
 - **It throws a `404` until the space's translations are published for the first time.** Catch it (`LocalessApiError`, `status === 404`) and
   use `{}` if the site must render without them.
 - **An unknown locale gets the default locale's texts**, with no error and nothing in the answer that says so. Check the locale first.
-- **A key without a text in that locale has the default locale's text.**
+- **A key without a text in that locale has the default locale's text.** A key with no text in either is not in the map.
 
 ```typescript
 const t = await client.getTranslations('en');

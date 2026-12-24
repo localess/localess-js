@@ -29,7 +29,7 @@ let _assetPathPrefix = '';
  *
  * @example
  * ```ts
- * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * export const client = localessClient({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
@@ -61,13 +61,13 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * import { Page, Header, Teaser } from '@/components';
  *
  * defineLocaless({
- *   origin: 'https://my-localess.web.app',
+ *   origin: 'https://cms.example.com',
  *   spaceId: 'YOUR_SPACE_ID',
  *   components: { page: Page, header: Header, teaser: Teaser },
  * });
  *
  * // In a server file, or wherever the app fetches:
- * export const client = localessClient({ origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
+ * export const client = localessClient({ origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', token: 'YOUR_API_TOKEN' });
  * ```
  */
 export function defineLocaless(options: LocalessOptions): void {

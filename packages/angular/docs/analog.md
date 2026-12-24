@@ -54,7 +54,7 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(),
     provideLocaless(
       {
-        origin: 'https://my-localess.web.app',
+        origin: 'https://cms.example.com',
         spaceId: 'YOUR_SPACE_ID',
         enableSync: import.meta.env['VITE_LOCALESS_PREVIEW'] === 'true', // set in the build of the deployment editors use
       },
@@ -152,7 +152,7 @@ import { localessClient } from '@localess/client';
 import { defineConfig } from 'vite';
 
 const client = localessClient({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'YOUR_SPACE_ID',
   token: process.env['LOCALESS_API_TOKEN']!,
 });
@@ -218,7 +218,7 @@ export const appConfig: ApplicationConfig = {
     provideFileRouter(withComponentInputBinding()),
     provideLocaless(
       {
-        origin: 'https://my-localess.web.app',
+        origin: 'https://cms.example.com',
         spaceId: 'YOUR_SPACE_ID',
         enableSync: import.meta.env['VITE_LOCALESS_PREVIEW'] === 'true', // set in the build of the deployment editors use
       },

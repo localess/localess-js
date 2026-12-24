@@ -71,7 +71,7 @@ share one state. Calling it again replaces the components and settings.
 
 | Option              | Default  | Meaning                                                                                                                                            |
 | ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`            | required | the Localess origin, with protocol: `https://my-localess.web.app`                                                                                  |
+| `origin`            | required | the Localess origin, with protocol: `https://cms.example.com`                                                                                      |
 | `spaceId`           | required | the space ID, from the space settings                                                                                                              |
 | `components`        | none     | the registry: schema id → component                                                                                                                |
 | `fallbackComponent` | none     | Component rendered for a schema with no registered component; `false` renders nothing and logs no warning. Without it, a message naming the schema |
@@ -134,7 +134,7 @@ In development, `defineLocaless()` prints how it is configured, with `(default)`
 ```
 [Localess] @localess/react 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 registered
   Fallback        message naming the schema (default)
@@ -147,7 +147,7 @@ In development, `defineLocaless()` prints how it is configured, with `(default)`
 ```
 [Localess] @localess/react 5.0.0 client
 
-  Origin    https://my-localess.web.app
+  Origin    https://cms.example.com
   Space     your-space-id
   Token     Preview, can read drafts
   Version   draft
@@ -230,7 +230,7 @@ The client's methods:
 
 | Field              | Default                    | Effect                                                                                                                     |
 | ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `locale`           | the space's default locale | ISO 639-1 code of the locale to fetch                                                                                      |
+| `locale`           | the space's default locale | The locale to fetch: its id in the space, such as `en` or `pt-BR`                                                          |
 | `version`          | the client's `version`     | `'draft'` for unpublished changes (Preview token)                                                                          |
 | `resolveLink`      | `false`                    | fills `content.links`, which `findLink` needs to resolve document links                                                    |
 | `resolveReference` | `false`                    | fills `content.references` with each referenced document, one level deep                                                   |

@@ -134,7 +134,7 @@ describe('renderDevtoolsPage', () => {
     expect(html).toContain('&lt;img src=x');
   });
 
-  it('links to the space in Studio', () => {
+  it('links to the space in Localess', () => {
     expect(renderDevtoolsPage(payload)).toContain('https://cms.example.com/spaces/space-1');
   });
 });

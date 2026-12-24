@@ -68,7 +68,7 @@ TypeScript learns the virtual module from `@localess/svelte/vite/virtual-modules
 
 | Option              | Default   | What it does                                                                                                                                                                                                               |
 | ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`            | required  | The Localess origin, with protocol: `https://my-localess.web.app`                                                                                                                                                          |
+| `origin`            | required  | The Localess origin, with protocol: `https://cms.example.com`                                                                                                                                                              |
 | `spaceId`           | required  | The space ID, from the space settings                                                                                                                                                                                      |
 | `enableSync`        | `false`   | Loads the Visual Editor sync script when the page is open in the editor (`docs/visual-editor.md`)                                                                                                                          |
 | `debug`             | `false`   | Turns on the sync script's messages                                                                                                                                                                                        |
@@ -87,7 +87,7 @@ The dev server and the build print how the plugin is configured, in the terminal
 ```
 [Localess] @localess/svelte 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 from src/lib/components/localess, 3 set by hand
   Fallback        message naming the schema (default)

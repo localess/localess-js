@@ -59,7 +59,7 @@ export interface LocalessOptions extends LocalessInitOptions {
  *   plugins: [
  *     vue(),
  *     localess({
- *       origin: 'https://my-localess.web.app',
+ *       origin: 'https://cms.example.com',
  *       spaceId: 'YOUR_SPACE_ID',
  *       enableSync: true,
  *       componentsDir: 'src/components/localess',

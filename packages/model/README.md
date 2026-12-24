@@ -50,7 +50,7 @@ body, trimmed from the [schema playground](../../playgrounds/schema):
 import type { Content } from '@localess/model';
 
 const response: Content<PageContent> = {
-  id: 'Sud2GFSZFjGhwAeje25H',
+  id: '0199a3f2-7c1e-7b52-9d4e-3f6a8b2c5d10',
   name: 'Home',
   locale: 'en',
   kind: 'document',

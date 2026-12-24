@@ -85,7 +85,7 @@ npm install @localess/client
 import { localessClient } from '@localess/client';
 
 const client = localessClient({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'YOUR_SPACE_ID',
   token: process.env.LOCALESS_API_TOKEN!, // On the server: a Public token (published content) or a Preview token (drafts too)
 });
@@ -140,7 +140,7 @@ import { provideLocaless } from '@localess/angular';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideLocaless({
-      origin: 'https://my-localess.web.app',
+      origin: 'https://cms.example.com',
       spaceId: 'YOUR_SPACE_ID',
       enableSync: true,
     }),
@@ -177,7 +177,7 @@ import ButtonComponent from './components/Button.vue';
 import PageComponent from './components/Page.vue';
 
 defineLocaless({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'your-space-id',
   components: { page: PageComponent, button: ButtonComponent },
   enableSync: true,
@@ -191,7 +191,7 @@ createApp(App).mount('#app');
 import { localessClient } from '@localess/vue';
 
 export const client = localessClient({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'your-space-id',
   token: 'YOUR_PUBLIC_TOKEN',
 });
@@ -217,7 +217,7 @@ npm install @localess/svelte
   import Page from "$lib/components/Page.svelte";
 
   defineLocaless({
-    origin: "https://my-localess.web.app",
+    origin: "https://cms.example.com",
     spaceId: "your-space-id",
     components: { page: Page, button: Button },
     enableSync: true,
@@ -231,7 +231,7 @@ import { localessClient } from '@localess/svelte';
 import { LOCALESS_API_TOKEN } from '$app/env/private';
 
 export const client = localessClient({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'your-space-id',
   token: LOCALESS_API_TOKEN,
 });
@@ -258,7 +258,7 @@ export default defineConfig({
   },
   integrations: [
     localess({
-      origin: 'https://my-localess.web.app',
+      origin: 'https://cms.example.com',
       spaceId: 'YOUR_SPACE_ID',
       componentsDir: 'src/components/localess',
     }),
@@ -272,7 +272,7 @@ import { localessClient } from '@localess/astro';
 import { LOCALESS_API_TOKEN } from 'astro:env/server';
 
 export const client = localessClient({
-  origin: 'https://my-localess.web.app',
+  origin: 'https://cms.example.com',
   spaceId: 'YOUR_SPACE_ID',
   token: LOCALESS_API_TOKEN,
 });

@@ -42,7 +42,7 @@ the server and the browser:
 ```typescript
 // app.config.ts (one of the providers)
 provideLocaless(
-  { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', enableSync: environment.preview },
+  { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', enableSync: environment.preview },
   withLocalessComponents({
     Page: PageComponent, // eager
     Hero: () => import('./localess/hero.component').then(m => m.HeroComponent), // lazy
@@ -84,7 +84,7 @@ index, or answer from an endpoint you host elsewhere.
 
 | Option       | Type               | What it does                                                                         |
 | ------------ | ------------------ | ------------------------------------------------------------------------------------ |
-| `origin`     | `string`, required | Your Localess URL, e.g. `https://my-localess.web.app`                                |
+| `origin`     | `string`, required | Your Localess URL, e.g. `https://cms.example.com`                                    |
 | `spaceId`    | `string`, required | The space ID, from the space's settings                                              |
 | `enableSync` | `boolean`          | Load the Visual Editor sync script, once the app is stable (`docs/visual-editor.md`) |
 | `debug`      | `boolean`          | Turn on the sync script's own messages, and the client's log of its requests         |
@@ -124,7 +124,7 @@ When the app starts in development mode, as with `ng serve`, it prints how it is
 ```
 [Localess] @localess/angular 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 registered
   Fallback        message naming the schema (default)
@@ -133,7 +133,7 @@ When the app starts in development mode, as with `ng serve`, it prints how it is
 
 [Localess] @localess/angular 5.0.0 client
 
-  Origin    https://my-localess.web.app
+  Origin    https://cms.example.com
   Space     your-space-id
   Token     Public, published content only
   Version   published (default)

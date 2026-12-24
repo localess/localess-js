@@ -91,14 +91,14 @@ check `uri`, as below.
 
 ### Transform parameters: `AssetTransformParams`
 
-| Param       | Type                                                      | What it does                                                                                       |
-| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `w`         | whole number, 1-8192                                      | Width in pixels. Alone, height follows the aspect ratio                                            |
-| `h`         | whole number, 1-8192                                      | Height in pixels. Alone, width follows the aspect ratio                                            |
-| `q`         | whole number, 1-100                                       | Output quality. Omitted, each encoder uses its default (JPEG and WebP 80, AVIF 50); PNG ignores it |
-| `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format. Nothing is converted without it                                                     |
-| `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | With both `w` and `h`: `cover` (the default) crops, `inside` shrinks to fit without cropping       |
-| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video (set `w` too)                    |
+| Param       | Type                                                      | What it does                                                                                                                           |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `w`         | whole number, 1-8192                                      | Width in pixels. Alone, height follows the aspect ratio                                                                                |
+| `h`         | whole number, 1-8192                                      | Height in pixels. Alone, width follows the aspect ratio                                                                                |
+| `q`         | whole number, 1-100                                       | Output quality. Omitted, each encoder uses its default (JPEG and WebP 80, AVIF 50); on PNG it reduces the image to at most 256 colours |
+| `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`                     | Output format. Nothing is converted without it                                                                                         |
+| `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'` | With both `w` and `h`: `cover` (the default) crops, `inside` shrinks to fit without cropping                                           |
+| `thumbnail` | `boolean`                                                 | The first frame of an animated WebP or GIF, or a frame of a video (set `w` too)                                                        |
 
 A `w`, `h` or `q` that is not a whole number in range throws a `TypeError` when the URL is built, because the API would answer `400` and the
 CDN would cache that error for an hour. Guard values from content (`NaN`, `null`) before passing them. `buildAssetQueryString(params)`

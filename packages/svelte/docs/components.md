@@ -80,8 +80,8 @@ A block that forgets to pass `links`, `references` or `assets` on leaves its nes
 
 ## Editor attributes
 
-The Visual Editor selects a block by its `data-ll-id` and `data-ll-schema` attributes, and a field by `data-ll-field`. They render with sync
-on or off, and do nothing outside the editor.
+The Visual Editor selects a block by its `data-ll-id`, reads its schema from `data-ll-schema`, and selects a field by `data-ll-field`. They
+render with sync on or off, and do nothing outside the editor.
 
 - **`{...localessEditable(block)}`** is a function returning `{ 'data-ll-id': block._id, 'data-ll-schema': block._schema }`: spread it onto
   the block's root element. The attributes are in the server-rendered HTML, and follow the block when it changes. Until 5.0.0 it was an

@@ -22,7 +22,7 @@ import { logLocalessConfig } from './utils/index.js';
  * import { LOCALESS_API_TOKEN } from 'astro:env/server';
  *
  * export const client = localessClient({
- *   origin: 'https://my-localess.web.app',
+ *   origin: 'https://cms.example.com',
  *   spaceId: 'YOUR_SPACE_ID',
  *   token: LOCALESS_API_TOKEN,
  * });

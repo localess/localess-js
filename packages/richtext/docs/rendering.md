@@ -21,8 +21,8 @@ empty field needs no check. It never throws: inside a document, an entry that is
 is not an array renders as empty, and so does a `text` node without `text`.
 
 The output is the HTML TipTap's `generateHTML` produces for the Localess editor's extensions, byte for byte (a test checks it), except for
-the URL check below, tables, an `alt` on every image, an image that is alone in its paragraph, and the empty paragraph a list item starts
-with before another block.
+the URL check below, tables, a link's `title`, an ordered list's `type`, an `alt` on every image, an image that is alone in its paragraph,
+and the empty paragraph a list item starts with before another block.
 
 ## What each node becomes
 

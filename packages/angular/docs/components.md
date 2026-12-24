@@ -122,8 +122,8 @@ To render a schema component yourself, outside the registry, bind its inputs. `C
 
 ## Editor attributes outside schema components
 
-The Visual Editor selects elements by their `data-ll-id` and `data-ll-schema` attributes, and fields by `data-ll-field`. A schema
-component's host gets the first two from `SchemaComponent`. Elsewhere:
+The Visual Editor selects a block by its `data-ll-id`, reads its schema from `data-ll-schema`, and selects a field by `data-ll-field`. A
+schema component's host gets the first two from `SchemaComponent`. Elsewhere:
 
 - **`[llContent]`** (`ContentDirective`) sets `data-ll-id` and `data-ll-schema` on its element from a block: `<div [llContent]="block">`.
 - **`data-ll-field="title"`** marks a field inside a block, for field-level selection.

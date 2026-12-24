@@ -38,9 +38,9 @@ localess translation push <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                        |
-| ---------- | ---------------------------------- |
-| `<locale>` | ISO 639-1 locale code: `en`, `de`… |
+| Argument   | Description                           |
+| ---------- | ------------------------------------- |
+| `<locale>` | A locale of the space: `en`, `pt-BR`… |
 
 **Options:**
 
@@ -120,9 +120,9 @@ localess translation pull <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                        |
-| ---------- | ---------------------------------- |
-| `<locale>` | ISO 639-1 locale code: `en`, `de`… |
+| Argument   | Description                           |
+| ---------- | ------------------------------------- |
+| `<locale>` | A locale of the space: `en`, `pt-BR`… |
 
 **Options:**
 
@@ -162,9 +162,9 @@ localess translation diff <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                        |
-| ---------- | ---------------------------------- |
-| `<locale>` | ISO 639-1 locale code: `en`, `de`… |
+| Argument   | Description                           |
+| ---------- | ------------------------------------- |
+| `<locale>` | A locale of the space: `en`, `pt-BR`… |
 
 **Options:**
 

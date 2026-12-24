@@ -26,8 +26,8 @@ src/
 
 ## Adding to the event union
 
-`EventToApp` mirrors what the Localess Studio sync script actually emits. Adding a variant here without the platform sending it produces a
-type that cannot occur. Check `localess/src/app/.../sync` before extending it, and add the variant to `EventToAppType` too or `EventToAppOf`
+`EventToApp` mirrors what the Localess sync script actually emits. Adding a variant here without the platform sending it produces a type
+that cannot occur. Check `localess/src/app/.../sync` before extending it, and add the variant to `EventToAppType` too or `EventToAppOf`
 cannot narrow it.
 
 ## Testing

@@ -6,16 +6,16 @@ your framework package's or the client's asset helper. Its metadata comes with a
 
 ## `AssetMetadata`
 
-| Field               | Type     | Is                                                                                                 |
-| ------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `id`                | `string` | the asset's id                                                                                     |
-| `name`              | `string` | the file name without its extension, such as `hero-image`                                          |
-| `extension`         | `string` | with the dot, such as `.jpg`                                                                       |
-| `type`              | `string` | the MIME type, such as `image/jpeg`                                                                |
-| `size`              | `number` | the file size in bytes                                                                             |
-| `alt?`              | `string` | the alternative text the editor wrote                                                              |
-| `width?`, `height?` | `number` | pixels, with EXIF orientation applied; present for images whose dimensions were recorded at upload |
-| `duration?`         | `number` | the playback length in whole seconds, for video and animated images                                |
+| Field               | Type     | Is                                                                                                            |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`                | `string` | the asset's id                                                                                                |
+| `name`              | `string` | the file name without its extension, such as `hero-image`                                                     |
+| `extension`         | `string` | with the dot, such as `.jpg`                                                                                  |
+| `type`              | `string` | the MIME type, such as `image/jpeg`                                                                           |
+| `size`              | `number` | the file size in bytes                                                                                        |
+| `alt?`              | `string` | the alternative text the editor wrote                                                                         |
+| `width?`, `height?` | `number` | pixels, with EXIF orientation applied; present for images and videos whose dimensions were recorded at upload |
+| `duration?`         | `number` | the playback length in whole seconds, for video and animated images                                           |
 
 Set `width` and `height` on the `<img>` so the browser reserves the box before the image loads:
 
@@ -32,7 +32,7 @@ full rules are in their JSDoc.
 | Parameter   | Is                                                                                                                                                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `w`, `h`    | the width and height in pixels, whole numbers from 1 to 8192. One alone keeps the aspect ratio. Above the source size the API redirects to the source size rather than upscaling. Round a computed value: each spelling is a separate cache entry |
-| `q`         | the quality, a whole number from 1 to 100. Without it each format uses its own default (JPEG and WebP 80, AVIF 50; PNG ignores it)                                                                                                                |
+| `q`         | the quality, a whole number from 1 to 100. Without it each format uses its own default (JPEG and WebP 80, AVIF 50). On PNG it reduces the image to at most 256 colours                                                                            |
 | `f`         | `'webp' \| 'jpeg' \| 'png' \| 'avif'`: the output format. Nothing is converted without it. `avif` is reliably smaller; `webp` can be larger than the JPEG it replaces on grainy images                                                            |
 | `fit`       | `'cover' \| 'contain' \| 'inside' \| 'outside' \| 'fill'`, applied only when both `w` and `h` are set. `cover` (the default) crops to the box; `inside` shrinks to fit without cropping, usually right for a thumbnail                            |
 | `thumbnail` | `true`: the first frame of an animated image, or a frame of a video when `w` is set                                                                                                                                                               |

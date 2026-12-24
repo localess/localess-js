@@ -11,7 +11,7 @@
 Define your [Localess](https://localess.app) content schemas **in TypeScript**, keep them in version control, and get the content types of
 every schema inferred for free.
 
-Instead of clicking a content model together in the Studio UI and then hand-writing matching interfaces that drift, you write the schema
+Instead of clicking a content model together in the Localess app and then hand-writing matching interfaces that drift, you write the schema
 once. `@localess/cli` pushes it to your space, and `InferContent` derives the exact shape `getContentBySlug()` will return — including
 nested blocks and enum unions.
 

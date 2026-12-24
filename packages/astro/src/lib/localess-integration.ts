@@ -30,7 +30,7 @@ function assetPathPrefix(origin: string, spaceId: string): string {
  *
  * export default defineConfig({
  *   integrations: [localess({
- *     origin: 'https://my-localess.web.app',
+ *     origin: 'https://cms.example.com',
  *     spaceId: 'YOUR_SPACE_ID',
  *     componentsDir: 'src/components/localess',
  *     enableSync: true,

@@ -35,7 +35,7 @@ running the tests.
 
 ## Parity is normative
 
-`src/tiptap-parity.test.ts` asserts `renderRichTextToHtml` byte-identical to TipTap's `generateHTML` (the Studio editor's exact extension
+`src/tiptap-parity.test.ts` asserts `renderRichTextToHtml` byte-identical to TipTap's `generateHTML` (the Localess editor's exact extension
 list) for every `parity: true` fixture. If a change breaks parity on formatting, change **our output** (and the fixtures) to match
 `generateHTML` — never weaken the test. The only permitted divergences are security ones (`sanitizeUrl`), an `alt` on every image, tables (a
 `<thead>`, no `<p>` around a cell's only paragraph, no `<colgroup>`; ADR 007), an image alone in its paragraph (no `<p>`), and the empty

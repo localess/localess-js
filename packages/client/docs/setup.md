@@ -65,7 +65,7 @@ status `401` or `403`, whose `hint` names the token type it needs and links to t
 Keep the values in environment variables:
 
 ```bash
-LOCALESS_ORIGIN=https://my-localess.web.app
+LOCALESS_ORIGIN=https://cms.example.com
 LOCALESS_SPACE_ID=your-space-id
 LOCALESS_API_TOKEN=your-api-token
 ```
@@ -126,7 +126,7 @@ framework. The page keeps its Public token there: the editor sends it the curren
 
 | Option                                  | Type                            | Default        | What it does                                                                                                                                           |
 | --------------------------------------- | ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `origin`                                | `string`                        | required       | Address of your Localess instance, with protocol: `https://my-localess.web.app`                                                                        |
+| `origin`                                | `string`                        | required       | Address of your Localess instance, with protocol: `https://cms.example.com`                                                                            |
 | `spaceId`                               | `string`                        | required       | The space's id, from its settings                                                                                                                      |
 | `token`                                 | `string`                        | required       | A Public token (`pub_…`) or a Preview token (`prv_…`) (above)                                                                                          |
 | `dangerouslyAllowPreviewTokenInBrowser` | `boolean`                       | `false`        | Accept a Preview token in a browser, with a warning: only on a site that only editors can open (above)                                                 |

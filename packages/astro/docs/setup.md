@@ -22,7 +22,7 @@ Neither needs the other. Both need the space, so keep it in one file:
 
 ```typescript
 // src/lib/space.ts
-export const space = { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID' }; // not secret
+export const space = { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' }; // not secret
 ```
 
 ```js
@@ -127,7 +127,7 @@ browser. `localessTokenType(token)` and `localessTokenProblem(token, { version }
 ```
 [Localess] @localess/astro 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 from src/components/localess, 3 set by hand
   Fallback        message naming the schema (default)
@@ -141,7 +141,7 @@ too:
 ```
 [Localess] @localess/astro 5.0.0 client
 
-  Origin    https://my-localess.web.app
+  Origin    https://cms.example.com
   Space     your-space-id
   Token     Preview, can read drafts
   Version   draft

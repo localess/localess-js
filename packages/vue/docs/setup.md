@@ -60,7 +60,7 @@ createApp(App).mount('#app');
 
 | Option (`LocalessOptions`) | Default  | What it does                                                                                                                             |
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`                   | required | The Localess origin, with protocol: `https://my-localess.web.app`                                                                        |
+| `origin`                   | required | The Localess origin, with protocol: `https://cms.example.com`                                                                            |
 | `spaceId`                  | required | The space ID, from the space settings                                                                                                    |
 | `components`               | none     | The registry: schema id to the component that renders it                                                                                 |
 | `fallbackComponent`        | none     | Rendered for a schema with no component, instead of the "No component for schema …" message; `false` renders nothing and logs no warning |
@@ -119,7 +119,7 @@ as no component registered:
 ```
 [Localess] @localess/vue 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Components      12 registered
   Fallback        message naming the schema (default)
@@ -132,7 +132,7 @@ as no component registered:
 ```
 [Localess] @localess/vue 5.0.0 client
 
-  Origin    https://my-localess.web.app
+  Origin    https://cms.example.com
   Space     your-space-id
   Token     Public, published content only
   Version   published (default)

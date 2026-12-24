@@ -99,9 +99,9 @@ Import boundaries and the step-by-step for adding a component, directive, pipe, 
   arguments (`stateKey`: the slug or id, then the params with `undefined` and `signal` dropped and keys sorted), so one slug in two locales
   is two values. Only the browser reads a key, once, and removes it, so later navigations load it again; the server never reads one, and
   relies on the client's cache for repeated reads. Translations use the same key, `['translations', locale]` and the params.
-- **The sync script loads after `ApplicationRef.whenStable()`**, through `provideAppInitializer`, never at bootstrap. The script hooks every
-  `[data-ll-id]` element when the editor answers its ping; `[llComponent]` recreates server-rendered DOM once a lazy loader resolves, so an
-  eager load left late-rendered blocks unclickable. `LocalessComponentResolver` wraps each lazy loader in a `PendingTasks` task, so
+- **The sync script loads after `ApplicationRef.whenStable()`**, through `provideAppInitializer`, never at bootstrap. The script of Localess
+  5 also watches for `[data-ll-id]` elements that appear later; before that, `[llComponent]` recreating server-rendered DOM once a lazy
+  loader resolved left late-rendered blocks unclickable. `LocalessComponentResolver` wraps each lazy loader in a `PendingTasks` task, so
   `whenStable()` waits for it under zoneless change detection too, and SSR serialization waits for lazily registered components.
 - **`LOCALESS_LATEST_EDITS` replays the latest edit to a late `onDocument` subscriber**: the editor sends its state as a `change` when the
   preview connects, often before a lazily loaded document subscribes. `provideLocaless()` records edits from the moment the script loads,

@@ -142,7 +142,7 @@ export function renderDevtoolsPage(payload: DevtoolsPayload): string {
   <h2>Configuration</h2>
   <table>
     <tr><th>Origin</th><td><code>${escapeHtml(payload.origin)}</code></td></tr>
-    <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Studio</a></td></tr>
+    <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Localess</a></td></tr>
     <tr><th>Token</th><td>${payload.hasToken ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">server only; useLocalessServerClient() fetches with it</span></td></tr>
     <tr><th>Components dir</th><td>${payload.componentsDir ? `<code>${escapeHtml(payload.componentsDir)}</code>` : '<span class="off">not set</span>'}</td></tr>
   </table>

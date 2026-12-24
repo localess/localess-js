@@ -84,7 +84,7 @@ function printClientConfig(): void {
  * // app.config.ts
  * providers: [
  *   provideLocaless(
- *     { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', enableSync: true },
+ *     { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID', enableSync: true },
  *     withLocalessComponents({ page: PageComponent })
  *   ),
  *   provideLocalessClient({ token: 'pub_…' }),

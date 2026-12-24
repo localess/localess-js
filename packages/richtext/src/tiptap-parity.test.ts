@@ -28,7 +28,7 @@ import type { LocalessRichTextDocument } from './model.js';
 import { renderRichTextToHtml } from './render-html.js';
 import { richTextFixtures } from './test-utils/index.js';
 
-/** Mirrors the Localess Studio editor's extension list. What it adds to the image and the table does not change what they hold. */
+/** Mirrors the Localess editor's extension list. What it adds to the image and the table does not change what they hold. */
 const CMS_EXTENSIONS = [
   Document,
   Text,

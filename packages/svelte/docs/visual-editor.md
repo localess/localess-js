@@ -133,13 +133,14 @@ subscribes to the editor while something reads it, `$published` in a template fo
 {#if $published}<p>{$published.type}: {$published.documentId}</p>{/if}
 ```
 
-| Event                          | Carries                                                  | When                                                                                     |
-| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset      |
-| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects |
-| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                            |
-| `enterSchema`, `hoverSchema`   | `id`, `schema`, `field?`                                 | the editor's cursor enters or hovers a block                                             |
-| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                |
-| `pong`                         |                                                          | the editor's heartbeat                                                                   |
+| Event                          | Carries                                                  | When                                                                                       |
+| ------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset        |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects   |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                              |
+| `enterSchema`                  | `id`, `schema`, `root?`                                  | the editor opens a block in its form; `root: true` when it goes back to the whole document |
+| `hoverSchema`                  | `id`, `schema`, `field?`                                 | the cursor is over a block, or one of its fields, in the editor's form                     |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                  |
+| `pong`                         |                                                          | the editor answered the sync script, once per page load                                    |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names).

@@ -3,15 +3,15 @@
 The Visual Editor sends events to the previewed page through the sync script. Subscribe with the controller's `on`, `onChange` and
 `onDocument` (`docs/sync.md`), or with `window.localess` directly.
 
-| Event                          | Carries                           | When                                                                                      |
-| ------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `input`                        | `documentId` and a `LiveEdit`     | a field's value changes: the author types, or picks a link, a reference or an asset       |
-| `change`                       | `documentId` and a `LiveEdit`     | a block is added, removed, duplicated or moved; also the editor's state when it connects  |
-| `save`, `publish`, `unpublish` | `documentId`                      | the document is saved, published, unpublished                                             |
-| `enterSchema`                  | `id`, `schema`, `field?`, `root?` | the editor opens a block in its form; `root: true` when it goes back to the document root |
-| `hoverSchema`                  | `id`, `schema`, `field?`          | the editor's cursor hovers a block                                                        |
-| `leaveSchema`                  |                                   | the cursor leaves a block                                                                 |
-| `pong`                         |                                   | the editor answers the script's handshake                                                 |
+| Event                          | Carries                       | When                                                                                      |
+| ------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `input`                        | `documentId` and a `LiveEdit` | a field's value changes: the author types, or picks a link, a reference or an asset       |
+| `change`                       | `documentId` and a `LiveEdit` | a block is added, removed, duplicated or moved; also the editor's state when it connects  |
+| `save`, `publish`, `unpublish` | `documentId`                  | the document is saved, published, unpublished                                             |
+| `enterSchema`                  | `id`, `schema`, `root?`       | the editor opens a block in its form; `root: true` when it goes back to the document root |
+| `hoverSchema`                  | `id`, `schema`, `field?`      | the cursor is over a block, or one of its fields, in the editor's form                    |
+| `leaveSchema`                  |                               | the cursor leaves a block                                                                 |
+| `pong`                         |                               | the editor answered the sync script, once per page load                                   |
 
 `documentId` is the `id` of the `Content` the API returned (not the `_id` of a block). `data` is the whole edited `data` of that document,
 typed `any`: cast it to your generated type. The rest of the `LiveEdit` is `links`, `references` and `assets`: what that `data` points to
@@ -35,8 +35,11 @@ sync.on(['save', 'publish', 'unpublish'], event => {
 });
 ```
 
-`onDocument` is the one to use for content: `on('change')` and `onChange` receive the edits of every document the editor has open, so a page
-that renders several documents would apply one document's data to another.
+`onDocument` is the one to use for content: `on('change')` and `onChange` receive the edits of whichever document the editor has open, so a
+page that shows several documents would apply them to the wrong one.
+
+Handle `input` and `change` the same way: both carry the whole `data`. `publish` publishes what was last saved, so an edit that was not
+saved is not in it.
 
 ### `applyLiveEdit(document, edit)`
 

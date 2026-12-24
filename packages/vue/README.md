@@ -176,7 +176,7 @@ const content = await client.getContentBySlug('home');
 
 ## Rich text
 
-`<LocalessRichText :content="…" />` renders the Studio editor's JSON. `useLocalessRichText` and `renderRichText` / `renderRichTextToHtml`
+`<LocalessRichText :content="…" />` renders the Localess editor's JSON. `useLocalessRichText` and `renderRichText` / `renderRichTextToHtml`
 are available when you need the value rather than a component. It's built on [`@localess/richtext`](../richtext) — **no TipTap at runtime**.
 
 ---
@@ -196,7 +196,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
     localess({
-      origin: 'https://my-localess.web.app',
+      origin: 'https://cms.example.com',
       spaceId: 'YOUR_SPACE_ID',
       enableSync: loadEnv(mode, process.cwd()).VITE_LOCALESS_PREVIEW === 'true', // only on the deployment editors use
       componentsDir: 'src/components/localess',

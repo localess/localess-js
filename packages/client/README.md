@@ -47,7 +47,7 @@ pnpm add @localess/client
 import { localessClient } from '@localess/client';
 
 const client = localessClient({
-  origin: 'https://my-localess.web.app', // Fully qualified domain with protocol
+  origin: 'https://cms.example.com', // Fully qualified domain with protocol
   spaceId: 'YOUR_SPACE_ID', // Found in Localess Space settings
   token: process.env.LOCALESS_API_TOKEN!, // A Public or a Preview token, from the Localess Space settings
 });
@@ -80,7 +80,7 @@ const content = await client.getContentBySlug<Page>('home', {
 });
 
 // A document by its id
-const draft = await client.getContentById<Page>('FRnIT7CUABoRCdSVVGGs', { version: 'draft' });
+const draft = await client.getContentById<Page>('0199a3f2-7c1e-7b52-9d4e-3f6a8b2c5d10', { version: 'draft' });
 
 // Every document and folder, or part of the tree: for sitemaps and routing
 const legal = await client.getLinks({ kind: 'document', parentSlug: 'legal' });

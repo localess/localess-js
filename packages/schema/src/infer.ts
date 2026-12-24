@@ -18,7 +18,7 @@ export type InferEnum<E> = EnumValuesUnion<E>;
 // behavior of the CLI's existing codegen when a schema reference can't be resolved.
 type ResolveEnum<Id extends string, C> = [FindById<C, Id>] extends [never] ? string : EnumValuesUnion<FindById<C, Id>>;
 
-// `schema`/`schemas`: the allow-list is exactly what the Studio editor offers. An empty or absent
+// `schema`/`schemas`: the allow-list is exactly what the Localess editor offers. An empty or absent
 // list (rejected by `validate`) degrades to the minimal block shape.
 type AllowedIds<F> = F extends { schemas: readonly (infer Id extends string)[] } ? Id : never;
 type ResolveSchemaContent<F, C> = [AllowedIds<F>] extends [never] ? { _id: string; _schema: string } : ContentByIds<AllowedIds<F>, C>;

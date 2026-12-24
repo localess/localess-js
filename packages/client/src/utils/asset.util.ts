@@ -91,7 +91,7 @@ function assetUri(asset: ContentAsset | string | undefined): string | undefined 
 
 /** Where {@link localessAssets} builds its URLs: the same `origin` and `spaceId` as the client. No token. */
 export type LocalessAssetsOptions = {
-  /** A fully qualified domain name with protocol (http/https) and port, e.g. `https://my-localess.web.app`. */
+  /** A fully qualified domain name with protocol (http/https) and port, e.g. `https://cms.example.com`. */
   origin: string;
   /** Localess space ID, from the Localess Space settings. */
   spaceId: string;

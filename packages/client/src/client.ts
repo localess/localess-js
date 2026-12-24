@@ -12,7 +12,7 @@ export type LocalessClientOptions = {
   /**
    * A fully qualified domain name with protocol (http/https) and port.
    *
-   * Example: https://my-localess.web.app
+   * Example: https://cms.example.com
    */
   origin: string;
   /**
@@ -225,7 +225,7 @@ export type ContentFetchParams = {
    */
   version?: ContentVersion;
   /**
-   * Locale identifier (ISO 639-1) to fetch content in, leave empty for default locale.
+   * A locale id of the space, such as `en` or `pt-BR`; leave empty for the default locale.
    *
    * Example: en
    */
@@ -324,7 +324,7 @@ export interface LocalessClient extends LocalessAssets {
 
   /**
    * Get translations for the given locale
-   * @param locale{string} - Locale identifier (ISO 639-1)
+   * @param locale{string} - A locale id of the space, such as `en` or `pt-BR`
    * @param params{TranslationFetchParams} - Fetch parameters
    * @throws {LocalessApiError} When the API responds with a non-2xx status code.
    */
@@ -559,13 +559,13 @@ function tokensSettingsUrl(origin: string, spaceId: string): string {
 function staticHintForStatus(status: number): string {
   switch (status) {
     case 401:
-      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check the `token` this client was created with.";
+      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check the `token` and the `spaceId` this client was created with: a token works in its own space only.";
     case 403:
-      return "The token is valid but its type doesn't allow this request. Draft content (`version=draft`) needs a Preview token; published content works with a Public or Preview token. Also check that `spaceId` matches the token's space.";
+      return "The token is valid but its type doesn't allow this request. Draft content (`version=draft`) needs a Preview token; published content works with a Public or Preview token.";
     case 404:
       return 'Resource not found. Check that `origin`, `spaceId`, and the slug/id are correct and that the content exists in this space.';
     case 429:
-      return 'Rate limited by the Localess API. Reduce request frequency, or increase `cacheTTL` to cache responses longer.';
+      return 'Rate limited, usually by a proxy in front of Localess. Reduce request frequency, or increase `cacheTTL` to cache responses longer.';
     default:
       if (status >= 500) {
         return 'The Localess API returned a server error. This is usually transient — retry after a short delay.';

@@ -64,7 +64,7 @@ which fallback a deployment used:
 ```
 [Localess] @localess/nuxt 5.0.0
 
-  Origin          https://my-localess.web.app
+  Origin          https://cms.example.com
   Space           your-space-id
   Token           Preview, can read drafts
   Version         draft

@@ -219,7 +219,7 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
         error(
           'field/translatable-unsupported',
           fieldPath,
-          `${field.kind} fields cannot be translatable; the Studio editor never translates them`
+          `${field.kind} fields cannot be translatable; the Localess editor never translates them`
         );
       }
       if (field.kind === 'option' || field.kind === 'options') {

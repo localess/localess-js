@@ -8,7 +8,7 @@
 import type { Content } from '@localess/model';
 
 const response: Content<Page> = {
-  id: 'Sud2GFSZFjGhwAeje25H',
+  id: '0199a3f2-7c1e-7b52-9d4e-3f6a8b2c5d10',
   name: 'Home',
   kind: 'document',
   locale: 'en',
@@ -27,15 +27,15 @@ const response: Content<Page> = {
 };
 ```
 
-| Field                                    | Is                                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `id`                                     | the document's id: the `documentId` of Visual Editor events                                 |
-| `name`, `slug`, `fullSlug`, `parentSlug` | `fullSlug` is the path: `parentSlug` and `slug` joined                                      |
-| `kind`                                   | always `'document'`: folders appear only in `Links`                                         |
-| `locale`                                 | the locale the API served: the space's default locale when the one asked for does not exist |
-| `createdAt`, `updatedAt`, `publishedAt?` | ISO 8601 strings; `publishedAt` is missing on a document never published                    |
-| `data?`                                  | the content, typed `T`                                                                      |
-| `links?`, `references?`, `assets?`       | the targets of the link, reference and asset fields, when the fetch asked for them (below)  |
+| Field                                    | Is                                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `id`                                     | the document's id: the `documentId` of Visual Editor events                                          |
+| `name`, `slug`, `fullSlug`, `parentSlug` | `fullSlug` is the path: `parentSlug` and `slug` joined                                               |
+| `kind`                                   | always `'document'`: folders appear only in `Links`                                                  |
+| `locale`                                 | the locale the API served: the space's default locale when the one asked for does not exist          |
+| `createdAt`, `updatedAt`, `publishedAt?` | ISO 8601 strings; `publishedAt` comes with published content, and in `Links` for published documents |
+| `data?`                                  | the content, typed `T`                                                                               |
+| `links?`, `references?`, `assets?`       | the targets of the link, reference and asset fields, when the fetch asked for them (below)           |
 
 The fields other than `kind`, `locale`, `data` and the three maps are `ContentMetadata`, which also types the values of `Links`.
 

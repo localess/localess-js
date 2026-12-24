@@ -60,7 +60,7 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(),
     provideLocaless(
       {
-        origin: 'https://my-localess.web.app',
+        origin: 'https://cms.example.com',
         spaceId: 'YOUR_SPACE_ID',
         enableSync: environment.preview, // only on the deployment editors use: docs/visual-editor.md
       },

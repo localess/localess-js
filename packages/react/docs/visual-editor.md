@@ -243,8 +243,8 @@ A subscriber that attaches after the document was already edited is called once 
 late (after a fetch, a lazy route or a client-side navigation) does not show stale content until the next edit.
 
 Editor events: `input` (a field's value changes), `change` (a block is added, removed, duplicated or moved, and the editor's state when it
-connects), `save`, `publish`, `unpublish`, `pong` (heartbeat), `enterSchema`, `hoverSchema`, `leaveSchema`. `window.localess` exposes
-`.on()`, `.onChange()` and `.off()`; prefer the functions above.
+connects), `save`, `publish`, `unpublish`, `pong` (the editor answered the sync script, once per page load), `enterSchema`, `hoverSchema`,
+`leaveSchema`. `window.localess` exposes `.on()`, `.onChange()` and `.off()`; prefer the functions above.
 
 ## Re-rendering on the server instead (advanced)
 

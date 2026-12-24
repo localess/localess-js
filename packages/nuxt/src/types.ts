@@ -61,8 +61,8 @@ export interface ModuleOptions {
    */
   fallbackComponent?: string | false;
   /**
-   * Loads the Visual Editor sync script so edits in Localess Studio update the
-   * running app. Only has an effect inside the Studio iframe.
+   * Loads the Visual Editor sync script so edits in Localess update the
+   * running app. Only has an effect inside the Visual Editor's iframe.
    *
    * @default false
    */

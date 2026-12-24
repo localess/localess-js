@@ -425,10 +425,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   without the Management API, names the CLI for Localess 4; a `503` with `Retry-After` (a space being imported) is reported at once instead
   of retried. The token is never part of a URL, the debug output or an error box.
 - **`@localess/client` error hints name the token types of Localess 5.0.0.** A `401` says the SDK needs a Public token (published content)
-  or a Preview token (drafts, Visual Editor) and that Management tokens don't work here; a `403` says draft content (`version=draft`) needs
-  a Preview token. The `Required` row of the error box and the `hint` read the API's `details.requiredTypes` (e.g.
-  `Required token type(s): preview.`) instead of the `requiredPermissions` of older platforms. Both hints end with the link to the space's
-  token settings, after what the API sent, so nothing runs into the URL (it read `…/settings/tokens API response: "…"`).
+  or a Preview token (drafts, Visual Editor) that Management tokens don't work here, and that a token works in its own space only; a `403`
+  says draft content (`version=draft`) needs a Preview token. The `Required` row of the error box and the `hint` read the API's
+  `details.requiredTypes` (e.g. `Required token type(s): preview.`) instead of the `requiredPermissions` of older platforms. Both hints end
+  with the link to the space's token settings, after what the API sent, so nothing runs into the URL (it read
+  `…/settings/tokens API response: "…"`).
 - **`@localess/client` `getLinks()` follows `version: 'draft'`.** Localess 5.0.0's `/links` lists folders and **published** documents only,
   unless asked for `version=draft` (a Preview token), which lists every document. `getLinks()` now sends `version=draft` when the client is
   created with `version: 'draft'`, as `getContentBySlug`, `getContentById` and `getTranslations` already did, so preview and Visual Editor

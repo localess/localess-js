@@ -60,12 +60,12 @@ where the credentials come from, and exits; with `--origin`, `--space` or `--tok
 
 **Options:**
 
-| Flag                    | Description                                                 |
-| ----------------------- | ----------------------------------------------------------- |
-| `-o, --origin <origin>` | Localess instance URL (e.g., `https://my-localess.web.app`) |
-| `-s, --space <space>`   | Space ID (found in Localess Space settings)                 |
-| `-t, --token <token>`   | Management token, `mgt_…` (input is masked for security)    |
-| `-v, --verbose`         | Print every connection and file action to stderr            |
+| Flag                    | Description                                              |
+| ----------------------- | -------------------------------------------------------- |
+| `-o, --origin <origin>` | Localess instance URL (e.g., `https://cms.example.com`)  |
+| `-s, --space <space>`   | Space ID (found in Localess Space settings)              |
+| `-t, --token <token>`   | Management token, `mgt_…` (input is masked for security) |
+| `-v, --verbose`         | Print every connection and file action to stderr         |
 
 **Examples:**
 
@@ -74,7 +74,7 @@ where the credentials come from, and exits; with `--origin`, `--space` or `--tok
 localess login
 
 # Non-interactive login
-localess login --origin https://my-localess.web.app --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
+localess login --origin https://cms.example.com --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
 ```
 
 > A token given as `--token` lands in your shell history and in the process list, and CI logs often print the command. Leave `--token` out
@@ -87,7 +87,7 @@ reads these variables and skips the file-based credentials. All three must be se
 `.localess/credentials.json` in the current working directory:
 
 ```bash
-export LOCALESS_ORIGIN=https://my-localess.web.app
+export LOCALESS_ORIGIN=https://cms.example.com
 export LOCALESS_SPACE=MY_SPACE_ID
 export LOCALESS_TOKEN=MY_MANAGEMENT_TOKEN
 
@@ -149,9 +149,9 @@ localess translation push <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                                    |
-| ---------- | ---------------------------------------------- |
-| `<locale>` | ISO 639-1 locale code (e.g., `en`, `de`, `fr`) |
+| Argument   | Description                                 |
+| ---------- | ------------------------------------------- |
+| `<locale>` | A locale of the space (e.g., `en`, `pt-BR`) |
 
 **Options:**
 
@@ -229,9 +229,9 @@ localess translation pull <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                                    |
-| ---------- | ---------------------------------------------- |
-| `<locale>` | ISO 639-1 locale code (e.g., `en`, `de`, `fr`) |
+| Argument   | Description                                 |
+| ---------- | ------------------------------------------- |
+| `<locale>` | A locale of the space (e.g., `en`, `pt-BR`) |
 
 **Options:**
 
@@ -268,9 +268,9 @@ localess translation diff <locale> --path <file> [options]
 
 **Arguments:**
 
-| Argument   | Description                                    |
-| ---------- | ---------------------------------------------- |
-| `<locale>` | ISO 639-1 locale code (e.g., `en`, `de`, `fr`) |
+| Argument   | Description                                 |
+| ---------- | ------------------------------------------- |
+| `<locale>` | A locale of the space (e.g., `en`, `pt-BR`) |
 
 **Options:**
 
