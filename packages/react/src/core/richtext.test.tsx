@@ -201,6 +201,7 @@ describe('attributes', () => {
       heading: ({ level, text }) => ({ id: text, className: `title-${level.toFixed()}` }),
       link: ({ href, className }) => ({ title: href, className }),
       h1: ({ level }) => ({ tabIndex: level }),
+      image: { loading: 'lazy', decoding: 'async', fetchPriority: 'low' },
       // @ts-expect-error a type the model does not have
       video: { className: 'x' },
     };

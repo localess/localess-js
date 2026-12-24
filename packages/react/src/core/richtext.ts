@@ -51,9 +51,13 @@ export interface LocalessReactRichTextComponents extends KnownComponents {
   [type: string]: ComponentType<any> | undefined;
 }
 
-type AttributeValues = Omit<AllHTMLAttributes<HTMLElement>, 'children' | 'dangerouslySetInnerHTML'> & { class?: string } & {
-  [name: `data-${string}`]: string | number | undefined;
-};
+/** React's `AllHTMLAttributes` leaves out these attributes of an `<img>`. */
+type ImageAttributes = { loading?: 'eager' | 'lazy'; decoding?: 'async' | 'auto' | 'sync'; fetchPriority?: 'high' | 'low' | 'auto' };
+
+type AttributeValues = Omit<AllHTMLAttributes<HTMLElement>, 'children' | 'dangerouslySetInnerHTML'> &
+  ImageAttributes & { class?: string } & {
+    [name: `data-${string}`]: string | number | undefined;
+  };
 
 /**
  * Attributes to add to the default element of each node and mark type: an object, or a function of the
