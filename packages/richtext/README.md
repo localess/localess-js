@@ -136,6 +136,7 @@ const doc: LocalessRichTextDocument = {
 Two parsers convert into the model, each behind its own subpath so you only pay for the one you use:
 
 ```ts
+import { renderRichTextToHtml } from '@localess/richtext';
 import { parseHtmlToRichText } from '@localess/richtext/html-parser';
 import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
 

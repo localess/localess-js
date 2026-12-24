@@ -45,9 +45,14 @@ pnpm add @localess/angular
 Two providers. `provideLocaless()`, in `app.config.ts`, renders, with the components for your schemas, and takes no token:
 
 ```ts
-// app.config.ts
+// src/app/app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideClientHydration } from '@angular/platform-browser';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideLocaless, withLocalessComponents } from '@localess/angular';
 import { environment } from '../environments/environment';
+import { routes } from './app.routes';
+import { PageComponent } from './page.component';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -72,8 +77,11 @@ The keys are your schema ids. `provideLocalessClient()` fetches, from the same s
 `app.config.server.ts`, so no token reaches the browser:
 
 ```ts
-// app.config.server.ts
+// src/app/app.config.server.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { provideLocalessClient } from '@localess/angular';
+import { serverRoutes } from './app.routes.server';
 
 const serverConfig: ApplicationConfig = {
   providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],

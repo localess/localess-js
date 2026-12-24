@@ -23,7 +23,7 @@ type SchemaExport = SchemaComponentExport | SchemaEnumExport;
 
 ## Fields
 
-```typescript
+```text
 type SchemaField = SchemaFieldText | SchemaFieldTextarea | … | SchemaFieldAssets; // one per kind
 ```
 

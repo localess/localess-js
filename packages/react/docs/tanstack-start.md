@@ -159,6 +159,7 @@ fetches:
 
 ```ts
 // src/get-page.ts
+import { createServerFn } from '@tanstack/react-start';
 import { staticFunctionMiddleware } from '@tanstack/start-static-server-functions';
 
 export const getPage = createServerFn({ method: 'GET' })

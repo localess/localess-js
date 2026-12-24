@@ -57,8 +57,9 @@ Next.js ships its docs at `node_modules/next/dist/docs/` and writes an index int
    shipped file; every `docs/` file is in the index and every index entry exists; every subpath export is named; every name each entry
    point's `.d.ts` exports appears in the docs, except those of a package it re-exports whole (`export * from`), which that package
    documents; `files` publishes `AGENTS.md` and `docs` (`ng-package.json`'s `assets`, for `@localess/angular`, read from its `dist/`).
-   `scripts/pack-smoke-test.mjs` requires `AGENTS.md` and every `docs/*.md` in a migrated package's tarball, and `SKILL.md` in one that has
-   not migrated.
+   `scripts/verify-doc-examples.mjs` (`npm run test:docs`, added 2026-12-24) type-checks every code example of the docs, READMEs and
+   `UPGRADING.md` with its framework's own checker, against the built packages. `scripts/pack-smoke-test.mjs` requires `AGENTS.md` and every
+   `docs/*.md` in a migrated package's tarball, and `SKILL.md` in one that has not migrated.
 
 ## Consequences
 

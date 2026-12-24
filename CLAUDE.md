@@ -71,6 +71,7 @@ npx vitest run packages/cli/src/commands/login/login.test.ts
 
 # Run the built packages against a mock Localess API (after npm run build; see e2e/README.md)
 npm run test:e2e
+npm run test:docs      # type-checks every code example of the docs, READMEs and upgrade guide (about 5 seconds)
 npm run test:playgrounds  # type-checks, lints and builds every playground against the mock, checks the output (starts its own mock)
 npm run playgrounds:types  # writes every playground's localess.d.ts from the mock's schemas; run it after changing them
 npm run test:browser      # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
@@ -134,8 +135,8 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
 6. **Agent docs sync.** When changing a package's public API, options, or behavior, update the agent docs it ships. Every package keeps its
    reference in `packages/<name>/docs/*.md` and its rules and doc index in `packages/<name>/AGENTS.md`, whose part from the first `## `
    heading stays under 4096 bytes because `localess agents-md` copies it into users' projects; `node scripts/verify-agent-docs.mjs` checks
-   links, the index, the budget, and that every export is documented. Since 5.0.0 no package ships a `SKILL.md`. See
-   `docs/decisions/014-agent-docs-in-packages.md`.
+   links, the index, the budget, and that every export is documented, and `npm run test:docs` type-checks every code example (both after
+   `npm run build`). Since 5.0.0 no package ships a `SKILL.md`. See `docs/decisions/014-agent-docs-in-packages.md`.
 
 7. **Internal-reference-only imports.** Within a package's `src/`, only three roles may import from `@localess/client` directly — a
    **models** module (every client type the package needs, plus `LocalessApiError` and `LocalessNetworkError`), a **utils** module (every

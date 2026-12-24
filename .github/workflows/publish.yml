@@ -97,6 +97,10 @@ jobs:
       - name: Agent docs
         run: node scripts/verify-agent-docs.mjs
 
+      # Type-checks the code examples of the docs, READMEs and upgrade guide against the built packages.
+      - name: Doc examples
+        run: npm run test:docs
+
       - name: Publish all packages to npm
         run: |
           for pkgdir in packages/*/; do
@@ -257,6 +261,10 @@ jobs:
       # After the build, since it reads each entry point's .d.ts.
       - name: Agent docs
         run: node scripts/verify-agent-docs.mjs
+
+      # Type-checks the code examples of the docs, READMEs and upgrade guide against the built packages.
+      - name: Doc examples
+        run: npm run test:docs
 
       # Runs of two pushes can finish in either order, and the last `npm publish --tag dev` decides what
       # `dev` points to. Only dev's latest commit is published, so an older run, or a rerun of one, never

@@ -28,6 +28,7 @@
     "version:minor": "node scripts/bump-version.mjs minor",
     "version:major": "node scripts/bump-version.mjs major",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "test:docs": "node scripts/verify-doc-examples.mjs",
     "test:e2e": "tsc -p e2e && node --test \"e2e/**/*.test.mts\"",
     "test:playgrounds": "node e2e/build-playgrounds.mts",
     "test:browser": "playwright test -c e2e/browser/playwright.config.mts",

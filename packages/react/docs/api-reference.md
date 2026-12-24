@@ -112,7 +112,7 @@ The shapes you meet when rendering. Import them as types from `@localess/react` 
 `@localess/model` type unchanged.
 
 ```typescript
-type Content<T> = ContentMetadata & {
+type Content<T extends ContentData = ContentData> = ContentMetadata & {
   kind: 'document'; // folders appear only in Links
   locale: string;
   data?: T; // the root block, with _id and _schema

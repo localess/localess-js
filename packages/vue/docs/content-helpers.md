@@ -189,6 +189,9 @@ gets its address from `resolveAsset()`. To change the address, pass `assetLink`:
 ```vue
 <script setup lang="ts">
 import { LocalessRichText, resolveAsset } from '@localess/vue';
+import type { Article } from '../.localess/localess';
+
+const props = defineProps<{ data: Article }>();
 </script>
 
 <template>

@@ -25,7 +25,7 @@ there until the response expires, and the next visitor's page shows it. Change a
 
 ```typescript
 const content = structuredClone(await client.getContentBySlug<Page>('home'));
-content.data!.items.sort(byDate); // or, without cloning: [...items].sort(byDate)
+content.data?.items?.sort(byDate); // or, without cloning: [...items].sort(byDate)
 ```
 
 It is the same with a `cache` of your own that keeps objects in memory.

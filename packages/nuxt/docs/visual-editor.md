@@ -21,8 +21,8 @@ const preview = process.env.LOCALESS_PREVIEW === 'true';
 export default defineNuxtConfig({
   modules: ['@localess/nuxt'],
   localess: {
-    origin: process.env.LOCALESS_ORIGIN,
-    spaceId: process.env.LOCALESS_SPACE_ID,
+    origin: process.env.LOCALESS_ORIGIN!,
+    spaceId: process.env.LOCALESS_SPACE_ID!,
     token: process.env.LOCALESS_API_TOKEN,
     version: preview ? 'draft' : undefined,
     enableSync: preview,

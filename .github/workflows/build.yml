@@ -77,6 +77,10 @@ jobs:
       - name: Agent docs
         run: node scripts/verify-agent-docs.mjs
 
+      # Type-checks the code examples of the docs, READMEs and upgrade guide against the built packages.
+      - name: Doc examples
+        run: npm run test:docs
+
       # Runs the same suites as `npm test` and additionally enforces the coverage thresholds.
       - name: Test all packages with coverage thresholds
         run: npm run test:coverage

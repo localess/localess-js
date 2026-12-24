@@ -3,15 +3,15 @@
 ## `@localess/nuxt`
 
 ```typescript
-export default                      // the Nuxt module: modules: ['@localess/nuxt']
-export type { ModuleOptions }       // the `localess` key of nuxt.config.ts (docs/setup.md)
-export type { PublicModuleOptions } // runtimeConfig.public.localess: { origin, spaceId, enableSync, debug }
-export type { PrivateModuleOptions } // runtimeConfig.localess: { token?, version?, cacheTTL? }
+export default module; // the Nuxt module: modules: ['@localess/nuxt']
+export type { ModuleOptions }; // the `localess` key of nuxt.config.ts (docs/setup.md)
+export type { PublicModuleOptions }; // runtimeConfig.public.localess: { origin, spaceId, enableSync, debug }
+export type { PrivateModuleOptions }; // runtimeConfig.localess: { token?, version?, cacheTTL? }
 
 // Used by the module and its tests; not for app code
-export { generateComponentsTemplate } // builds the component registry module from the discovered files
-export { resolveComponentsDir }       // resolves componentsDir's aliases (`~`, `@`, `~~`) from the project root
-export { resolveComponentPath }       // resolves a `components` or `fallbackComponent` path; fails when it does not exist
+export { generateComponentsTemplate }; // builds the component registry module from the discovered files
+export { resolveComponentsDir }; // resolves componentsDir's aliases (`~`, `@`, `~~`) from the project root
+export { resolveComponentPath }; // resolves a `components` or `fallbackComponent` path; fails when it does not exist
 ```
 
 ## `#localess/server` (also `@localess/nuxt/server`)

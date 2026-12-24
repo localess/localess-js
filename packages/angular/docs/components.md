@@ -24,7 +24,7 @@ import type { Page } from '../../.localess/localess';
     @if (content(); as content) {
       <ll-document [document]="content" />
     } @else {
-      <app-not-found />
+      <p>Page not found</p>
     }
   `,
 })

@@ -119,22 +119,22 @@ in `/:locale/…`, matched by the child's `*`, keeps the first locale's. Tell th
 ```tsx
 const localeOf = (url: URL) => resolveLocaleAndSlug(url.pathname.split('/').filter(Boolean)).locale;
 
-// the parent route
-{
+const parentRoute: RouteObject = {
   element: <Layout />,
   loader: layoutLoader, // client.getTranslations(locale)
   shouldRevalidate: ({ currentUrl, nextUrl }) => localeOf(currentUrl) !== localeOf(nextUrl),
   // …
-}
+};
 ```
 
 ## TanStack Query or SWR
 
 Put everything the request depends on in the key, the locale included. Turn off the library's retries, since the client has its own, and the
 refetch on focus, which could replace an editor's live edits with the published content. `NotFound` and `LoadError`, here and below, are
-your own components; `client`, `Page` and `LocalessDocument` are imported as above.
+your own components; `client` and `Page` are imported as above.
 
 ```tsx
+import { LocalessApiError, LocalessDocument } from '@localess/react';
 import { useQuery } from '@tanstack/react-query';
 
 export function ContentPage({ slug, locale }: { slug: string; locale: string }) {

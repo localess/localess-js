@@ -134,6 +134,7 @@ npm install @localess/angular
 
 ```ts
 // app.config.ts: renders, no token
+import type { ApplicationConfig } from '@angular/core';
 import { provideLocaless } from '@localess/angular';
 
 export const appConfig: ApplicationConfig = {
@@ -147,7 +148,10 @@ export const appConfig: ApplicationConfig = {
 };
 
 // app.config.server.ts: fetches, so the token never reaches the browser
+import type { ApplicationConfig } from '@angular/core';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { provideLocalessClient } from '@localess/angular';
+import { serverRoutes } from './app.routes.server';
 
 const serverConfig: ApplicationConfig = {
   providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
@@ -168,6 +172,9 @@ npm install @localess/vue
 // src/main.ts: renders, no token
 import { defineLocaless } from '@localess/vue';
 import { createApp } from 'vue';
+import App from './App.vue';
+import ButtonComponent from './components/Button.vue';
+import PageComponent from './components/Page.vue';
 
 defineLocaless({
   origin: 'https://my-localess.web.app',
@@ -206,6 +213,8 @@ npm install @localess/svelte
 <!-- src/routes/+layout.svelte: renders, no token -->
 <script lang="ts">
   import { defineLocaless } from "@localess/svelte";
+  import Button from "$lib/components/Button.svelte";
+  import Page from "$lib/components/Page.svelte";
 
   defineLocaless({
     origin: "https://my-localess.web.app",
@@ -416,6 +425,7 @@ The built packages against a local mock of the Localess API, with made-up space 
 ```bash
 npm run build
 npm run test:e2e
+npm run test:docs      # type-checks every code example of the docs, READMEs and upgrade guide (about 5 seconds)
 npm run test:playgrounds   # type-checks, lints and builds every playground against the mock and checks what it outputs
 npm run test:browser       # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
 npm run test:installed     # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)

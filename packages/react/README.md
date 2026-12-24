@@ -186,6 +186,9 @@ export const client = localessClient({ ...space, token: import.meta.env.VITE_LOC
 ```tsx
 // main.tsx
 import { defineLocaless } from '@localess/react';
+import { Footer } from './components/footer';
+import HeroSection from './components/hero-section';
+import { Page } from './components/page';
 import { space } from './localess';
 
 defineLocaless({

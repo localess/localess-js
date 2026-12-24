@@ -136,6 +136,7 @@ its text. For an HTML string, see the [`llRichText` pipe](#an-html-string-llrich
 `attributes` keeps the default elements and adds to them, at every depth. Pass a field of your class:
 
 ```typescript
+import { Component } from '@angular/core';
 import { LocalessRichText, type LocalessRichTextAttributes, SchemaComponent } from '@localess/angular';
 
 @Component({
@@ -181,6 +182,7 @@ export class RichLink {
 ```
 
 ```typescript
+import { Component } from '@angular/core';
 import { type LocalessAngularRichTextComponents, LocalessRichText, SchemaComponent } from '@localess/angular';
 
 @Component({
@@ -236,8 +238,8 @@ An image can show an asset of the space instead of a plain `src`: `{ type: 'imag
 gets its address in the space of `provideLocaless()`, in `<ll-rich-text>` and in the pipe. To change the address, pass `assetLink`:
 
 ```typescript
-import { Component, inject } from '@angular/core';
-import { LocalessAssetService, LocalessRichText, type LocalessRichTextAssetLink, SchemaComponent } from '@localess/angular';
+import { Component } from '@angular/core';
+import { LocalessRichText, type LocalessRichTextAssetLink, SchemaComponent } from '@localess/angular';
 
 @Component({
   selector: 'app-article',
@@ -245,8 +247,7 @@ import { LocalessAssetService, LocalessRichText, type LocalessRichTextAssetLink,
   template: `<ll-rich-text [content]="data().body" [assetLink]="assetLink" />`,
 })
 export class ArticleComponent extends SchemaComponent<Article> {
-  private readonly assets = inject(LocalessAssetService);
-  readonly assetLink: LocalessRichTextAssetLink = asset => this.assets.link(asset, { w: 1200, f: 'webp' });
+  readonly assetLink: LocalessRichTextAssetLink = asset => this.assetUrl(asset, { w: 1200, f: 'webp' });
 }
 ```
 

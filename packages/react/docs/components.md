@@ -55,7 +55,7 @@ export default function HeroSection({ data, links, references, assets, locale }:
       <h1 {...localessEditableField<HeroSectionData>('title')}>{data.title}</h1>
       {data.date && <time dateTime={data.date}>{new Date(data.date).toLocaleDateString(locale)}</time>}
       {data.image?.uri && <img src={resolveAsset(data.image)} alt={data.imageAlt} />}
-      {data.cta && <LocalessComponent data={data.cta} links={links} references={references} assets={assets} locale={locale} />}
+      {data.button && <LocalessComponent data={data.button} links={links} references={references} assets={assets} locale={locale} />}
     </section>
   );
 }

@@ -40,7 +40,7 @@ Management token. These docs use `LOCALESS_API_TOKEN` on the server.
 the server and the browser:
 
 ```typescript
-// app.config.ts
+// app.config.ts (one of the providers)
 provideLocaless(
   { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', enableSync: environment.preview },
   withLocalessComponents({
@@ -159,7 +159,8 @@ each schema id, the `_schema` of a block, to the component that renders it:
   public build only.
 
 ```typescript
-import { SchemaComponent } from '@localess/angular';
+import { Component } from '@angular/core';
+import { SchemaComponent, withLocalessComponents } from '@localess/angular';
 
 @Component({ selector: 'app-unknown-block', template: `Unknown block: {{ data()._schema }}` })
 export class UnknownBlockComponent extends SchemaComponent {}

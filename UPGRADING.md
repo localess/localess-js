@@ -331,8 +331,8 @@ the browser. Replace `getLocaless()` with this client, and use `resolveAsset()` 
 **In every schema component**, spread `localessEditable` instead of using it as an action:
 
 ```svelte
-<main use:localessEditable={data}>   <!-- before -->
-<main {...localessEditable(data)}>   <!-- after -->
+<main use:localessEditable={data}>…</main> <!-- before -->
+<main {...localessEditable(data)}>…</main> <!-- after -->
 ```
 
 ### Astro

@@ -166,7 +166,7 @@ With a server, create the client in a file only the server loads, and pass the r
 ```ts
 import { localessClient } from '@localess/vue';
 
-const client = localessClient({ origin, spaceId, token: process.env.LOCALESS_API_TOKEN });
+const client = localessClient({ origin, spaceId, token: process.env.LOCALESS_API_TOKEN! });
 const content = await client.getContentBySlug('home');
 ```
 

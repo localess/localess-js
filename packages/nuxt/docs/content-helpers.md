@@ -139,6 +139,9 @@ defineProps<{ href: string }>();
 ```vue
 <script setup lang="ts">
 import RichLink from '~/components/RichLink.vue';
+import type { Article } from '~~/.localess/localess';
+
+const props = defineProps<{ data: Article }>();
 </script>
 
 <template>
