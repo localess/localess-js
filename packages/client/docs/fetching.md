@@ -72,9 +72,11 @@ What they do not do:
 - **One level only.** A referenced document comes without `references`, `links` or `assets` of its own, although its type (`Content`) allows
   them. To go further, read the `uri` in its `data` and fetch that document yourself.
 - **All or nothing.** Every id the document uses is resolved; you cannot pick fields, and there is no depth option.
-- **A deleted target is left out without an error.** A missing key means "could not resolve", so check each lookup: `findReference` and
-  `findAsset` (below, and `docs/assets.md`) return `undefined` for it. The map types say every lookup succeeds; `noUncheckedIndexedAccess`
-  in `tsconfig.json` makes an index lookup `T | undefined` while `Object.values` stays non-optional.
+- **A missing target is left out without an error:** one that was deleted, or that is not published when you read published content. A
+  reference is also left out when it has no published version in the locale you read, such as a locale added to the space since: there is no
+  fallback to the default locale. Check each lookup: `findReference` and `findAsset` (below, and `docs/assets.md`) return `undefined` for
+  it. The map types say every lookup succeeds; `noUncheckedIndexedAccess` in `tsconfig.json` makes an index lookup `T | undefined` while
+  `Object.values` stays non-optional.
 
 ## Read a referenced document: `findReference`
 

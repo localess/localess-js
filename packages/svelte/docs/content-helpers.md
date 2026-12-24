@@ -58,9 +58,12 @@ A reference field holds `{ kind: 'reference', uri }`. With `resolveReference: tr
 {/if}
 ```
 
-References resolve one level deep: a referenced document's own references are not in the map. A deleted target is left out without an error,
-and `findReference` returns `undefined` for it. The generic types `data` without checking it: check `_schema` when the field allows several
-schemas.
+References resolve one level deep: a referenced document's own references are not in the map.
+
+A target that was deleted, or that is not published when you read published content, is left out without an error. So is a reference that
+has no published version in the locale you read, such as a locale added to the space since: references do not fall back to the default
+locale. `findReference` then returns `undefined`. The generic types `data` without checking it: check `_schema` when the field allows
+several schemas.
 
 ## Assets
 

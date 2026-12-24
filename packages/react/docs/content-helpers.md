@@ -69,8 +69,10 @@ export function RelatedPosts({ data, references }: LocalessSchemaProps<BlogPost>
 
 - **Typing.** The generic types `data` as the schema you name (generated, or `InferContent` with `@localess/schema`) without checking it: a
   field may point at more than one schema, so check `_schema` before you rely on it.
-- **A lookup can miss.** Without `resolveReference: true` the map is empty, and a reference whose document was deleted is left out while the
-  request still succeeds. `findReference` returns `undefined` then, and for an empty field.
+- **A lookup can miss.** Without `resolveReference: true` there is no map. With it, a target that was deleted, or that is not published when
+  you read published content, is left out while the request still succeeds. So is one that has no published version in the locale you read,
+  such as a locale added to the space since: references do not fall back to the default locale. `findReference` returns `undefined` then,
+  and for an empty field.
 - **One level.** An entry carries no `links`, `references` or `assets` of its own, so a link, asset or reference inside the referenced
   document does not resolve from it. Render a summary and link to its `fullSlug` (no locale prefix, as with `findLink`), or fetch the
   document itself.

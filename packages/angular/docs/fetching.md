@@ -140,7 +140,8 @@ Then pass `{ locale }`. Links need the prefix too: [content-helpers.md](content-
 | `signal`           | `AbortSignal`            | Cancels the call                                                         |
 
 `content.locale` is the locale actually served, after any fallback. Resolution is all or nothing and one level deep: a referenced document
-has no maps of its own. A deleted target is left out of its map without an error. Reading the maps: `docs/content-helpers.md`.
+has no maps of its own. A deleted target, or an unpublished one when you read published content, is left out of its map without an error.
+Reading the maps: `docs/content-helpers.md`.
 
 ### `LinksFetchParams`
 

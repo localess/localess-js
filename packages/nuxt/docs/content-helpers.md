@@ -58,9 +58,12 @@ import type { Author } from '~~/.localess/localess';
 const author = computed(() => findReference<Author>(props.references, props.data.author));
 ```
 
-They resolve one level deep: a referenced document's own references are not there. A deleted target is left out without an error, and
-`findReference` returns `undefined` for it. The generic types `data` without checking it: check `_schema` when the field allows several
-schemas.
+They resolve one level deep: a referenced document's own references are not there.
+
+A target that was deleted, or that is not published when you read published content, is left out without an error. So is a reference that
+has no published version in the locale you read, such as a locale added to the space since: references do not fall back to the default
+locale. `findReference` then returns `undefined`. The generic types `data` without checking it: check `_schema` when the field allows
+several schemas.
 
 ## Assets
 
