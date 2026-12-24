@@ -599,9 +599,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `npx @localess/cli agents-md` writes a managed block into your project's `AGENTS.md` with the rules and doc index of every installed
   `@localess/*` package, and creates `CLAUDE.md` with `@AGENTS.md` for Claude Code; `--check` fails CI when the block is stale after an
   upgrade. The docs of `@localess/react` (Next.js, React Router, TanStack Start, Vite), `@localess/angular` (Angular CLI, AnalogJS),
-  `@localess/vue` (Vite, Nuxt) and `@localess/nuxt` have one file per framework, each with SSR, SSG and SPA. The READMEs are now overviews
-  that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404 pages, locales in the URL, prerendering,
-  caching, and the headers the Visual Editor needs to frame a site.
+  `@localess/vue` (Vite, Nuxt), `@localess/nuxt` and `@localess/svelte` (SvelteKit, Vite) have one file per framework, each with SSR, SSG
+  and SPA. The READMEs are now overviews that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404
+  pages, locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame a site.
 - **`@localess/vue`: `findLink` is exported**, as in `@localess/react`, so a schema component resolves a link field without importing
   `@localess/client`.
 - **`playgrounds/nuxt-ssg`:** the Nuxt playground prerendered with `nuxt generate`, listing every published document in the

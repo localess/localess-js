@@ -53,3 +53,8 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 | `src/routes/+error.svelte`          | The `404` page                                                                                                                                                                                                                                                                                 |
 | `package.json`                      | `imports` declares SvelteKit 3's `#lib` alias for `src/lib`                                                                                                                                                                                                                                    |
 | `src/lib/components/rich-text/`     | Rich text and markdown with other elements, on `/en/rich-text`. `SiteRichText`: the ones this app chose, a link that asks before leaving the site, a code block with a caption, heading anchors and classes; `every-element` replaces every element, and `variants.ts` adds attributes to each |
+
+## Learn more
+
+- [Localess Svelte docs: SPA](https://github.com/localess/localess-js/blob/main/packages/svelte/docs/sveltekit.md#spa-rendered-in-the-browser)
+- [SvelteKit docs](https://svelte.dev/docs/kit)

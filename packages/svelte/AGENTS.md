@@ -50,13 +50,15 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Docs
 
-Open only the file the task needs.
+Start with your framework's file, then open only what the task needs.
 
 | File | Read it to |
 |---|---|
+| `docs/sveltekit.md` | build a page in SvelteKit: complete SSR, SSG and SPA examples |
+| `docs/vite.md` | build a page in Svelte without SvelteKit (SPA) |
 | `docs/setup.md` | `defineLocaless()` and `localessClient()`; pick a token; environment variables; register components; generated types |
 | `docs/vite-plugin.md` | register components from a folder; when to call `defineLocaless()` instead |
-| `docs/fetching.md` | fetch on the server in SvelteKit, or in the browser; locales; a missing page |
+| `docs/fetching.md` | slugs, locales, a missing page, fetch parameters |
 | `docs/components.md` | render with `LocalessDocument` or `LocalessComponent`; write a schema component; editor attributes |
 | `docs/visual-editor.md` | turn on live editing; drafts; let the editor frame your site; `localessSync`, `localessSyncOnDocument` |
 | `docs/content-helpers.md` | links, references, asset URLs, rich text, Markdown |

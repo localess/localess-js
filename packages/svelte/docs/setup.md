@@ -86,7 +86,7 @@ export const client = localessClient({
 ```
 
 Create one client and share it: each has its own cache. Never change what a fetch returns: the cache gives every request the same object, so
-the next visitor would see the change. Copy it first, with `structuredClone()`. It fetches nothing until you call it (`docs/fetching.md`).
+the next visitor would see the change. Copy it first, with `structuredClone()`. It fetches nothing until you call it (`docs/sveltekit.md`).
 It takes every option of `@localess/client` (`LocalessClientOptions`): `origin`, `spaceId`, `token`, `version`, `cacheTTL`, `cache`,
 `fetchInit`, `timeoutMs`, `retry`, `fetch` and `debug`, which logs each request.
 

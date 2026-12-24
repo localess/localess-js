@@ -150,8 +150,8 @@ export const load: PageServerLoad = async ({ params }) => {
 ```
 
 `localessClient` is re-exported here so you never import `@localess/client` directly. `LocalessApiError` carries `status`, which is how you
-tell a missing slug from a real failure. Declaring the variable: [setup.md](./docs/setup.md). Prerendering, and fetching in the browser:
-[fetching.md](./docs/fetching.md).
+tell a missing slug from a real failure. Declaring the variable: [setup.md](./docs/setup.md). Prerendering, and an app without a server:
+[sveltekit.md](./docs/sveltekit.md).
 
 ---
 
@@ -252,9 +252,11 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 
 | File                                            | Covers                                                                                                         |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [sveltekit.md](./docs/sveltekit.md)             | **Start here** for SvelteKit: SSR, SSG and SPA, each with a complete example, and where the token is           |
+| [vite.md](./docs/vite.md)                       | **Start here** for Svelte without SvelteKit: an SPA                                                            |
 | [setup.md](./docs/setup.md)                     | `defineLocaless()`, `localessClient()`, tokens, environment variables, registering components, generated types |
 | [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/svelte/vite`: components from a folder, the generated setup call, which schema a file serves        |
-| [fetching.md](./docs/fetching.md)               | Fetching in SvelteKit's `load`, prerendering, fetching in the browser, locales, missing pages                  |
+| [fetching.md](./docs/fetching.md)               | Slugs, locales, missing pages, the parameters of a fetch                                                       |
 | [components.md](./docs/components.md)           | `LocalessDocument`, `LocalessComponent`, writing a schema component, editor attributes                         |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `localessSync`, `localessSyncOnDocument`             |
 | [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, asset URLs, rich text and its components                             |

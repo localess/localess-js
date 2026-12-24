@@ -13,7 +13,9 @@ one copy:
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `defineLocaless()`, `localessClient()`, tokens, environment variables, registering components | [`setup.md`](../packages/svelte/docs/setup.md)                     |
 | `@localess/svelte/vite`: components from a folder, the setup call                             | [`vite-plugin.md`](../packages/svelte/docs/vite-plugin.md)         |
-| Fetching in SvelteKit's `load`, prerendering, fetching in the browser, missing pages          | [`fetching.md`](../packages/svelte/docs/fetching.md)               |
+| SvelteKit: SSR, SSG and SPA, each with a complete example                                     | [`sveltekit.md`](../packages/svelte/docs/sveltekit.md)             |
+| Plain Svelte with Vite: SPA                                                                   | [`vite.md`](../packages/svelte/docs/vite.md)                       |
+| Slugs, locales, missing pages, fetch parameters                                               | [`fetching.md`](../packages/svelte/docs/fetching.md)               |
 | `LocalessDocument`, `LocalessComponent`, schema components, editor attributes                 | [`components.md`](../packages/svelte/docs/components.md)           |
 | Live editing, drafts, CSP, `localessSync`, `localessSyncOnDocument`                           | [`visual-editor.md`](../packages/svelte/docs/visual-editor.md)     |
 | `findLink`, `findReference`, `findAsset`, asset URLs, rich text                               | [`content-helpers.md`](../packages/svelte/docs/content-helpers.md) |

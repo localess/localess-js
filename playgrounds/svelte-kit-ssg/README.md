@@ -68,5 +68,5 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/lib/locales.ts` to your space's default 
 
 ## Learn more
 
-- [Localess Svelte docs](https://github.com/localess/localess-js/blob/main/docs/svelte.md)
+- [Localess Svelte docs: SSG](https://github.com/localess/localess-js/blob/main/packages/svelte/docs/sveltekit.md#ssg-prerendered-pages)
 - [SvelteKit docs](https://svelte.dev/docs/kit)
