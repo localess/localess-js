@@ -6,13 +6,16 @@ Fetch documents and links with `LocalessContentService`. The server fetches with
 and the browser takes over its values, so it needs no token. Each method returns a `Promise`, so call it where `await` works: a route
 resolver, an event handler, or Angular's `resource()` when a component should fetch again as its inputs change.
 
+The resolver of a page rendered on a server or prerendered, with the Angular CLI. AnalogJS and an SPA need another one:
+[analog.md](analog.md), [angular-cli.md](angular-cli.md#spa-rendered-in-the-browser).
+
 ```typescript
 // app.routes.ts
 import { inject, RESPONSE_INIT } from '@angular/core';
 import { ResolveFn, Routes } from '@angular/router';
 import { Content, LocalessApiError, LocalessContentService } from '@localess/angular';
 import type { Page } from '../../.localess/localess';
-import { SlugComponent } from './slug/slug.component';
+import { SlugComponent } from './slug.component';
 
 const contentResolver: ResolveFn<Content<Page> | undefined> = async route => {
   const contentService = inject(LocalessContentService);
@@ -94,7 +97,7 @@ the API could not be reached.
 With server rendering, the page has to answer `404` too, as the resolver above does: without it the page answers `200`, and a click on a
 `routerLink` to it fails, because the browser finds neither the content nor a `404`. Call `inject(RESPONSE_INIT)` before the first `await`:
 after one, as inside `catch`, `inject()` throws, and visitors get the server's bare "Cannot GET" text instead of your 404 page. AnalogJS has
-no `RESPONSE_INIT`: see [rendering-modes.md](rendering-modes.md#analogjs).
+no `RESPONSE_INIT`: see [analog.md](analog.md#ssr-pages-rendered-on-a-server).
 
 **Answer `500` for every other error**, as the resolver does. If it throws on the server instead, the CLI's `server.ts` answers `404` with
 that same bare text: during an outage, search engines would take every page for deleted.
@@ -158,5 +161,5 @@ const translations = await inject(LocalessTranslationService).fetch('en');
 to the browser, where it rejects without a client. Prefer `LocalessContentService`.
 
 Outside Angular, in a Node build script with no injector, create a client with `localessClient` from `@localess/client`
-(`docs/rendering-modes.md`). `@localess/angular` re-exports everything `@localess/client` exports, including `LocalessApiError`,
-`LocalessNetworkError` and the fetch parameter types.
+([analog.md](analog.md#ssg-prerendered-pages)). `@localess/angular` re-exports everything `@localess/client` exports, including
+`LocalessApiError`, `LocalessNetworkError` and the fetch parameter types.

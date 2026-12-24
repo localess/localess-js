@@ -54,4 +54,4 @@ locale, and add the translation keys the header reads, `locale.<id>` for each lo
 
 ## Learn more
 
-- [Localess Angular docs: Browser-only AnalogJS](https://github.com/localess/localess-js/blob/main/packages/angular/docs/rendering-modes.md#browser-only-analogjs)
+- [Localess Angular docs: AnalogJS as a browser-only app](https://github.com/localess/localess-js/blob/main/packages/angular/docs/analog.md#spa-rendered-in-the-browser)

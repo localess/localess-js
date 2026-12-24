@@ -40,62 +40,29 @@ the server and the browser:
 
 ```typescript
 // app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideClientHydration } from '@angular/platform-browser';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { provideLocaless, withLocalessComponents } from '@localess/angular';
-import { routes } from './app.routes';
-import { PageComponent } from './localess/page.component';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes, withComponentInputBinding()),
-    provideClientHydration(),
-    provideLocaless(
-      {
-        origin: 'https://my-localess.web.app',
-        spaceId: 'YOUR_SPACE_ID',
-        enableSync: false, // true on the deployment editors use: docs/visual-editor.md
-      },
-      withLocalessComponents({
-        Page: PageComponent, // eager
-        Hero: () => import('./localess/hero.component').then(m => m.HeroComponent), // lazy
-      })
-    ),
-  ],
-};
+provideLocaless(
+  { origin: 'https://my-localess.web.app', spaceId: 'YOUR_SPACE_ID', enableSync: environment.preview },
+  withLocalessComponents({
+    Page: PageComponent, // eager
+    Hero: () => import('./localess/hero.component').then(m => m.HeroComponent), // lazy
+  })
+);
 ```
 
 `provideLocalessClient()` creates the client that fetches, and takes the token. Register it in `app.config.server.ts`, which only the server
-and the build load. `provideLocaless()` and the component registry carry over, so do not repeat them:
+and the build load, or, in a browser-only app, next to `provideLocaless()`:
 
 ```typescript
-// app.config.server.ts
-import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
-import { provideServerRendering, withRoutes } from '@angular/ssr';
-import { provideLocalessClient } from '@localess/angular';
-import { appConfig } from './app.config';
-import { serverRoutes } from './app.routes.server';
+// app.config.server.ts, with SSR and SSG
+provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! });
 
-const serverConfig: ApplicationConfig = {
-  providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessClient({ token: process.env['LOCALESS_API_TOKEN']! })],
-};
-
-export const config = mergeApplicationConfig(appConfig, serverConfig);
-```
-
-`ng build` loads this file too, so set the variable when you build as well: a static site fetches then, while an SSR build needs any valid
-token, which the server reads again when it starts. The value is in no build output. To show drafts to editors, add `version: 'draft'` on
-their deployment only: `docs/visual-editor.md`.
-
-### A browser-only app
-
-An app without server rendering has no `app.config.server.ts`, and fetches in the browser. Call `provideLocalessClient()` next to
-`provideLocaless()` in `app.config.ts`, with a **Public token**, which every visitor can read:
-
-```typescript
+// app.config.ts, in an SPA only
 provideLocalessClient({ token: 'pub_…' }); // your Public token
 ```
+
+The complete files, with the routes, for SSR, SSG and an SPA: [angular-cli.md](angular-cli.md) and [analog.md](analog.md).
+
+### A Preview token in the browser
 
 With a Preview token, every visitor could read every draft of the space, so `provideLocalessClient()` throws for one in the browser.
 
@@ -104,8 +71,11 @@ With a Preview token, every visitor could read every draft of the space, so `pro
 the console. Try it with a Public token first: the Visual Editor sends the current draft of a published document to the page. Only a
 document that was never published needs the Preview token: without it, it is not found. Never set the option on a public site.
 
-An app with server rendering can do the same, to fetch in the browser what no page holds, such as search results. The browser then fetches
-from Localess on every navigation too. To keep the token on the server, answer such a request from an endpoint of your own instead.
+### A client in the browser next to server rendering
+
+An app with server rendering can also call `provideLocalessClient()` in `app.config.ts`, with a Public token, to fetch in the browser what
+no page holds, such as search results. The browser then fetches from Localess on every navigation too. To keep the token on the server,
+answer such a request from an endpoint of your own instead.
 
 ### Options of `provideLocaless()`
 

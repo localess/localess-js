@@ -108,5 +108,5 @@ installing `@localess/angular` from npm needs neither.
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/packages/angular/docs/analog.md#ssr-pages-rendered-on-a-server)
 - [AnalogJS docs](https://analogjs.org/docs)

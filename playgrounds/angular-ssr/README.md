@@ -87,5 +87,5 @@ reads, `locale.<id>` for each locale in `LOCALES`; without them it shows each lo
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/packages/angular/docs/angular-cli.md#ssr-pages-rendered-on-a-server)
 - [Angular SSR docs](https://angular.dev/guide/ssr)

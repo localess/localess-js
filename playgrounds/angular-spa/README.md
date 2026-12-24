@@ -59,5 +59,5 @@ connects, and a document that was never published shows the missing page.
 
 ## Learn more
 
-- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/docs/angular.md)
+- [Localess Angular docs](https://github.com/localess/localess-js/blob/main/packages/angular/docs/angular-cli.md#spa-rendered-in-the-browser)
 - [Angular docs](https://angular.dev)

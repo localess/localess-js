@@ -11,13 +11,17 @@ Change the API docs there, not in this file, so there is one copy:
 
 | Topic                                                                                               | File                                                                |
 | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Angular CLI: SSR, SSG, SPA                                                                          | [`angular-cli.md`](../packages/angular/docs/angular-cli.md)         |
+| AnalogJS: SSR, SSG, SPA                                                                             | [`analog.md`](../packages/angular/docs/analog.md)                   |
 | Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types | [`setup.md`](../packages/angular/docs/setup.md)                     |
 | `LocalessContentService`, `TransferState`, missing pages, translations, `LocalessClientService`     | [`fetching.md`](../packages/angular/docs/fetching.md)               |
 | `<ll-document>`, `[llComponent]`, `SchemaComponent`, editor attributes                              | [`components.md`](../packages/angular/docs/components.md)           |
-| SSR, prerendering, AnalogJS                                                                         | [`rendering-modes.md`](../packages/angular/docs/rendering-modes.md) |
 | Live editing, drafts, CSP, `LocalessSyncService`, `localessSyncEvent`                               | [`visual-editor.md`](../packages/angular/docs/visual-editor.md)     |
 | Links, references, assets, `NgOptimizedImage`, rich text                                            | [`content-helpers.md`](../packages/angular/docs/content-helpers.md) |
 | Every export                                                                                        | [`api-reference.md`](../packages/angular/docs/api-reference.md)     |
+
+The docs are organised by framework first, then by kind of app: SSR, SSG, SPA. What both frameworks share stays in the other files, linked
+from there.
 
 The package is built by ng-packagr into `packages/angular/dist`, which is what is published. The agent docs reach it as `assets` in
 `ng-package.json`, and `node scripts/verify-agent-docs.mjs angular` (after `npm run build:angular`) reads the exports from `dist/`. It fails

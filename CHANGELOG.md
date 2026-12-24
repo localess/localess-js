@@ -524,7 +524,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **`playgrounds/nuxt-spa`:** Nuxt without server rendering (`ssr: false`), generated as one empty page for a static host. The browser reads
   Localess with a Public token from `runtimeConfig.public`, as `@localess/nuxt`'s `docs/fetching.md` describes.
 - **`playgrounds/analog-spa`:** AnalogJS without a server (`ssr: false`), with a Public token in `app.config.ts`. `@localess/angular`'s
-  `docs/rendering-modes.md` has a section on browser-only apps, with the Angular CLI and AnalogJS.
+  `docs/analog.md` and `docs/angular-cli.md` describe browser-only apps.
 - **`schemaTypeName(id)` in `@localess/model`, re-exported by `@localess/react`:** the name Localess gives a schema's types and components
   (`hero-banner` → `HeroBanner`), by which the framework packages match a component file to a schema.
 - **`@localess/svelte/vite`: components from a folder, as in React and Vue.** `localess({ origin, spaceId, componentsDir, … })` in
@@ -598,9 +598,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   ([ADR 014](docs/decisions/014-agent-docs-in-packages.md)). They replace the `SKILL.md` of 4.x (see Breaking).
   `npx @localess/cli agents-md` writes a managed block into your project's `AGENTS.md` with the rules and doc index of every installed
   `@localess/*` package, and creates `CLAUDE.md` with `@AGENTS.md` for Claude Code; `--check` fails CI when the block is stale after an
-  upgrade. `@localess/react`'s docs have one file per framework, Next.js, React Router, TanStack Start and Vite, each with SSR, SSG and SPA.
-  The READMEs are now overviews that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404 pages,
-  locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame a site.
+  upgrade. The docs of `@localess/react` (Next.js, React Router, TanStack Start, Vite) and `@localess/angular` (Angular CLI, AnalogJS) have
+  one file per framework, each with SSR, SSG and SPA. The READMEs are now overviews that link to the docs, which also cover what 4.x never
+  described: rendering modes, drafts, 404 pages, locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame
+  a site.
 - **`@localess/vue`: `findLink` is exported**, as in `@localess/react`, so a schema component resolves a link field without importing
   `@localess/client`.
 - **`playgrounds/nuxt-ssg`:** the Nuxt playground prerendered with `nuxt generate`, listing every published document in the

@@ -80,7 +80,8 @@ const serverConfig: ApplicationConfig = {
 };
 ```
 
-A browser-only app calls it in `app.config.ts` instead, with a Public token. Every option: [setup.md](./docs/setup.md).
+A browser-only app calls it in `app.config.ts` instead, with a Public token. Complete examples: [angular-cli.md](./docs/angular-cli.md) and
+[analog.md](./docs/analog.md). Every option: [setup.md](./docs/setup.md).
 
 ## Fetching content
 
@@ -173,12 +174,21 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 
 ## Documentation
 
+Start with your framework's file. Each describes the three kinds of app, SSR, SSG and SPA: where to fetch, which token, and a complete
+example.
+
+| File                                    | Covers                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| [angular-cli.md](./docs/angular-cli.md) | Angular CLI: server rendering, prerendering a static site, a browser-only app |
+| [analog.md](./docs/analog.md)           | AnalogJS: server rendering, prerendering a static site, a browser-only app    |
+
+Shared by both:
+
 | File                                            | Covers                                                                                              |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [setup.md](./docs/setup.md)                     | Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types |
 | [fetching.md](./docs/fetching.md)               | `LocalessContentService`, from the server to the browser, missing pages, translations               |
 | [components.md](./docs/components.md)           | `<ll-document>`, `[llComponent]`, writing a `SchemaComponent`, editor attributes                    |
-| [rendering-modes.md](./docs/rendering-modes.md) | SSR, prerendering a static site, browser-only apps, AnalogJS                                        |
 | [visual-editor.md](./docs/visual-editor.md)     | Live editing, drafts, letting the editor frame your site, `LocalessSyncService`                     |
 | [content-helpers.md](./docs/content-helpers.md) | Links, references, asset URLs and `NgOptimizedImage`, rich text and its components                  |
 | [api-reference.md](./docs/api-reference.md)     | Every export                                                                                        |
