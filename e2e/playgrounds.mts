@@ -277,6 +277,13 @@ export const PLAYGROUNDS: Playground[] = [
     blocks: { registry: 'folder' },
   },
   {
+    name: 'svelte-spa',
+    public: ['dist'],
+    spa: { dir: 'dist', fallback: 'index.html' },
+    output: [configMessage('src/components/localess')],
+    blocks: { registry: 'folder' },
+  },
+  {
     name: 'react-spa',
     public: ['dist'],
     spa: { dir: 'dist', fallback: 'index.html' },

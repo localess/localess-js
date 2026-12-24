@@ -515,6 +515,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `zone.js`. `vue-spa` registers its components with `@localess/vue/vite`'s `componentsDir`. `npm run test:playgrounds` checks that their
   builds read nothing from Localess, and `npm run test:browser` checks every page they render, their missing page and their message when
   Localess is down.
+- **`playgrounds/svelte-spa`:** a browser-only Svelte app with Vite alone, without SvelteKit: `@localess/svelte/vite`'s `localess()`, a
+  Public token in the browser, and a small router of its own. `@localess/svelte`'s `docs/vite.md` describes it.
 - **`playgrounds/react-router-spa` and `playgrounds/tanstack-start-spa`:** the SPA modes of React Router (`ssr: false`) and TanStack Start
   (`spa: { enabled: true }`), with the `localess()` Vite plugin and route loaders that read Localess in the browser with a Public token.
   `@localess/react`'s `docs/react-router.md` and `docs/tanstack-start.md` describe them.

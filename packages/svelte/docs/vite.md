@@ -105,6 +105,9 @@ Svelte has no router of its own. Without one, take the slug from the address, an
 {/if}
 ```
 
-With a router, pass its parameters to `CmsPage` instead. The host must answer every path it has no file for with `index.html`.
+With a router, pass its parameters to `CmsPage` instead. An app whose pages are all read by slug can do with a small one of its own, about
+50 lines in the [`svelte-spa` playground](https://github.com/localess/localess-js/blob/main/playgrounds/svelte-spa/src/router.svelte.ts): a
+`$state` path, and one `click` handler on the document, which catches the links of a rich text too. The host must answer every path it has
+no file for with `index.html`.
 
 A Public token reads published content only. What that means for the page an editor opens: [visual-editor.md](visual-editor.md#drafts).

@@ -79,7 +79,8 @@ Rules:
 - `components` and `fallbackComponent` stay file paths, resolved with `this.resolve`: the modules are generated as strings.
 - `vite-plugin-localess-init.ts` writes only the options it names into the browser bundle. Never add a token, or an option that could hold
   one.
-- `svelte-kit-ssg` and `svelte-kit-spa` use the plugin; `svelte-kit-ssr` calls `defineLocaless()` by hand, so both ways stay tested.
+- `svelte-kit-ssg`, `svelte-kit-spa` and `svelte-spa` (Vite without SvelteKit) use the plugin; `svelte-kit-ssr` calls `defineLocaless()` by
+  hand, so both ways stay tested.
 
 ## Adding a New Store
 

@@ -247,6 +247,7 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
 - [SvelteKit playground](../../playgrounds/svelte-kit-ssr) — the source of the examples above
+- [Svelte playground without SvelteKit](../../playgrounds/svelte-spa) — an SPA with Vite alone
 
 ## Documentation
 
