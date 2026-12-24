@@ -80,8 +80,7 @@ sent. With sync off, `LocalessDocument` ignores the cache.
 
 **Limits.**
 
-- It needs a running server: not `output: 'export'`. For a static export, see
-  [prerendering.md](prerendering.md#live-editing-on-a-static-export).
+- It needs a running server: not `output: 'export'`. For a static export, see [nextjs.md](nextjs.md#live-editing-on-a-static-export).
 - The cache is process memory. On a `default`-mode deployment with several serverless instances, an edit can miss until a later edit reaches
   the same instance. `standalone` deployments and local development run one process and are not affected.
 - Next.js refuses a Server Action call over 1 MB, and an edit carries the whole document with everything it points to. If an edit of a large
@@ -183,8 +182,7 @@ export function PageClient({ initialContent }: { initialContent: Content<Page> }
 Pattern B is a `'use client'` file. It imports from `/rsc`, which re-exports `LocalessComponent` and the sync functions, so one App Router
 project imports from one entry point; `@localess/react` works the same in it. It renders in the browser, so its components and sync flag
 come from the browser's module graph: it needs the client-side `defineLocaless()` described in
-[prerendering.md](prerendering.md#live-editing-on-a-static-export). Pattern A needs none of this, which is why it is the one to use in App
-Router.
+[nextjs.md](nextjs.md#live-editing-on-a-static-export). Pattern A needs none of this, which is why it is the one to use in App Router.
 
 ## Sync functions
 

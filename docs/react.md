@@ -8,17 +8,22 @@ and asset resolution. Built with Vite in library mode, five entries, one output 
 indexed by [`packages/react/AGENTS.md`](../packages/react/AGENTS.md) (ADR 014). Change the API docs there, not in this file, so there is one
 copy:
 
-| Topic                                                                                                            | File                                                                |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Which entry point (`.`, `/ssr`, `/rsc`, `/vite`) and what each leaves out                                        | [`entry-points.md`](../packages/react/docs/entry-points.md)         |
-| Tokens, `defineLocaless()` and `localessClient()`, the registry, generated types, the client, Next.js App Router | [`setup.md`](../packages/react/docs/setup.md)                       |
-| `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                                    | [`components.md`](../packages/react/docs/components.md)             |
-| Fetching in a browser-only app: router loader, TanStack Query, SWR, `useEffect`                                  | [`browser-fetching.md`](../packages/react/docs/browser-fetching.md) |
-| Live editing, how `/rsc` live sync works, patterns A/B, sync functions                                           | [`visual-editor.md`](../packages/react/docs/visual-editor.md)       |
-| `/ssr`, live editing on a static export, prerendering CMS pages                                                  | [`prerendering.md`](../packages/react/docs/prerendering.md)         |
-| `@localess/react/vite`, components from a folder, `fallbackComponent`                                            | [`vite-plugin.md`](../packages/react/docs/vite-plugin.md)           |
-| `findLink`, `findReference`, `findAsset`, rich text, asset URLs                                                  | [`content-helpers.md`](../packages/react/docs/content-helpers.md)   |
-| Every export of every entry point                                                                                | [`api-reference.md`](../packages/react/docs/api-reference.md)       |
+| Topic                                                                                                    | File                                                              |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Next.js: SSR with `/rsc`, caching and revalidating; SSG with `output: 'export'`, live editing on it; SPA | [`nextjs.md`](../packages/react/docs/nextjs.md)                   |
+| React Router and Remix Vite: SSR, SSG, SPA                                                               | [`react-router.md`](../packages/react/docs/react-router.md)       |
+| TanStack Start: SSR, SSG, SPA                                                                            | [`tanstack-start.md`](../packages/react/docs/tanstack-start.md)   |
+| React with Vite (SPA): router loader, TanStack Query, SWR, `useEffect`                                   | [`vite.md`](../packages/react/docs/vite.md)                       |
+| Tokens, `defineLocaless()` and `localessClient()`, the registry, generated types, the client, routing    | [`setup.md`](../packages/react/docs/setup.md)                     |
+| Which entry point (`.`, `/ssr`, `/rsc`, `/vite`) and what each leaves out                                | [`entry-points.md`](../packages/react/docs/entry-points.md)       |
+| `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                            | [`components.md`](../packages/react/docs/components.md)           |
+| Live editing, how `/rsc` live sync works, patterns A/B, sync functions                                   | [`visual-editor.md`](../packages/react/docs/visual-editor.md)     |
+| `@localess/react/vite`, components from a folder, `fallbackComponent`                                    | [`vite-plugin.md`](../packages/react/docs/vite-plugin.md)         |
+| `findLink`, `findReference`, `findAsset`, rich text, asset URLs                                          | [`content-helpers.md`](../packages/react/docs/content-helpers.md) |
+| Every export of every entry point                                                                        | [`api-reference.md`](../packages/react/docs/api-reference.md)     |
+
+The docs are organised by framework first, then by kind of app: SSR, SSG, SPA. A page for one framework holds complete examples for each
+kind; what all frameworks share stays in the other files, linked from there. Don't repeat an option table in a framework's page.
 
 `node scripts/verify-agent-docs.mjs react` (after `npm run build:react`) fails when a link or anchor breaks, a doc file is missing from the
 index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is not mentioned anywhere in the docs.

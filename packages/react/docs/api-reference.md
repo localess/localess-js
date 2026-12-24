@@ -48,8 +48,8 @@ export type { LocalessReactRichTextAttributes }; // the `attributes` option: att
 export type { LocalessRichTextAssetLink }; // the `assetLink` option: (asset: ContentAsset) => string, the `src` of an image that shows an asset
 export type { LocalessReactRichTextComponentProps }; // the props a component gets per type: LocalessReactRichTextComponentProps['link']
 export type { ContentFetchParams, LinksFetchParams, TranslationFetchParams, AssetTransformParams };
-export type { LocalessFetchInit, LocalessCacheTarget }; // fetchInit and localessCacheTags' target (setup.md, Caching in Next.js)
-export type { ICache, LocalessRetryOptions }; // the cache and retry options (setup.md, All options)
+export type { LocalessFetchInit, LocalessCacheTarget }; // fetchInit and localessCacheTags' target (nextjs.md, Caching and revalidating)
+export type { ICache, LocalessRetryOptions }; // the cache and retry options (setup.md, `localessClient()`)
 export type { LocalessTokenType }; // what localessTokenType() returns
 export type { Content, ContentData, ContentMetadata, ContentDataSchema, ContentDataField };
 export type { ContentAsset, ContentRichText, ContentLink, ContentReference };

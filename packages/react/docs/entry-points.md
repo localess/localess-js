@@ -14,7 +14,9 @@ The default export's `LocalessDocument` and `/rsc`'s internal listener ship `'us
 `@localess/react` or `/rsc` under either Next.js bundler, webpack included. Render the client-side `LocalessDocument` from the
 `'use client'` file that registers your components.
 
-All three runtime entry points export `defineLocaless` and `localessClient`; [setup.md](setup.md) says what each is for.
+All three runtime entry points export `defineLocaless` and `localessClient`; [setup.md](setup.md) says what each is for. Which one each file
+of an app imports from is in your framework's page: [nextjs.md](nextjs.md), [react-router.md](react-router.md),
+[tanstack-start.md](tanstack-start.md), [vite.md](vite.md).
 
 ## Next.js App Router
 
@@ -28,7 +30,7 @@ component. Instead:
 
 - Without live editing, use `@localess/react/ssr` (`LocalessServerComponent`, `LocalessServerDocument`).
 - With live editing, render the default export's client-side `LocalessDocument` in a `'use client'` file that calls `defineLocaless()`
-  itself. See [prerendering.md](prerendering.md#live-editing-on-a-static-export).
+  itself. See [nextjs.md](nextjs.md#live-editing-on-a-static-export).
 - Schema components import from `@localess/react` in both cases.
 
 ## What `/ssr` leaves out

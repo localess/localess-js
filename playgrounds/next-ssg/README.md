@@ -3,7 +3,7 @@
 The static-export counterpart to the `next-ssr` playground: same content model, but built with `output: 'export'` in `next.config.ts`, so
 there's no request-time server. It fetches with `@localess/react/ssr` at build time and renders with the default export's client-side
 `LocalessDocument`, instead of `/rsc`, whose Server Action needs a live server (see
-[prerendering.md](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#live-editing-on-a-static-export)).
+[nextjs.md](https://github.com/localess/localess-js/blob/main/packages/react/docs/nextjs.md#live-editing-on-a-static-export)).
 
 ## What this demonstrates
 
@@ -62,5 +62,5 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 
 ## Learn more
 
-- [Localess React docs — Static Rendering](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md)
+- [Localess React docs — Static Rendering](https://github.com/localess/localess-js/blob/main/packages/react/docs/nextjs.md#ssg-a-static-export)
 - [Next.js static export docs](https://nextjs.org/docs/app/building-your-application/deploying/static-exports)

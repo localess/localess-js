@@ -59,4 +59,4 @@ translation keys the header reads, `locale.<id>` for each locale in `LOCALES`; w
 
 ## Learn more
 
-- [Localess React docs: Fetching in a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/browser-fetching.md)
+- [Localess React docs: React Router as a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/react-router.md#spa-one-page-rendered-in-the-browser)

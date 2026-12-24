@@ -50,14 +50,18 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 
 ## Docs
 
+Start with your framework's file: complete SSR, SSG and SPA examples.
+
 | File | Read it to |
 |---|---|
+| `docs/nextjs.md` | Next.js: SSR, caching, revalidating; static export; SPA |
+| `docs/react-router.md` | React Router, Remix Vite: SSR; prerendering; SPA |
+| `docs/tanstack-start.md` | TanStack Start: SSR; prerendering; SPA |
+| `docs/vite.md` | Vite SPA: router loader, TanStack Query, SWR, `useEffect` |
 | `docs/entry-points.md` | choose an import path; what `/ssr` and `/rsc` include and leave out |
-| `docs/setup.md` | set up `defineLocaless()` and `localessClient()`; pick a token; register components; use generated types; fetch in a locale; route CMS pages; cache and revalidate in Next.js |
-| `docs/browser-fetching.md` | fetch in a browser-only app: a loader, SPA mode, TanStack Query, SWR, `useEffect` |
-| `docs/components.md` | render content with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
-| `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works and its security checks; patterns for server-fetched pages; sync functions and events |
-| `docs/prerendering.md` | render statically with `/ssr`; live editing on a Next.js static export; prerender CMS pages with React Router, TanStack Start or Next.js |
-| `docs/vite-plugin.md` | set up `@localess/react/vite`; a page route; components from a folder; `fallbackComponent` |
-| `docs/content-helpers.md` | resolve links with `findLink`; read references with `findReference`; render rich text and Markdown; build asset URLs; `findAsset` |
-| `docs/api-reference.md` | look up every export by entry point |
+| `docs/setup.md` | set up `defineLocaless()` and `localessClient()`; pick a token; register components; generated types; fetch options; route CMS pages; 404 |
+| `docs/components.md` | render with `LocalessComponent` or `LocalessDocument`; write a schema component; add editor attributes |
+| `docs/visual-editor.md` | turn on live editing; let the editor frame your site; how `/rsc` live editing works, its security; patterns for server-fetched pages; sync functions and events |
+| `docs/vite-plugin.md` | options of `@localess/react/vite`; components from a folder; `fallbackComponent` |
+| `docs/content-helpers.md` | `findLink`; `findReference`; render rich text and Markdown; build asset URLs; `findAsset` |
+| `docs/api-reference.md` | every export by entry point |

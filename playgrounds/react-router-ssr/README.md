@@ -73,5 +73,5 @@ Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's
 
 ## Learn more
 
-- [Localess React docs — Vite Plugin for SSR Frameworks](https://github.com/localess/localess-js/blob/main/packages/react/docs/vite-plugin.md)
+- [Localess React docs — React Router](https://github.com/localess/localess-js/blob/main/packages/react/docs/react-router.md#ssr-pages-rendered-on-a-server)
 - [React Router docs](https://reactrouter.com/)

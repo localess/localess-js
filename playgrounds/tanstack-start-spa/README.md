@@ -59,4 +59,4 @@ translation keys the header reads, `locale.<id>` for each locale in `LOCALES`; w
 
 ## Learn more
 
-- [Localess React docs: Fetching in a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/browser-fetching.md#tanstack-start-in-spa-mode)
+- [Localess React docs: TanStack Start as a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/tanstack-start.md#spa-one-page-rendered-in-the-browser)

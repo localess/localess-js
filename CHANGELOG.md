@@ -53,8 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - `@localess/react/vite`'s `localess()` has no `token`, `version` or `cacheTTL`. Fetch in loaders and server functions with a client in a
     `*.server.ts` file, which may use a Preview token, so pages can show drafts. Prerendering imports the same file.
   - `useLocaless` and `UseLocalessOptions` are removed from `@localess/react`. In a browser-only app, fetch with a router loader, TanStack
-    Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see `docs/browser-fetching.md` in
-    the package.
+    Query, SWR or `useEffect`, and render the document with `LocalessDocument`, which applies live edits: see `docs/vite.md` in the package.
   - `@localess/svelte`: `getLocaless()` is removed. Import your `client`, and build asset URLs with the new `resolveAsset()`,
     `resolveAssetOriginal()` and `resolveAssetDownload()`, as in React. `LocalessSvelteInitOptions` is now `LocalessOptions`.
   - `@localess/vue`: replace `app.use(Localess, { … })` with `defineLocaless({ … })`, before the app mounts. The `Localess` plugin,
@@ -519,9 +518,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   Localess is down.
 - **`playgrounds/react-router-spa` and `playgrounds/tanstack-start-spa`:** the SPA modes of React Router (`ssr: false`) and TanStack Start
   (`spa: { enabled: true }`), with the `localess()` Vite plugin and route loaders that read Localess in the browser with a Public token.
-  `@localess/react`'s `docs/browser-fetching.md` describes both.
+  `@localess/react`'s `docs/react-router.md` and `docs/tanstack-start.md` describe them.
 - **`playgrounds/next-spa`:** Next.js as a browser-only app: `output: 'export'` writes one page, which renders the site in the browser with
-  a Public token. `docs/browser-fetching.md` explains when to prefer Server Components or a static export.
+  a Public token. `docs/nextjs.md` explains when to prefer Server Components or a static export.
 - **`playgrounds/nuxt-spa`:** Nuxt without server rendering (`ssr: false`), generated as one empty page for a static host. The browser reads
   Localess with a Public token from `runtimeConfig.public`, as `@localess/nuxt`'s `docs/fetching.md` describes.
 - **`playgrounds/analog-spa`:** AnalogJS without a server (`ssr: false`), with a Public token in `app.config.ts`. `@localess/angular`'s
@@ -599,8 +598,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   ([ADR 014](docs/decisions/014-agent-docs-in-packages.md)). They replace the `SKILL.md` of 4.x (see Breaking).
   `npx @localess/cli agents-md` writes a managed block into your project's `AGENTS.md` with the rules and doc index of every installed
   `@localess/*` package, and creates `CLAUDE.md` with `@AGENTS.md` for Claude Code; `--check` fails CI when the block is stale after an
-  upgrade. The READMEs are now overviews that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404
-  pages, locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame a site.
+  upgrade. `@localess/react`'s docs have one file per framework, Next.js, React Router, TanStack Start and Vite, each with SSR, SSG and SPA.
+  The READMEs are now overviews that link to the docs, which also cover what 4.x never described: rendering modes, drafts, 404 pages,
+  locales in the URL, prerendering, caching, and the headers the Visual Editor needs to frame a site.
 - **`@localess/vue`: `findLink` is exported**, as in `@localess/react`, so a schema component resolves a link field without importing
   `@localess/client`.
 - **`playgrounds/nuxt-ssg`:** the Nuxt playground prerendered with `nuxt generate`, listing every published document in the

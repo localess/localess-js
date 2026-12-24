@@ -61,4 +61,4 @@ Then set `SPACE_DEFAULT_LOCALE` in `app/shared/utils/locales.ts` to your space's
 
 ## Learn more
 
-- [Localess React docs — Prerendering Pages](https://github.com/localess/localess-js/blob/main/packages/react/docs/prerendering.md#prerendering-pages)
+- [Localess React docs — React Router, prerendered](https://github.com/localess/localess-js/blob/main/packages/react/docs/react-router.md#ssg-prerendered-pages)

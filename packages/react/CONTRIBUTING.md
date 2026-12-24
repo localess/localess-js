@@ -117,9 +117,9 @@ its export in `docs/api-reference.md`, and `AGENTS.md` if it adds a rule or a do
 ## Hooks
 
 The package has none. A fetching hook would need the client, and so the token, in the setup that renders; it would also repeat what the
-app's router or data library does (see `docs/browser-fetching.md`). For a hook that only follows live edits, build on
-`localessSyncOnDocument` and `applyLiveEdit`, and start its file with `'use client'`: `/rsc` and the root entry are imported from Server
-Components, and Next.js's webpack build rejects a Server Component graph that imports `useState` or `useEffect` from an unmarked module.
+app's router or data library does (see `docs/vite.md`). For a hook that only follows live edits, build on `localessSyncOnDocument` and
+`applyLiveEdit`, and start its file with `'use client'`: `/rsc` and the root entry are imported from Server Components, and Next.js's
+webpack build rejects a Server Component graph that imports `useState` or `useEffect` from an unmarked module.
 
 ## Extending the Vite Plugin
 

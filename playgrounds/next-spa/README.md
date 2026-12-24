@@ -58,4 +58,4 @@ Replace `origin`, `spaceId` and `token` in `src/shared/localess.ts` with your ow
 
 ## Learn more
 
-- [Localess React docs: Next.js as a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/browser-fetching.md#nextjs-as-a-browser-only-app)
+- [Localess React docs: Next.js as a browser-only app](https://github.com/localess/localess-js/blob/main/packages/react/docs/nextjs.md#spa-one-exported-page-rendered-in-the-browser)

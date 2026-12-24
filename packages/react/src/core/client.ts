@@ -48,7 +48,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
  * Call it once at startup, before anything renders. Calling it again replaces the components and settings. Server and
  * browser code are separate programs, each with its own set-up: when blocks render in both, as in a hydrated page, it runs
  * in both. Next.js also bundles Client Components apart from Server Components, so a `'use client'` file that renders
- * `LocalessDocument` from `@localess/react` calls it itself (see `docs/prerendering.md`).
+ * `LocalessDocument` from `@localess/react` calls it itself (see `docs/nextjs.md`).
  *
  * In development it prints how it is configured, once: in the terminal on a server, collapsed in a browser's console.
  * `debug: true` prints it in production too.

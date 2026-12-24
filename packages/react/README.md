@@ -122,9 +122,8 @@ export default async function CmsPage({ params }: { params: Promise<{ path?: str
 ```
 
 `/rsc`'s `LocalessDocument` is a Server Component: on the preview deployment, live edits reach it through a Server Action, so nothing is
-registered in the browser. It needs a running server. For `output: 'export'`, see
-[Live editing on a static export](./docs/prerendering.md#live-editing-on-a-static-export). How live editing works, and its security checks:
-[docs/visual-editor.md](./docs/visual-editor.md).
+registered in the browser. It needs a running server. Caching, revalidating after a publish, `output: 'export'` and a browser-only app:
+[docs/nextjs.md](./docs/nextjs.md). How live editing works, and its security checks: [docs/visual-editor.md](./docs/visual-editor.md).
 
 ## Quick start: TanStack Start, React Router, Remix Vite
 
@@ -168,8 +167,8 @@ export const client = localessClient({
 ```
 
 Call it in a React Router loader, or in a TanStack Start server function (`createServerFn`), and render the result with `LocalessDocument`.
-The complete routes, setup, options and prerendering: [docs/vite-plugin.md](./docs/vite-plugin.md) and
-[docs/prerendering.md](./docs/prerendering.md).
+The complete setup and routes, with a server, prerendered and in SPA mode: [docs/react-router.md](./docs/react-router.md) and
+[docs/tanstack-start.md](./docs/tanstack-start.md).
 
 ## Quick start: a client-rendered app
 
@@ -213,7 +212,7 @@ export function ContentPage() {
 }
 ```
 
-The error element, and the same with TanStack Query, SWR or a plain `useEffect`: [docs/browser-fetching.md](./docs/browser-fetching.md).
+The error element, and the same with TanStack Query, SWR or a plain `useEffect`: [docs/vite.md](./docs/vite.md).
 
 ## Writing a schema component
 
@@ -262,17 +261,27 @@ Each schema becomes a type named after its id (`HeroSection`). Import the schema
 
 ## Documentation
 
-| File                                              | Covers                                                                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [entry-points.md](./docs/entry-points.md)         | Which import path, and what `/ssr` and `/rsc` include and leave out                                                                                          |
-| [setup.md](./docs/setup.md)                       | `defineLocaless()` and `localessClient()`, tokens, the component registry, generated types, fetch options                                                    |
-| [browser-fetching.md](./docs/browser-fetching.md) | Fetching in a browser-only app: a router loader, SPA mode of React Router and TanStack Start, a browser-only Next.js app, TanStack Query or SWR, `useEffect` |
-| [components.md](./docs/components.md)             | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                                                                                |
-| [visual-editor.md](./docs/visual-editor.md)       | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                                                               |
-| [prerendering.md](./docs/prerendering.md)         | Static rendering with `/ssr`, live editing on a static export, prerendering CMS pages                                                                        |
-| [vite-plugin.md](./docs/vite-plugin.md)           | `@localess/react/vite`, components from a folder, `fallbackComponent`                                                                                        |
-| [content-helpers.md](./docs/content-helpers.md)   | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                                                                     |
-| [api-reference.md](./docs/api-reference.md)       | Every export of every entry point                                                                                                                            |
+Start with your framework's file. Each describes the three kinds of app, SSR, SSG and SPA: where to fetch, which token, and a complete
+example.
+
+| File                                          | Covers                                                                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [nextjs.md](./docs/nextjs.md)                 | Next.js: Server Components with caching and revalidating, a static export with or without live editing, a browser-only app |
+| [react-router.md](./docs/react-router.md)     | React Router in framework mode and Remix Vite: server rendering, prerendering, SPA mode                                    |
+| [tanstack-start.md](./docs/tanstack-start.md) | TanStack Start: server functions, prerendering, SPA mode                                                                   |
+| [vite.md](./docs/vite.md)                     | A browser-only app with Vite: a router loader, TanStack Query or SWR, `useEffect`                                          |
+
+Shared by all of them:
+
+| File                                            | Covers                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [setup.md](./docs/setup.md)                     | `defineLocaless()` and `localessClient()`, tokens, the component registry, generated types, fetch options, routing |
+| [entry-points.md](./docs/entry-points.md)       | Which import path, and what `/ssr` and `/rsc` include and leave out                                                |
+| [components.md](./docs/components.md)           | `LocalessComponent`, `LocalessDocument`, schema components, editor attributes                                      |
+| [content-helpers.md](./docs/content-helpers.md) | `findLink`, `findReference`, `findAsset`, rich text, asset URLs and transform parameters                           |
+| [visual-editor.md](./docs/visual-editor.md)     | Live editing, how `/rsc` live editing works and its security checks, sync functions and events                     |
+| [vite-plugin.md](./docs/vite-plugin.md)         | `@localess/react/vite`, components from a folder, `fallbackComponent`                                              |
+| [api-reference.md](./docs/api-reference.md)     | Every export of every entry point                                                                                  |
 
 Guides on the Localess website: [Next.js](https://localess.app/docs/frameworks/next),
 [React Router](https://localess.app/docs/frameworks/react-router), [TanStack Start](https://localess.app/docs/frameworks/tanstack-start).

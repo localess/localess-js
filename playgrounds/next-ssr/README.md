@@ -1,7 +1,7 @@
 # Localess + Next.js (App Router / RSC)
 
 A [Next.js](https://nextjs.org) App Router app rendering [Localess](https://github.com/localess/localess) content via `@localess/react/rsc`.
-Bootstrapped with `create-next-app`; see [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/setup.md)
+Bootstrapped with `create-next-app`; see [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/nextjs.md)
 and [`@localess/react`'s AGENTS.md](https://github.com/localess/localess-js/blob/main/packages/react/AGENTS.md) for the full API this
 playground exercises.
 
@@ -73,5 +73,5 @@ Then set `SPACE_DEFAULT_LOCALE` in `src/shared/utils/locales.ts` to your space's
 
 ## Learn more
 
-- [Localess React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/setup.md)
+- [Localess React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/nextjs.md)
 - [Next.js Documentation](https://nextjs.org/docs)

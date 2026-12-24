@@ -231,7 +231,7 @@ defineLocaless({ origin, spaceId, components: { Page, Button } });
 ```
 
 `useLocaless()` is removed. Fetch with a router loader, TanStack Query, SWR or `useEffect`, and render with `LocalessDocument`, which
-applies live edits: [examples of each](packages/react/docs/browser-fetching.md).
+applies live edits: [examples of each](packages/react/docs/vite.md).
 
 ### Vue
 

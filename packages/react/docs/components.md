@@ -8,8 +8,9 @@
 | Server Component | Yes                                  | `/rsc` version: yes. Default export: no |
 | Use for          | Rendering one block and its children | A page: the whole document you fetched  |
 
-Neither fetches: give them what your page fetched, on the server ([setup.md](setup.md#fetching-content-with-the-client)) or in the browser
-([browser-fetching.md](browser-fetching.md)).
+Neither fetches: give them what your page fetched, on the server ([setup.md](setup.md#fetching-content-with-the-client)) or in the browser,
+as the page of your framework shows ([nextjs.md](nextjs.md), [react-router.md](react-router.md), [tanstack-start.md](tanstack-start.md),
+[vite.md](vite.md)).
 
 ## `LocalessComponent`
 
@@ -114,7 +115,7 @@ export function Carousel({ images, children }: { images: string[]; children?: Re
 ```
 
 The exception is a page that renders its blocks in the browser and calls `defineLocaless()` there, such as
-[live editing on a static export](prerendering.md#live-editing-on-a-static-export): there every block is client code and may hold hooks.
+[live editing on a static export](nextjs.md#live-editing-on-a-static-export): there every block is client code and may hold hooks.
 
 ### Editor attributes
 
@@ -141,7 +142,7 @@ There are two implementations:
 - **`@localess/react`**: a client component that renders `document.data` and applies `input` and `change` events for its own `document.id`,
   until it is given another document, as a router does when a link leads to another page of the same route. Render it in a `'use client'`
   file. It reads the registry and the sync flag of the browser's module graph, so it needs a client-side `defineLocaless()` (see
-  [prerendering.md](prerendering.md#live-editing-on-a-static-export)).
+  [nextjs.md](nextjs.md#live-editing-on-a-static-export)).
 
 ```tsx
 import { LocalessDocument } from '@localess/react/rsc';

@@ -12,7 +12,7 @@ reads Localess in the browser, with a **Public** token, through `@localess/react
 - Fetching in the browser with a route's `loader` in `src/pages/content-page.tsx`. The router shows the page once its document is there,
   rendered with `<LocalessDocument>`, and `ContentError` when the loader threw: a missing page (`data-e2e="not-found"`) or Localess being
   down (`data-e2e="error"`), which a browser-only app has no server to answer for. Other ways, such as TanStack Query, SWR or `useEffect`,
-  are in [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/browser-fetching.md)
+  are in [the React docs](https://github.com/localess/localess-js/blob/main/packages/react/docs/vite.md)
 - **Translations** for the header: the layout route's `loader` in `src/layout.tsx` reads `getTranslations()` for the URL's locale, and names
   each locale from the `locale.<id>` keys (`localeName()` in `src/utils/locales.ts`), falling back to the built-in names when they cannot
   load. `shouldRevalidate` in `src/router.tsx` runs it again when the locale changes, which the router does not do by itself: the locale is
