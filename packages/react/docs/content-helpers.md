@@ -173,7 +173,7 @@ next to the default elements.
 Supported: headings (h1 to h6), paragraphs, bold, italic, strikethrough, underline, ordered and unordered lists, inline code, code blocks,
 blockquotes, horizontal rules and links. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without
 calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with
-a warning in development, unless you give a component for it.
+a warning in the console, unless you give a component for it.
 
 ### Links inside the text
 
@@ -185,11 +185,12 @@ Take both off for your own pages:
 ```tsx
 <LocalessRichText
   content={data.body}
-  attributes={{ link: ({ href }) => (href.startsWith('/') ? { target: undefined, rel: undefined } : {}) }}
+  attributes={{ link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: undefined, rel: undefined } : {}) }}
 />
 ```
 
-A click on one then loads the page in full. For your router's link, replace the element instead, here with Next.js:
+The pattern matches `/about`, and not `//example.com`, which is another site. A click then loads the page in full. For your router's link,
+replace the element instead, here with Next.js:
 
 ```tsx
 import Link from 'next/link';
@@ -199,7 +200,7 @@ import { LocalessRichText } from '@localess/react';
   content={data.body}
   components={{
     link: ({ href, target, rel, children }) =>
-      href.startsWith('/') ? (
+      /^\/(?!\/)/.test(href) ? (
         <Link href={href}>{children}</Link>
       ) : (
         <a href={href} target={target} rel={rel}>
@@ -223,7 +224,7 @@ import { LocalessRichText, resolveAsset } from '@localess/react';
 
 **In a Next.js Client Component** the server's `defineLocaless` does not count, and a function cannot be passed to it as a prop: render the
 rich text in a Server Component, or give `LocalessRichText` an `assetLink` written in the client file. An image without an address renders
-as its `alt` text, with a warning in development.
+as its `alt` text, with a warning in the console.
 
 A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcSet`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. `asset` is an object, not an attribute: take it out before you

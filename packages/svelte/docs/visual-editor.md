@@ -7,7 +7,8 @@ iframe.
 
 Pass `enableSync: true` to `defineLocaless()`. In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart),
 it loads the Localess sync script into `<head>`, and `LocalessDocument`, `localessSync` and `localessSyncOnDocument` start receiving editor
-events. Outside an iframe, or on the server, nothing loads and they do nothing.
+events. Outside an iframe, or on the server, nothing loads and they do nothing, except for one warning in the browser's console: "Localess
+Sync is loaded only in Visual Editor."
 
 Turn it on only on the deployment editors use, with a variable of your own: `enableSync: LOCALESS_PREVIEW`, declared in `src/env.ts`
 ([setup.md](setup.md#the-environment-variables)). Not `dev` from `$app/env`: a deployed preview is a production build too.
@@ -29,11 +30,14 @@ A browser-only app is always in this second case: its token is public.
 Editors get a deployment of their own, made from the same code:
 
 1. **Set `LOCALESS_PREVIEW=true` and a Preview token** in the deployment's environment: sync is then on, and the client reads drafts
-   ([setup.md](setup.md#localessclient)). A browser-only app keeps its Public token, and starts from the published content.
+   ([setup.md](setup.md#localessclient)). **With the Vite plugin** (`import 'virtual:localess'`), set `LOCALESS_PREVIEW=true` for the build
+   too: the plugin turns sync on when you build, not when the server starts. Without it the page shows drafts but does not react to the
+   editor. A browser-only app keeps its Public token, and starts from the published content.
 2. **Let the editor show it in a frame:** [the headers](#letting-the-editor-load-your-site).
 3. **Add its address in Localess,** in Settings → Visual Editor: [which form of the URL](#the-page-the-editor-opens).
-4. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once: the
-   deployed site then prints how it is configured, the token's type included.
+4. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once, in
+   both places: in `localessClient()` the server's log shows the token's type and every request, and in `defineLocaless()` or the Vite
+   plugin the browser's console shows the messages of the sync script.
 
 **Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
 allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie

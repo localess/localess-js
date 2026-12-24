@@ -56,7 +56,7 @@ export default defineConfig({
 ```typescript
 // src/lib/localess.ts
 import { localessClient } from '@localess/astro';
-import { LOCALESS_API_TOKEN, LOCALESS_PREVIEW } from 'astro:env/server'; // read when the server starts
+import { LOCALESS_API_TOKEN, LOCALESS_PREVIEW } from 'astro:env/server'; // read where the server runs
 import { space } from './space.ts';
 
 export const client = localessClient({
@@ -70,10 +70,14 @@ export const client = localessClient({
 With a CDN in front of Localess, also set the preview token's Cache TTL to `0` in Settings → Access Tokens.
 
 `livePreview` and `enableSync` are built in, so set `LOCALESS_PREVIEW` for the preview deployment's build and for its server. To serve both
-deployments from one build, leave `livePreview: true` in both: outside an iframe it only adds a small script to each page, and the variables
-of each server choose the token and the drafts.
+deployments from one build, leave `livePreview: true` in both: outside an iframe it only adds a small script to each page, which logs the
+warning above in every visitor's console, and the variables of each server choose the token and the drafts.
 
 Then [let the editor show it in a frame](#letting-the-editor-load-your-site), and [add its address in Localess](#the-page-the-editor-opens).
+
+**Check it without the editor:** the build prints `Visual Editor   enabled, edits show as they are typed`, and a document that was never
+published answers `200`. Without that line, `LOCALESS_PREVIEW` was missing in the build, and the page does not react to the editor. With a
+`404`, it was missing where the server runs, and editors do not see drafts.
 
 **Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
 allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie

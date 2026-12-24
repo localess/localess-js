@@ -10,6 +10,13 @@ Nuxt 4, Node.js 24 or later. The module brings `@localess/vue` with it; install 
 helpers (`LocalessSchemaProps`, `LocalessApiError`), and a package manager with strict dependencies (pnpm) does not let you import a package
 you did not install.
 
+Install TypeScript too, which a new Nuxt 4 app does not have: Vue needs it to read `defineProps<LocalessSchemaProps<Page>>()`, and without
+it the build stops with "Failed to load TypeScript, which is required for resolving imported types".
+
+```bash
+npm install -D typescript
+```
+
 ## Configure
 
 ```typescript
@@ -22,6 +29,7 @@ export default defineNuxtConfig({
     origin: process.env.LOCALESS_ORIGIN!,
     spaceId: process.env.LOCALESS_SPACE_ID!,
     token: process.env.LOCALESS_API_TOKEN, // stays on the server
+    componentsDir: '~/components/localess', // hero-banner.vue serves the schema HeroBanner
     version: preview ? 'draft' : undefined, // drafts on the preview deployment only
     enableSync: preview,
     cacheTTL: preview ? false : 300,
@@ -43,11 +51,11 @@ Under the `localess` key.
 | `token`             | `string`                 |           | Token `useLocalessServerClient()` fetches with: Preview (`prv_…`), or Public (`pub_…`) for published content only (below)                    |
 | `version`           | `'draft'`                | published | Content version the server client reads; `'draft'` needs a Preview `token` (`docs/visual-editor.md`)                                         |
 | `componentsDir`     | `string`                 | none      | Folder of schema components, e.g. `'~/components/localess'` (`~` is the app folder, `app/`); unset, no folder is read (`docs/components.md`) |
-| `components`        | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root; always wins over a file (`docs/components.md`)               |
-| `fallbackComponent` | `string \| false`        |           | Path, as in `components`, of the component a block with no component renders; `false` renders nothing (`docs/components.md`)                 |
+| `components`        | `Record<string, string>` | `{}`      | Schema id to a component path, relative to `componentsDir` or the project root (no `~`); always wins over a file (`docs/components.md`)      |
+| `fallbackComponent` | `string \| false`        |           | Path, as in `components` (no `~`), of what a block with no component renders; `false` renders nothing (`docs/components.md`)                 |
 | `enableSync`        | `boolean`                | `false`   | Live editing inside the Visual Editor (`docs/visual-editor.md`)                                                                              |
 | `cacheTTL`          | `number \| false`        | `300`     | Lifetime of the server client's cached responses, in **seconds**; `false` turns the cache off                                                |
-| `debug`             | `boolean`                | `false`   | Logs the server client's requests, and turns on the sync script's messages                                                                   |
+| `debug`             | `boolean`                | `false`   | Logs the server client's requests, and turns on the sync script's messages. Failed requests are printed without it                           |
 | `devtools`          | `boolean`                | `true`    | A Localess tab in Nuxt DevTools, in development only (`docs/components.md`)                                                                  |
 
 The build fails, with a message naming the cause, when `origin` or `spaceId` is missing. A missing `token` does not fail it, because the
@@ -135,6 +143,9 @@ for the Public token of an SPA (`docs/nuxt.md`).
 npx @localess/cli login          # once: origin, space ID and a Management token
 npx @localess/cli type generate  # writes .localess/localess.d.ts
 ```
+
+`login` adds `.localess` to `.gitignore`, so a fresh clone and your CI run `type generate` themselves
+([how](https://github.com/localess/localess-js/blob/main/packages/cli/docs/types.md)).
 
 Each schema becomes a type named after its id. Import schema types from the generated file (or move it under `shared/` and import it as
 `#shared/...`), and `Content`, `LocalessSchemaProps` and the other SDK types from `@localess/vue`. With schemas written in code with

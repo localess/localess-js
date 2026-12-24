@@ -42,7 +42,8 @@ Import the generated init module once, in a module both the server and the brows
 import 'virtual:localess';
 ```
 
-For that import to type-check, add the plugin's ambient types to `tsconfig.json`:
+For that import to type-check, add the plugin's ambient types to `tsconfig.json`, or to `tsconfig.app.json` when `tsconfig.json` only lists
+`references`, as in an app made with `npm create vite`:
 
 ```json
 { "compilerOptions": { "types": ["vite/client", "@localess/react/vite/virtual-modules"] } }

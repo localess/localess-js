@@ -87,8 +87,7 @@ The keys of `components` are your schema ids. `fallbackComponent` renders anythi
 
 ## Rendering content
 
-`<LocalessDocument>` takes a whole `Content` response and handles live sync; `<LocalessComponent>` renders a single block. From the
-[Nuxt playground](../../playgrounds/nuxt-ssr):
+`<LocalessDocument>` takes a whole `Content` response and handles live sync; `<LocalessComponent>` renders a single block:
 
 ```vue
 <template>
@@ -99,19 +98,19 @@ The keys of `components` are your schema ids. `fallbackComponent` renders anythi
 A component for one schema receives its block as `data`, typed with `LocalessSchemaProps`:
 
 ```vue
-<!-- components/localess/Page.vue -->
+<!-- src/components/localess/Page.vue -->
 <script setup lang="ts">
 import { LocalessComponent, LocalessRichText, type LocalessSchemaProps, localessEditable, localessEditableField } from '@localess/vue';
-import type { Page } from '#shared/models/localess';
+import type { Page } from '../../../.localess/localess'; // npx @localess/cli type generate
 
 const props = defineProps<LocalessSchemaProps<Page>>();
 </script>
 
 <template>
-  <main v-bind="localessEditable(props.data)" class="flex flex-col gap-4">
+  <main v-bind="localessEditable(props.data)">
     <h1 v-bind="localessEditableField<Page>('title')">{{ props.data.title }}</h1>
 
-    <div v-if="props.data.buttons?.length" class="flex gap-2">
+    <div v-if="props.data.buttons?.length">
       <LocalessComponent
         v-for="button in props.data.buttons"
         :key="button._id"
@@ -122,7 +121,7 @@ const props = defineProps<LocalessSchemaProps<Page>>();
         :locale="props.locale" />
     </div>
 
-    <div v-if="props.data.content" v-bind="localessEditableField<Page>('content')" class="prose">
+    <div v-if="props.data.content" v-bind="localessEditableField<Page>('content')">
       <LocalessRichText :content="props.data.content" />
     </div>
   </main>
@@ -230,7 +229,7 @@ running inside the Visual Editor iframe, `<LocalessDocument>` already re-renders
 - [`@localess/nuxt`](../nuxt) — the Nuxt module wrapping this package
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
+- [Vue playground](https://github.com/localess/localess-js/tree/main/playgrounds/vue-spa) — a complete browser-only app
 
 ## Documentation
 

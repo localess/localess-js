@@ -167,7 +167,7 @@ Take both off for your own pages:
 ```astro
 <LocalessRichText
   content={data.body}
-  attributes={{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }}
+  attributes={{ link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: null, rel: null } : {}) }}
 />
 ```
 
@@ -234,7 +234,7 @@ gets its address in the space of the `localess()` integration. To change the add
 <LocalessRichText content={data.body} assetLink={asset => resolveAsset(asset, { w: 1200, f: 'webp' })} />
 ```
 
-`resolveAsset` comes from `@localess/astro`. An image without an address renders as its `alt` text, with a warning in development. A
+`resolveAsset` comes from `@localess/astro`. An image without an address renders as its `alt` text, with a warning in the console. A
 component for `image` gets the address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. `asset` is an object, not an attribute: take it out before you
 spread the rest of `Astro.props` onto an `<img>`.

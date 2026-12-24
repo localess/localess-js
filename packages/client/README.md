@@ -15,7 +15,8 @@ say what went wrong.
 > **⚠️ Security Notice:** every visitor can read a token that is in browser code. An app that is rendered on a server or prerendered fetches
 > there, and has **no token in the browser**. Only a browser-only app (SPA) fetches in the browser, with a **Public token** (`pub_…`), which
 > reads published content and translations. Keep a **Preview token** (`prv_…`), which reads drafts, on the server: `localessClient()` throws
-> for one in a browser. See [Where it runs](./docs/setup.md#where-it-runs) and [ADR 001](../../docs/decisions/001-server-side-only.md).
+> for one in a browser. See [Where it runs](./docs/setup.md#where-it-runs) and
+> [ADR 001](https://github.com/localess/localess-js/blob/main/docs/decisions/001-server-side-only.md).
 
 Using a framework? [`@localess/react`](../react), [`@localess/vue`](../vue), [`@localess/nuxt`](../nuxt), [`@localess/angular`](../angular),
 [`@localess/svelte`](../svelte) and [`@localess/astro`](../astro) build on this client and render the content too.

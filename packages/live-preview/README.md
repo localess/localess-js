@@ -16,7 +16,7 @@ builds its live-editing support on this package and re-exports the parts you nee
 it when you're integrating a framework we don't ship, or wiring the Visual Editor into something custom.
 
 **Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See
-[ADR 013](../../docs/decisions/013-live-preview-package.md).
+[ADR 013](https://github.com/localess/localess-js/blob/main/docs/decisions/013-live-preview-package.md).
 
 ## Requirements
 

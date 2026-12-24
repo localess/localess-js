@@ -46,12 +46,17 @@ createApp(App).mount('#app');
 
 An app rendered on a server imports it in a module that both its server entry and its browser entry load.
 
-TypeScript learns the virtual module from `@localess/vue/vite/virtual-modules`, a types-only entry. Add it to your `tsconfig.json` the way
-you add `vite/client`:
+TypeScript learns the virtual module from `@localess/vue/vite/virtual-modules`, a types-only entry. Reference it in `env.d.ts`, where an app
+made with `npm create vue` has `vite/client` already:
 
-```json
-{ "compilerOptions": { "types": ["vite/client", "@localess/vue/vite/virtual-modules"] } }
+```typescript
+// env.d.ts
+/// <reference types="vite/client" />
+/// <reference types="@localess/vue/vite/virtual-modules" />
 ```
+
+Or add it to `compilerOptions.types` of the `tsconfig` that covers `src`: `tsconfig.app.json`, when `tsconfig.json` only lists `references`.
+A server file that reads `process.env` needs `"node"` in `types` too, from `@types/node`.
 
 `localessClient()` needs the same `origin` and `spaceId`, in its own file: read both from the same environment variables, as above.
 

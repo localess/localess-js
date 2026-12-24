@@ -181,9 +181,15 @@ Where to fetch, with a complete page for SSR, SSG and an SPA: [vite.md](vite.md)
   ```
 
 - **Missing page:** `LocalessApiError` with `status === 404`. Anything else is a failure, such as `LocalessNetworkError` when the API could
-  not be reached: a page that exists must not look missing because Localess is down. Each failed request is also printed to the server's
-  log, about 12 lines, a handled `404` for an address that does not exist included.
+  not be reached: a page that exists must not look missing because Localess is down. The client prints each failed request, to the server's
+  log or, in an SPA, the browser's console: a missing document as one line, anything else as a box with the cause and a hint.
+- **Navigation:** `client.getLinks({ kind: 'document' })` returns a map of id to `{ name, fullSlug, parentSlug, … }`. `name` is the
+  document's name in Localess, the same in every locale, and the map has no order you can rely on: sort it, and take a translated label from
+  the document or from `getTranslations`. Its parameters: the client's
+  [fetching.md](https://github.com/localess/localess-js/blob/main/packages/client/docs/fetching.md).
 - **Caching:** the client keeps each response for `cacheTTL` seconds (300 by default); `false` turns that off, for a preview deployment.
+  Each response has its own clock, and a `404` is not kept: a page published now answers at its address at once, while a menu from
+  `getLinks` lists it only when that response expires.
 
   **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
   them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or

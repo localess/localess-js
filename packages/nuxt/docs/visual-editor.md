@@ -24,6 +24,7 @@ export default defineNuxtConfig({
     origin: process.env.LOCALESS_ORIGIN!,
     spaceId: process.env.LOCALESS_SPACE_ID!,
     token: process.env.LOCALESS_API_TOKEN,
+    componentsDir: '~/components/localess',
     version: preview ? 'draft' : undefined,
     enableSync: preview,
     cacheTTL: preview ? false : 300,
@@ -33,8 +34,10 @@ export default defineNuxtConfig({
 
 One build can serve both deployments instead: leave the three options at their production values, and start the preview deployment's server
 with `NUXT_LOCALESS_VERSION=draft`, `NUXT_LOCALESS_CACHE_TTL=false` and `NUXT_PUBLIC_LOCALESS_ENABLE_SYNC=true`, which replace them
-(`docs/setup.md`), and with a Preview token in `NUXT_LOCALESS_TOKEN` if the build has a Public one, which cannot read drafts. A site made
-with `nuxt generate` has no server to start: generate it twice (`docs/nuxt.md#live-editing-on-a-static-site`).
+(`docs/setup.md`), and with a Preview token in `NUXT_LOCALESS_TOKEN` if the build has a Public one, which cannot read drafts. The server
+prints none of this when it starts, so open a page with a draft: with a Public token every page answers `500`, and the log says why. Headers
+set in `nuxt.config.ts` by the build's `LOCALESS_PREVIEW` are the same in both deployments. A site made with `nuxt generate` has no server
+to start: generate it twice (`docs/nuxt.md#live-editing-on-a-static-site`).
 
 Server routes pass no `version`: `useLocalessServerClient()` reads the one set here (`docs/fetching.md`). Switch on a variable of your own,
 not `NODE_ENV`: a deployed preview is a production build too.
@@ -49,9 +52,9 @@ reaches them: put the preview and Localess under one domain (`preview.example.co
 ## What `enableSync` does
 
 In the browser, inside an iframe (any iframe: the check cannot tell the Visual Editor apart), it loads the Localess sync script into
-`<head>`, and `LocalessDocument` starts applying edits. On the server, and outside an iframe, it does nothing. The editor attributes
-(`localessEditable`, `localessEditableField`, and the ones `LocalessComponent` adds) are rendered either way and do nothing outside the
-editor.
+`<head>`, and `LocalessDocument` starts applying edits. On the server, and outside an iframe, it does nothing, except for one warning in the
+browser's console: "Localess Sync is loaded only in Visual Editor." The editor attributes (`localessEditable`, `localessEditableField`, and
+the ones `LocalessComponent` adds) are rendered either way and do nothing outside the editor.
 
 `LocalessDocument` applies `input` and `change` events whose `documentId` is its `document.id`, so a page that renders several documents (a
 page and a shared header) gets each one's own edits. When the sync script connects, the editor sends its current state as a `change`, so the

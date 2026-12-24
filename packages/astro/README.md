@@ -45,13 +45,10 @@ export const space = { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_I
 ```js
 // astro.config.mjs
 import { defineConfig, envField } from 'astro/config';
-import node from '@astrojs/node';
 import { localess } from '@localess/astro';
 import { space } from './src/lib/space.ts';
 
 export default defineConfig({
-  output: 'server',
-  adapter: node({ mode: 'standalone' }),
   env: {
     schema: { LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }) },
   },
@@ -59,7 +56,6 @@ export default defineConfig({
     localess({
       ...space,
       componentsDir: 'src/components/localess',
-      livePreview: true,
     }),
   ],
 });
@@ -74,11 +70,15 @@ import { space } from './space.ts';
 export const client = localessClient({ ...space, token: LOCALESS_API_TOKEN });
 ```
 
+That is a static site, Astro's default. To render pages on request, add `output: 'server'` and an adapter (`npx astro add node`):
+[astro.md](./docs/astro.md#ssr-pages-rendered-on-a-server). For the deployment your editors open:
+[visual-editor.md](./docs/visual-editor.md#a-preview-deployment).
+
 Every `.astro` file under `componentsDir` is registered for the schema its file name gives (`hero-section.astro` serves `HeroSection`) — no
 manual registry to keep in sync. `components` registers individual components by path, and always wins over a file of the same name.
 
 > **Security:** read the token from `astro:env/server`, as above. Astro then refuses to build browser code that imports the client, and the
-> server reads the token when it starts, so it is not in the build either — see [setup.md](./docs/setup.md#tokens).
+> token is not in the build either: a server reads it from its environment — see [setup.md](./docs/setup.md#tokens).
 
 | Option              | Default | Purpose                                                                                                                                         |
 | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -137,24 +137,24 @@ import { localessEditable, localessEditableField } from '@localess/astro';
 import type { LocalessSchemaProps } from '@localess/astro';
 import LocalessComponent from '@localess/astro/LocalessComponent.astro';
 import LocalessRichText from '@localess/astro/LocalessRichText.astro';
-import type { Page } from '@/shared/models/localess';
+import type { Page } from '../../../.localess/localess';
 
 export type Props = LocalessSchemaProps<Page>;
 
 const { data, links, references, assets, locale } = Astro.props;
 ---
 
-<main {...localessEditable(data)} class="flex flex-col gap-4">
-  <h1 {...localessEditableField('title')}>{data.title}</h1>
+<main {...localessEditable(data)}>
+  <h1 {...localessEditableField<Page>('title')}>{data.title}</h1>
 
-  <div class="flex gap-2">
+  <div>
     {data.buttons?.map(button => (
       <LocalessComponent data={button} links={links} references={references} assets={assets} locale={locale} />
     ))}
   </div>
 
   {data.content && (
-    <div {...localessEditableField('content')} class="prose">
+    <div {...localessEditableField<Page>('content')}>
       <LocalessRichText content={data.content} />
     </div>
   )}
@@ -236,7 +236,7 @@ shipped: remove an `@node_modules/@localess/astro/SKILL.md` line from your agent
 
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- [Astro playground](../../playgrounds/astro-ssr) — the source of the examples above
+- [Astro playground](https://github.com/localess/localess-js/tree/main/playgrounds/astro-ssr) — the source of the examples above
 
 ## License
 

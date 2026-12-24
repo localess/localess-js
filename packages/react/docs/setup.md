@@ -259,8 +259,9 @@ Every method that fetches throws `LocalessApiError` on a non-2xx response; check
 ## Missing content: a 404 page
 
 A slug with no document throws `LocalessApiError` with `status === 404`. Turn that into the framework's 404, and rethrow every other error:
-a `401`/`403` is a token problem and an unreachable origin a `LocalessNetworkError`, and neither should look like a missing page. Each
-failed request is also printed to the server's log, about 12 lines, a handled `404` for an address that does not exist included.
+a `401`/`403` is a token problem and an unreachable origin a `LocalessNetworkError`, and neither should look like a missing page. The client
+prints each failed request, to the server's log or, in an SPA, the browser's console: a missing document as one line, anything else as a box
+with the cause and a hint.
 
 | Framework                          | In                                       | Answer a missing document with                     |
 | ---------------------------------- | ---------------------------------------- | -------------------------------------------------- |

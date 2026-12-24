@@ -91,7 +91,8 @@ export const variables = defineEnvVars({
 ```
 
 **The build needs these variables too**, from `.env` or its environment: SvelteKit checks them, and stops when one is missing. The server
-reads them again when it starts, so a build without the real token can have a placeholder, such as `LOCALESS_API_TOKEN=pub_build`.
+reads them again when it starts, so a build without the real token can have a placeholder, such as `LOCALESS_API_TOKEN=pub_build`. It reads
+them from its environment only: a server built with `adapter-node` loads no `.env` file by itself (`node --env-file=.env build` does).
 
 The client is in `src/lib/server/`, which SvelteKit never bundles for the browser either. Create it once: its cache is shared between
 requests.
@@ -110,6 +111,10 @@ export const client = localessClient({
   cacheTTL: LOCALESS_PREVIEW ? false : 300,
 });
 ```
+
+This file reads `LOCALESS_PREVIEW` when the server starts, and the Vite plugin above read it when you built. For the preview deployment, set
+it for both: with only the server's, the page shows drafts but does not react to the editor, and nothing warns about it. To have one build
+for both deployments, call `defineLocaless()` in the layout instead of using the plugin ([vite-plugin.md](vite-plugin.md)).
 
 Fetch in the `load` function of `+page.server.ts`. It runs on the server for the first request and for every navigation after it: SvelteKit
 fetches its result from your server, so the visitor's browser never asks Localess.
@@ -170,6 +175,13 @@ cause that: `findLink` returns `/not-found` for a document that was deleted or i
 Keep `/home` in the list, next to `/`: `findLink` returns it for a link to the home document. With the locale in the URL, list every page
 once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client does not list a space's locales: keep that list
 in your app.
+
+**A page for every other address:** give the adapter `fallback: '404.html'`. Most static hosts answer an unknown address with that file, and
+it renders your `src/routes/+error.svelte`:
+
+```typescript
+sveltekit({ adapter: adapter({ fallback: '404.html' }), prerender: { crawl: false } });
+```
 
 ### Live editing on a static site
 

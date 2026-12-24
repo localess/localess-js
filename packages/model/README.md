@@ -18,7 +18,7 @@ package of your own that describes Localess content without talking to the API.
 
 **Zero dependencies of any kind.** `package.json` has no `dependencies` key at all. The only runtime values are the three helpers and
 `schemaTypeName`, pure functions with no I/O; a bundler drops the ones you do not import, so importing types costs nothing at runtime. See
-[ADR 009](../../docs/decisions/009-shared-model-package.md).
+[ADR 009](https://github.com/localess/localess-js/blob/main/docs/decisions/009-shared-model-package.md).
 
 ## Requirements
 
@@ -44,7 +44,7 @@ pnpm add @localess/model
 ## The shape of a content response
 
 `Content<T>` is the envelope returned by `getContentBySlug` / `getContentById`; `T` is the shape of its `data`. This is a real response
-body, trimmed from the [schema playground](../../playgrounds/schema):
+body, trimmed from the [schema playground](https://github.com/localess/localess-js/tree/main/playgrounds/schema):
 
 ```ts
 import type { Content } from '@localess/model';

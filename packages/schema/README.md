@@ -16,7 +16,7 @@ once. `@localess/cli` pushes it to your space, and `InferContent` derives the ex
 nested blocks and enum unions.
 
 **Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See
-[ADR 008](../../docs/decisions/008-schema-package.md).
+[ADR 008](https://github.com/localess/localess-js/blob/main/docs/decisions/008-schema-package.md).
 
 ## Requirements
 
@@ -44,7 +44,8 @@ it as a dependency if app code calls `validate()` or another function at runtime
 
 ## Defining a schema
 
-Straight from the [schema playground](../../playgrounds/schema). An enum, a reusable block, and a root document that nests it:
+Straight from the [schema playground](https://github.com/localess/localess-js/tree/main/playgrounds/schema). An enum, a reusable block, and
+a root document that nests it:
 
 ```ts
 // schemas/button-type.ts

@@ -37,9 +37,9 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
-`import 'virtual:localess'` runs the call: once in `main.ts`, or, with a server, in the server's entry and in the browser's. Its types,
-every option, and how files match schemas: [vite-plugin.md](vite-plugin.md). Without the plugin, call `defineLocaless()` in the same places
-([setup.md](setup.md#definelocaless)).
+`import 'virtual:localess'` runs the call: once in `main.ts`, or, with a server, in the server's entry and in the browser's. TypeScript
+refuses it (`TS2882`) until you [add its types](vite-plugin.md#setup). Every option, and how files match schemas:
+[vite-plugin.md](vite-plugin.md). Without the plugin, call `defineLocaless()` in the same places ([setup.md](setup.md#definelocaless)).
 
 ## SSR: pages rendered on a server
 
@@ -76,14 +76,19 @@ import type { Page } from '../.localess/localess';
 import { client } from '../server/localess';
 import App from './App.vue';
 
-export async function render(path: string): Promise<{ status: number; html: string; state: string }> {
+/** The content of a path, or `null` when there is no such page. */
+export async function load(path: string): Promise<Content<Page> | null> {
   const slug = path.split('/').filter(Boolean).join('/') || 'home';
-  let content: Content<Page> | null = null;
   try {
-    content = await client.getContentBySlug<Page>(slug, { resolveLink: true });
+    return await client.getContentBySlug<Page>(slug, { resolveLink: true });
   } catch (error) {
-    if (!(error instanceof LocalessApiError && error.status === 404)) throw error; // an outage is not a missing page
+    if (error instanceof LocalessApiError && error.status === 404) return null;
+    throw error; // an outage is not a missing page
   }
+}
+
+export async function render(path: string): Promise<{ status: number; html: string; state: string }> {
+  const content = await load(path);
   return {
     status: content ? 200 : 404,
     html: await renderToString(createSSRApp(App, { content })),
@@ -166,12 +171,106 @@ vite build --outDir dist/server --ssr src/entry-server.ts
 
 The development half of `server.ts`, with Vite as a middleware, is in Vite's guide.
 
-- **Links are plain `<a>`** here, so each page comes from the server. To navigate in the browser instead, add a route to the server that
-  answers a page's content as JSON with the same client, and call it with `fetch()` when the route changes. Do not create a client in the
-  browser, and do not import `server/localess.ts` there: either one puts the token in what every visitor downloads.
-- **Slugs, the locale in the URL and translations:** [setup.md](setup.md#slugs-locales-and-missing-pages).
+- **Links are plain `<a>`** here, so each page comes from the server. To navigate in the browser: [Vue Router](#vue-router-with-a-server).
+- **Never fetch from Localess in the browser:** do not create a client there, and do not import `server/localess.ts`. Either one puts the
+  token in what every visitor downloads.
+- **With the locale in the URL**, take it off the path in `load()`, and answer only for your own locales
+  ([why](setup.md#slugs-locales-and-missing-pages)):
+
+  ```typescript
+  const [locale = '', ...rest] = path.split('/').filter(Boolean);
+  if (!['en', 'de'].includes(locale)) return null;
+  // then: getContentBySlug<Page>(rest.join('/') || 'home', { locale, resolveLink: true })
+  ```
+
+  `/` is then no page of its own: redirect it to your default locale in `server.ts`.
+
 - **Live editing works** on the hydrated page, with `VITE_LOCALESS_PREVIEW=true` in the preview deployment's build
   ([visual-editor.md](visual-editor.md)).
+
+### Vue Router with a server
+
+For `<RouterLink>`, and navigation without loading the page again, the browser asks your server for the content of the next page. The server
+answers from the same `load()`, at the page's address followed by `/_content.json`:
+
+```typescript
+// src/create-router.ts
+import { createRouter, type Router, type RouterHistory } from 'vue-router';
+import App from './App.vue';
+
+// Every address is a page of the space, which App.vue renders from its `content`: it needs no <RouterView>.
+export function createAppRouter(history: RouterHistory): Router {
+  return createRouter({ history, routes: [{ path: '/:path(.*)*', component: App }] });
+}
+```
+
+```typescript
+// src/entry-client.ts
+import 'virtual:localess';
+import { createSSRApp, h, shallowRef } from 'vue';
+import { createWebHistory } from 'vue-router';
+import App from './App.vue';
+import { createAppRouter } from './create-router';
+
+const content = shallowRef(JSON.parse(document.getElementById('content')!.textContent!));
+const router = createAppRouter(createWebHistory());
+const app = createSSRApp({ render: () => h(App, { content: content.value }) }).use(router);
+
+router.isReady().then(() => {
+  router.beforeResolve(async (to, from) => {
+    if (to.path === from.path) return; // only the #hash or the query changed
+    const response = await fetch(`${to.path.replace(/\/$/, '')}/_content.json`);
+    if (response.ok || response.status === 404) content.value = response.ok ? await response.json() : null;
+    else location.assign(to.fullPath); // an outage: let the server answer
+  });
+  app.mount('#app');
+});
+```
+
+```typescript
+// src/entry-server.ts
+import 'virtual:localess';
+import { LocalessApiError, type Content } from '@localess/vue';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { createMemoryHistory } from 'vue-router';
+import type { Page } from '../.localess/localess';
+import { client } from '../server/localess';
+import App from './App.vue';
+import { createAppRouter } from './create-router';
+
+export async function load(path: string): Promise<Content<Page> | null> {
+  const slug = path.split('/').filter(Boolean).join('/') || 'home';
+  try {
+    return await client.getContentBySlug<Page>(slug, { resolveLink: true });
+  } catch (error) {
+    if (error instanceof LocalessApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function render(path: string): Promise<{ status: number; html: string; state: string }> {
+  const content = await load(path);
+  const router = createAppRouter(createMemoryHistory());
+  await router.push(path);
+  return {
+    status: content ? 200 : 404,
+    html: await renderToString(createSSRApp(App, { content }).use(router)),
+    state: JSON.stringify(content).replace(/</g, '\\u003c'),
+  };
+}
+```
+
+```typescript
+// server.ts, before the app.use() that renders, with `load` imported next to `render`
+app.get('/{*page/}_content.json', async (request, response) => {
+  const content = await load(request.path.slice(0, -'/_content.json'.length));
+  response.status(content ? 200 : 404).json(content);
+});
+```
+
+A component that renders links, such as one for links in rich text, can then use `<RouterLink>`
+([an example](content-helpers.md#overriding-a-node-or-mark)).
 
 ## SSG: prerendered pages
 
@@ -204,6 +303,13 @@ for (const path of await paths()) {
     template.replace('<!--app-html-->', () => html).replace('<!--app-state-->', () => state)
   );
 }
+
+// The page for every other address. Most static hosts look for this name.
+const { html, state } = await render('/404');
+await writeFile(
+  'dist/client/404.html',
+  template.replace('<!--app-html-->', () => html).replace('<!--app-state-->', () => state)
+);
 ```
 
 `dist/client` is then the site, and any static host serves it.
@@ -211,12 +317,16 @@ for (const path of await paths()) {
 - **List `/` yourself**, as above: `getLinks()` returns documents, so it has `/home` but not `/`. Keep `/home` too: `findLink` returns it
   for a link to the home document.
 - **With the locale in the URL**, list every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The
-  client does not list a space's locales: keep that list in your app.
-- A document published after the build needs a new build. Have the host answer `404` for a page the build did not write.
+  client does not list a space's locales: keep that list in your app. Nothing writes `/` then, and `dist/client/index.html` stays the empty
+  template, which shows a blank page: have the host redirect `/` to your default locale.
+- **With [Vue Router](#vue-router-with-a-server)** there is no server to ask, so write each page's JSON next to it:
+  `await writeFile(join(folder, '_content.json'), state)`.
+- A document published after the build needs a new build.
 - **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
   events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
   page, but comes with every saved draft too.
-- **For editors**, build the site a second time, with `VITE_LOCALESS_PREVIEW=true`, `LOCALESS_PREVIEW=true` and a Preview token.
+- **For editors**, build the site a second time, with `VITE_LOCALESS_PREVIEW=true`, `LOCALESS_PREVIEW=true` and a Preview token. Edits show
+  as they are typed. Outside the editor it shows the drafts of its last build, and a document created since then has no page.
 
 ## SPA: rendered in the browser
 

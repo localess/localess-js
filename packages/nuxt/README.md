@@ -12,7 +12,8 @@ The Nuxt module for [Localess](https://localess.app). Add one entry to `modules`
 components, a server-side client that keeps your token on the server, and Visual Editor live sync.
 
 It wraps [`@localess/vue`](../vue) — Nuxt is Vue, so the components, composables and helpers are that package's, and you import them from
-`@localess/vue`. This module is the wiring. See [ADR 011](../../docs/decisions/011-nuxt-module-depends-on-vue.md).
+`@localess/vue`. This module is the wiring. See
+[ADR 011](https://github.com/localess/localess-js/blob/main/docs/decisions/011-nuxt-module-depends-on-vue.md).
 
 ## Requirements
 
@@ -26,6 +27,7 @@ Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/local
 ```bash
 # npm
 npm install @localess/nuxt @localess/vue
+npm install -D typescript # a new Nuxt app does not have it, and typed components need it
 
 # yarn
 yarn add @localess/nuxt @localess/vue
@@ -38,15 +40,12 @@ pnpm add @localess/nuxt @localess/vue
 
 ## Setup
 
-From the [Nuxt playground](../../playgrounds/nuxt-ssr):
-
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  future: { compatibilityVersion: 4 },
   modules: ['@localess/nuxt'],
   localess: {
-    origin: 'https://demo.localess.org',
+    origin: 'https://cms.example.com',
     spaceId: 'your-space-id',
 
     // Stays on the server, read only by useLocalessServerClient().
@@ -97,7 +96,7 @@ export default defineEventHandler(async event => {
   const slug = (getQuery(event).slug as string) || 'home';
 
   try {
-    return await client.getContentBySlug(slug, { locale: 'en' });
+    return await client.getContentBySlug(slug, { locale: 'en', resolveLink: true });
   } catch (error) {
     if (error instanceof LocalessApiError && error.status === 404) {
       throw createError({ statusCode: 404, statusMessage: `Content not found for slug "${slug}".` });
@@ -113,7 +112,7 @@ Then fetch it from a page with `useAsyncData`:
 <!-- app/pages/[...slug].vue -->
 <script setup lang="ts">
 import { LocalessDocument, type Content } from '@localess/vue';
-import type { Page } from '#shared/models/localess';
+import type { Page } from '~~/.localess/localess';
 
 const route = useRoute();
 const slug = Array.isArray(route.params.slug) ? route.params.slug.join('/') : route.params.slug || '';
@@ -141,16 +140,16 @@ no registry to keep in sync. A component receives its block as `data`:
 <!-- app/components/localess/Page.vue -->
 <script setup lang="ts">
 import { LocalessComponent, LocalessRichText, type LocalessSchemaProps, localessEditable, localessEditableField } from '@localess/vue';
-import type { Page } from '#shared/models/localess';
+import type { Page } from '~~/.localess/localess';
 
 const props = defineProps<LocalessSchemaProps<Page>>();
 </script>
 
 <template>
-  <main v-bind="localessEditable(props.data)" class="flex flex-col gap-4">
+  <main v-bind="localessEditable(props.data)">
     <h1 v-bind="localessEditableField<Page>('title')">{{ props.data.title }}</h1>
 
-    <div v-if="props.data.buttons?.length" class="flex gap-2">
+    <div v-if="props.data.buttons?.length">
       <LocalessComponent
         v-for="button in props.data.buttons"
         :key="button._id"
@@ -161,7 +160,7 @@ const props = defineProps<LocalessSchemaProps<Page>>();
         :locale="props.locale" />
     </div>
 
-    <div v-if="props.data.content" v-bind="localessEditableField<Page>('content')" class="prose">
+    <div v-if="props.data.content" v-bind="localessEditableField<Page>('content')">
       <LocalessRichText :content="props.data.content" />
     </div>
   </main>
@@ -186,9 +185,11 @@ the preview and land on the right field.
 
 - [`@localess/vue`](../vue) — the components, composables and helpers this module registers
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
-- [Nuxt playground](../../playgrounds/nuxt-ssr) — the source of the examples above
-- [Nuxt static playground](../../playgrounds/nuxt-ssg) — the same app prerendered with `nuxt generate`
-- [Nuxt browser-only playground](../../playgrounds/nuxt-spa) — the same app with `ssr: false`, for a static host
+- [Nuxt playground](https://github.com/localess/localess-js/tree/main/playgrounds/nuxt-ssr) — a complete app with server rendering
+- [Nuxt static playground](https://github.com/localess/localess-js/tree/main/playgrounds/nuxt-ssg) — the same app prerendered with
+  `nuxt generate`
+- [Nuxt browser-only playground](https://github.com/localess/localess-js/tree/main/playgrounds/nuxt-spa) — the same app with `ssr: false`,
+  for a static host
 
 ## Documentation
 

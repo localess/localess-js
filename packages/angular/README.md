@@ -179,9 +179,12 @@ and letting the editor frame your site: [visual-editor.md](./docs/visual-editor.
 
 - [`@localess/client`](../client) — the underlying SDK, re-exported whole from this package
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- Playgrounds: [Angular SSR](../../playgrounds/angular-ssr), [static Angular](../../playgrounds/angular-ssg),
-  [browser-only Angular](../../playgrounds/angular-spa), [AnalogJS](../../playgrounds/analog-ssr),
-  [static AnalogJS](../../playgrounds/analog-ssg), [browser-only AnalogJS](../../playgrounds/analog-spa)
+- Playgrounds: [Angular SSR](https://github.com/localess/localess-js/tree/main/playgrounds/angular-ssr),
+  [static Angular](https://github.com/localess/localess-js/tree/main/playgrounds/angular-ssg),
+  [browser-only Angular](https://github.com/localess/localess-js/tree/main/playgrounds/angular-spa),
+  [AnalogJS](https://github.com/localess/localess-js/tree/main/playgrounds/analog-ssr),
+  [static AnalogJS](https://github.com/localess/localess-js/tree/main/playgrounds/analog-ssg),
+  [browser-only AnalogJS](https://github.com/localess/localess-js/tree/main/playgrounds/analog-spa)
 
 ## Documentation
 

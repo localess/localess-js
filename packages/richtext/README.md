@@ -19,7 +19,7 @@ the server, are integrating a framework we don't ship, render a `markdown` field
 parity test that proves this renderer agrees with the editor. Your bundle never sees it.
 
 **Zero external dependencies** — `@localess/model` is the only entry in `dependencies`. See
-[ADR 007](../../docs/decisions/007-shared-richtext-package.md).
+[ADR 007](https://github.com/localess/localess-js/blob/main/docs/decisions/007-shared-richtext-package.md).
 
 ## Requirements
 
@@ -94,7 +94,8 @@ const html = renderRichTextToHtml(content.data?.content, {
 ## The document model
 
 `LocalessRichTextDocument` is the shape the Localess editor stores. Typing a field with it — rather than `@localess/model`'s deliberately
-loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the [schema playground](../../playgrounds/schema):
+loose `ContentRichText` — gives you real autocomplete over nodes and marks. From the
+[schema playground](https://github.com/localess/localess-js/tree/main/playgrounds/schema):
 
 ```ts
 import type { LocalessRichTextDocument } from '@localess/richtext';

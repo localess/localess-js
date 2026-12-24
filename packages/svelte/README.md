@@ -42,7 +42,7 @@ pnpm add @localess/svelte svelte
 ## Setup
 
 Call `defineLocaless()` once in your root layout, registering the components that render your schemas. From the
-[SvelteKit playground](../../playgrounds/svelte-kit-ssr):
+[SvelteKit playground](https://github.com/localess/localess-js/tree/main/playgrounds/svelte-kit-ssr):
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
@@ -55,7 +55,7 @@ Call `defineLocaless()` once in your root layout, registering the components tha
   let { children } = $props();
 
   defineLocaless({
-    origin: 'https://demo.localess.org',
+    origin: 'https://cms.example.com',
     spaceId: 'your-space-id',
 
     enableSync: LOCALESS_PREVIEW, // only on the deployment editors use
@@ -122,7 +122,7 @@ import { localessClient } from '@localess/svelte';
 import { LOCALESS_API_TOKEN } from '$app/env/private';
 
 export const client = localessClient({
-  origin: 'https://demo.localess.org',
+  origin: 'https://cms.example.com',
   spaceId: 'your-space-id',
   token: LOCALESS_API_TOKEN, // a Public token, or a Preview token to read drafts
 });
@@ -186,11 +186,11 @@ A component for one schema receives its block as `data`:
   let { data, links, references, assets, locale }: LocalessSchemaProps<Page> = $props();
 </script>
 
-<main {...localessEditable(data)} class="flex flex-col gap-4">
+<main {...localessEditable(data)}>
   <h1 {...localessEditableField<Page>('title')}>{data.title}</h1>
 
   {#if data.buttons?.length}
-    <div class="flex gap-2">
+    <div>
       {#each data.buttons as button (button._id)}
         <LocalessComponent data={button} {links} {references} {assets} {locale} />
       {/each}
@@ -198,7 +198,7 @@ A component for one schema receives its block as `data`:
   {/if}
 
   {#if data.content}
-    <div {...localessEditableField<Page>('content')} class="prose">
+    <div {...localessEditableField<Page>('content')}>
       <LocalessRichText content={data.content} />
     </div>
   {/if}
@@ -246,8 +246,8 @@ function — return it from `$effect`. Drafts and letting the editor frame your 
 
 - [`@localess/client`](../client) — the underlying SDK, which fetches the content
 - [`@localess/richtext`](../richtext) — the rich text model and renderer
-- [SvelteKit playground](../../playgrounds/svelte-kit-ssr) — the source of the examples above
-- [Svelte playground without SvelteKit](../../playgrounds/svelte-spa) — an SPA with Vite alone
+- [SvelteKit playground](https://github.com/localess/localess-js/tree/main/playgrounds/svelte-kit-ssr) — the source of the examples above
+- [Svelte playground without SvelteKit](https://github.com/localess/localess-js/tree/main/playgrounds/svelte-spa) — an SPA with Vite alone
 
 ## Documentation
 

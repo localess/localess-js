@@ -171,12 +171,12 @@ Take both off for your own pages:
 
 ```typescript
 readonly attributes: LocalessRichTextAttributes = {
-  link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}),
+  link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: null, rel: null } : {}),
 };
 ```
 
-A click on one then loads the whole app again. For a `routerLink`, give rich text a link component instead, as
-`components = { link: RichTextLink }` ([below](#overriding-a-node-or-mark)):
+The pattern matches `/about`, and not `//example.com`, which is another site. A click then loads the whole app again. For a `routerLink`,
+give rich text a link component instead, as `components = { link: RichTextLink }` ([below](#overriding-a-node-or-mark)):
 
 ```typescript
 import { NgTemplateOutlet } from '@angular/common';
@@ -187,7 +187,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-rich-text-link',
   imports: [NgTemplateOutlet, RouterLink],
   template: `
-    @if (href().startsWith('/')) {
+    @if (href().startsWith('/') && !href().startsWith('//')) {
       <a [routerLink]="href()"><ng-container [ngTemplateOutlet]="children()" /></a>
     } @else {
       <a [attr.href]="href()" [attr.target]="target()" [attr.rel]="rel()"><ng-container [ngTemplateOutlet]="children()" /></a>
@@ -294,7 +294,7 @@ export class ArticleComponent extends SchemaComponent<Article> {
 }
 ```
 
-An image without an address renders as its `alt` text, with a warning in development. A component for `image` gets the address as `src`, and
+An image without an address renders as its `alt` text, with a warning in the console. A component for `image` gets the address as `src`, and
 can declare an `asset` input to build other sizes for a `srcset`. An image that is alone in its paragraph has no `<p>` around it, so the
 component can render a `<figure>`.
 

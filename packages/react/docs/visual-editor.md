@@ -31,8 +31,9 @@ Editors get a deployment of their own, made from the same code:
 3. **`enableSync` is on** there, and nowhere else.
 4. **Let the editor show it in a frame:** [the headers](#letting-the-editor-load-your-site).
 5. **Add its address in Localess,** in Settings → Visual Editor: [which form of the URL](#the-page-the-editor-opens).
-6. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once: the
-   deployed site then prints how it is configured, the token's type included.
+6. **Try it:** open a document in Localess, choose "Visual Editor", select a block and type. If nothing reacts, set `debug: true` once, in
+   both calls: the client's shows the token's type and every request in the server's log, and the other one shows the messages of the sync
+   script in the browser's console.
 
 **Keep visitors out.** A preview deployment shows every draft to whoever has its address. Limiting it to your network (a VPN, or a list of
 allowed IP addresses) works in the editor's iframe as well. A login works there only when its pages may be shown in a frame and its cookie

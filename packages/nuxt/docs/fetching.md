@@ -11,9 +11,10 @@ function is `@localess/nuxt/server`).
   caller uses the same token.
 - **It reads the module's `version`:** published content by default, the latest drafts with `version: 'draft'` in `nuxt.config.ts`, which
   needs a Preview token as `token`. A call's own `version` overrides it.
-- **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Set
-  `cacheTTL: false` on the preview deployment. Never change what a fetch returns: the cache gives every request the same object, so the next
-  visitor would see the change. Copy it first, with `structuredClone()`.
+- **Its cache** keeps responses `cacheTTL` seconds (5 minutes by default): a publish reaches visitors up to that much later. Each response
+  has its own clock, per locale too, and a `404` is not kept: a page published now answers at its address at once, while a menu from
+  `getLinks` lists it only when that response expires. Set `cacheTTL: false` on the preview deployment. Never change what a fetch returns:
+  the cache gives every request the same object, so the next visitor would see the change. Copy it first, with `structuredClone()`.
 - **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
   them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or
   referenced document or an asset that changed can stay old there for up to 7 days, until the page's own document is published again. A
@@ -22,7 +23,8 @@ function is `@localess/nuxt/server`).
 
 Its methods are those of `@localess/client`: `getContentBySlug`, `getContentById`, `getLinks`, `getTranslations`, `assetLink`,
 `assetOriginalLink`, `assetDownloadLink`. Each throws on failure: `LocalessApiError` for an HTTP error, `LocalessNetworkError` when the API
-cannot be reached.
+cannot be reached. The server's log gets each failure too: a missing document as one line, anything else as a box with the cause and a hint.
+A page's `createError({ fatal: true })` adds Nuxt's own lines.
 
 ## Slugs, locales and missing pages
 
@@ -56,7 +58,8 @@ export default defineEventHandler(event => {
 ```
 
 `getLinks({ kind: 'document' })` lists every published document, with its `fullSlug`, for a sitemap or the routes to prerender
-([nuxt.md](nuxt.md#ssg-prerendered-pages)).
+([nuxt.md](nuxt.md#ssg-prerendered-pages)), or for a menu. `name` is the document's name in Localess, the same in every locale, and the map
+has no order you can rely on: sort it, and take a translated label from the document or from `getTranslations`.
 
 ## In the browser
 

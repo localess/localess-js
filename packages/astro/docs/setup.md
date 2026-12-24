@@ -115,8 +115,9 @@ browser. `localessTokenType(token)` and `localessTokenProblem(token, { version }
 
 - **Read it from `astro:env/server`.** The build fails when a `<script>` or a hydrated component (`client:*`) imports a file that imports
   it, so the token cannot reach a browser by mistake.
-- **Under server output** the token is read when the server starts, and is not in the build. Set `LOCALESS_API_TOKEN` where the server runs:
-  a built server reads no `.env` file by itself (`node --env-file=.env dist/server/entry.mjs` does).
+- **Under server output** the token is read when a page first needs it, and is not in the build. A missing one does not stop the server from
+  starting. Set `LOCALESS_API_TOKEN` where the server runs: a built server reads no `.env` file by itself
+  (`node --env-file=.env dist/server/entry.mjs` does).
 - **Under static output** it is read while the site is built, from `.env` or the build's environment, and is in no output file.
 - **Not `LOCALESS_TOKEN`:** `@localess/cli` reads that variable as its Management token, with `LOCALESS_SPACE` and `LOCALESS_ORIGIN`.
 

@@ -127,6 +127,9 @@ const slugs = Object.values(pages).map(page => page.fullSlug);
 const legal = await client.getLinks({ parentSlug: 'legal', excludeChildren: true });
 ```
 
+For a menu: `name` is the document's name in Localess, the same in every locale, and the map has no order you can rely on. Sort it yourself,
+and take a translated label from the document or from `getTranslations`. A folder has a `fullSlug`, but no page.
+
 | Parameter             | Type                     | What it does                                                                                                               |
 | --------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `kind`                | `'document' \| 'folder'` | Only documents, or only folders; both when omitted                                                                         |

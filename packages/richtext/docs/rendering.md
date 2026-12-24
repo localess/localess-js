@@ -103,7 +103,7 @@ Take both off for your own pages:
 
 ```ts
 const html = renderRichTextToHtml(content.data?.body, {
-  attributes: { link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) },
+  attributes: { link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: null, rel: null } : {}) },
 });
 ```
 

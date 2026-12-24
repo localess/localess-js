@@ -56,7 +56,10 @@ auto-imported `findReference(references, reference)` returns one, or `undefined`
 import type { Author } from '~~/.localess/localess';
 
 const author = computed(() => findReference<Author>(props.references, props.data.author));
+// in the template: {{ author?.data?.name }}
 ```
+
+It returns the whole document, whose type says that `data` may be missing: hence both `?.`.
 
 They resolve one level deep: a referenced document's own references are not there.
 
@@ -131,11 +134,13 @@ component.
 ```vue
 <!-- app/components/RichLink.vue -->
 <script setup lang="ts">
-defineProps<{ href: string }>();
+const props = defineProps<{ href: string; target?: string; rel?: string }>();
+const own = computed(() => props.href.startsWith('/') && !props.href.startsWith('//'));
 </script>
 
 <template>
-  <NuxtLink :to="href" class="link"><slot /></NuxtLink>
+  <NuxtLink v-if="own" :to="href" class="link"><slot /></NuxtLink>
+  <NuxtLink v-else :to="href" :target="target" :rel="rel" class="link"><slot /></NuxtLink>
 </template>
 ```
 
@@ -165,8 +170,9 @@ const props = defineProps<{ data: Article }>();
 | every other node or mark     | none                                                                                                                |
 | a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
-Props you do not declare land on the root element: the link above keeps the editor's `target`, `rel` and `class`. So declare `level` and
-`text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`.
+Props you do not declare land on the root element. That is why the link above declares `target` and `rel`: without that, a link to your own
+page keeps the editor's `target="_blank"`, and opens in a new tab. So declare `level` and `text` in a `heading`, and `language` and `text`
+in a `codeBlock`, or set `inheritAttrs: false`.
 
 The playground's [`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/nuxt-ssr/app/components/rich-text) is a
 complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (in a
@@ -198,10 +204,11 @@ Take both off for your own pages:
 ```vue
 <LocalessRichText
   :content="props.data.body"
-  :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
+  :attributes="{ link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: null, rel: null } : {}) }" />
 ```
 
-A click on one then loads the page in full. For a `<NuxtLink>`, replace the element instead: the example above.
+The pattern matches `/about`, and not `//example.com`, which is another site. A click then loads the page in full. For a `<NuxtLink>`,
+replace the element instead: the example above.
 
 ### Images of an asset
 
@@ -215,7 +222,7 @@ gets its address from `resolveAsset()`. To change the address, pass `assetLink`:
 ```
 
 The forms above use the same address, and take `assetLink` in their options. Only `renderRichTextToHtml` has no default: pass
-`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in development.
+`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in the console.
 
 A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. Declare `asset` as a prop, or it lands on the root element.

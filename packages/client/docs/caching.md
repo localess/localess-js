@@ -20,7 +20,8 @@ later.
 
 - The cache lives in one process. Serverless instances and parallel build workers each have their own.
 - The cache key is the request URL without the token, its parameters sorted. `version`, `locale` and the `resolve*` flags are part of it.
-- A response that failed is not cached.
+- A response that failed is not cached: a page published now answers at its address at once. A menu from `getLinks`, cached before, lists it
+  only when that response expires.
 
 **Never change what a fetch returns.** Every caller gets the same object from the cache, so a `sort()`, a `delete` or a field you add stays
 there until the response expires, and the next visitor's page shows it. Change a copy:

@@ -127,6 +127,8 @@ client does not list a space's locales: keep that list in your app.
 cause that: `findLink` returns `/not-found` for a document that was deleted or is not published, and a folder has a path but no page. With
 it off, Nuxt builds only the routes you add, so add your app's own pages too, such as `routes.add('/contact')`.
 
+Have the host answer an address it has no file for with `404.html`, which Nuxt writes too.
+
 ### Live editing on a static site
 
 It works: the browser applies the edits, with no server. Generate the site twice:

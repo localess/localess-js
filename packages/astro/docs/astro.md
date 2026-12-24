@@ -48,8 +48,11 @@ export default defineConfig({
 });
 ```
 
-The server reads the token when it starts, from its environment: a built server reads no `.env` file by itself
-(`node --env-file=.env dist/server/entry.mjs` does).
+Add the adapter with `npx astro add node`, or that of your host.
+
+The token is not in the build. The server reads it from its environment, and a built server reads no `.env` file by itself
+(`node --env-file=.env dist/server/entry.mjs` does). **A missing or wrong token does not stop the server from starting:** the first page
+that fetches fails, and the log says why. So open a page after each deployment.
 
 ```astro
 ---
@@ -136,8 +139,22 @@ const content: Content<Page> = await client.getContentBySlug<Page>(slug, { local
 ```
 
 - The home document is built twice, at `/` and at `/home`: `findLink` returns `/home` for a link to it.
-- With the locale in the URL, list every page once per locale, and each locale's own home page: `de`, `de/home`, `de/blog/a`. The client
-  does not list a space's locales: keep that list in your app.
+- With the locale in the URL, list every page once per locale, and each locale's own home page: `/de`, `/de/home`, `/de/blog/a`. The client
+  does not list a space's locales: keep that list in your app. In `src/pages/[locale]/[...slug].astro`:
+
+  ```typescript
+  export async function getStaticPaths() {
+    const links = await client.getLinks({ kind: 'document' });
+    const slugs = Object.values(links).map(link => link.fullSlug);
+    return ['en', 'de'].flatMap(locale => [
+      { params: { locale, slug: undefined }, props: { slug: 'home' } }, // `/de`
+      ...slugs.map(slug => ({ params: { locale, slug }, props: { slug } })),
+    ]);
+  }
+  // then fetch with { locale: Astro.params.locale, resolveLink: true }
+  ```
+
+- An address that was not built gets your `src/pages/404.astro`, which Astro writes as `404.html`: most static hosts look for that name.
 - A fetch that fails stops the build, which is what you want: a page is never built half empty.
 - New or changed content shows after the next build. **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a
   webhook with your host's build hook as its URL and the events `content.published`, `content.unpublished` and `translation.published`.

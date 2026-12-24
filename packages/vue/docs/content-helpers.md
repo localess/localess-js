@@ -146,11 +146,11 @@ Take both off for your own pages:
 ```vue
 <LocalessRichText
   :content="props.data.body"
-  :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
+  :attributes="{ link: ({ href }) => (/^\/(?!\/)/.test(href) ? { target: null, rel: null } : {}) }" />
 ```
 
-A click on one then loads the page in full. For a `<RouterLink>`, replace the element instead: the example
-[below](#overriding-a-node-or-mark).
+The pattern matches `/about`, and not `//example.com`, which is another site. A click then loads the page in full. For a `<RouterLink>`,
+replace the element instead: the example [below](#overriding-a-node-or-mark).
 
 ### Overriding a node or mark
 
@@ -160,12 +160,12 @@ its children in the default slot:
 ```vue
 <!-- RichLink.vue -->
 <script setup lang="ts">
-defineProps<{ href: string }>();
+defineProps<{ href: string; target?: string; rel?: string }>();
 </script>
 
 <template>
   <RouterLink v-if="href.startsWith('/') && !href.startsWith('//')" :to="href" class="link"><slot /></RouterLink>
-  <a v-else :href="href" class="link"><slot /></a>
+  <a v-else :href="href" :target="target" :rel="rel" class="link"><slot /></a>
 </template>
 ```
 
@@ -186,10 +186,11 @@ defineProps<{ href: string }>();
 | every other node or mark     | none                                                                                                                |
 | a type the SDK does not know | `attrs`: its stored attributes, as one object. Pick what you need; never spread it                                  |
 
-Props you do not declare land on the root element, as always in Vue: the link above keeps the editor's `target`, `rel` and `class`. So
-declare `level` and `text` in a `heading`, and `language` and `text` in a `codeBlock`, or set `inheritAttrs: false`. An empty value
-(`target: null`) is left out. A link without a usable URL (empty, or `javascript:` and `data:` ones) renders as its text, without calling
-your `link` component. `LocalessVueRichTextComponents` types the map, `LocalessRichTextComponentProps` the props of each type.
+Props you do not declare land on the root element, as always in Vue. That is why the link above declares `target` and `rel`: without that, a
+link to your own page keeps the editor's `target="_blank"`, and opens in a new tab. So declare `level` and `text` in a `heading`, and
+`language` and `text` in a `codeBlock`, or set `inheritAttrs: false`. An empty value (`target: null`) is left out. A link without a usable
+URL (empty, or `javascript:` and `data:` ones) renders as its text, without calling your `link` component. `LocalessVueRichTextComponents`
+types the map, `LocalessRichTextComponentProps` the props of each type.
 
 The playground's [`rich-text` folder](https://github.com/localess/localess-js/tree/main/playgrounds/vue-spa/src/components/rich-text) is a
 complete example, for a rich text field and for parsed markdown: a link that asks in a `<dialog>` before a visitor leaves the site (in a
@@ -219,7 +220,7 @@ const props = defineProps<{ data: Article }>();
 ```
 
 The forms below use the same address, and take `assetLink` in their options. Only `renderRichTextToHtml` has no default: pass
-`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in development.
+`{ assetLink: resolveAsset }`. An image without an address renders as its `alt` text, with a warning in the console.
 
 A component for `image` gets that address as `src`, and `asset` with it, to build other sizes for a `srcset`. An image that is alone in its
 paragraph has no `<p>` around it, so the component can render a `<figure>`. Declare `asset` as a prop, or it lands on the root element.
