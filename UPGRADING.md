@@ -124,7 +124,8 @@ type, such as `LocalessSchemaProps<Hero>` in React:
 const author = findReference<Author>(content.references, content.data?.author)?.data; // before: content.references[uri].data
 ```
 
-`findAsset(content.assets, content.data?.image)` does the same for an asset. Both come from your framework's package.
+`findAsset(content.assets, content.data?.image)` does the same for an asset. Both come from your framework's package, as do `findLink`,
+`resolveAsset`, `LocalessApiError` and the content types: import them from there, and drop a direct dependency on `@localess/client`.
 
 **Rich text overrides are components with flat props.** `LocalessRichText` takes `components` instead of `renderers`, in every framework,
 and a component gets `href`, `level` or `language` directly:
@@ -137,12 +138,28 @@ and a component gets `href`, `level` or `language` directly:
 <LocalessRichText content={data.body} components={{ link: ({ href, children }) => <Link href={href}>{children}</Link> }} />
 ```
 
+**In Vue and Nuxt, no error tells you about this:** a template with the old `:renderers` still compiles, and the text shows without your
+components. So does a component that still declares `attrs`: its link has no `href`. Search your templates for `renderers`, and your
+overrides for `attrs`:
+
+```vue
+<script setup lang="ts">
+// before: defineProps<{ attrs?: { href?: string } }>();
+defineProps<{ href: string }>();
+</script>
+```
+
+A heading gets `level`, a code block `language` and `text`, an image `src` and `alt`
+([all of them](packages/vue/docs/content-helpers.md#overriding-a-node-or-mark)). A prop you do not declare lands on the root element, so
+declare `target` and `rel` too if your component sets its own. The `renderers` option of `renderRichText()` and `useLocalessRichText()` is
+now `components` as well.
+
 In Svelte, Astro and Angular an override was a function that returned an HTML string. It is now a component of that framework:
 [Svelte](packages/svelte/docs/content-helpers.md#overriding-a-node-or-mark),
 [Astro](packages/astro/docs/content-helpers.md#overriding-a-node-or-mark),
 [Angular](packages/angular/docs/content-helpers.md#overriding-a-node-or-mark). If you only added a class, use the new `attributes` instead:
 `attributes={{ link: { class: 'link' } }}`. Functions that return a string stay `renderers`, in `renderRichTextToHtml()` and Angular's
-`llRichText` pipe.
+`llRichText` pipe. Pass `renderRichTextToHtml()` also `assetLink: resolveAsset`, or an image of an asset renders as its alt text.
 
 **Smaller ones:**
 
@@ -152,8 +169,10 @@ In Svelte, Astro and Angular an override was a function that returned an HTML st
 | `if (content.kind === 'FOLDER')` on fetched content        | delete it: fetched content is always a document                   |
 | a rich text value built by hand without `type`             | add it: `{ type: 'doc', content: [...] }`                         |
 | `parseMarkdownToRichText(markdown, { unsupported })`       | `parseMarkdownToRichText(markdown)`, which returns `{ doc }` only |
-| `normalizeComponentKey()`, `toCamelCase()`                 | `schemaTypeName()`, from `@localess/model`                        |
+| `normalizeComponentKey()`, `toCamelCase()`                 | `schemaTypeName()`, from your framework's package                 |
 | `createComponentIndex()`, `formatComponentKeyCollisions()` | removed                                                           |
+
+`schemaTypeName()` has one fixed rule and takes no strategy: `hero-banner` gives `HeroBanner`. In Angular, import it from `@localess/model`.
 
 ## 6. Split setup and fetching
 
@@ -178,6 +197,23 @@ The options of the old call go with them:
 | `components`, `fallbackComponent`, `enableSync`                                     | `defineLocaless()`                                                   |
 | `debug`                                                                             | both: the client logs requests, `defineLocaless()` the Visual Editor |
 
+**Files match schemas by type name now,** without a setting: `hero-banner.vue`, `HeroBanner.vue` and `hero_banner.vue` all serve
+`hero-banner` and `HeroBanner`. That replaces `componentNaming`, in every framework. A file that matched only because the case was ignored
+(`HeroBanner.vue` for `herobanner`) no longer does: rename it, or name it in `components`. The keys of a `components` map you write yourself
+are exact schema ids: `{ 'teaser-card': TeaserCard }`.
+
+**Asset URLs need no client any more.** Import these from your framework's package:
+
+| 4.x                               | 5.0                           |
+| --------------------------------- | ----------------------------- |
+| `client.assetLink(asset, params)` | `resolveAsset(asset, params)` |
+| `client.assetOriginalLink(asset)` | `resolveAssetOriginal(asset)` |
+| `client.assetDownloadLink(asset)` | `resolveAssetDownload(asset)` |
+
+They take the value of an asset field. For a URI that you hold as a string, keep `assetLink()` of the client.
+
+**Schema components also get `locale`.** Pass it to every nested `LocalessComponent`, next to `links`, `references` and `assets`.
+
 In Angular, `provideLocaless()` takes the place of `defineLocaless()`, and `provideLocalessClient()` that of `localessClient()`. With a Vite
 plugin, Nuxt or Astro, the plugin, module or integration makes the `defineLocaless()` call.
 
@@ -187,6 +223,8 @@ code still compiles:
 
 ```ts
 localessSyncOnDocument(content.id, data => render({ ...content, data })); // before
+
+import { applyLiveEdit, localessSyncOnDocument } from '@localess/vue'; // or your framework's package
 
 let current = content;
 localessSyncOnDocument(content.id, (_data, edit) => {
@@ -237,8 +275,6 @@ localess({ origin, spaceId, token, enableSync: true, componentsDir: 'app/compone
 // after
 localess({ origin, spaceId, enableSync: true, componentsDir: 'app/components/localess' });
 ```
-
-File names now match schemas without a setting: `hero-banner.tsx` and `HeroBanner.tsx` both serve `hero-banner` and `HeroBanner`.
 
 Rename the virtual module, in the root route and anywhere else you import it:
 
@@ -318,13 +354,13 @@ defineLocaless({ origin, spaceId, enableSync: true, components: { Page, Button }
 ```
 
 ```ts
-// after: src/localess.ts, for a browser-only app
+// after: src/localess.ts, for a browser-only app (another name if your generated types are in src/localess.d.ts)
 import { localessClient } from '@localess/vue';
 
 export const client = localessClient({ origin, spaceId, token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN });
 ```
 
-- Replace `useLocaless()` with this `client`. For asset URLs, use `resolveAsset()`.
+- Replace `useLocaless()` with this `client`, and its asset methods with `resolveAsset()` ([above](#6-split-setup-and-fetching)).
 - If the app is rendered on a server, create the client in a file only the server loads:
   [server rendering](packages/vue/docs/vite.md#ssr-pages-rendered-on-a-server).
 
@@ -332,13 +368,34 @@ export const client = localessClient({ origin, spaceId, token: import.meta.env.V
 
 ```ts
 // vite.config.ts
-localess({ origin, spaceId, enableSync: true, componentsDir: 'src/components/localess' });
+import vue from '@vitejs/plugin-vue';
+import { defineConfig, loadEnv } from 'vite';
+import { localess } from '@localess/vue/vite';
 
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd()); // `import.meta.env` does not exist in this file
+  return {
+    plugins: [
+      vue(),
+      localess({
+        origin: env.VITE_LOCALESS_ORIGIN,
+        spaceId: env.VITE_LOCALESS_SPACE_ID,
+        enableSync: true,
+        componentsDir: 'src/components/localess',
+      }),
+    ],
+  };
+});
+```
+
+```ts
 // main.ts, instead of the import of `virtual:localess-vue-components` and the setup call
 import 'virtual:localess';
 ```
 
-`componentNaming` is removed, and `componentsDir` has no default. Add `@localess/vue/vite/virtual-modules` to `types` in `tsconfig.json`.
+`componentNaming` is removed, and `componentsDir` has no default. `fallbackComponent` is a path here, relative to `componentsDir`. Add
+`@localess/vue/vite/virtual-modules` to `types` in the `tsconfig` that covers `src`: `tsconfig.app.json` in an app made with
+`npm create vue`.
 
 ### Nuxt
 
@@ -359,13 +416,22 @@ localess: {
 }
 ```
 
-1. **Delete the old `token` first**, then rename `serverToken` to `token`. The old one was public; the new one stays on the server.
+1. **Delete the old `token` first**, then rename `serverToken` to `token`. The old one was public; the new one stays on the server. If you
+   had no `serverToken`, set `token` again: only the server, or the build of a static site, reads it now.
 2. Rename the variable `NUXT_LOCALESS_SERVER_TOKEN` to `NUXT_LOCALESS_TOKEN`, and delete `NUXT_PUBLIC_LOCALESS_TOKEN` (an app with
-   `ssr: false` on a static host: see below).
-3. Set `componentsDir`: the old default, `~/components/localess`, is gone.
+   `ssr: false` on a static host: see below). In code, `useRuntimeConfig().localess.serverToken` is now `.token`, and
+   `useRuntimeConfig().public.localess.token` is gone.
+3. Set `componentsDir`: the old default, `~/components/localess`, is gone. Without it the paths in `components` start at the project root,
+   and `nuxt prepare` stops with "components.…: … does not exist".
 4. Remove `componentNaming`.
 5. Replace `useLocaless()` in pages with a call to a server route that uses `useLocalessServerClient()`:
-   [the Nuxt examples](packages/nuxt/docs/nuxt.md). For asset URLs, use `resolveAsset()`.
+   [the Nuxt examples](packages/nuxt/docs/nuxt.md). The functions for asset URLs, `findLink`, `findReference` and `findAsset` are
+   auto-imported.
+
+**A static site (`nuxt generate`) has its server routes during the build only.** Whatever a page fetched in the browser later, such as the
+texts of another locale, worked with the public token and now gets the host's `404`. Give each locale its own pages, or prerender the routes
+that the browser asks for, with no query in their path:
+`nitro: { prerender: { routes: ['/api/translations/en', '/api/translations/de'] } }`.
 
 With `ssr: false` on a static host there is no server route. Set no `token`, keep a Public token in a `runtimeConfig.public` key of your own
 (`NUXT_PUBLIC_LOCALESS_TOKEN` sets the example's `localessToken`), and create `localessClient()` in the browser:
@@ -387,8 +453,32 @@ With `ssr: false` on a static host there is no server route. Set no `token`, kee
 </script>
 ```
 
-Create one client in `src/lib/server/localess.ts` and import it in your `+page.server.ts` files. SvelteKit never sends a `server` folder to
-the browser. Replace `getLocaless()` with this client, and use `resolveAsset()` for asset URLs.
+**Rendered on a server, or prerendered:** create one client in a file only the server loads. SvelteKit never sends a `server` folder to the
+browser:
+
+```ts
+// src/lib/server/localess.ts
+import { localessClient } from '@localess/svelte';
+import { LOCALESS_API_TOKEN } from '$app/env/private'; // on SvelteKit 2: '$env/static/private'
+
+export const client = localessClient({ origin, spaceId, token: LOCALESS_API_TOKEN });
+```
+
+Use it in `+page.server.ts` and `+layout.server.ts` in place of `getLocaless()`. A component cannot import it: the build stops with "Cannot
+import $lib/server/localess.ts into code that runs in the browser". Move a fetch that a component made into `load`. Then delete the public
+token variable that the layout read.
+
+**In the browser only** (Svelte with Vite, or SvelteKit with `ssr = false`), create the client in `src/localess.ts` with a Public token, and
+import it where you called `getLocaless()`, or used what `localessInit()` returned: `defineLocaless()` returns nothing.
+
+```ts
+// src/localess.ts
+import { localessClient } from '@localess/svelte';
+
+export const client = localessClient({ origin, spaceId, token: import.meta.env.VITE_LOCALESS_PUBLIC_TOKEN });
+```
+
+Complete examples: [SvelteKit](packages/svelte/docs/sveltekit.md), [Svelte with Vite](packages/svelte/docs/vite.md).
 
 **In every schema component**, spread `localessEditable` instead of using it as an action:
 
@@ -407,23 +497,32 @@ localess({ origin, spaceId, token, livePreview: true, enableFallbackComponent: t
 localess({ origin, spaceId, livePreview: true, componentsDir: 'src/components/localess' });
 ```
 
-- Move the options of the client to the client below.
+- Move the options of the client (`token`, `version`, `cacheTTL`, `timeoutMs`, `retry`, `fetchInit`) to the client below.
 - Set `componentsDir`: it no longer defaults to `src`. Remove `componentNaming`.
 - Delete `enableFallbackComponent`. Replace `customFallbackComponent` with `fallbackComponent`.
+- **Check these by hand:** `astro check` does not read `astro.config.mjs`, and `localess()` ignores an option it does not know.
 
-Create the client in a file of your own:
+Create the client in a file of your own, and put the space in another, which `astro.config.mjs` can import too:
+
+```ts
+// src/lib/space.ts
+export const space = { origin: 'https://cms.example.com', spaceId: 'YOUR_SPACE_ID' }; // not secret
+```
 
 ```ts
 // src/lib/localess.ts
 import { localessClient } from '@localess/astro';
 import { LOCALESS_API_TOKEN } from 'astro:env/server';
+import { space } from './space.ts';
 
-export const client = localessClient({ origin, spaceId, token: LOCALESS_API_TOKEN });
+export const client = localessClient({ ...space, token: LOCALESS_API_TOKEN });
 ```
 
 Declare the variable in `astro.config.mjs`:
 
 ```js
+import { defineConfig, envField } from 'astro/config';
+
 env: {
   schema: {
     LOCALESS_API_TOKEN: envField.string({ context: 'server', access: 'secret' }),
@@ -431,12 +530,19 @@ env: {
 },
 ```
 
+**With server output, set `LOCALESS_API_TOKEN` where the server runs too.** In 4.x the token was built into the server's files. Now the
+server reads it from its environment, and not from `.env`: `node --env-file=.env dist/server/entry.mjs` does. Without it the server starts,
+and every page that fetches fails.
+
 Replace `getLocalessClient()` with this `client`. With `livePreview`, apply the whole edit, not its data alone:
 
 ```ts
-content = { ...content, data: preview.data }; // before
-content = applyLiveEdit(content, preview); // after, from '@localess/astro'
+const preview = await getLivePayload(Astro, content.id);
+if (preview.data) content = { ...content, data: preview.data }; // before
+if (preview.data) content = applyLiveEdit(content, preview); // after, from '@localess/astro'
 ```
+
+A page that rendered `preview.data ?? content.data` renders `content.data` after that line.
 
 ### Angular
 
@@ -510,7 +616,8 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
 
 ## 7. Update your scripts and CI
 
-Create a **Management token** and put it in `LOCALESS_TOKEN`. `login` takes only such a token too.
+Create a **Management token** and put it in `LOCALESS_TOKEN`. `login` takes only such a token too. The CLI still reads the origin and the
+space from `LOCALESS_ORIGIN` and `LOCALESS_SPACE`.
 
 | 4.x                                                    | 5.0                                                             |
 | ------------------------------------------------------ | --------------------------------------------------------------- |
@@ -549,13 +656,17 @@ Go through this list by hand:
 - **Schema names in plain JavaScript or templates:** `=== 'ASSET'` or `=== 'FOLDER'` is now never true. Search your code for upper-case
   kinds.
 - **Nuxt `token`:** left as it was, the old public token now becomes the server's token.
+- **Rich text overrides in Vue and Nuxt:** `:renderers`, and a component that declares `attrs`, are ignored
+  ([step 5](#5-fix-what-the-type-check-finds-in-your-components)).
+- **Options of Astro's `localess()`** that moved or are gone are ignored ([Astro](#astro)).
 - **Svelte `use:localessEditable`:** it does nothing any more, so blocks cannot be selected in the Visual Editor. `svelte-check` reports it;
   the build does not.
 - **`translation pull`** writes unpublished translations too ([step 7](#7-update-your-scripts-and-ci)).
 - **Asset URLs moved** from `/api/v1/…` to `/api/cdn/v1/…`, on the new origin. Update what matches on them: `images.remotePatterns` in
   Next.js, a `Content-Security-Policy`, a proxy or CDN rule.
 - **Live edits your own code applies** need `applyLiveEdit()` ([step 6](#6-split-setup-and-fetching)).
-- **Rich text shows more:** tables, images and line breaks were text or missing. Check that your styles cover them.
+- **Rich text shows more:** tables, images and line breaks were text or missing. Check that your styles cover them. `renderRichTextToHtml()`
+  shows an image of an asset only with `assetLink: resolveAsset`.
 - **A link without a usable address** renders as its text, not as `<a href="">`. `findLink()` returns `'#'` for an empty link field, which
   was `'/not-found'` or an error.
 - **An empty image field** gives `''`, not `…/assets/null`. Render the image only when `data.image?.uri` is set.
@@ -572,11 +683,11 @@ Go through this list by hand:
 2. Open a page, a missing page, and a page in every locale.
 3. Open a document in Localess 5, choose "Visual Editor" above it, select a block and edit a text. If the page is missing or does not
    connect, see "The page the editor opens" in your package's `docs/visual-editor.md`.
-4. If the site is rendered on a server or prerendered, build it and check that no token is in the files the browser loads. This prints
-   nothing when all is well:
+4. If the site is rendered on a server or prerendered, build it and check that no token is in the files the browser loads. With the folder
+   your framework writes, this prints nothing when all is well:
 
    ```bash
-   grep -rE "(pub|prv|mgt)_[A-Za-z0-9]{38}" dist/client   # or .next/static, .output/public, build/client, .svelte-kit/output/client, dist/<app>/browser
+   grep -rE "(pub|prv|mgt)_[A-Za-z0-9]{38}" dist/client   # or .next/static, .output/public, build/client, .svelte-kit/output/client, dist/<app>/browser, dist (static Astro)
    ```
 
 ## Jest
@@ -604,7 +715,8 @@ Vitest needs nothing.
 | vue                                | `LocalessVueRichTextRenderers`                                                                                            | `LocalessVueRichTextComponents`          |
 | vue/vite                           | `virtual:localess-vue-components`                                                                                         | `virtual:localess`                       |
 | astro                              | `@localess/astro/FallbackComponent.astro`                                                                                 | the `fallbackComponent` option           |
-| client, react, vue, astro, angular | `normalizeComponentKey`, `ComponentNamingStrategy`                                                                        | `schemaTypeName`, from `@localess/model` |
+| vue/vite                           | `VIRTUAL_LOCALESS_VUE_COMPONENTS_MODULE_ID`                                                                               | removed                                  |
+| client, react, vue, astro, angular | `normalizeComponentKey`, `ComponentNamingStrategy`, `ComponentNaming`                                                     | `schemaTypeName` (step 5); types removed |
 | client, angular                    | `splitComponentWords`, `createComponentIndex`, `formatComponentKeyCollisions`, `DEFAULT_COMPONENT_NAMING` and their types | removed                                  |
 | richtext                           | `emptyDocument()`, `UnsupportedTracker`                                                                                   | `{ type: 'doc', content: [] }`; removed  |
 | live-preview                       | `resetSyncForTest`, `SyncController.reset()`                                                                              | removed; in tests, `init(origin, false)` |
