@@ -1,5 +1,10 @@
 # Translations: `translation push`, `pull` and `diff`
 
+**A push does not change your site.** Localess keeps the stored translations and the published ones apart. These commands read and write the
+stored ones; a site reads the published ones. After a push, someone clicks **Publish** on the space's Translations page: the CLI cannot
+publish yet. Until the first publish, a site with a Public token gets a 404 for its translations. A client with a Preview token and
+`version: 'draft'` reads the stored ones at once.
+
 ## `localess translation push <locale>`
 
 Compare a local JSON translation file with what Localess stores, then send one kind of change. The CLI reads the space's keys (and, for
@@ -101,8 +106,8 @@ localess translation push de --path ./locales/de.json --format nested
 
 ## `localess translation pull <locale>`
 
-Download the translations Localess stores for one locale to a local JSON file. Keys are sorted alphabetically (recursively for `nested`) so
-output is stable and git-diff-friendly.
+Download the translations Localess stores for one locale, published or not, to a local JSON file. Keys are sorted alphabetically
+(recursively for `nested`) so output is stable and git-diff-friendly.
 
 Only the values stored for `<locale>` are written: a key with no value in it is left out, so the file can be edited and pushed back. (Sites
 read the CDN API, which fills such gaps from the default locale; `pull` no longer gives that file — `--draft` and `--raw` were removed in

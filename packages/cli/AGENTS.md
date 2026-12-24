@@ -39,8 +39,10 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
   Both prompt unless `--yes`. `add-missing` (the default) is safe unattended, but it only creates keys
   the space lacks: it never fills a missing value of a key Localess has (`docs/translations.md`).
   Renaming a key loses its other locales' values unless you follow `docs/translations.md`.
-- **`translation pull` writes only the values stored for that locale**, with no fallback to the default
-  locale, so the file can be pushed back. A site's text comes from the CDN API, not from this file.
+- **A translation push changes no site** until someone clicks Publish on the Translations page: tell the
+  user, the CLI cannot do it.
+- **`translation pull` writes the values stored for that locale**, unpublished ones too, with no fallback
+  to the default locale, so the file can be pushed back.
 - **Commit `.localess/localess.d.ts`; never commit `.localess/credentials.json`.** `login` git-ignores
   all of `.localess`, so add the types once with `git add -f`. Rerun `type generate` after a schema
   changes in the app; with a `schemas/` folder, pulled or written by hand, infer types instead.

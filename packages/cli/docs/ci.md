@@ -101,6 +101,9 @@ jobs:
       - run: npx @localess/cli translation push en --path src/locales/en.json
 ```
 
+**The pushed translations are not on the site yet**: someone has to click Publish on the Translations page in Localess
+([translations.md](translations.md)).
+
 The translation push uses `add-missing`, which never prompts and only creates keys: an English value changed in the file and a key removed
 from it do not reach Localess. Those need `update-existing` and `delete-missing-key`, which overwrite and delete (in every locale), so do
 not run them on every merge. Run them by hand, or from a manual workflow that shows the dry run first and sends only when asked:
@@ -186,7 +189,10 @@ When Localess owns the translations, pull them before the build instead of commi
 - run: npm run build
 ```
 
-The file holds only the values stored for that locale; keys nobody translated are left out (see
+The file holds the stored values, those not published yet included: a build can go live with text nobody has published. To build with
+published text only, fetch it with `client.getTranslations()` and a Public token instead.
+
+It holds only the values stored for that locale; keys nobody translated are left out (see
 [translations.md](translations.md#localess-translation-pull-locale)).
 
 ## Local workflow

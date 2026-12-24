@@ -119,6 +119,9 @@ localess logout
 > `localess translation` was previously `localess translations`, and `localess type` was `localess types`. The old plural names still work
 > as aliases for backward compatibility.
 
+> **A push does not change your site.** These commands read and write the stored translations; a site reads the published ones. After a
+> push, click **Publish** on the space's Translations page.
+
 ### `localess translation push <locale>`
 
 Compare a local JSON translation file with what Localess stores, then send one kind of change. The CLI reads the space's keys (and, for
