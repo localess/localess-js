@@ -175,6 +175,20 @@ blockquotes, horizontal rules and links. A link without a usable URL (empty, or 
 calling your `link` component. `sanitizeUrl(url)` applies the same check to a URL you build yourself. An unknown node type is skipped, with
 a warning in development, unless you give a component for it.
 
+### Links inside the text
+
+An editor types the address of a link in rich text; it cannot point to a document. So it does not follow a page that is renamed, and it has
+no locale unless the editor typed one. Use a link field where that matters. The editor also stores every link with `target="_blank"` and
+`rel="noopener noreferrer nofollow"`, those to your own pages too: they open in a new tab, and search engines are told not to follow them.
+Take both off for your own pages:
+
+```tsx
+<LocalessRichText
+  content={data.body}
+  attributes={{ link: ({ href }) => (href.startsWith('/') ? { target: undefined, rel: undefined } : {}) }}
+/>
+```
+
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. Its

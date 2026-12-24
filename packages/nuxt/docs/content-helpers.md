@@ -188,6 +188,19 @@ to the default elements.
 `({ children, attrs }) => string`, which must escape what they insert with `escapeHtml`, `escapeAttr` and `sanitizeUrl`, imported from
 `@localess/vue`.
 
+### Links inside the text
+
+An editor types the address of a link in rich text; it cannot point to a document. So it does not follow a page that is renamed, and it has
+no locale unless the editor typed one. Use a link field where that matters. The editor also stores every link with `target="_blank"` and
+`rel="noopener noreferrer nofollow"`, those to your own pages too: they open in a new tab, and search engines are told not to follow them.
+Take both off for your own pages:
+
+```vue
+<LocalessRichText
+  :content="props.data.body"
+  :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
+```
+
 ### Images of an asset
 
 An image can show an asset of the space instead of a plain `src`: `{ type: 'image', attrs: { asset: { kind: 'asset', uri }, alt } }`. It

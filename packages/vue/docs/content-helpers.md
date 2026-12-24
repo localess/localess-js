@@ -136,6 +136,19 @@ like the editor's. A heading takes those of `heading`, then those of its level (
 `components` ignores `attributes`. `LocalessVueRichTextAttributes` types the map. Styles scoped to your component do not reach this HTML:
 use a utility class, a global one, or `:deep()`.
 
+### Links inside the text
+
+An editor types the address of a link in rich text; it cannot point to a document. So it does not follow a page that is renamed, and it has
+no locale unless the editor typed one. Use a link field where that matters. The editor also stores every link with `target="_blank"` and
+`rel="noopener noreferrer nofollow"`, those to your own pages too: they open in a new tab, and search engines are told not to follow them.
+Take both off for your own pages:
+
+```vue
+<LocalessRichText
+  :content="props.data.body"
+  :attributes="{ link: ({ href }) => (href.startsWith('/') ? { target: null, rel: null } : {}) }" />
+```
+
 ### Overriding a node or mark
 
 `components` maps a node or mark type to a Vue component, which applies at every depth (a list inside a list too). It gets plain props, and

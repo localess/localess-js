@@ -16,7 +16,11 @@ const doc: LocalessRichTextDocument = {
         { type: 'text', text: 'Free over ' },
         { type: 'text', text: '50 EUR', marks: [{ type: 'bold' }] },
         { type: 'text', text: '. ' },
-        { type: 'text', text: 'Details', marks: [{ type: 'link', attrs: { href: '/shipping', target: '_self' } }] },
+        {
+          type: 'text',
+          text: 'Details',
+          marks: [{ type: 'link', attrs: { href: '/shipping', target: '_blank', rel: 'noopener noreferrer nofollow' } }],
+        },
       ],
     },
     {
@@ -53,6 +57,9 @@ const doc: LocalessRichTextDocument = {
 | ----------------------------------------------- | ------------------------------------------------------------------------- |
 | `bold`, `italic`, `strike`, `underline`, `code` |                                                                           |
 | `link`                                          | `href: string`, `target?`, `rel?`, `class?` (`LocalessRichTextLinkAttrs`) |
+
+The Localess editor stores every link with `target: '_blank'` and `rel: 'noopener noreferrer nofollow'`, and with the address its author
+typed: a link never names a document. [rendering.md](rendering.md#links-inside-the-text) takes both off for links to your own pages.
 
 `content` is optional on every node that has it. There are no mentions, colours or task lists.
 
