@@ -323,10 +323,10 @@ export type Content = InferContentData<typeof config>;
 ```bash
 npm install @localess/cli -D
 
-localess login
-localess translation pull en --path ./locales/en.json
-localess type generate
-localess schema validate ./localess.config.ts
+npx @localess/cli login
+npx @localess/cli translation pull en --path ./locales/en.json
+npx @localess/cli type generate
+npx @localess/cli schema validate ./localess.config.ts
 ```
 
 → See the full [`@localess/cli` documentation](packages/cli/README.md)

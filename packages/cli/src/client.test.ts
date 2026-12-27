@@ -158,7 +158,9 @@ describe('localessCliClient', () => {
     const client = localessCliClient(baseOptions);
     setRunningCommand('schema pull');
     try {
-      await expect(client.getSchemas()).rejects.toThrow('"localess schema pull" needs Localess 5.0.0 or later, and this one is 4.9.0.');
+      await expect(client.getSchemas()).rejects.toThrow(
+        '"npx @localess/cli schema pull" needs Localess 5.0.0 or later, and this one is 4.9.0.'
+      );
       await expect(client.getSchemas()).rejects.toThrow('needs Localess 5.0.0 or later');
     } finally {
       setRunningCommand('');

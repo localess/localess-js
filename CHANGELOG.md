@@ -11,6 +11,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 > grouped by the version-bump commits already present in history; purely internal commits (CI tweaks, formatting, the Next.js example app
 > under `apps/`) are generally omitted unless they affect consumers.
 
+## [5.0.1] - 2026-12-27
+
+### Fixed
+
+- **`@localess/cli` names itself `npx @localess/cli` in every message.** "Please log in first", the errors about the version of Localess,
+  the usage lines of `--help` and the verbose output named the command `localess` alone. With `npx` in front, that downloads and runs the
+  npm package `localess`, which is not Localess's and has a `login` command of its own. The first line of the files `schema pull` writes
+  says `npx @localess/cli schema pull` too: the next pull changes that line in each file, and still recognises the files earlier versions
+  wrote. The command lines in the docs and READMEs are written the same way.
+
 ## [5.0.0] - 2026-12-27
 
 > **Upgrading from 4.x:** follow [UPGRADING.md](UPGRADING.md), which has the steps in order, per package, with the code before and after.

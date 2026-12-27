@@ -49,7 +49,7 @@ a new one. `login` (and any command reading `LOCALESS_TOKEN` or the credentials 
 Credentials are validated immediately and stored securely in `.localess/credentials.json` with restricted file permissions (`0600`).
 
 ```bash
-localess login --origin <origin> --space <space_id> --token <management_token>
+npx @localess/cli login --origin <origin> --space <space_id> --token <management_token>
 ```
 
 If any option is omitted, the CLI will interactively prompt for the missing values. Credentials are validated with a
@@ -71,10 +71,10 @@ where the credentials come from, and exits; with `--origin`, `--space` or `--tok
 
 ```bash
 # Interactive login (prompts for any missing values)
-localess login
+npx @localess/cli login
 
 # Non-interactive login
-localess login --origin https://cms.example.com --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
+npx @localess/cli login --origin https://cms.example.com --space MY_SPACE_ID --token MY_MANAGEMENT_TOKEN
 ```
 
 > A token given as `--token` lands in your shell history and in the process list, and CI logs often print the command. Leave `--token` out
@@ -91,7 +91,7 @@ export LOCALESS_ORIGIN=https://cms.example.com
 export LOCALESS_SPACE=MY_SPACE_ID
 export LOCALESS_TOKEN=MY_MANAGEMENT_TOKEN
 
-localess translation pull en --path ./public/locales/en.json
+npx @localess/cli translation pull en --path ./public/locales/en.json
 ```
 
 | Variable          | Description                |
@@ -107,7 +107,7 @@ localess translation pull en --path ./public/locales/en.json
 Clear stored credentials from `.localess/credentials.json` (the file is overwritten with `{}`).
 
 ```bash
-localess logout
+npx @localess/cli logout
 ```
 
 > If you authenticated via environment variables, those must be unset manually — `logout` only affects file-based credentials.
@@ -144,7 +144,7 @@ Then it reads the space: a `<locale>` the space doesn't have is refused with exi
 with `--dry-run` too and even when there is nothing to change.
 
 ```bash
-localess translation push <locale> --path <file> [options]
+npx @localess/cli translation push <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -195,22 +195,22 @@ localess translation push <locale> --path <file> [options]
 
 ```bash
 # Push English translations (add missing keys only)
-localess translation push en --path ./locales/en.json
+npx @localess/cli translation push en --path ./locales/en.json
 
 # Push with update-existing strategy (prompts for confirmation)
-localess translation push en --path ./locales/en.json --type update-existing
+npx @localess/cli translation push en --path ./locales/en.json --type update-existing
 
 # Same, but skip the confirmation prompt (e.g. scripted/CI use)
-localess translation push en --path ./locales/en.json --type update-existing --yes
+npx @localess/cli translation push en --path ./locales/en.json --type update-existing --yes
 
 # Delete keys absent from the default locale's file, in every locale (prompts for confirmation)
-localess translation push en --path ./locales/en.json --type delete-missing-key
+npx @localess/cli translation push en --path ./locales/en.json --type delete-missing-key
 
 # Print what would change, send nothing
-localess translation push en --path ./locales/en.json --dry-run
+npx @localess/cli translation push en --path ./locales/en.json --dry-run
 
 # Push nested-format translations
-localess translation push de --path ./locales/de.json --format nested
+npx @localess/cli translation push de --path ./locales/de.json --format nested
 ```
 
 ---
@@ -224,7 +224,7 @@ also the parent of other keys (`button` beside `button.save`) keeps its child ke
 `flat` to keep every key.
 
 ```bash
-localess translation pull <locale> --path <file> [options]
+npx @localess/cli translation pull <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -245,10 +245,10 @@ localess translation pull <locale> --path <file> [options]
 
 ```bash
 # Pull English translations as flat JSON
-localess translation pull en --path ./locales/en.json
+npx @localess/cli translation pull en --path ./locales/en.json
 
 # Pull German translations as nested JSON
-localess translation pull de --path ./locales/de.json --format nested
+npx @localess/cli translation pull de --path ./locales/de.json --format nested
 ```
 
 ---
@@ -263,7 +263,7 @@ scheduled check for edits made in the app. On pull requests, use `push --dry-run
 modify anything — use `push` to apply changes.
 
 ```bash
-localess translation diff <locale> --path <file> [options]
+npx @localess/cli translation diff <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -285,13 +285,13 @@ localess translation diff <locale> --path <file> [options]
 
 ```bash
 # Compare a local file against the space (exits 1 on drift)
-localess translation diff en --path ./locales/en.json
+npx @localess/cli translation diff en --path ./locales/en.json
 
 # Also list unchanged keys
-localess translation diff en --path ./locales/en.json --all
+npx @localess/cli translation diff en --path ./locales/en.json --all
 
 # Scheduled drift check: changes made in the app (not a pull-request check)
-- run: localess translation diff en --path ./locales/en.json
+- run: npx @localess/cli translation diff en --path ./locales/en.json
 ```
 
 A locale the space doesn't have is refused (Localess answers `400`).
@@ -328,7 +328,7 @@ discriminator), a string-literal union per `enum` schema, the
 union of all `root` schemas.
 
 ```bash
-localess type generate [--path <output_path>]
+npx @localess/cli type generate [--path <output_path>]
 ```
 
 **Options:**
@@ -344,10 +344,10 @@ localess type generate [--path <output_path>]
 
 ```bash
 # Generate types to the default location
-localess type generate
+npx @localess/cli type generate
 
 # Generate types to a custom path
-localess type generate --path src/types/localess.d.ts
+npx @localess/cli type generate --path src/types/localess.d.ts
 ```
 
 **Using generated types:**
@@ -378,8 +378,8 @@ each issue (`ERROR`/`WARNING`, code, path, message). Exits `1` when any error-se
 fail).
 
 ```bash
-localess schema validate ./schemas/index.ts
-localess schema validate ./schemas/index.ts --format json   # machine-readable, for CI
+npx @localess/cli schema validate ./schemas/index.ts
+npx @localess/cli schema validate ./schemas/index.ts --format json   # machine-readable, for CI
 ```
 
 ### `localess schema pull [--path <dir>] [--print-width <n>] [--ts-extensions]`
@@ -390,10 +390,10 @@ overwrites/deletes files it previously generated (marked with a header comment);
 skipped and reported, and never overwritten.
 
 ```bash
-localess schema pull
-localess schema pull --path src/schemas
-localess schema pull --print-width 100   # match your own .prettierrc printWidth
-localess schema pull --ts-extensions     # import './button.ts' instead of './button'
+npx @localess/cli schema pull
+npx @localess/cli schema pull --path src/schemas
+npx @localess/cli schema pull --print-width 100   # match your own .prettierrc printWidth
+npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead of './button'
 ```
 
 - Every field is emitted wrapped in `defineField(...)` (imported from `@localess/schema` alongside `defineSchema`), not as a bare object
@@ -418,8 +418,8 @@ when the comparison failed (not logged in, a file that cannot be read, an API or
 app. On pull requests, use `schema validate` and `schema push --dry-run`.
 
 ```bash
-localess schema diff ./schemas/index.ts
-localess schema diff ./schemas/index.ts --all   # also list unchanged schemas
+npx @localess/cli schema diff ./schemas/index.ts
+npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
 ### `localess schema push <entry> [--dry-run] [-a|--all]`
@@ -428,8 +428,8 @@ Validates, diffs, checks, then pushes the entry's schemas to the space. The push
 same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent: it names schemas, not the fields that change
-localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
+npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent: it names schemas, not the fields that change
+npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
@@ -513,8 +513,8 @@ so stdout is the same with and without `-v` and can be piped.
 Without `-v`, a command prints its result, warnings, and errors in one line.
 
 ```
-$ localess translation pull en -p en.json -v
-[verbose] CLI 5.0.0: localess translation pull en (format=flat, path=en.json)
+$ npx @localess/cli translation pull en -p en.json -v
+[verbose] CLI 5.0.0: npx @localess/cli translation pull en (format=flat, path=en.json)
 [verbose] → GET https://registry.npmjs.org/@localess/cli/latest
 [verbose] credentials: environment variables (space demo on https://cms.example.com)
 [verbose] → GET https://cms.example.com/api/management/v1/spaces/demo/translations/en

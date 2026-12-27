@@ -1,6 +1,6 @@
 {
   "name": "@localess/schema",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Programmatic schema definitions for Localess with TypeScript content type inference and validation.",
   "keywords": [
     "localess",

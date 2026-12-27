@@ -1,3 +1,4 @@
+import { CLI_COMMAND } from './cli-command';
 import { parseVersion } from './version-check';
 
 /** The response header of the Management API that holds the version of Localess, since 5.0.0. */
@@ -76,7 +77,7 @@ export function isAtLeast(version: string, minimum: string): boolean {
 export function platformProblem(found: string | undefined, command: string | undefined = runningCommand): string | undefined {
   const minimum = command && COMMAND_REQUIREMENTS[command];
   if (!found || !minimum || isAtLeast(found, minimum)) return undefined;
-  return `"localess ${command}" needs Localess ${minimum} or later, and this one is ${found}. Update Localess, or use an older @localess/cli.`;
+  return `"${CLI_COMMAND} ${command}" needs Localess ${minimum} or later, and this one is ${found}. Update Localess, or use an older @localess/cli.`;
 }
 
 /** The CLI version an endpoint asks for in a `426` answer (`details.minimumVersion`), or `undefined` for any other answer. */
