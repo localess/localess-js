@@ -101,27 +101,10 @@ jobs:
       - name: Doc examples
         run: npm run test:docs
 
+      # Dependencies first, and a package npm already has in this version is skipped: when a publish fails
+      # halfway, running the job again publishes the rest.
       - name: Publish all packages to npm
-        run: |
-          for pkgdir in packages/*/; do
-            if grep -q '"private"\s*:\s*true' "${pkgdir}package.json"; then
-              continue
-            fi
-
-            # ng-packagr libraries are published from their build output: the generated
-            # manifest there carries `module`, `typings` and `exports`, which the source
-            # package.json does not. Publishing the source directory yields a tarball with no
-            # entry points at all, which cannot be imported.
-            publishdir="$pkgdir"
-            if [ -f "${pkgdir}ng-package.json" ]; then
-              dest=$(jq -r '.dest // "dist"' "${pkgdir}ng-package.json")
-              publishdir="${pkgdir}${dest#./}"
-            fi
-
-            echo "Publishing $pkgdir from $publishdir"
-            ( cd "$publishdir" && npm publish --access public --provenance --ignore-scripts )
-          done
-        shell: bash
+        run: node scripts/publish-packages.mjs
 
       # Runs only after every package reached npm, so a release never points at a version that
       # failed to publish. Most changes land as direct commits rather than PRs, so the notes are
@@ -284,23 +267,4 @@ jobs:
 
       - name: Publish all packages to npm with tag 'dev'
         if: steps.latest.outputs.publish == 'true'
-        run: |
-          for pkgdir in packages/*/; do
-            if grep -q '"private"\s*:\s*true' "${pkgdir}package.json"; then
-              continue
-            fi
-
-            # ng-packagr libraries are published from their build output: the generated
-            # manifest there carries `module`, `typings` and `exports`, which the source
-            # package.json does not. Publishing the source directory yields a tarball with no
-            # entry points at all, which cannot be imported.
-            publishdir="$pkgdir"
-            if [ -f "${pkgdir}ng-package.json" ]; then
-              dest=$(jq -r '.dest // "dist"' "${pkgdir}ng-package.json")
-              publishdir="${pkgdir}${dest#./}"
-            fi
-
-            echo "Publishing $pkgdir from $publishdir"
-            ( cd "$publishdir" && npm publish --tag dev --access public --provenance --ignore-scripts )
-          done
-        shell: bash
+        run: node scripts/publish-packages.mjs --tag dev
