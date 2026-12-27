@@ -162,7 +162,7 @@ describe('localess and the platform version', () => {
     const requests = await against({ platformVersion: '4.9.0' }, async env => {
       const push = await node([CLI, 'schema', 'push', 'config.ts'], env);
       assert.equal(push.code, 1);
-      assert.match(push.stderr, /"localess schema push" needs Localess 5\.0\.0 or later, and this one is 4\.9\.0/);
+      assert.match(push.stderr, /"npx @localess\/cli schema push" needs Localess 5\.0\.0 or later, and this one is 4\.9\.0/);
       assert.equal((await node([CLI, 'translation', 'push', 'de', '--path', 'de.json', '--yes'], env)).code, 1);
       assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], env)).code, 2);
     });

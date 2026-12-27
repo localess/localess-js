@@ -3,13 +3,14 @@ import process from 'node:process';
 
 import { Command, InvalidArgumentError } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { reportError } from '../../../errors';
 import { createDir, deleteFile, listDir, readFile, writeFile } from '../../../file';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
-import { DEFAULT_PRINT_WIDTH, emitSchemaFiles, PULL_MARKER } from './emitter';
+import { DEFAULT_PRINT_WIDTH, emitSchemaFiles, isPulledFile } from './emitter';
 
 const INDEX_FILE = 'index.ts';
 
@@ -43,7 +44,7 @@ export const schemaPullCommand = new Command('pull')
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
-      console.error('Please log in first using "localess login" command');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
       return;
     }
@@ -61,7 +62,7 @@ export const schemaPullCommand = new Command('pull')
       // delete previously pulled files whose schema no longer exists
       for (const existing of (await listDir(dir)).filter(name => name.endsWith('.ts'))) {
         const content = await readFile(join(dir, existing));
-        if (content.startsWith(PULL_MARKER)) {
+        if (isPulledFile(content)) {
           if (!files.has(existing)) {
             await deleteFile(join(dir, existing));
             console.log(`Deleted ${existing} (schema no longer on server)`);

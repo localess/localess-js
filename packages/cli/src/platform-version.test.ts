@@ -42,14 +42,14 @@ describe('platformProblem', () => {
 
   it('names the command, both versions and what to do about an older Localess', () => {
     expect(platformProblem('4.9.0', 'schema push')).toBe(
-      '"localess schema push" needs Localess 5.0.0 or later, and this one is 4.9.0. Update Localess, or use an older @localess/cli.'
+      '"npx @localess/cli schema push" needs Localess 5.0.0 or later, and this one is 4.9.0. Update Localess, or use an older @localess/cli.'
     );
   });
 
   it('applies the minimum of the running command', () => {
     expect(platformProblem('4.9.0')).toBeUndefined();
     setRunningCommand('type generate');
-    expect(platformProblem('4.9.0')).toContain('"localess type generate"');
+    expect(platformProblem('4.9.0')).toContain('"npx @localess/cli type generate"');
   });
 
   it('accepts the minimum, a newer version and a newer major', () => {

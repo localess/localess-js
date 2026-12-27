@@ -2,6 +2,7 @@ import { confirm } from '@inquirer/prompts';
 import type { Translations } from '@localess/model';
 import { Command, Option } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { chalk } from '../../../color';
 import { reportError } from '../../../errors';
@@ -84,7 +85,7 @@ export const translationPushCommand = new Command('push')
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
-      console.error('Please log in first using "localess login" command');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
     }
     const client = localessCliClient({

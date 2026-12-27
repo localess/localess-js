@@ -1,6 +1,7 @@
 import { input, password } from '@inquirer/prompts';
 import { Command } from 'commander';
 
+import { CLI_COMMAND } from '../../cli-command';
 import { localessCliClient } from '../../client';
 import { reportError } from '../../errors';
 import { LocalessApiError } from '../../models';
@@ -16,7 +17,7 @@ type LoginOptions = {
 /** How to make room for other credentials, by where the current ones come from. */
 const LOG_OUT_FIRST = {
   env: 'unset LOCALESS_ORIGIN, LOCALESS_SPACE and LOCALESS_TOKEN first.',
-  file: 'run "localess logout" first.',
+  file: `run "${CLI_COMMAND} logout" first.`,
 };
 
 export const loginCommand = new Command('login')

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import * as process from 'node:process';
 
+import { CLI_COMMAND } from './cli-command';
 import { describeError } from './errors';
 import { DEFAULT_CONFIG_DIR, ensureGitignore, fileExists, readFile, writeFile } from './file';
 import { MANAGEMENT_TOKEN_PREFIX } from './utils';
@@ -97,7 +98,7 @@ export async function getSession(): Promise<Session> {
     }
     if (parsedContent.origin && parsedContent.token && parsedContent.space) {
       announce(`credentials: ${CREDENTIALS_FILE} (space ${parsedContent.space} on ${parsedContent.origin})`, verbose);
-      warnIfNotManagementToken(parsedContent.token, `${CREDENTIALS_FILE}; run "localess logout" and log in again`);
+      warnIfNotManagementToken(parsedContent.token, `${CREDENTIALS_FILE}; run "${CLI_COMMAND} logout" and log in again`);
       return {
         isLoggedIn: true,
         space: parsedContent.space,
