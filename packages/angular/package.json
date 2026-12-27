@@ -1,6 +1,6 @@
 {
   "name": "@localess/angular",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Angular integration for the Localess headless CMS: components, directives, pipes, services, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",

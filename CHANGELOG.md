@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 > grouped by the version-bump commits already present in history; purely internal commits (CI tweaks, formatting, the Next.js example app
 > under `apps/`) are generally omitted unless they affect consumers.
 
+## [Unreleased]
+
 ## [5.0.0] - 2026-12-27
 
 > **Upgrading from 4.x:** follow [UPGRADING.md](UPGRADING.md), which has the steps in order, per package, with the code before and after.
