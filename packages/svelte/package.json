@@ -1,32 +1,34 @@
 {
   "name": "@localess/svelte",
-  "version": "4.1.0",
-  "description": "Svelte JavaScript/TypeScript SDK for Localess's API.",
+  "version": "5.0.0",
+  "description": "Svelte 5 and SvelteKit integration for the Localess headless CMS: components, stores, Vite plugin, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
-    "sdk",
-    "api",
-    "client",
+    "cms",
+    "headless-cms",
     "svelte",
-    "javascript",
+    "sveltekit",
+    "vite-plugin",
+    "visual-editor",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/svelte#readme",
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/svelte"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "files": [
     "dist",
     "!dist/**/*.test.*",
     "!dist/__fixtures__",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
   "type": "module",
   "svelte": "./dist/index.js",
@@ -36,6 +38,13 @@
       "types": "./dist/index.d.ts",
       "svelte": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/index.d.ts",
+      "default": "./dist/vite/index.js"
+    },
+    "./vite/virtual-modules": {
+      "types": "./dist/vite/virtual-modules.d.ts"
     }
   },
   "private": false,
@@ -43,14 +52,20 @@
   "scripts": {
     "dev": "vite dev",
     "build": "npm run typecheck && npm run build:lib && publint",
-    "build:lib": "svelte-kit sync && svelte-package",
+    "build:lib": "svelte-kit sync && svelte-package && node scripts/declaration-imports.mjs dist",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.0.0",
+    "vite": "^5 || ^6 || ^7 || ^8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@localess/client": "*",
@@ -59,19 +74,16 @@
     "@localess/richtext": "*"
   },
   "devDependencies": {
-    "@sveltejs/adapter-auto": "^7.0.1",
-    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/adapter-auto": "^10.0.0",
+    "@sveltejs/kit": "^3.7.0",
     "@sveltejs/package": "^2.5.8",
-    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/svelte": "^5.4.2",
-    "@types/node": "^24",
-    "jsdom": "^30.0.1",
-    "publint": "^0.3.24",
-    "svelte": "^5.56.10",
-    "svelte-check": "^4.7.6",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.16"
+    "jsdom": "^30.1.3",
+    "publint": "^0.3.25",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2"
   },
   "engines": {
     "node": ">= 24.0.0"

@@ -1,29 +1,33 @@
-import type { ComponentNamingStrategy } from '@localess/vue';
-import { normalizeComponentKey } from '@localess/vue';
+import { schemaTypeName } from '@localess/vue';
 
-/** One discovered `.vue` file and the registry key it produces. */
+import type { ComponentCollision } from './registry';
+import { componentFileNameOf, resolveComponentRegistry } from './registry';
+
+/** One discovered `.vue` file, or `components` entry, and the schema name it serves. */
 export interface DevtoolsComponent {
-  /** File name without extension, e.g. `page` for `page.vue`. */
+  /** The file, or the `components` entry's path as configured. */
   file: string;
-  /** Key it is registered under — the file name verbatim. */
+  /** The file name without `.vue` and Nuxt's mode suffixes, or the `components` key. */
   key: string;
-  /** What `data._schema` must normalize to in order to resolve it. */
+  /** The schema type name it serves: every `_schema` spelling with this name finds it. */
   resolvesAs: string;
-  /** `true` when this entry came from the `components` override map. */
+  /** `true` when this entry came from the `components` map. */
   override?: boolean;
+  /** `true` when it is not registered: another component took its name, or it is a server component. */
+  ignored?: boolean;
 }
 
 /** Everything the panel renders. Deliberately contains no token values. */
 export interface DevtoolsPayload {
   origin: string;
   spaceId: string;
-  /** Whether a public token is configured — never the value. */
-  hasPublicToken: boolean;
-  /** Whether a secret server token is configured — never the value. */
-  hasServerToken: boolean;
-  componentNaming: ComponentNamingStrategy;
-  componentsDir: string;
+  /** Whether `token` is configured — never the value. */
+  hasToken: boolean;
+  /** The resolved folder, or `undefined` when `componentsDir` is not set. */
+  componentsDir?: string;
   components: DevtoolsComponent[];
+  /** Components left out because another took their key; an override replacing a file is not one. */
+  collisions: ComponentCollision[];
 }
 
 function escapeHtml(value: string): string {
@@ -34,56 +38,46 @@ function escapeHtml(value: string): string {
  * Builds the payload the panel renders from the module's resolved options and
  * the files discovered under `componentsDir`.
  *
- * `resolvesAs` is the whole point of the component table: it is the value a
- * content `_schema` must normalize to under the configured strategy, so a
- * mismatch between a file name and a schema name is visible instead of showing
- * up as a silent "could not find component" at render time.
+ * `resolvesAs` is the whole point of the component table: it is the schema type
+ * name a content `_schema` must have, so a mismatch between a file name and a
+ * schema name is visible instead of showing up as a "No component for
+ * schema" message at render time.
  */
 export function buildDevtoolsPayload(options: {
   origin: string;
   spaceId: string;
   token?: string;
-  serverToken?: string;
-  componentNaming: ComponentNamingStrategy;
-  componentsDir: string;
+  componentsDir?: string;
   files: string[];
   overrides: Record<string, string>;
 }): DevtoolsPayload {
+  const resolved = resolveComponentRegistry(
+    options.files,
+    Object.entries(options.overrides).map(([key, importPath]) => ({ key, importPath }))
+  );
+  const registered = new Set(resolved.components.map(component => component.source));
+
   const discovered: DevtoolsComponent[] = options.files.map(file => {
-    const key = file
-      .split(/[\\/]/)
-      .pop()!
-      .replace(/\.vue$/, '');
-    return { file, key, resolvesAs: normalizeComponentKey(key, options.componentNaming) };
+    const key = componentFileNameOf(file);
+    return { file, key, resolvesAs: schemaTypeName(key), ignored: !registered.has(file) };
   });
 
   const overrides: DevtoolsComponent[] = Object.entries(options.overrides).map(([key, path]) => ({
     file: path,
     key,
-    resolvesAs: normalizeComponentKey(key, options.componentNaming),
+    resolvesAs: schemaTypeName(key),
     override: true,
+    ignored: !registered.has(`components.${key}`),
   }));
 
   return {
     origin: options.origin,
     spaceId: options.spaceId,
-    hasPublicToken: Boolean(options.token),
-    hasServerToken: Boolean(options.serverToken),
-    componentNaming: options.componentNaming,
+    hasToken: Boolean(options.token),
     componentsDir: options.componentsDir,
     components: [...discovered, ...overrides],
+    collisions: resolved.collisions,
   };
-}
-
-/** Registry keys that collapse onto the same `resolvesAs` value. */
-export function findDevtoolsCollisions(components: DevtoolsComponent[]): Array<{ resolvesAs: string; keys: string[] }> {
-  const seen = new Map<string, string[]>();
-  for (const component of components) {
-    const existing = seen.get(component.resolvesAs);
-    if (existing) existing.push(component.key);
-    else seen.set(component.resolvesAs, [component.key]);
-  }
-  return [...seen.entries()].filter(([, keys]) => keys.length > 1).map(([resolvesAs, keys]) => ({ resolvesAs, keys }));
 }
 
 /**
@@ -94,27 +88,26 @@ export function findDevtoolsCollisions(components: DevtoolsComponent[]): Array<{
  * with the component directory as files are added or removed.
  */
 export function renderDevtoolsPage(payload: DevtoolsPayload): string {
-  const collisions = findDevtoolsCollisions(payload.components);
-
-  const tokenRow = (label: string, present: boolean, note: string) =>
-    `<tr><th>${label}</th><td>${present ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">${escapeHtml(note)}</span></td></tr>`;
-
   const componentRows = payload.components.length
     ? payload.components
         .map(
           component =>
             `<tr>
-              <td><code>${escapeHtml(component.key)}</code>${component.override ? ' <span class="tag">override</span>' : ''}</td>
+              <td><code>${escapeHtml(component.key)}</code>${component.override ? ' <span class="tag">override</span>' : ''}${component.ignored ? ' <span class="tag">not registered</span>' : ''}</td>
               <td><code>${escapeHtml(component.resolvesAs)}</code></td>
               <td class="muted">${escapeHtml(component.file)}</td>
             </tr>`
         )
         .join('')
-    : `<tr><td colspan="3" class="muted">No components found under <code>${escapeHtml(payload.componentsDir)}</code>.</td></tr>`;
+    : `<tr><td colspan="3" class="muted">${
+        payload.componentsDir
+          ? `No components found under <code>${escapeHtml(payload.componentsDir)}</code>.`
+          : 'No components: set <code>componentsDir</code> or <code>components</code>.'
+      }</td></tr>`;
 
-  const collisionBlock = collisions.length
-    ? `<div class="warn"><strong>Naming collision.</strong> These keys resolve to the same component key, so only the first wins:
-        <ul>${collisions.map(c => `<li><code>${escapeHtml(c.keys.join(', '))}</code> &rarr; <code>${escapeHtml(c.resolvesAs)}</code></li>`).join('')}</ul>
+  const collisionBlock = payload.collisions.length
+    ? `<div class="warn"><strong>Naming collision.</strong> Two components resolve to one schema name, so only the first is registered:
+        <ul>${payload.collisions.map(c => `<li><code>${escapeHtml(c.key)}</code>: <code>${escapeHtml(c.kept)}</code> is used, <code>${escapeHtml(c.ignored)}</code> is ignored</li>`).join('')}</ul>
       </div>`
     : '';
 
@@ -149,18 +142,16 @@ export function renderDevtoolsPage(payload: DevtoolsPayload): string {
   <h2>Configuration</h2>
   <table>
     <tr><th>Origin</th><td><code>${escapeHtml(payload.origin)}</code></td></tr>
-    <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Studio</a></td></tr>
-    ${tokenRow('Public token', payload.hasPublicToken, 'reaches the browser; enables useLocaless()')}
-    ${tokenRow('Server token', payload.hasServerToken, 'server only; enables useLocalessServerClient()')}
-    <tr><th>Component naming</th><td><code>${escapeHtml(payload.componentNaming)}</code></td></tr>
-    <tr><th>Components dir</th><td><code>${escapeHtml(payload.componentsDir)}</code></td></tr>
+    <tr><th>Space</th><td><code>${escapeHtml(payload.spaceId)}</code> &middot; <a href="${escapeHtml(studioUrl)}" target="_blank" rel="noreferrer">open in Localess</a></td></tr>
+    <tr><th>Token</th><td>${payload.hasToken ? '<span class="ok">configured</span>' : '<span class="off">not set</span>'} <span class="note">server only; useLocalessServerClient() fetches with it</span></td></tr>
+    <tr><th>Components dir</th><td>${payload.componentsDir ? `<code>${escapeHtml(payload.componentsDir)}</code>` : '<span class="off">not set</span>'}</td></tr>
   </table>
 
   <h2>Component registry</h2>
   ${collisionBlock}
-  <p class="muted">A content block renders when its <code>_schema</code> resolves to the middle column.</p>
+  <p class="muted">A content block renders when its <code>_schema</code> has the schema name in the middle column: <code>hero-banner</code> and <code>HeroBanner</code> both have <code>HeroBanner</code>.</p>
   <table>
-    <thead><tr><th>Registered key</th><th>Resolves as</th><th>Source</th></tr></thead>
+    <thead><tr><th>File name or key</th><th>Schema name</th><th>Source</th></tr></thead>
     <tbody>${componentRows}</tbody>
   </table>
 </body>

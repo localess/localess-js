@@ -1,47 +1,50 @@
 import { describe, expect, it } from 'vitest';
 
-import { localess } from './localess';
+import { localess } from './localess.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'secret-token' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 describe('localess', () => {
-  it('returns the components plugin and the init plugin, in that order', () => {
+  it('returns the components plugin, the init plugin and the one that prints the configuration', () => {
     const plugins = localess(baseOptions);
 
-    expect(plugins).toHaveLength(2);
-    expect(plugins[0].name).toBe('vite-plugin-localess-components');
-    expect(plugins[1].name).toBe('vite-plugin-localess-init');
+    expect(plugins.map(plugin => plugin.name)).toEqual([
+      'vite-plugin-localess-components',
+      'vite-plugin-localess-init',
+      'vite-plugin-localess-config-message',
+    ]);
   });
 
-  it('defaults componentsDir to "src"', async () => {
+  it('reads no folder without componentsDir', async () => {
     const plugins = localess(baseOptions);
     const ctx = { resolve: async () => null };
     const loaded = await (plugins[0].load as any).call(ctx, '\0virtual:localess-components');
 
-    expect(loaded.code).toContain(`import.meta.glob('/src/**/*.{tsx,jsx}'`);
+    expect(loaded.code).not.toContain('import.meta.glob');
   });
 
-  it('passes a custom componentsDir through to the components plugin', async () => {
-    const plugins = localess({ ...baseOptions, componentsDir: 'app/localess' });
-    const ctx = { resolve: async () => null };
+  it('passes componentsDir, components and fallbackComponent to the components plugin', async () => {
+    const plugins = localess({
+      ...baseOptions,
+      componentsDir: 'app/localess',
+      components: { hero: 'Hero.tsx' },
+      fallbackComponent: 'Fallback.tsx',
+    });
+    const ctx = { resolve: async (id: string) => ({ id }) };
     const loaded = await (plugins[0].load as any).call(ctx, '\0virtual:localess-components');
 
-    expect(loaded.code).toContain(`import.meta.glob('/app/localess/**/*.{tsx,jsx}'`);
+    expect(loaded.code).toContain('"/app/localess/**/*.{tsx,jsx}"');
+    expect(loaded.code).toContain('import __manual_component_0__ from "/app/localess/Hero.tsx";');
+    expect(loaded.code).toContain('import __fallback_component__ from "/app/localess/Fallback.tsx";');
   });
 
-  it('throws when origin is missing', () => {
-    expect(() => localess({ ...baseOptions, origin: '' })).toThrow(
-      '[@localess/react/vite] localess() requires "origin", "spaceId", and "token".'
-    );
-  });
+  it('fails without origin or spaceId when the setup module is loaded, not when a tool loads the config', async () => {
+    for (const options of [{ ...baseOptions, origin: '' }, { origin: baseOptions.origin } as any]) {
+      const init = localess(options)[1];
 
-  it('throws when spaceId is missing', () => {
-    const { spaceId: _spaceId, ...rest } = baseOptions as any;
-    expect(() => localess(rest)).toThrow('requires "origin", "spaceId", and "token"');
-  });
-
-  it('throws when token is missing', () => {
-    const { token: _token, ...rest } = baseOptions as any;
-    expect(() => localess(rest)).toThrow('requires "origin", "spaceId", and "token"');
+      await expect((init.load as any)('\0virtual:localess')).rejects.toThrow(
+        '[@localess/react/vite] localess() requires "origin" and "spaceId".'
+      );
+    }
   });
 });

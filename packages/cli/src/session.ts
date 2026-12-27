@@ -1,8 +1,10 @@
-import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as process from 'node:process';
 
-import { DEFAULT_CONFIG_DIR, ensureGitignore, writeFile } from './file';
+import { describeError } from './errors';
+import { DEFAULT_CONFIG_DIR, ensureGitignore, fileExists, readFile, writeFile } from './file';
+import { MANAGEMENT_TOKEN_PREFIX } from './utils';
+import { verbose } from './verbose';
 
 export type SessionData = {
   token: string;
@@ -30,9 +32,34 @@ export type Session =
 
 const CREDENTIALS_PATH = join(process.cwd(), DEFAULT_CONFIG_DIR, 'credentials.json');
 
-export async function getSession(): Promise<Session> {
-  // Session creation logic here
+/** The credentials file as shown to the user. */
+export const CREDENTIALS_FILE = `${DEFAULT_CONFIG_DIR}/credentials.json`;
 
+const announced = new Set<string>();
+
+/** Prints `message` once per process, however often the session is read. */
+function announce(message: string, print: (message: string) => void): void {
+  if (announced.has(message)) return;
+  announced.add(message);
+  print(message);
+}
+
+/**
+ * Why `token` will not work with the CLI, or `undefined` when it looks like a Management token. Since Localess 5.0.0 the
+ * CLI talks to the Management API, which accepts Management tokens only: Public and Preview tokens are for websites, and
+ * tokens created before 5.0.0 no longer exist.
+ */
+export function managementTokenWarning(token: string): string | undefined {
+  if (token.startsWith(MANAGEMENT_TOKEN_PREFIX)) return undefined;
+  return `The token does not look like a Management token (${MANAGEMENT_TOKEN_PREFIX}…). The CLI needs one: Public and Preview tokens are for websites, and tokens from before Localess 5.0.0 no longer work. Create a Management token in Settings → Access Tokens.`;
+}
+
+function warnIfNotManagementToken(token: string, source: string): void {
+  const warning = managementTokenWarning(token);
+  if (warning) announce(`${warning} (token from ${source})`, console.warn);
+}
+
+export async function getSession(): Promise<Session> {
   const session: Session = {
     isLoggedIn: false,
   };
@@ -43,7 +70,8 @@ export async function getSession(): Promise<Session> {
 
   // If all required data is present, mark the session as logged in
   if (token && space && origin) {
-    console.debug(`Login in using environment variables.`);
+    announce(`credentials: environment variables (space ${space} on ${origin})`, verbose);
+    warnIfNotManagementToken(token, 'LOCALESS_TOKEN');
     return {
       isLoggedIn: true,
       space: space,
@@ -54,15 +82,22 @@ export async function getSession(): Promise<Session> {
   }
   // If no environment variables, fall back to .localess/credentials.json
   try {
-    await access(CREDENTIALS_PATH);
-    const content = await readFile(CREDENTIALS_PATH, 'utf8');
-    const parsedContent: SessionData = JSON.parse(content);
+    if (!(await fileExists(CREDENTIALS_PATH))) {
+      announce(
+        `credentials: none (LOCALESS_ORIGIN, LOCALESS_SPACE and LOCALESS_TOKEN are not all set, and there is no ${CREDENTIALS_FILE})`,
+        verbose
+      );
+      return session;
+    }
+    const parsedContent: SessionData = JSON.parse(await readFile(CREDENTIALS_PATH));
     // Return null if the parsed content is an empty object
     if (Object.keys(parsedContent).length === 0) {
+      announce(`credentials: none (${CREDENTIALS_FILE} is empty: logged out)`, verbose);
       return session;
     }
     if (parsedContent.origin && parsedContent.token && parsedContent.space) {
-      console.debug(`Login in using credentials file.`);
+      announce(`credentials: ${CREDENTIALS_FILE} (space ${parsedContent.space} on ${parsedContent.origin})`, verbose);
+      warnIfNotManagementToken(parsedContent.token, `${CREDENTIALS_FILE}; run "localess logout" and log in again`);
       return {
         isLoggedIn: true,
         space: parsedContent.space,
@@ -71,8 +106,9 @@ export async function getSession(): Promise<Session> {
         method: 'file',
       };
     }
-  } catch (e) {
-    // console.error('No credentials found. Please log in using the "localess login" command.');
+    announce(`credentials: none (${CREDENTIALS_FILE} lacks an origin, a space or a token)`, verbose);
+  } catch (error) {
+    announce(`credentials: none (${CREDENTIALS_FILE} can't be read: ${describeError(error)})`, verbose);
   }
   return session;
 }
@@ -80,20 +116,17 @@ export async function getSession(): Promise<Session> {
 export async function persistSession(data: SessionOptions) {
   if (data.origin && data.token && data.space) {
     await writeFile(CREDENTIALS_PATH, JSON.stringify(data, null, 2), { mode: 0o600 });
-    console.log('Session credentials saved to file system.');
-    await ensureGitignore(process.cwd(), DEFAULT_CONFIG_DIR);
-    console.log(`Added '${DEFAULT_CONFIG_DIR}' to .gitignore to prevent credentials from being committed.`);
+    console.log(`Credentials saved to ${CREDENTIALS_FILE}.`);
+    if (await ensureGitignore(process.cwd(), DEFAULT_CONFIG_DIR)) {
+      console.log(`Added ${DEFAULT_CONFIG_DIR} to .gitignore, so the credentials are not committed.`);
+    }
   } else {
     throw new Error('Cannot persist session: missing required fields.');
   }
 }
 
+/** Empties the credentials file. Throws when there is none. */
 export async function clearSession() {
-  // Write empty JSON to the file
-  try {
-    await access(CREDENTIALS_PATH);
-    await writeFile(CREDENTIALS_PATH, '{}', { mode: 0o600 });
-  } catch (error) {
-    throw new Error('Failed to clear session credentials.');
-  }
+  if (!(await fileExists(CREDENTIALS_PATH))) throw new Error(`File not found: ${CREDENTIALS_FILE}`);
+  await writeFile(CREDENTIALS_PATH, '{}', { mode: 0o600 });
 }

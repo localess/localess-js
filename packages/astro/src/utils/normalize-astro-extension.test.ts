@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeAstroExtension } from './normalize-astro-extension';
+import { normalizeAstroExtension } from './normalize-astro-extension.js';
 
 describe('normalizeAstroExtension', () => {
   it('appends .astro when missing', () => {

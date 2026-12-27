@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkForUpdate, isNewer } from './version-check';
+import { checkForUpdate, isNewer, updateCheckSkipReason } from './version-check';
 
 // ─── isNewer ────────────────────────────────────────────────────────────────
 
@@ -67,10 +67,13 @@ describe('isNewer — dev vs dev', () => {
 describe('checkForUpdate', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn());
+    // CI sets CI=true, which switches the check off: these tests are about the check itself.
+    for (const name of ['LOCALESS_SKIP_UPDATE_CHECK', 'NO_UPDATE_NOTIFIER', 'CI']) vi.stubEnv(name, undefined);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   function mockFetch(responses: Record<string, string | null>) {
@@ -132,5 +135,37 @@ describe('checkForUpdate', () => {
   it('returns null when registry fetch fails', async () => {
     mockFetch({ latest: null, dev: null });
     expect(await checkForUpdate('3.0.7')).toBeNull();
+  });
+
+  it.each([
+    ['LOCALESS_SKIP_UPDATE_CHECK', '1'],
+    ['NO_UPDATE_NOTIFIER', '1'],
+    ['CI', 'true'],
+  ])('asks the registry nothing when %s=%s', async (name, value) => {
+    mockFetch({ latest: '9.9.9' });
+    vi.stubEnv(name, value);
+
+    expect(await checkForUpdate('3.0.7')).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['false', '0', ''])('still checks when CI=%j', async value => {
+    mockFetch({ latest: '3.0.8' });
+    vi.stubEnv('CI', value);
+
+    expect(await checkForUpdate('3.0.7')).toContain('3.0.8');
+  });
+});
+
+describe('updateCheckSkipReason', () => {
+  it('names the variable that switched the check off, ours first', () => {
+    expect(updateCheckSkipReason({ LOCALESS_SKIP_UPDATE_CHECK: '1', CI: 'true' })).toBe('LOCALESS_SKIP_UPDATE_CHECK is set');
+    expect(updateCheckSkipReason({ NO_UPDATE_NOTIFIER: 'yes' })).toBe('NO_UPDATE_NOTIFIER is set');
+    expect(updateCheckSkipReason({ CI: '1' })).toBe('CI is set');
+  });
+
+  it('runs the check when none is set', () => {
+    expect(updateCheckSkipReason({})).toBeNull();
+    expect(updateCheckSkipReason({ CI: 'false' })).toBeNull();
   });
 });

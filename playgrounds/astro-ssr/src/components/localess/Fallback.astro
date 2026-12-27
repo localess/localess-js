@@ -1,0 +1,13 @@
+---
+// For a block whose schema has no component here, such as one added in Localess after this site was built.
+import { localessEditable } from '@localess/astro';
+import type { LocalessSchemaProps } from '@localess/astro';
+
+export type Props = LocalessSchemaProps;
+
+const { data } = Astro.props;
+---
+
+<div {...localessEditable(data)} data-e2e="fallback" class="rounded-lg border border-dashed p-4">
+  <b>{data._schema}</b> is not part of this site yet.
+</div>

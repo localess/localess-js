@@ -1,8 +1,8 @@
 import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { LocalessRichTextMark, LocalessRichTextNode } from '../model';
-import { parseHtmlToRichText } from './index';
+import type { LocalessRichTextMark, LocalessRichTextNode } from '../model.js';
+import { parseHtmlToRichText } from './index.js';
 
 /**
  * Differential test against a real DOM.

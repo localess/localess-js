@@ -1,6 +1,6 @@
+import type { SchemaExport, SchemaField } from '@localess/model';
 import { describe, expect, it } from 'vitest';
 
-import type { SchemaExport, SchemaField } from '../../../models';
 import { emitSchemaFiles, PULL_MARKER, toKebabCase } from './emitter';
 
 /** Asserts each `key:` in `keys` appears in `content`, in that order — a property-order regression guard. */
@@ -21,17 +21,17 @@ describe('toKebabCase', () => {
 
 describe('emitSchemaFiles', () => {
   const schemas: SchemaExport[] = [
-    { id: 'ButtonType', type: 'ENUM', values: [{ name: 'Primary', value: 'primary' }] },
+    { id: 'ButtonType', type: 'enum', values: [{ name: 'Primary', value: 'primary' }] },
     {
       id: 'Button',
-      type: 'NODE',
+      type: 'node',
       displayName: 'Button',
       fields: [
-        { name: 'label', kind: 'TEXT', required: true, maxLength: 50 },
-        { name: 'kind', kind: 'OPTION', source: 'ButtonType' },
+        { name: 'label', kind: 'text', required: true, maxLength: 50 },
+        { name: 'kind', kind: 'option', source: 'ButtonType' },
       ],
     },
-    { id: 'Page', type: 'ROOT', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Button'] }] },
+    { id: 'Page', type: 'root', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Button'] }] },
   ];
 
   it('emits one file per schema plus index.ts, each with the marker', () => {
@@ -52,11 +52,20 @@ describe('emitSchemaFiles', () => {
     expect(page).toContain('schemas: [Button]');
   });
 
+  it('imports the files by their .ts name with tsExtensions, and changes nothing else', () => {
+    const files = emitSchemaFiles(schemas, undefined, true);
+    expect(files.get('button.ts')).toContain(`import { ButtonType } from './button-type.ts';`);
+    expect(files.get('page.ts')).toContain(`import { Button } from './button.ts';`);
+    expect(files.get('index.ts')).toContain(`import { Page } from './page.ts';`);
+    const withoutEndings = new Map([...files].map(([name, content]) => [name, content.replaceAll(".ts';", "';")]));
+    expect(withoutEndings).toEqual(emitSchemaFiles(schemas));
+  });
+
   it('prints an enum values array with one value per line', () => {
     const files = emitSchemaFiles([
       {
         id: 'ButtonType',
-        type: 'ENUM',
+        type: 'enum',
         displayName: 'Button Type',
         values: [
           { name: 'Primary', value: 'primary' },
@@ -71,17 +80,17 @@ describe('emitSchemaFiles', () => {
   });
 
   it('keeps a single-value enum values array on one line entry, still using the array form', () => {
-    const files = emitSchemaFiles([{ id: 'Solo', type: 'ENUM', values: [{ name: 'Only', value: 'only' }] }]);
+    const files = emitSchemaFiles([{ id: 'Solo', type: 'enum', values: [{ name: 'Only', value: 'only' }] }]);
     expect(files.get('solo.ts')).toContain("values: [\n    { name: 'Only', value: 'only' },\n  ],");
   });
 
   it('prints an empty values array inline', () => {
-    const files = emitSchemaFiles([{ id: 'Empty2', type: 'ENUM', values: [] }]);
+    const files = emitSchemaFiles([{ id: 'Empty2', type: 'enum', values: [] }]);
     expect(files.get('empty2.ts')).toContain('values: [],');
   });
 
   it('keeps primitive arrays (e.g. labels) inline, not one per line', () => {
-    const files = emitSchemaFiles([{ id: 'Labeled', type: 'NODE', labels: ['button', 'ui'] }]);
+    const files = emitSchemaFiles([{ id: 'Labeled', type: 'node', labels: ['button', 'ui'] }]);
     expect(files.get('labeled.ts')).toContain("labels: ['button', 'ui'],");
   });
 
@@ -89,23 +98,22 @@ describe('emitSchemaFiles', () => {
     const files = emitSchemaFiles(schemas);
     const button = files.get('button.ts')!;
     expect(button).toContain(`import { defineField, defineSchema } from '@localess/schema';`);
-    expect(button).toContain(`defineField({ name: 'label', kind: 'TEXT', required: true, maxLength: 50 }),`);
-    expect(button).toContain(`defineField({ name: 'kind', kind: 'OPTION', source: ButtonType }),`);
+    expect(button).toContain(`defineField({ name: 'label', kind: 'text', required: true, maxLength: 50 }),`);
+    expect(button).toContain(`defineField({ name: 'kind', kind: 'option', source: ButtonType }),`);
   });
 
   it('wraps a defineField call onto multiple lines when it would exceed the print width', () => {
     const files = emitSchemaFiles([
       {
         id: 'Button',
-        type: 'NODE',
+        type: 'node',
         fields: [
           // Deliberately scrambled key order — output must follow the UI order regardless.
           {
             maxLength: 30,
-            defaultValue: 'CTA',
             description: 'Text that will appear inside the button',
             minLength: 3,
-            kind: 'TEXT',
+            kind: 'text',
             translatable: true,
             required: true,
             displayName: 'Label',
@@ -119,12 +127,11 @@ describe('emitSchemaFiles', () => {
       [
         '    defineField({',
         "      name: 'label',",
-        "      kind: 'TEXT',",
+        "      kind: 'text',",
         "      displayName: 'Label',",
         '      required: true,',
         '      translatable: true,',
         "      description: 'Text that will appear inside the button',",
-        "      defaultValue: 'CTA',",
         '      minLength: 3,',
         '      maxLength: 30,',
         '    }),',
@@ -133,12 +140,9 @@ describe('emitSchemaFiles', () => {
   });
 
   it("orders defineField properties to match the Localess editor UI, not the wire object's own key order", () => {
-    // Scrambled input covering every ordered property (incl. fileTypes, adjacent to fileType
-    // though not explicitly requested — dropping it from the order list would still print it,
-    // just last, so this pins it as intentionally placed rather than an accidental leftover).
+    // Scrambled input covering every ordered property.
     const field = {
-      fileTypes: ['IMAGE'],
-      fileType: 'IMAGE',
+      fileType: 'image',
       path: 'a/b',
       schemas: ['Other'],
       source: 'SomeEnum',
@@ -148,15 +152,14 @@ describe('emitSchemaFiles', () => {
       minLength: 2,
       maxValue: 100,
       minValue: 0,
-      defaultValue: 'x',
       description: 'd',
       translatable: true,
       required: true,
       displayName: 'D',
-      kind: 'TEXT',
+      kind: 'text',
       name: 'n',
     } as unknown as SchemaField;
-    const files = emitSchemaFiles([{ id: 'X', type: 'NODE', fields: [field] }]);
+    const files = emitSchemaFiles([{ id: 'X', type: 'node', fields: [field] }]);
     expectKeyOrder(files.get('x.ts')!, [
       'name',
       'kind',
@@ -164,7 +167,6 @@ describe('emitSchemaFiles', () => {
       'required',
       'translatable',
       'description',
-      'defaultValue',
       'minValue',
       'maxValue',
       'minLength',
@@ -175,7 +177,6 @@ describe('emitSchemaFiles', () => {
       'schemas',
       'path',
       'fileType',
-      'fileTypes',
     ]);
   });
 
@@ -183,7 +184,7 @@ describe('emitSchemaFiles', () => {
     const files = emitSchemaFiles([
       {
         id: 'Status',
-        type: 'ENUM',
+        type: 'enum',
         displayName: 'Status',
         description: 'Status options',
         labels: ['status'],
@@ -197,28 +198,28 @@ describe('emitSchemaFiles', () => {
     const files = emitSchemaFiles([
       {
         id: 'Button',
-        type: 'NODE',
+        type: 'node',
         displayName: 'Button',
         description: 'A button',
         labels: ['button'],
         previewField: 'label',
-        fields: [{ name: 'label', kind: 'TEXT' }],
+        fields: [{ name: 'label', kind: 'text' }],
       },
     ]);
     expectKeyOrder(files.get('button.ts')!, ['id', 'type', 'displayName', 'description', 'labels', 'previewField', 'fields']);
   });
 
   it('keeps a short defineField call on one line', () => {
-    const files = emitSchemaFiles([{ id: 'Button', type: 'NODE', fields: [{ name: 'link', kind: 'LINK' }] }]);
-    expect(files.get('button.ts')).toContain(`    defineField({ name: 'link', kind: 'LINK' }),`);
+    const files = emitSchemaFiles([{ id: 'Button', type: 'node', fields: [{ name: 'link', kind: 'link' }] }]);
+    expect(files.get('button.ts')).toContain(`    defineField({ name: 'link', kind: 'link' }),`);
   });
 
   it('respects a custom printWidth instead of a hardcoded value', () => {
     const mediumField: SchemaExport[] = [
       {
         id: 'Button',
-        type: 'NODE',
-        fields: [{ name: 'type', kind: 'OPTION', displayName: 'Type', required: true, source: 'ButtonType' }],
+        type: 'node',
+        fields: [{ name: 'type', kind: 'option', displayName: 'Type', required: true, source: 'ButtonType' }],
       },
     ];
     // Under the default (80): wraps. Under a wider printWidth (140): stays on one line.
@@ -226,58 +227,58 @@ describe('emitSchemaFiles', () => {
     expect(atDefault).toContain('defineField({\n');
     const atWide = emitSchemaFiles(mediumField, 140).get('button.ts')!;
     expect(atWide).toContain(
-      `    defineField({ name: 'type', kind: 'OPTION', displayName: 'Type', required: true, source: 'ButtonType' }),`
+      `    defineField({ name: 'type', kind: 'option', displayName: 'Type', required: true, source: 'ButtonType' }),`
     );
   });
 
   it('does not import defineField for a schema with no fields', () => {
-    const files = emitSchemaFiles([{ id: 'Empty', type: 'NODE' }]);
+    const files = emitSchemaFiles([{ id: 'Empty', type: 'node' }]);
     const empty = files.get('empty.ts')!;
     expect(empty).toContain(`import { defineSchema } from '@localess/schema';`);
     expect(empty).not.toContain('defineField');
   });
 
   it('keeps unresolvable refs as strings', () => {
-    const files = emitSchemaFiles([{ id: 'Lone', type: 'NODE', fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: ['Ghost'] }] }]);
+    const files = emitSchemaFiles([{ id: 'Lone', type: 'node', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Ghost'] }] }]);
     expect(files.get('lone.ts')).toContain(`schemas: ['Ghost']`);
   });
 
-  it('drops translatable from REFERENCE/REFERENCES/SCHEMA/SCHEMAS fields, keeping it elsewhere', () => {
+  it('drops translatable from reference/references/schema/schemas fields, keeping it elsewhere', () => {
     const files = emitSchemaFiles([
       {
         id: 'Lone',
-        type: 'NODE',
+        type: 'node',
         fields: [
           // Leftover flags the server may still hold: the wire type no longer allows them here.
-          { name: 'author', kind: 'REFERENCE', translatable: true } as unknown as SchemaField,
-          { name: 'related', kind: 'REFERENCES', translatable: true } as unknown as SchemaField,
-          { name: 'hero', kind: 'SCHEMA', schemas: ['Ghost'], translatable: true } as unknown as SchemaField,
-          { name: 'blocks', kind: 'SCHEMAS', schemas: ['Ghost'], translatable: true } as unknown as SchemaField,
-          { name: 'title', kind: 'TEXT', translatable: true },
+          { name: 'author', kind: 'reference', translatable: true } as unknown as SchemaField,
+          { name: 'related', kind: 'references', translatable: true } as unknown as SchemaField,
+          { name: 'hero', kind: 'schema', schemas: ['Ghost'], translatable: true } as unknown as SchemaField,
+          { name: 'blocks', kind: 'schemas', schemas: ['Ghost'], translatable: true } as unknown as SchemaField,
+          { name: 'title', kind: 'text', translatable: true },
         ],
       },
     ]);
     const file = files.get('lone.ts')!;
-    expect(file).toContain(`defineField({ name: 'author', kind: 'REFERENCE' })`);
-    expect(file).toContain(`defineField({ name: 'related', kind: 'REFERENCES' })`);
-    expect(file).toContain(`defineField({ name: 'hero', kind: 'SCHEMA', schemas: ['Ghost'] })`);
-    expect(file).toContain(`defineField({ name: 'blocks', kind: 'SCHEMAS', schemas: ['Ghost'] })`);
-    expect(file).toContain(`defineField({ name: 'title', kind: 'TEXT', translatable: true })`);
+    expect(file).toContain(`defineField({ name: 'author', kind: 'reference' })`);
+    expect(file).toContain(`defineField({ name: 'related', kind: 'references' })`);
+    expect(file).toContain(`defineField({ name: 'hero', kind: 'schema', schemas: ['Ghost'] })`);
+    expect(file).toContain(`defineField({ name: 'blocks', kind: 'schemas', schemas: ['Ghost'] })`);
+    expect(file).toContain(`defineField({ name: 'title', kind: 'text', translatable: true })`);
   });
 
-  it('emits an empty schemas list for a SCHEMA/SCHEMAS field the server holds without one', () => {
+  it('emits an empty schemas list for a schema/schemas field the server holds without one', () => {
     const files = emitSchemaFiles([
       {
         id: 'Lone',
-        type: 'NODE',
+        type: 'node',
         fields: [
-          { name: 'hero', kind: 'SCHEMA' },
-          { name: 'blocks', kind: 'SCHEMAS' },
+          { name: 'hero', kind: 'schema' },
+          { name: 'blocks', kind: 'schemas' },
         ],
       },
     ]);
-    expect(files.get('lone.ts')).toContain(`defineField({ name: 'hero', kind: 'SCHEMA', schemas: [] })`);
-    expect(files.get('lone.ts')).toContain(`defineField({ name: 'blocks', kind: 'SCHEMAS', schemas: [] })`);
+    expect(files.get('lone.ts')).toContain(`defineField({ name: 'hero', kind: 'schema', schemas: [] })`);
+    expect(files.get('lone.ts')).toContain(`defineField({ name: 'blocks', kind: 'schemas', schemas: [] })`);
   });
 
   it('index.ts exports a defineConfig with every schema', () => {
@@ -300,11 +301,185 @@ describe('emitSchemaFiles', () => {
     expect(button).toContain('maxLength: 50');
   });
 
+  const cyclic: SchemaExport[] = [
+    {
+      id: 'MenuItem',
+      type: 'node',
+      fields: [
+        { name: 'label', kind: 'text' },
+        { name: 'children', kind: 'schemas', schemas: ['MenuItem'] },
+      ],
+    },
+    { id: 'Tabs', type: 'node', fields: [{ name: 'panels', kind: 'schemas', schemas: ['Panel'] }] },
+    { id: 'Panel', type: 'node', fields: [{ name: 'nested', kind: 'schemas', schemas: ['Tabs', 'MenuItem'] }] },
+    { id: 'Page', type: 'root', fields: [{ name: 'blocks', kind: 'schemas', schemas: ['Tabs'] }] },
+  ];
+
+  it('keeps a self-reference as an id string, without importing the file itself', () => {
+    const menuItem = emitSchemaFiles(cyclic).get('menu-item.ts')!;
+    expect(menuItem).toContain(`schemas: ['MenuItem']`);
+    expect(menuItem).not.toContain(`from './menu-item'`);
+  });
+
+  it('keeps references inside a cycle as id strings, and the rest by value', () => {
+    const files = emitSchemaFiles(cyclic);
+    const tabs = files.get('tabs.ts')!;
+    expect(tabs).toContain(`schemas: ['Panel']`);
+    expect(tabs).not.toContain(`from './panel'`);
+    const panel = files.get('panel.ts')!;
+    expect(panel).toContain(`schemas: ['Tabs', MenuItem]`);
+    expect(panel).toContain(`import { MenuItem } from './menu-item';`);
+    expect(panel).not.toContain(`from './tabs'`);
+    const page = files.get('page.ts')!;
+    expect(page).toContain('schemas: [Tabs]');
+    expect(page).toContain(`import { Tabs } from './tabs';`);
+  });
+
+  it('emits cyclic schemas as files that load and round-trip', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { loadSchemaConfig } = await import('../loader');
+    const { toSchemaExport } = await import('../../../schema-lib');
+    const { stableStringify } = await import('../diff-schemas');
+
+    const dir = mkdtempSync(join(process.cwd(), '.tmp-pull-cycle-'));
+    try {
+      for (const [name, content] of emitSchemaFiles(cyclic)) writeFileSync(join(dir, name), content);
+      const config = await loadSchemaConfig(join(dir, 'index.ts'));
+      const sortById = (arr: SchemaExport[]) => [...arr].sort((a, b) => a.id.localeCompare(b.id));
+      expect(stableStringify(sortById(toSchemaExport(config)))).toEqual(stableStringify(sortById(cyclic)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  const clashing: SchemaExport[] = [
+    {
+      id: 'Page',
+      type: 'root',
+      fields: [
+        { name: 'kind', kind: 'option', source: 'button' },
+        { name: 'hero', kind: 'schema', schemas: ['heroBanner'] },
+        { name: 'more', kind: 'schemas', schemas: ['HeroBanner', 'Index'] },
+      ],
+    },
+    { id: 'button', type: 'enum', values: [{ name: 'Primary', value: 'primary' }] },
+    { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] },
+    { id: 'heroBanner', type: 'node', fields: [{ name: 'title', kind: 'text' }] },
+    { id: 'HeroBanner', type: 'node', fields: [{ name: 'heading', kind: 'text' }] },
+    { id: 'Index', type: 'node', fields: [{ name: 'entry', kind: 'text' }] },
+  ] as SchemaExport[];
+
+  it('gives each schema a file of its own when ids differ only in case or humps, and keeps index.ts for the config', () => {
+    const files = emitSchemaFiles(clashing);
+    expect([...files.keys()].sort()).toEqual([
+      'button-2.ts',
+      'button.ts',
+      'hero-banner-2.ts',
+      'hero-banner.ts',
+      'index-2.ts',
+      'index.ts',
+      'page.ts',
+    ]);
+    expect(files.get('button.ts')).toContain('export const Button = defineSchema(');
+    expect(files.get('button-2.ts')).toContain(`export const Button2 = defineEnum({\n  id: 'button',`);
+    expect(files.get('hero-banner-2.ts')).toContain(`export const HeroBanner2 = defineSchema({\n  id: 'heroBanner',`);
+    expect(files.get('index-2.ts')).toContain('export const Index = defineSchema(');
+    expect(files.get('index.ts')).toContain('export const config = defineConfig(');
+    expect(files.get('index.ts')).toContain(`import { Index } from './index-2';`);
+    const page = files.get('page.ts')!;
+    expect(page).toContain(`import { Button2 } from './button-2';`);
+    expect(page).toContain(`import { HeroBanner2 } from './hero-banner-2';`);
+    expect(page).toContain(`import { HeroBanner } from './hero-banner';`);
+    expect(page).toContain(`import { Index } from './index-2';`);
+  });
+
+  it('emits schemas whose ids clash as file names as files that load and round-trip', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { loadSchemaConfig } = await import('../loader');
+    const { toSchemaExport } = await import('../../../schema-lib');
+    const { stableStringify } = await import('../diff-schemas');
+
+    const dir = mkdtempSync(join(process.cwd(), '.tmp-pull-clash-'));
+    try {
+      for (const [name, content] of emitSchemaFiles(clashing)) writeFileSync(join(dir, name), content);
+      const config = await loadSchemaConfig(join(dir, 'index.ts'));
+      const sortById = (arr: SchemaExport[]) => [...arr].sort((a, b) => (a.id < b.id ? -1 : 1));
+      expect(stableStringify(sortById(toSchemaExport(config)))).toEqual(stableStringify(sortById(clashing)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  const unusualIds: SchemaExport[] = [
+    {
+      id: 'Page',
+      type: 'root',
+      fields: [
+        { name: 'hero', kind: 'schema', schemas: ['hero-banner'] },
+        { name: 'posts', kind: 'schemas', schemas: ['blog.post', 'heroBanner', 'class', 'my_schema'] },
+        { name: 'look', kind: 'option', source: 'config' },
+      ],
+    },
+    { id: 'hero-banner', type: 'node', fields: [{ name: 'title', kind: 'text' }] },
+    { id: 'heroBanner', type: 'node', fields: [{ name: 'heading', kind: 'text' }] },
+    { id: 'blog.post', type: 'node', fields: [{ name: 'body', kind: 'text' }] },
+    { id: 'class', type: 'node', fields: [{ name: 'name', kind: 'text' }] },
+    { id: 'my_schema', type: 'node', fields: [{ name: 'note', kind: 'text' }] },
+    { id: 'config', type: 'enum', values: [{ name: 'Dark', value: 'dark' }] },
+  ] as SchemaExport[];
+
+  it('names each const as Localess names its types (hero-banner exports HeroBanner), keeping the id', () => {
+    const files = emitSchemaFiles(unusualIds);
+    expect([...files.keys()].sort()).toEqual([
+      'blog-post.ts',
+      'class.ts',
+      'config.ts',
+      'hero-banner-2.ts',
+      'hero-banner.ts',
+      'index.ts',
+      'my-schema.ts',
+      'page.ts',
+    ]);
+    expect(files.get('hero-banner.ts')).toContain(`export const HeroBanner = defineSchema({\n  id: 'hero-banner',`);
+    expect(files.get('hero-banner-2.ts')).toContain(`export const HeroBanner2 = defineSchema({\n  id: 'heroBanner',`);
+    expect(files.get('blog-post.ts')).toContain(`export const BlogPost = defineSchema({\n  id: 'blog.post',`);
+    expect(files.get('class.ts')).toContain(`export const Class = defineSchema({\n  id: 'class',`);
+    expect(files.get('my-schema.ts')).toContain(`export const MySchema = defineSchema({\n  id: 'my_schema',`);
+    expect(files.get('config.ts')).toContain(`export const Config = defineEnum({\n  id: 'config',`);
+    const page = files.get('page.ts')!;
+    expect(page).toContain(`import { HeroBanner } from './hero-banner';`);
+    expect(page).toContain(`import { Config } from './config';`);
+    expect(page).toContain(`schemas: [HeroBanner]`);
+    expect(page).toContain(`schemas: [BlogPost, HeroBanner2, Class, MySchema]`);
+    expect(page).toContain(`source: Config`);
+    expect(files.get('index.ts')).toContain(`schemas: [Page, HeroBanner, HeroBanner2, BlogPost, Class, MySchema, Config]`);
+  });
+
+  it('emits schemas with such ids as files that load and round-trip', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { loadSchemaConfig } = await import('../loader');
+    const { toSchemaExport } = await import('../../../schema-lib');
+    const { stableStringify } = await import('../diff-schemas');
+
+    const dir = mkdtempSync(join(process.cwd(), '.tmp-pull-ids-'));
+    try {
+      for (const [name, content] of emitSchemaFiles(unusualIds)) writeFileSync(join(dir, name), content);
+      const config = await loadSchemaConfig(join(dir, 'index.ts'));
+      const sortById = (arr: SchemaExport[]) => [...arr].sort((a, b) => (a.id < b.id ? -1 : 1));
+      expect(stableStringify(sortById(toSchemaExport(config)))).toEqual(stableStringify(sortById(unusualIds)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('round-trips: emitted files re-export the same SchemaExport[] (via loadSchemaConfig + toSchemaExport)', async () => {
     const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
     const { join } = await import('node:path');
     const { loadSchemaConfig } = await import('../loader');
-    const { toSchemaExport } = await import('../schema-lib');
+    const { toSchemaExport } = await import('../../../schema-lib');
     const { stableStringify } = await import('../diff-schemas');
 
     // Created inside the package (not the OS tmpdir) so bare specifiers like '@localess/schema'
@@ -322,5 +497,54 @@ describe('emitSchemaFiles', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// Localess allows newlines in a description (up to 250 characters), and an import keeps any enum value: each string
+// must reach the file as a literal that parses back to the same text.
+describe('emitSchemaFiles – strings that need escaping', () => {
+  const tricky: SchemaExport[] = [
+    {
+      id: 'Page',
+      type: 'root',
+      displayName: 'It\'s a "page"',
+      description: 'First line\nsecond line\r\nthird \\ line with */ and a \u2028 separator',
+      fields: [
+        { name: 'title', kind: 'text', description: "Shown as the tab's title\nand in search results" },
+        { name: 'mood', kind: 'option', source: 'mood' },
+      ],
+    },
+    {
+      id: 'mood',
+      type: 'enum',
+      values: [
+        { name: "It's fine", value: "it's" },
+        { name: 'Back\\slash', value: 'a\\b' },
+        { name: 'Two\nlines', value: 'x\ny' },
+      ],
+    },
+  ] as SchemaExport[];
+
+  it('writes files that load and round-trip every string', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { loadSchemaConfig } = await import('../loader');
+    const { toSchemaExport } = await import('../../../schema-lib');
+    const { stableStringify } = await import('../diff-schemas');
+
+    const dir = mkdtempSync(join(process.cwd(), '.tmp-pull-escape-'));
+    try {
+      for (const [name, content] of emitSchemaFiles(tricky)) writeFileSync(join(dir, name), content);
+      const config = await loadSchemaConfig(join(dir, 'index.ts'));
+      const sortById = (arr: SchemaExport[]) => [...arr].sort((a, b) => (a.id < b.id ? -1 : 1));
+      expect(stableStringify(sortById(toSchemaExport(config)))).toEqual(stableStringify(sortById(tricky)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps each string literal on one line', () => {
+    const page = emitSchemaFiles(tricky).get('page.ts')!;
+    expect(page).toContain(`description: 'First line\\nsecond line\\r\\nthird \\\\ line with */ and a \\u2028 separator',`);
   });
 });

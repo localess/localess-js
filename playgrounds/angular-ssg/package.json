@@ -1,0 +1,39 @@
+{
+  "name": "playground-angular-ssg",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "serve:static": "npx --yes http-server dist/angular-ssg/browser -p 4000 -c-1"
+  },
+  "dependencies": {
+    "@angular/animations": "^22.3.4",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-browser-dynamic": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@angular/ssr": "^22.3.2",
+    "@localess/angular": "*",
+    "@localess/richtext": "*",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1",
+    "zone.js": "~0.16.4"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/node": "^24",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3"
+  }
+}

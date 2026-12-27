@@ -1,8 +1,8 @@
 import { get } from 'svelte/store';
 import { describe, expect, it, vi } from 'vitest';
 
-import * as state from '../client';
-import { localessSync } from './localess-sync';
+import * as state from '../client.js';
+import { localessSync } from './localess-sync.js';
 
 describe('localessSync store', () => {
   it('subscribes via localessSyncOn and starts undefined', () => {

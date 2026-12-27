@@ -1,313 +1,119 @@
-# @localess/angular Reference
+# @localess/angular — contributor notes
 
-Angular integration layer for Localess. Builds on `@localess/client` and adds Angular components, directives, pipes, and Visual Editor sync.
+Angular integration for Localess: `provideLocaless()`, content and translation services with `TransferState` hydration, the component
+registry, `<ll-document>` and `[llComponent]`, pipes, directives, rich text, the `IMAGE_LOADER` for `NgOptimizedImage`, and Visual Editor
+sync. One entry point, no `/browser` or `/server` split. Peer dependencies: Angular `>=22.0.0 <23.0.0`, built with Angular 22 and TypeScript
+6 (an app must run the Angular version a library was built with, or newer).
 
-**Peer dependencies:** `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser` — `>=21.0.0 <23.0.0`. Node.js >= 24.
+**The user-facing reference is not here.** It ships inside the npm package and lives in
+[`packages/angular/docs/`](../packages/angular/docs), indexed by [`packages/angular/AGENTS.md`](../packages/angular/AGENTS.md) (ADR 014).
+Change the API docs there, not in this file, so there is one copy:
 
-## Entry Point
+| Topic                                                                                               | File                                                                |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Angular CLI: SSR, SSG, SPA                                                                          | [`angular-cli.md`](../packages/angular/docs/angular-cli.md)         |
+| AnalogJS: SSR, SSG, SPA                                                                             | [`analog.md`](../packages/angular/docs/analog.md)                   |
+| Tokens, `provideLocaless()`, `provideLocalessClient()`, `withLocalessComponents()`, generated types | [`setup.md`](../packages/angular/docs/setup.md)                     |
+| `LocalessContentService`, `TransferState`, missing pages, translations, `LocalessClientService`     | [`fetching.md`](../packages/angular/docs/fetching.md)               |
+| `<ll-document>`, `[llComponent]`, `SchemaComponent`, editor attributes                              | [`components.md`](../packages/angular/docs/components.md)           |
+| Live editing, drafts, CSP, `LocalessSyncService`, `localessSyncEvent`                               | [`visual-editor.md`](../packages/angular/docs/visual-editor.md)     |
+| Links, references, assets, `NgOptimizedImage`, rich text                                            | [`content-helpers.md`](../packages/angular/docs/content-helpers.md) |
+| Every export                                                                                        | [`api-reference.md`](../packages/angular/docs/api-reference.md)     |
 
-`@localess/angular` ships a single entry point — no `/browser` or `/server` split. `provideLocaless({ token, ... })` works identically for SSR (secret token, content hydrated from server to browser via `LocalessContentService`) and pure client-side-rendered apps (public token, fetched directly in the browser).
+The docs are organised by framework first, then by kind of app: SSR, SSG, SPA. What both frameworks share stays in the other files, linked
+from there.
 
-## Installation
+The package is built by ng-packagr into `packages/angular/dist`, which is what is published. The agent docs reach it as `assets` in
+`ng-package.json`, and `node scripts/verify-agent-docs.mjs angular` (after `npm run build:angular`) reads the exports from `dist/`. It fails
+when a link or anchor breaks, a doc file is missing from the index, the inlined part of `AGENTS.md` goes over 4096 bytes, or an export is
+not mentioned anywhere in the docs. The names re-exported with `export * from '@localess/client'` are documented by `@localess/client`.
+
+## Build and playgrounds
 
 ```bash
-npm install @localess/angular
+npm run build:angular   # ng-packagr, via the Angular CLI; the playgrounds read dist/
+npm test --workspace=@localess/angular
 ```
 
-## Setup
-
-Call `provideLocaless()` in your `app.config.ts` (and, for SSR apps, again with the secret token in `app.config.server.ts` — the server registration takes precedence during server rendering):
-
-```typescript
-import { provideLocaless } from '@localess/angular';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideLocaless({
-      origin: 'https://my-localess.web.app',
-      spaceId: 'YOUR_SPACE_ID',
-      token: 'YOUR_PUBLIC_TOKEN', // read-only, published content only — safe in the browser
-      enableSync: !environment.production,
-    }),
-  ],
-};
-```
-
-```typescript
-// app.config.server.ts
-import { provideLocaless } from '@localess/angular';
-
-const serverConfig: ApplicationConfig = {
-  providers: [
-    provideLocaless({
-      origin: process.env['LOCALESS_ORIGIN']!,
-      spaceId: process.env['LOCALESS_SPACE_ID']!,
-      token: process.env['LOCALESS_TOKEN']!, // secret token — server-only
-    }),
-  ],
-};
-```
-
-> **Security:** use a secret token only in `app.config.server.ts` — it runs server-side only. Use a public (read-only) token in `app.config.ts` since that configuration is also bundled into the browser.
-
-## Content Fetching — `LocalessContentService`
-
-`LocalessContentService` fetches content and, on the server, hydrates it to the browser via `TransferState` — no duplicate network request on hydration, no manual `TransferState` wiring, and (in SSR apps) no browser-side request that would need the secret token. In the browser, a key present in `TransferState` is read once and removed; if it's absent (pure client-side-rendered app, or client-side navigation after hydration) the service falls back to a direct fetch with the configured token. All methods return a `Promise`, so the natural place to call them is a route resolver:
-
-```typescript
-import { inject } from '@angular/core';
-import { ResolveFn } from '@angular/router';
-import { Content, LocalessContentService } from '@localess/angular';
-
-const contentResolver: ResolveFn<Content> = route => {
-  return inject(LocalessContentService).contentBySlug(route.paramMap.get('slug')!, { locale: 'en', resolveReference: true });
-};
-```
-
-```typescript
-@Component({ ... })
-export class PageComponent {
-  content = input.required<Content>(); // bound from resolved route data via withComponentInputBinding()
-}
-```
-
-```html
-<h1>{{ content().data['title'] }}</h1>
-```
-
-`contentBySlug<T>(slug, params?)`, `contentById<T>(id, params?)`, and `links(params?)` all return a `Promise` — call from any `async` context (a resolver, an event handler); wrap in Angular's `resource()` yourself if a component needs reactive re-fetching. The promise rejects with `LocalessApiError` (re-exported from `@localess/angular`) on a non-2xx response.
-
-## `LocalessAssetService`, `LocalessTranslationService`, `LocalessClientService`
-
-```typescript
-import { LocalessAssetService, LocalessClientService, LocalessTranslationService } from '@localess/angular';
-// assetService.link(asset | path, params?) → string
-// assetService.originalLink(asset | path) → string — uploaded bytes, inline, no transform
-// assetService.downloadLink(asset | path) → string — uploaded bytes, attachment, no transform
-// translationService.fetch('en', params?) → Promise<Translations>
-// clientService.getContentBySlug / getContentById / getLinks / getTranslations / assetLink / assetOriginalLink / assetDownloadLink — raw localessClient() calls, no TransferState
-```
-
-`originalLink` and `downloadLink` take no transform params — neither enters the image pipeline, and
-a transform parameter on either route is rejected by the API with a `400`.
-
-**`link(asset)` does not return the uploaded file.** A still raster is re-encoded at its format's
-default quality even with no params, so a bare asset URL is a *rendition* — a q95 camera export
-measured 587 KB and came back 219 KB. `originalLink` is the only way to get the uploaded bytes.
-
-`LocalessClientService` is the single place the package calls `localessClient()`; the other services delegate to it. Prefer `LocalessContentService` for content so SSR hydration applies.
-
-## Component Registry & Dynamic Rendering
-
-Register `_schema` → component mappings, then render content without a hand-written switch over schema types.
-
-```typescript
-import { provideLocaless, withLocalessComponents } from '@localess/angular';
-
-provideLocaless(
-  { origin: '...', spaceId: '...', token: '...' },
-  withLocalessComponents(
-    {
-      hero: HeroSectionComponent, // eager
-      teaser: () => import('./teaser.component').then(m => m.TeaserComponent), // lazy
-    },
-    UnknownBlockComponent // optional fallback for unmatched `_schema` keys
-  )
-);
-```
-
-`provideLocaless()` accepts features as trailing arguments (same pattern as `provideRouter()`). `withLocalessComponents` is the only one today. Besides `LOCALESS_CONFIG` and the services, `provideLocaless()` registers `LocalessComponentResolver` (resolves and caches registry lookups, invoking a lazy loader once per key), `LOCALESS_SYNC_READY` (a `Promise<void>` for the sync script load, which begins once the app is stable), and Angular's `IMAGE_LOADER` (appends `?w=<width>`, plus any `AssetTransformParams` from `[loaderParams]`, to Localess asset URLs for `NgOptimizedImage`; Angular's derived height is never sent). Other options: `version: 'draft'`, `debug`, `enableSync`, `cacheTTL` (seconds, default 300, `false` disables). It throws if `origin`, `spaceId`, or `token` is empty.
-
-```html
-<!-- top-level: renders a full Content response, wires up Visual Editor sync internally -->
-<ll-document [document]="content()" />
-
-<!-- inside a schema component: renders a single nested schema item -->
-<ng-container [llComponent]="data().hero" [links]="links()" [references]="references()" [assets]="assets()" />
-
-<!-- for an array field (e.g. a body field), loop it with @for -->
-@for (item of data().body; track item._id) {
-  <ng-container [llComponent]="item" [links]="links()" [references]="references()" [assets]="assets()" />
-}
-```
-
-`[llComponent]` (`LocalessComponentDirective`; inputs `llComponent`, `links`, `references`, `assets`) resolves an item's `_schema` via the registry and creates the matching component with `ViewContainerRef.createComponent` directly at the `ng-container` anchor — no wrapper element — recreating the component only when its `_schema` changes. Every registered component, including the fallback, must extend `SchemaComponent` — `withLocalessComponents()` types entries as `AnySchemaComponent` (`Type<SchemaComponent<any>>`), so `data`/`links`/`references`/`assets` are always set unconditionally. Unmatched keys log a console error and render the fallback (or nothing). `<ll-document>` (`LocalessDocument`, `document: Content<T>` required input) additionally subscribes to `LocalessSyncService.onDocument` (re-subscribing when `document` changes) so Visual Editor edits replace the rendered data live — only events whose `documentId` matches its `document().id`.
-
-## Components
-
-### Schema Components
-
-`SchemaComponent<T>` is the abstract base class for components that render a Localess content block. It has no template of its own; it declares the signal inputs `data` (`input.required<T>()`), `links`, `references`, `assets`, sets `data-ll-id` / `data-ll-schema` host attributes from `data()`, and offers `assetUrl(asset, params?)` and `findLink(link)` helpers:
-
-```typescript
-import { Component } from '@angular/core';
-import { SchemaComponent } from '@localess/angular';
-
-@Component({
-  selector: 'app-hero',
-  template: `<h1>{{ data().title }}</h1><a [href]="findLink(data().cta)">Go</a>`,
-})
-export class HeroComponent extends SchemaComponent<Hero> {}
-```
-
-Registered components are instantiated by `[llComponent]`; to render one directly, bind the inputs yourself (`Content.data` is optional, so guard it):
-
-```html
-@if (content().data; as data) {
-  <app-hero [data]="data" [links]="content().links" [references]="content().references" [assets]="content().assets" />
-}
-```
-
-### `ContentDirective` and marker directives
-
-`[llContent]` (`ContentDirective`) sets `data-ll-id` and `data-ll-schema` on the host from a `ContentDataSchema` for Visual Editor targeting of non-schema elements. `ContentIdDirective` (`[data-ll-id]`), `ContentSchemaDirective` (`[data-ll-schema]`), and `ContentFieldDirective` (`[data-ll-field]`) are empty marker directives — the attributes themselves are what the Visual Editor reads.
-
-```html
-<div [llContent]="contentData">...</div>
-<p data-ll-field="title">{{ data().title }}</p>
-```
-
-## Pipes
-
-| Pipe (class) | Input | Argument | Output | Description |
-|---|---|---|---|---|
-| `llAsset` (`AssetPipe`) | `ContentAsset` | `AssetTransformParams?` | `string` | Resolves asset to full URL |
-| `llLink` (`LinkPipe`) | `Links` | `ContentLink` | `string` | Resolves link via the links map (`/<fullSlug>`, `/not-found`, or the raw `url`) |
-| `llRichText` (`LocalessRichTextPipe`) | `LocalessRichTextInput` | `LocalessRichTextRenderers<string>?` | `SafeHtml` | Converts Tiptap JSON to sanitizer-trusted HTML, synchronously (built on `@localess/richtext`; optional renderers for per-node overrides) |
-| `llSafeHtml` (`SafeHtmlPipe`) | `string \| null \| undefined` | — | `SafeHtml` | Marks HTML as safe for Angular |
-
-```html
-<img [src]="data().image | llAsset" />
-<a [href]="links() | llLink: data().link">{{ data().label }}</a>
-<div [innerHTML]="data().body | llRichText"></div>
-```
-
-For rich text there is also a component — `<ll-rich-text>` (`LocalessRichText`) renders the field into its host element via `[innerHTML]` and re-renders on signal changes; inputs `content` (required) and `renderers` (optional):
-
-```html
-<ll-rich-text [content]="data().body" />
-<ll-rich-text [content]="data().body" [renderers]="myRenderers" />
-```
-
-A custom `link` renderer receives an already-sanitized `attrs.href`, but a string renderer must still escape what it interpolates: use `escapeAttr` for attribute values and `escapeHtml` for text (both re-exported, with `sanitizeUrl`).
-
-## Asset Transform Parameters
-
-Pipe the `llAsset` pipe with transform params for image resizing:
-
-```html
-<img [src]="data.image | llAsset:{ w: 800, h: 600, f: 'webp', fit: 'inside' }" />
-```
-
-`fit` controls what happens when both `w` and `h` are set — the API default `cover` crops, while
-`inside` shrinks to fit without cropping. See `AssetTransformParams` in
-[docs/client.md](client.md#asset-transform-parameters).
-
-## Visual Editor Sync
-
-Set `enableSync: !environment.production` in `provideLocaless()`. `LocalessSyncService` manages the bridge automatically, and `<ll-document>` already subscribes for you. For custom wiring:
-
-> The sync script load is deferred to `ApplicationRef.whenStable()` via `provideAppInitializer`, rather than started when `provideLocaless()` runs. The script hooks every `[data-ll-id]` element as soon as the editor pongs, and `LocalessComponentDirective` destroys and recreates its server-rendered DOM once `LocalessComponentResolver` resolves the component — so with an eager load, a lazily registered schema whose loader settled during that handshake ended up unhooked and unclickable in the editor for the rest of the session. `LocalessComponentResolver` wraps each lazy loader in a `PendingTasks` task, so `whenStable()` waits for it under zoneless change detection as well as with zone.js (which also makes SSR serialization wait for lazily registered schemas).
-
-```typescript
-import { Content, ContentData, localessSyncEvent, LocalessSyncService } from '@localess/angular';
-
-@Component({ ... })
-export class PageComponent {
-  readonly content = input.required<Content>();
-  liveData = signal<ContentData | undefined>(undefined);
-  readonly lastSaved = localessSyncEvent(['save', 'publish']); // latest event as a signal
-
-  private readonly sync = inject(LocalessSyncService);
-
-  constructor() {
-    // In an injection context, so both are removed when the component is destroyed.
-    // `input` + `change` events for this document only, with the edited data.
-    this.sync.onDocument(this.content().id, data => this.liveData.set(data));
-    this.sync.on(['save', 'publish'], event => console.info(event.type));
-  }
-}
-```
-
-- `enabled()` — `true` only when `enableSync: true`, running in the browser, and inside the Visual Editor iframe.
-- `ready()` — `Promise<void>` resolving once `window.localess` is available (immediately if sync is disabled; never rejects).
-- `on(event | event[], callback, destroyRef?)` — subscribe to any `EventToAppType`: `save`, `publish`, `unpublish`, `pong`, `input`, `change`, `enterSchema`, `hoverSchema`, `leaveSchema`; callback narrowed via `EventToAppOf<T>`. Returns an unsubscribe function. Cleanup is automatic when called in an injection context (the caller's `DestroyRef`); elsewhere pass `destroyRef` or call the returned function.
-- `localessSyncEvent(event | event[])` — standalone function, injection context only: the latest event as a `Signal`, removed with its context.
-- `onChange(callback)` — shorthand for `on(['input', 'change'], callback)`.
-- `onDocument(documentId, callback, destroyRef?)` — `input`/`change` for one document only (`event.documentId === documentId`); calls `callback(data, event)` with the edited content data. Same return and cleanup as `on`. A subscriber that attaches after the document was already edited is called once straight away with the latest edit (recorded by `provideLocaless` from the moment the sync script loads), so a component that mounts late still shows what the editor shows.
-
-`on`/`onChange`/`onDocument` are no-ops when `enabled()` is false and wait for `ready()` internally. `on`/`onChange` don't filter by document — use `onDocument` for one document's edits.
-
-## Rendering Modes
-
-`@localess/angular` works under every Angular rendering mode — CSR, SSR, and SSG — with the same `provideLocaless()` setup. Two playgrounds cover the server-rendered and fully static ends:
-
-| Playground | Tooling | Output |
-| --- | --- | --- |
-| `playgrounds/angular-ssr` | Angular CLI, `outputMode: "server"` | `browser/` + a Node/Express `server/` bundle |
-| `playgrounds/angular-static` | Angular CLI, `outputMode: "static"` | `browser/` only — deployable to any static file host |
-| `playgrounds/analog` | AnalogJS (Vite + Nitro) | `dist/analog/public` + Nitro server in `dist/analog/server` |
-| `playgrounds/analog-static` | AnalogJS, `static: true` | `dist/analog/public` only |
-
-### Prerendering (SSG)
-
-With `outputMode: "static"` there is no request-time server, so every navigable URL must be enumerated at build time. `getPrerenderParams()` runs inside the injector context, so it can fetch the space's documents through `LocalessContentService`:
-
-```ts
-export const serverRoutes: ServerRoute[] = [
-  {
-    path: '**',
-    renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Client,
-    async getPrerenderParams() {
-      const links = await inject(LocalessContentService).links({ kind: 'DOCUMENT' });
-      return Object.values(links).map(link => ({ '**': link.fullSlug }));
-    },
-  },
-];
-```
-
-`PrerenderFallback.Client` renders documents added after the build client-side via `index.csr.html`, instead of 404ing. Keep `server: "src/main.server.ts"` in `angular.json` — it drives prerendering — and drop `ssr.entry`.
-
-### AnalogJS
-
-`@localess/angular` works unchanged under [AnalogJS](https://analogjs.org), which builds with Vite and Nitro instead of the Angular CLI. Two details differ from a CLI app:
-
-- **Module resolution.** Analog needs `ssr.noExternal: ['@localess/angular']` in `vite.config.ts` so the package's FESM2022 bundle is bundled rather than treated as an external CommonJS dependency.
-- **Catch-all resolvers read `state.url`.** For Analog's file-based catch-all route (`[...slug].page.ts`), `ActivatedRouteSnapshot.url` and `.params` are empty — take the segments from the `RouterStateSnapshot` instead.
-
-For static Analog builds, route enumeration moves into `vite.config.ts`, which runs in plain Node with no Angular injector — so it uses `localessClient` from `@localess/client` rather than `LocalessContentService`:
-
-```ts
-analog({
-  static: true,
-  prerender: {
-    routes: async () => {
-      const links = await localessClient(connection).getLinks({ kind: 'DOCUMENT' });
-      return Object.values(links).map(link => `/${link.fullSlug}`);
-    },
-  },
-})
-```
-
-Visual Editor sync still works on a static host: Angular ships a live application, so prerendered HTML hydrates and then responds to editor events normally. The token reaches the browser in this mode, so it must be a **public** (read-only) token.
-
-## Full Export Surface
-
-`src/public-api.ts` exports: `LocalessDocument`, `LocalessRichText`, `SchemaComponent`, `ContentDirective`, `ContentIdDirective`, `ContentSchemaDirective`, `ContentFieldDirective`, `LocalessComponentDirective`, `provideLocaless`, `LocalessOptions`, `withLocalessComponents`, `isComponentLoader`, `LocalessComponentsMap`, `LocalessComponentLoader`, `AnySchemaComponent`, `LOCALESS_COMPONENTS`, `LOCALESS_FALLBACK_COMPONENT`, `LOCALESS_CONFIG`, `LocalessConfig`, `defaultConfig`, `LOCALESS_SYNC_READY`, `AssetPipe`, `LinkPipe`, `LocalessRichTextPipe` (plus `escapeHtml`, `escapeAttr`, `sanitizeUrl` re-exported from `@localess/richtext` alongside it), `SafeHtmlPipe`, `LocalessAssetService`, `LocalessClientService`, `LocalessComponentResolver`, `LocalessContentService`, `LocalessSyncService`, `LocalessTranslationService`, the `models` barrel (type-only re-exports from `@localess/model`, `@localess/client`, `@localess/live-preview`, `@localess/richtext`), the `utils` barrel (`buildAssetQueryString`, `findLink` from `@localess/client`; `isBrowser`, `isIframe`, `loadLocalessSync` from `@localess/live-preview`), and `export * from '@localess/client'` (so `LocalessApiError`, `localessClient`, etc. are available from `@localess/angular`).
-
-## Build Requirement
-
-`@localess/angular` uses ng-packagr (Angular CLI), not Vite. Run before starting the playground:
-
-```bash
-npm run build:angular   # from monorepo root
-```
-
-## Common Mistakes
-
-- **Not building before running the playground.** `playgrounds/angular-ssr` and `playgrounds/angular-static` read from `packages/angular/dist/`. Run `npm run build:angular` first.
-- **Enabling sync in production.** `enableSync: !environment.production` — the sync script is only useful inside the Localess editor iframe.
-- **Piping `llRichText` through `| async` or `| llSafeHtml`.** It is synchronous and already returns `SafeHtml` — bind `data.body | llRichText` directly to `[innerHTML]`.
-- **Using a secret token in `app.config.ts`.** That configuration ships to the browser bundle — only use a public (read-only) token there. Keep the secret token in `app.config.server.ts`.
-- **Prerendering a wildcard route without `getPrerenderParams`.** Under `outputMode: "static"` a bare `path: '**'` prerenders nothing useful — enumerate the locale/slug combinations from `LocalessContentService.links()`.
+| Playground                | Tooling                             | Output                                                          |
+| ------------------------- | ----------------------------------- | --------------------------------------------------------------- |
+| `playgrounds/angular-ssr` | Angular CLI, `outputMode: "server"` | `browser/` and a Node/Express `server/` bundle                  |
+| `playgrounds/angular-ssg` | Angular CLI, `outputMode: "static"` | `browser/` only                                                 |
+| `playgrounds/angular-spa` | Angular CLI, no SSR, no `zone.js`   | `browser/` only, with a Public token in it                      |
+| `playgrounds/analog-ssr`  | AnalogJS (Vite and Nitro)           | `dist/analog/public` and a Nitro server in `dist/analog/server` |
+| `playgrounds/analog-ssg`  | AnalogJS, `static: true`            | `dist/analog/public` only                                       |
+| `playgrounds/analog-spa`  | AnalogJS, `ssr: false`, no Nitro    | `dist` only, with a Public token in it                          |
+
+`npm run start:angular-ssr`, `start:angular-ssg`, `start:angular-spa`, `start:analog-ssr`, `start:analog-ssg` and `start:analog-spa` run
+them. The Analog playgrounds alias `@localess/angular` to `packages/angular/dist` in `vite.config.ts`; an app installing from npm needs no
+alias.
+
+## Source layout
+
+| Path                         | What it is                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `src/public-api.ts`          | The entry point; re-exports all of `@localess/client` and every `@localess/model` type                           |
+| `src/localess.providers.ts`  | `provideLocaless()` (the providers, the `IMAGE_LOADER`, the deferred sync load) and `provideLocalessClient()`    |
+| `src/localess.config.ts`     | `LOCALESS_CONFIG`, `LOCALESS_CLIENT_CONFIG`, `LOCALESS_SYNC_READY`, `LOCALESS_LATEST_EDITS`                      |
+| `src/localess.components.ts` | `withLocalessComponents()`, the registry tokens and types                                                        |
+| `src/services/`              | `LocalessClientService` (the one `localessClient()` call), content, translation, asset, sync, component resolver |
+| `src/components/`            | `SchemaComponent`, `LocalessDocument`, `LocalessRichText`                                                        |
+| `src/directives/`            | `[llComponent]`, `[llContent]` and the marker directives                                                         |
+| `src/pipes/`                 | `llAsset`, `llLink`, `llRichText`, `llSafeHtml`                                                                  |
+| `src/models/`, `src/utils/`  | The type and function boundaries to the root packages (CLAUDE.md rule 7)                                         |
+
+Import boundaries and the step-by-step for adding a component, directive, pipe, service or option are in
+[`packages/angular/CONTRIBUTING.md`](../packages/angular/CONTRIBUTING.md).
+
+## Design decisions
+
+- **Rendering and fetching are two providers** (ADR 001). `provideLocaless()` takes no token, `provideLocalessClient()` does, and reads the
+  space from `LOCALESS_CONFIG`. With server rendering, the client is in `app.config.server.ts` alone, so the browser has none:
+  `LocalessClientService` injects without one and rejects each fetch, since the services must still inject there.
+- **Without a client, the browser reads the next page's content from the next page** (`LocalessPageState`). Angular runs resolvers in the
+  browser on a `routerLink` navigation and has no data request of its own, as Next.js, Nuxt and SvelteKit do. But each page it renders
+  carries the server's `TransferState` in `<script id="ng-state">`, so the browser requests that page from the site and reads the value
+  under the same key. It works for a server and for prerendered files, with the Angular CLI and Analog, with no endpoint in the app, and
+  shows drafts where the server does. The cost is a whole page per navigation, instead of its data alone.
+  - The URL is that of the router's current navigation, since the address bar changes only once resolvers are done; between navigations it
+    is the address. That is why `@angular/router` is a peer dependency. It is injected on the first read, so an app without routes does not
+    create it.
+  - One request per navigation, by its id: a page read again later is requested again. A `5xx` or a failed request is not kept.
+  - The state is found with a regular expression, not `DOMParser`, whose `parseFromString` a Trusted Types policy blocks. Angular escapes
+    every `<` in it.
+  - A page's `404` rejects as a `LocalessApiError`, so an app handles a missing document in one way.
+- **Asset URLs need no client.** `LocalessAssetService`, the `llAsset` pipe, `SchemaComponent.assetUrl()` and rich text images build them
+  with `localessAssets()` from `@localess/client`, so they work in a browser without a token.
+- **One client per `provideLocalessClient()` call per server process.** Angular bootstraps a new application, with a new injector, for every
+  request and prerendered page, so a client created per `LocalessClientService` cached nothing between requests: Angular SSR made about
+  twice the requests of the other frameworks. On the server, `LocalessClientService` takes the client from a `WeakMap` keyed by the
+  `LOCALESS_CONFIG` and `LOCALESS_CLIENT_CONFIG` objects, which the two providers build once when the configuration files load. No token is
+  part of a key, and a config built per request gets its own client, collected with it. The browser keeps one client per app, so TestBed
+  tests do not share a cache.
+- **Fetches run outside the Angular zone, in a `PendingTasks` task** (`LocalessClientService.run()`). Inside the zone, Node's `fetch` left a
+  3-second timer behind each response, and SSR waits for the zone to be stable, so every server-rendered or prerendered page took about 3
+  seconds more. The task keeps SSR waiting for the fetch, with zone.js or without it, and is removed in a `setTimeout`, after the caller's
+  continuation has written `TransferState` or set its signal.
+- **`TransferState` in `LocalessContentService` and `LocalessTranslationService`, not in `LocalessClientService`.** Both go through
+  `injectLoader()` in `src/services/transfer-state.ts`. The server writes each result under a key built from the method and all its
+  arguments (`stateKey`: the slug or id, then the params with `undefined` and `signal` dropped and keys sorted), so one slug in two locales
+  is two values. Only the browser reads a key, once, and removes it, so later navigations load it again; the server never reads one, and
+  relies on the client's cache for repeated reads. Translations use the same key, `['translations', locale]` and the params.
+- **The sync script loads after `ApplicationRef.whenStable()`**, through `provideAppInitializer`, never at bootstrap. The script of Localess
+  5 also watches for `[data-ll-id]` elements that appear later; before that, `[llComponent]` recreating server-rendered DOM once a lazy
+  loader resolved left late-rendered blocks unclickable. `LocalessComponentResolver` wraps each lazy loader in a `PendingTasks` task, so
+  `whenStable()` waits for it under zoneless change detection too, and SSR serialization waits for lazily registered components.
+- **`LOCALESS_LATEST_EDITS` replays the latest edit to a late `onDocument` subscriber**: the editor sends its state as a `change` when the
+  preview connects, often before a lazily loaded document subscribes. `provideLocaless()` records edits from the moment the script loads,
+  and clears them on `pong` (a new connection).
+- **`[llComponent]` sets `locale` only on a component that declares it** (`reflectComponentType`), because `setInput` throws on an unknown
+  input and components written before `locale` existed must keep rendering.
+- **The `IMAGE_LOADER` rewrites only Localess asset URLs**, matched on the origin with trailing slashes stripped (as `@localess/client`
+  builds them), under `/api/cdn/v1/` and the pre-5.0 `/api/v1/` alias. It sends Angular's width, never its derived height, which would
+  switch the API to a crop.
+- **`ll-rich-text` renders Angular elements, not `[innerHTML]`** (since 5.0.0), so `components` takes Angular components and hydration keeps
+  the server's DOM, which `innerHTML` rebuilt. `buildRichTextTree` from `@localess/richtext` decides what to render. Measured on 300
+  paragraphs with bold text and a link: 38 KB of HTML against 31 KB (2.4 against 2.1 KB gzipped), 32 ms to start against 17. The
+  `llRichText` pipe still returns HTML. How it is built: [`packages/angular/CONTRIBUTING.md`](../packages/angular/CONTRIBUTING.md).
+- **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
+  4.x.

@@ -1,0 +1,29 @@
+---
+import type { LocalessAstroRichTextComponents, LocalessRichTextAttributes, LocalessRichTextInput } from '@localess/astro';
+import LocalessRichText from '@localess/astro/LocalessRichText.astro';
+import { headingId } from '../../shared/utils/rich-text';
+import CodeBlock from './CodeBlock.astro';
+import RichTextLink from './RichTextLink.astro';
+
+/** Rich text as this site shows it, from a rich text field or parsed markdown: one place for its overrides. */
+export interface Props {
+  content: LocalessRichTextInput;
+}
+
+const { content } = Astro.props;
+
+/** What renders with a component of this app, instead of the default element. */
+const components: LocalessAstroRichTextComponents = {
+  link: RichTextLink,
+  codeBlock: CodeBlock,
+};
+
+/** What keeps the default element, with attributes added. */
+const attributes: LocalessRichTextAttributes = {
+  heading: ({ text }) => ({ id: headingId(text) }),
+  h1: { class: 'text-teal-600 dark:text-teal-400' },
+  blockquote: { class: 'border-teal-500' },
+};
+---
+
+<LocalessRichText content={content} components={components} attributes={attributes} />

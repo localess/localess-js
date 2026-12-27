@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMarkTree } from './marks';
+import { buildMarkTree } from './marks.js';
 
 const bold = { type: 'bold' } as const;
 const italic = { type: 'italic' } as const;
@@ -8,6 +8,14 @@ const link = { type: 'link', attrs: { href: 'https://x.com' } } as const;
 const otherLink = { type: 'link', attrs: { href: 'https://y.com' } } as const;
 
 describe('buildMarkTree', () => {
+  it('reads a text that is not a string as empty, and drops marks that are not marks', () => {
+    expect(buildMarkTree([{ text: undefined as any }])).toEqual([{ kind: 'text', text: '' }]);
+    expect(buildMarkTree([{ text: 'a', marks: [null, { type: 'bold' }] as any }])).toEqual([
+      { kind: 'mark', mark: { type: 'bold' }, children: [{ kind: 'text', text: 'a' }] },
+    ]);
+    expect(buildMarkTree([{ text: 'a', marks: 'bold' as any }])).toEqual([{ kind: 'text', text: 'a' }]);
+  });
+
   it('returns bare text segments for unmarked text', () => {
     expect(buildMarkTree([{ text: 'a' }, { text: 'b' }])).toEqual([
       { kind: 'text', text: 'a' },
@@ -69,5 +77,35 @@ describe('buildMarkTree', () => {
       { kind: 'mark', mark: bold, children: [{ kind: 'text', text: 'a' }] },
       { kind: 'mark', mark: italic, children: [{ kind: 'text', text: 'b' }] },
     ]);
+  });
+
+  it('keeps the text of a link without a usable href, not the link', () => {
+    const blocked = (href: any) => buildMarkTree([{ text: 'a', marks: [{ type: 'link', attrs: { href } }, bold] }]);
+    for (const href of ['java\tscript:alert(1)', '', null, undefined]) {
+      expect(blocked(href)).toEqual([{ kind: 'mark', mark: bold, children: [{ kind: 'text', text: 'a' }] }]);
+    }
+    expect(buildMarkTree([{ text: 'a', marks: [{ type: 'link' }] as any }])).toEqual([{ kind: 'text', text: 'a' }]);
+  });
+});
+
+describe('buildMarkTree with nodes other than text', () => {
+  it('folds an image and a line break into the marks around them, without their own', () => {
+    const run = [
+      { type: 'text' as const, text: 'a', marks: [bold] },
+      { type: 'image' as const, attrs: { src: '/a.png' }, marks: [bold] },
+      { type: 'hardBreak' as const },
+    ];
+    expect(buildMarkTree(run)).toEqual([
+      {
+        kind: 'mark',
+        mark: bold,
+        children: [
+          { kind: 'text', text: 'a' },
+          { kind: 'node', node: { type: 'image', attrs: { src: '/a.png' } } },
+        ],
+      },
+      { kind: 'node', node: { type: 'hardBreak' } },
+    ]);
+    expect(run[1].marks).toEqual([bold]);
   });
 });

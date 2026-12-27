@@ -1,2 +1,2 @@
-export * from './asset.util';
-export * from './link.util';
+export * from './asset.util.js';
+export { findAsset, findLink, findReference } from '@localess/model';

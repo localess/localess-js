@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['tableHeader'];
+
+const { align, colspan, rowspan } = Astro.props;
+---
+
+<th data-override="tableHeader" {align} {colspan} {rowspan} scope="col" class="text-teal-600"><slot /></th>

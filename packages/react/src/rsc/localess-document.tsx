@@ -1,11 +1,12 @@
+import type { Content, ContentData } from '@localess/model';
 import { forwardRef } from 'react';
 
-import { FONT_BOLD, FONT_NORMAL } from '../console';
-import { getOrigin, isSyncConfigured, isSyncDebug } from '../core/client';
-import { LocalessComponent } from '../core/components';
-import { Content, ContentData } from '../core/models';
-import { consumeLiveEdit, markLiveEditable } from './live-edit-cache';
-import { LiveEditListener } from './live-edit-listener';
+import { FONT_BOLD, FONT_NORMAL } from '../console.js';
+import { getOrigin, isSyncConfigured, isSyncDebug } from '../core/client.js';
+import { LocalessComponent } from '../core/components/index.js';
+import { applyLiveEdit } from '../core/utils/index.js';
+import { consumeLiveEdit, markLiveEditable } from './live-edit-cache.js';
+import { LiveEditListener } from './live-edit-listener.js';
 
 export type LocalessDocumentProps<T extends ContentData = ContentData> = {
   document: Content<T>;
@@ -14,7 +15,8 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
 /**
  * Primary `/rsc` `LocalessDocument` — a Server Component (no `'use client'`). Renders
  * `LocalessComponent` server-side using the server's own component registry, overlaying
- * any pending Visual Editor edit found in the live-edit cache. Live sync is driven by a
+ * any pending Visual Editor edit found in the live-edit cache, with the links, references and
+ * assets it points to when the document was fetched with them. Live sync is driven by a
  * Server Action (see {@link LiveEditListener}), not client-side re-render — no
  * client-side component registry is ever needed for this path.
  *
@@ -24,9 +26,10 @@ export type LocalessDocumentProps<T extends ContentData = ContentData> = {
  *
  * @example
  * ```tsx
- * import { getLocalessClient, LocalessDocument } from '@localess/react/rsc';
+ * import { LocalessDocument } from '@localess/react/rsc';
+ * import { client } from '@/lib/localess';
  *
- * const content = await getLocalessClient().getContentBySlug('home', { locale });
+ * const content = await client.getContentBySlug('home', { locale });
  * return <LocalessDocument document={content} />;
  * ```
  */
@@ -44,12 +47,19 @@ export const LocalessDocument = forwardRef<HTMLElement, LocalessDocumentProps>((
   if (enableSync) {
     markLiveEditable(document.id);
   }
-  const liveData = enableSync ? (consumeLiveEdit(document.id) as ContentData | undefined) : undefined;
-  const data = liveData ?? document.data;
+  const edit = enableSync ? consumeLiveEdit(document.id) : undefined;
+  const content = edit ? applyLiveEdit(document, edit) : document;
 
   return (
     <>
-      <LocalessComponent ref={ref} data={data} assets={document.assets} links={document.links} references={document.references} />
+      <LocalessComponent
+        ref={ref}
+        data={edit?.data ?? document.data}
+        assets={content.assets}
+        links={content.links}
+        references={content.references}
+        locale={content.locale}
+      />
       <LiveEditListener id={document.id} origin={getOrigin()} enableSync={enableSync} debug={isSyncDebug()} />
     </>
   );

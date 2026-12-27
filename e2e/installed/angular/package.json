@@ -1,0 +1,29 @@
+{
+  "name": "installed-angular",
+  "private": true,
+  "scripts": {
+    "build": "ng build --define \"LOCALESS_ORIGIN='$LOCALESS_ORIGIN'\" --define \"LOCALESS_SPACE_ID='$LOCALESS_SPACE_ID'\"",
+    "start": "node dist/app/server/server.mjs"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@angular/ssr": "^22.3.2",
+    "@localess/angular": "*",
+    "express": "^5.1.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}

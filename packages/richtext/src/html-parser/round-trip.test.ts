@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderRichTextToHtml } from '../render-html';
-import { richTextFixtures } from '../test-utils/fixtures';
-import { parseHtmlToRichText } from './index';
+import { renderRichTextToHtml } from '../render-html.js';
+import { richTextFixtures } from '../test-utils/fixtures.js';
+import { parseHtmlToRichText } from './index.js';
 
 /**
  * The strongest correctness signal available: every fixture already backs the

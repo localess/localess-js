@@ -1,46 +1,56 @@
-import type { ComponentNamingStrategy } from '@localess/client';
 import type { Plugin } from 'vite';
 
-import { vitePluginLocalessComponents } from './vite-plugin-localess-components';
-import { type LocalessInitOptions, vitePluginLocalessInit } from './vite-plugin-localess-init';
+import { vitePluginLocalessComponents } from './vite-plugin-localess-components.js';
+import { vitePluginLocalessConfigMessage } from './vite-plugin-localess-config-message.js';
+import { type LocalessInitOptions, vitePluginLocalessInit } from './vite-plugin-localess-init.js';
 
 export interface LocalessOptions extends LocalessInitOptions {
   /**
-   * Directory globbed for `.tsx`/`.jsx` components, each registered under its
-   * filename verbatim.
+   * Folder, from the project root, whose `.tsx` and `.jsx` files are registered as schema components, subfolders
+   * included; `*.test.*`, `*.spec.*` and `*.stories.*` files are skipped. A file serves the schema whose name
+   * (`schemaTypeName`) its file name gives: `hero-banner.tsx` and `HeroBanner.tsx` both serve `hero-banner` and
+   * `HeroBanner`. It is registered with its default export, else its export of that name (`HeroBanner`).
    *
-   * @default 'src'
+   * Unset, no folder is read: only {@link LocalessOptions.components} registers components.
    */
   componentsDir?: string;
   /**
-   * Explicit schema-key to path overrides, relative to `componentsDir`. Suffix
-   * a path with `#ExportName` for a named export. These win on key collision.
+   * Schema id to the path of its component, relative to `componentsDir`, or to the project root without one. Suffix a
+   * path with `#ExportName` for a named export. An entry always wins over a file found in `componentsDir`, and a path
+   * that does not resolve fails the build.
    */
   components?: Record<string, string>;
   /**
-   * How a content `_schema` key is matched to a component discovered under
-   * `componentsDir`.
+   * What a block renders when its schema has no component, such as a schema added in Localess after the
+   * site was built:
    *
-   * This is a discovery concern, so it lives here rather than on
-   * `localessInit()`: filenames follow a React convention while schema names are
-   * chosen in Localess, and only auto-discovery has to reconcile the two. The
-   * generated registry resolves keys itself, so nothing is added to the core
-   * API — a hand-written `components` map keeps plain exact matching.
+   * - **a path**: the component in that file, with the same props as a schema component (`data`, `links`, `references`,
+   *   `assets` and `locale`). Written as in {@link LocalessOptions.components}: relative to `componentsDir`, or to the
+   *   project root without one, with `#ExportName` for a named export. The build fails when it does not resolve;
+   * - **`false`**: nothing, and no warning is logged;
+   * - **not set**: a message naming the schema, also logged as a warning.
    *
-   * @default 'exact'
+   * The file is not registered for a schema, even inside `componentsDir`.
+   *
+   * @example
+   * ```ts
+   * localess({ componentsDir: 'src/components/localess', fallbackComponent: 'Fallback.tsx' });
+   * ```
    */
-  componentNaming?: ComponentNamingStrategy;
+  fallbackComponent?: string | false;
 }
 
 /**
  * The `localess()` Vite plugin for React SSR frameworks (TanStack Start,
  * React Router v7 framework mode, Remix Vite). Add it to `vite.config.ts`'s
- * `plugins` array to replace hand-written, duplicated `localessInit()` calls
+ * `plugins` array to replace hand-written, duplicated `defineLocaless()` calls
  * across your server and client module graphs.
  *
- * KNOWN GAP: `token` is currently shipped to the browser bundle as well as
- * the SSR graph — see the warning on {@link vitePluginLocalessInit}. Treat
- * `token` as public until a scoped/public-token mechanism replaces this.
+ * It takes no token: its options reach the browser bundle. Fetch with a `localessClient()` of your own, in a file only
+ * the server loads.
+ *
+ * A missing `origin` or `spaceId` fails when `virtual:localess` is built or first served, not here: tools that only load
+ * the Vite config, such as Vitest, run without the environment variables too.
  *
  * @example
  * ```ts
@@ -53,7 +63,6 @@ export interface LocalessOptions extends LocalessInitOptions {
  *     localess({
  *       origin: process.env.LOCALESS_ORIGIN!,
  *       spaceId: process.env.LOCALESS_SPACE_ID!,
- *       token: process.env.LOCALESS_TOKEN!, // shipped to SSR graph AND the browser bundle
  *       enableSync: true,
  *       componentsDir: 'src/components/localess',
  *     }),
@@ -62,11 +71,11 @@ export interface LocalessOptions extends LocalessInitOptions {
  * ```
  */
 export function localess(options: LocalessOptions): Plugin[] {
-  if (!options.origin || !options.spaceId || !options.token) {
-    throw new Error('[@localess/react/vite] localess() requires "origin", "spaceId", and "token".');
-  }
+  const { componentsDir, components, fallbackComponent, ...initOptions } = options;
 
-  const { componentsDir = 'src', components = {}, componentNaming = 'exact', ...initOptions } = options;
-
-  return [vitePluginLocalessComponents(componentsDir, components, componentNaming), vitePluginLocalessInit(initOptions)];
+  return [
+    vitePluginLocalessComponents({ componentsDir, components, fallbackComponent }),
+    vitePluginLocalessInit(initOptions),
+    vitePluginLocalessConfigMessage(options),
+  ];
 }

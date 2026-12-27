@@ -1,8 +1,9 @@
-import { version } from '../package.json';
-import { ICache, NoCache, TTLCache } from './cache';
-import { localessCacheTags, LocalessCacheTarget } from './cache-tags';
-import { AssetTransformParams, Content, ContentAsset, ContentData, Links, Translations } from './models';
-import { buildAssetQueryString } from './utils';
+import type { Content, ContentData, Links, Translations } from '@localess/model';
+
+import { ICache, NoCache, TTLCache } from './cache.js';
+import { localessCacheTags, LocalessCacheTarget } from './cache-tags.js';
+import { localessTokenProblem, localessTokenType } from './token.js';
+import { type LocalessAssets, localessAssets } from './utils/index.js';
 
 const RESET = '\x1b[0m';
 const FG_BLUE = '\x1b[34m';
@@ -11,7 +12,7 @@ export type LocalessClientOptions = {
   /**
    * A fully qualified domain name with protocol (http/https) and port.
    *
-   * Example: https://my-localess.web.app
+   * Example: https://cms.example.com
    */
   origin: string;
   /**
@@ -19,11 +20,21 @@ export type LocalessClientOptions = {
    */
   spaceId: string;
   /**
-   * Localess API token can be found in the Localess Space settings
+   * Localess API token, from Settings → Access Tokens: a Public token (`pub_…`) reads published content, a Preview token (`prv_…`)
+   * drafts too. Every visitor can read a token that is in browser code, so only a Public token works there. `localessClient()` throws
+   * for a Preview token in a browser, a Management token (`mgt_…`), a value without a prefix, or a Public token with
+   * `version: 'draft'` (see {@link localessTokenProblem}).
    */
   token: string;
   /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft
+   * Accepts a Preview token in a browser, with a warning in its console instead of the error. Everyone who can open the site can read
+   * the token, and every draft of the space with it: set it only on a site that only editors can open, such as one behind a login.
+   *
+   * @default false
+   */
+  dangerouslyAllowPreviewTokenInBrowser?: boolean;
+  /**
+   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft, which needs a Preview token
    */
   version?: 'draft';
   /**
@@ -79,10 +90,10 @@ export type LocalessClientOptions = {
    * Methods may return promises, so a Redis- or KV-backed cache works without wrapping.
    *
    * Cache keys exclude the token, so **one cache instance shared between two clients is shared
-   * across their tokens**. That is safe for tokens with equal permissions — the API returns the
-   * same bytes for a given key, and draft-ness is part of the key via `version`. Do **not** share
-   * one instance between tokens with *different* permissions: a token lacking `CONTENT_DRAFT` would
-   * get a hit on a draft entry another client stored, instead of the `403` the API would return.
+   * across their tokens**. That is safe for tokens of the same type — the API returns the same
+   * bytes for a given key, and draft-ness is part of the key via `version`. Do **not** share one
+   * instance between a Public and a Preview token: the Public token's client would get a hit on a
+   * draft entry the Preview token's client stored, instead of the `403` the API would return.
    */
   cache?: ICache<unknown>;
   /**
@@ -144,12 +155,26 @@ export type LocalessRetryOptions = {
   retryStatuses?: number[];
 };
 
+/**
+ * Which version of content to read: `'published'`, what visitors see (the API's default), or `'draft'`, the latest
+ * edit, which needs a Preview token.
+ */
+export type ContentVersion = 'draft' | 'published';
+
 export type LinksFetchParams = {
   /**
-   * Content Kind. FOLDER or DOCUMENT. If not provided, it will return all.
-   * @example 'DOCUMENT'
+   * Links version to fetch: 'published' or 'draft' for every document. Overrides the version set in the client
+   * options either way, so a draft client can ask for the published list; leave empty for the client's version.
+   *
+   * The published list (the default) has every folder and the **published** documents only; the draft list has
+   * every folder and document, published or not, and needs a Preview token.
    */
-  kind?: 'DOCUMENT' | 'FOLDER';
+  version?: ContentVersion;
+  /**
+   * Content Kind. `folder` or `document`. If not provided, it will return all.
+   * @example 'document'
+   */
+  kind?: 'document' | 'folder';
   /**
    * Content parent slug.
    * @example 'legal/policy'
@@ -175,10 +200,10 @@ export type LinksFetchParams = {
 
 export type TranslationFetchParams = {
   /**
-   * Translation version to fetch, leave empty for 'published' or 'draft' for the latest draft.
-   * Overrides the version set in the client options.
+   * Translation version to fetch: 'published' or 'draft' for the latest draft. Overrides the version set in the
+   * client options either way; leave empty for the client's version.
    */
-  version?: 'draft';
+  version?: ContentVersion;
   /**
    * Framework `fetch` options for this request, shallow-merged over the client's own
    * {@link LocalessClientOptions.fetchInit}. Setting either field bypasses the client's cache.
@@ -194,12 +219,13 @@ export type TranslationFetchParams = {
 
 export type ContentFetchParams = {
   /**
-   * Content version to fetch, leave empty for 'published' or 'draft' for the latest draft.
-   * Overrides the version set in the client options.
+   * Content version to fetch: 'published' or 'draft' for the latest draft. Overrides the version set in the client
+   * options either way, so a draft client (a preview site) can read what visitors see; leave empty for the client's
+   * version.
    */
-  version?: 'draft';
+  version?: ContentVersion;
   /**
-   * Locale identifier (ISO 639-1) to fetch content in, leave empty for default locale.
+   * A locale id of the space, such as `en` or `pt-BR`; leave empty for the default locale.
    *
    * Example: en
    */
@@ -212,7 +238,7 @@ export type ContentFetchParams = {
    * top-level document, so although `References` values are typed as `Content`, those three fields
    * are always `undefined` here.
    *
-   * **One level only.** To follow a reference further, read the `uri` from the `REFERENCE` field
+   * **One level only.** To follow a reference further, read the `uri` from the `reference` field
    * value in `data` and look it up — or fetch it yourself if it is not in the map:
    *
    * ```ts
@@ -269,7 +295,7 @@ export type ContentFetchParams = {
   signal?: AbortSignal;
 };
 
-export interface LocalessClient {
+export interface LocalessClient extends LocalessAssets {
   /**
    * Get all links
    * @param params{LinksFetchParams} - Fetch parameters
@@ -298,48 +324,28 @@ export interface LocalessClient {
 
   /**
    * Get translations for the given locale
-   * @param locale{string} - Locale identifier (ISO 639-1)
+   * @param locale{string} - A locale id of the space, such as `en` or `pt-BR`
    * @param params{TranslationFetchParams} - Fetch parameters
    * @throws {LocalessApiError} When the API responds with a non-2xx status code.
    */
   getTranslations(locale: string, params?: TranslationFetchParams): Promise<Translations>;
 
   syncScriptUrl(): string;
-
-  assetLink(asset: ContentAsset | string, params?: AssetTransformParams): string;
-
-  /**
-   * URL for the stored bytes of an asset exactly as uploaded, served inline.
-   *
-   * {@link LocalessClient.assetLink} does **not** return these: a still raster is re-encoded at
-   * its format's default quality even with no transform parameters, so a bare asset URL is a
-   * rendition. This is the only way to retrieve the original file — archival, print, downstream
-   * processing.
-   *
-   * Takes no transform parameters; passing one is rejected by the API with a `400`.
-   * @param asset{ContentAsset | string} - Asset object or its uri
-   */
-  assetOriginalLink(asset: ContentAsset | string): string;
-
-  /**
-   * URL for the stored bytes of an asset, served as an attachment so the browser saves
-   * rather than displays them.
-   *
-   * A non-ASCII asset name is carried in an RFC 5987 `filename*` parameter with an
-   * ASCII-safe fallback, so an asset named in Cyrillic or CJK downloads under its real name.
-   *
-   * Replaces `assetLink(asset, { download: true })`, removed in v4.
-   * @param asset{ContentAsset | string} - Asset object or its uri
-   */
-  assetDownloadLink(asset: ContentAsset | string): string;
 }
 
-const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
+/** The prefix of every line the client prints, coloured in a terminal only. */
+function logGroup(): string {
+  return supportsColor() ? `${FG_BLUE}[Localess:Client]${RESET}` : '[Localess:Client]';
+}
 
 const NETWORK_ERROR_HINT = 'Check that the origin is correct, reachable from this environment, and not blocked by a firewall or proxy.';
+const ABORTED_HINT = 'Its `signal` was aborted by the caller; nothing failed.';
+const NOT_JSON_HINT =
+  'The response was not JSON, so it did not come from the Localess API. Check that `origin` is the address of your Localess instance (not your site, or a proxy that answers with a page). The text received is in `error.body`.';
 
 /**
- * Error thrown when the Localess API responds with a non-2xx status code.
+ * Error thrown when the Localess API responds with a non-2xx status code, or with a body that is not JSON
+ * (`body` then holds the text received).
  */
 export class LocalessApiError extends Error {
   constructor(
@@ -359,7 +365,8 @@ export class LocalessApiError extends Error {
 /**
  * Error thrown when a request to the Localess API fails before a response is received
  * (DNS failure, connection refused, TLS error, etc.) — as opposed to {@link LocalessApiError},
- * which is for a received non-2xx HTTP response.
+ * which is for a received non-2xx HTTP response. Also thrown when the caller cancels the request through its
+ * `signal`: `aborted` is then `true`, nothing failed, and no error box is printed.
  */
 export class LocalessNetworkError extends Error {
   constructor(
@@ -368,9 +375,16 @@ export class LocalessNetworkError extends Error {
     public readonly hint: string,
     cause: unknown,
     /** How many requests were issued before giving up. `1` when the failure was not retried. */
-    public readonly attempts: number = 1
+    public readonly attempts: number = 1,
+    /** `true` when the caller's `signal` cancelled the request, `false` when the request failed. */
+    public readonly aborted: boolean = false
   ) {
-    super(`Could not reach the Localess API at ${origin}. ${hint}`, { cause });
+    super(
+      aborted
+        ? `The request to the Localess API at ${origin} was aborted. ${hint}`
+        : `Could not reach the Localess API at ${origin}. ${hint}`,
+      { cause }
+    );
     this.name = 'LocalessNetworkError';
   }
 }
@@ -386,8 +400,21 @@ const DEFAULT_TIMEOUT_MS = 15_000;
  */
 const DEFAULT_RETRY_STATUSES = [408, 429, 500, 502, 503, 504];
 
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+/** Waits `ms`, or less: an abort of `signal` ends the wait at once. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
 }
 
 /**
@@ -499,9 +526,12 @@ function extractBodyCode(body: unknown): string | undefined {
 }
 
 interface BodyDetails {
+  /** `details` sent as plain text, e.g. why a `404` document is missing ("has no published version…"). */
+  text?: string;
   reason?: string;
   hint?: string;
-  requiredPermissions?: string[];
+  /** The token types that would have been allowed (`public`, `preview`), sent on a CDN 403. */
+  requiredTypes?: string[];
 }
 
 function extractBodyDetails(body: unknown): BodyDetails | undefined {
@@ -509,6 +539,9 @@ function extractBodyDetails(body: unknown): BodyDetails | undefined {
     return undefined;
   }
   const details = (body as Record<string, unknown>).details;
+  if (typeof details === 'string') {
+    return details.trim() ? { text: details.trim() } : undefined;
+  }
   if (!details || typeof details !== 'object') {
     return undefined;
   }
@@ -516,8 +549,8 @@ function extractBodyDetails(body: unknown): BodyDetails | undefined {
   const result: BodyDetails = {};
   if (typeof record.reason === 'string') result.reason = record.reason;
   if (typeof record.hint === 'string') result.hint = record.hint;
-  if (Array.isArray(record.requiredPermissions) && record.requiredPermissions.every(p => typeof p === 'string')) {
-    result.requiredPermissions = record.requiredPermissions as string[];
+  if (Array.isArray(record.requiredTypes) && record.requiredTypes.every(t => typeof t === 'string')) {
+    result.requiredTypes = record.requiredTypes as string[];
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
@@ -526,16 +559,16 @@ function tokensSettingsUrl(origin: string, spaceId: string): string {
   return `${origin}/features/spaces/${spaceId}/settings/tokens`;
 }
 
-function staticHintForStatus(status: number, tokensUrl: string): string {
+function staticHintForStatus(status: number): string {
   switch (status) {
     case 401:
-      return `Missing or invalid API token. Check that \`token\` in \`localessInit\`/\`localessClient\` matches an active token in your Localess Space settings: ${tokensUrl}`;
+      return "Missing or invalid API token. The SDK needs a Public token (published content) or a Preview token (drafts, Visual Editor) from this space; Management tokens don't work here. Check the `token` and the `spaceId` this client was created with: a token works in its own space only.";
     case 403:
-      return `The token is valid but doesn't have access to this resource. Check that \`spaceId\` matches the token's space and that the token has the permissions needed for this request (e.g. draft access) here: ${tokensUrl}`;
+      return "The token is valid but its type doesn't allow this request. Draft content (`version=draft`) needs a Preview token; published content works with a Public or Preview token.";
     case 404:
       return 'Resource not found. Check that `origin`, `spaceId`, and the slug/id are correct and that the content exists in this space.';
     case 429:
-      return 'Rate limited by the Localess API. Reduce request frequency, or increase `cacheTTL` to cache responses longer.';
+      return 'Rate limited, usually by a proxy in front of Localess. Reduce request frequency, or increase `cacheTTL` to cache responses longer.';
     default:
       if (status >= 500) {
         return 'The Localess API returned a server error. This is usually transient — retry after a short delay.';
@@ -545,7 +578,7 @@ function staticHintForStatus(status: number, tokensUrl: string): string {
 }
 
 function hintForStatus(status: number, body: unknown, tokensUrl: string): string {
-  const staticHint = staticHintForStatus(status, tokensUrl);
+  const staticHint = staticHintForStatus(status);
   const bodyMessage = extractBodyMessage(body);
   const bodyCode = extractBodyCode(body);
   const details = extractBodyDetails(body);
@@ -554,14 +587,20 @@ function hintForStatus(status: number, body: unknown, tokensUrl: string): string
   if (bodyMessage) {
     segments.push(bodyCode ? `API response: "${bodyMessage}" (${bodyCode}).` : `API response: "${bodyMessage}".`);
   }
+  if (details?.text) {
+    segments.push(details.text);
+  }
   if (details?.reason) {
     segments.push(`Reason: ${details.reason}`);
   }
-  if (details?.requiredPermissions?.length) {
-    segments.push(`Required permission(s): ${details.requiredPermissions.join(', ')}.`);
+  if (details?.requiredTypes?.length) {
+    segments.push(`Required token type(s): ${details.requiredTypes.join(', ')}.`);
   }
   if (details?.hint) {
     segments.push(details.hint);
+  }
+  if (status === 401 || status === 403) {
+    segments.push(`Manage this space's tokens: ${tokensUrl}`);
   }
   return segments.join(' ');
 }
@@ -573,8 +612,10 @@ const BOX_WIDTH = 88;
 // Component into the browser's console/error overlay — verbatim, ANSI codes and all, since
 // that's a plain string by the time it leaves this process. A real standalone terminal never
 // sets NEXT_RUNTIME, so skip color there even though `isTTY` is otherwise true.
+// A browser bundle has no `process` (or a shim without `stdout`/`env`): no color there.
 function supportsColor(): boolean {
-  return Boolean(process.stdout?.isTTY) && process.env.NO_COLOR === undefined && process.env.NEXT_RUNTIME === undefined;
+  if (typeof process === 'undefined') return false;
+  return Boolean(process.stdout?.isTTY) && process.env?.NO_COLOR === undefined && process.env?.NEXT_RUNTIME === undefined;
 }
 
 // Breaks a single space-free "word" that's too long to fit a line on its own — the common
@@ -668,13 +709,44 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
   return lines.join('\n');
 }
 
+// Printing the box is a courtesy: if it fails in some runtime, the caller must still get the typed error.
+function logErrorBox(methodLabel: string, title: string, rows: [label: string, value: string][]): void {
+  try {
+    console.error(logGroup(), `${methodLabel} error :\n` + renderErrorBox(title, rows));
+  } catch {
+    // Nothing to do: the caller throws its typed error next.
+  }
+}
+
+/**
+ * Whether a response is Localess saying that a document does not exist, or is not published: every visitor with an old link causes one,
+ * and the site answers it with its own 404 page. Any other `404`, such as an `origin` that is not Localess, is a setup problem.
+ */
+function isMissingDocument(status: number, body: unknown, methodLabel: string): boolean {
+  return status === 404 && methodLabel.startsWith('getContent') && extractBodyCode(body) === 'NOT_FOUND';
+}
+
+let previewTokenWarned = false;
+
 /**
  * Create a Localess API Client
+ *
+ * Throws for a Preview token in a browser (unless `dangerouslyAllowPreviewTokenInBrowser` is set, which logs a warning once instead), a
+ * Management token, a value without a `pub_`/`prv_` prefix, or a Public token with `version: 'draft'` (see {@link localessTokenProblem}).
  * @param {LocalessClientOptions} options connection details
  */
 export function localessClient(options: LocalessClientOptions): LocalessClient {
+  const tokenProblem = localessTokenProblem(options.token, options);
+  if (tokenProblem) throw new Error(`[Localess] ${tokenProblem}`);
+  if (!previewTokenWarned && typeof window !== 'undefined' && localessTokenType(options.token) === 'preview') {
+    previewTokenWarned = true;
+    console.warn(
+      '[Localess] A Preview token (`prv_…`) is used in the browser, as `dangerouslyAllowPreviewTokenInBrowser` allows: everyone who can ' +
+        'open this site can read every draft of the space with it. Never do this on a public site.'
+    );
+  }
   if (options.debug) {
-    console.log(LOG_GROUP, 'Client Options : ', options);
+    console.log(logGroup(), 'Client Options : ', { ...options, token: '***' });
   }
   // Normalize origin to remove trailing slash (if any)
   const normalizedOrigin = options.origin.replace(/\/+$/, '');
@@ -684,14 +756,14 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       'X-Localess-Agent': 'Localess-JS-Client',
-      'X-Localess-Agent-Version': version,
+      'X-Localess-Agent-Version': __LOCALESS_VERSION__,
     },
   };
 
   const ttl = typeof options.cacheTTL === 'number' ? options.cacheTTL * 1000 : undefined;
   // Cache for storing API responses. A supplied cache owns expiry, so cacheTTL no longer applies.
   if (options.cache && options.cacheTTL !== undefined && options.debug) {
-    console.warn(LOG_GROUP, 'Both `cache` and `cacheTTL` were set — `cache` wins and `cacheTTL` is ignored.');
+    console.warn(logGroup(), 'Both `cache` and `cacheTTL` were set — `cache` wins and `cacheTTL` is ignored.');
   }
   const cache: ICache<any> = options.cache ?? (options.cacheTTL === false ? new NoCache<any>() : new TTLCache<any>(ttl));
 
@@ -731,23 +803,55 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
     return signals.length === 1 ? signals[0] : AbortSignal.any(signals);
   }
 
+  /** The `version` query part: a call's own version wins over the client's, either way. Published is the API's default. */
+  function versionParam(callVersion?: ContentVersion): string {
+    return (callVersion ?? options.version) === 'draft' ? '&version=draft' : '';
+  }
+
+  /** Prints the network error box and returns the error to throw. */
+  function networkError(url: string, methodLabel: string, cause: unknown, attempt: number): LocalessNetworkError {
+    const error = new LocalessNetworkError(normalizedOrigin, redactToken(url), NETWORK_ERROR_HINT, cause, attempt);
+    const causeText = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    logErrorBox(methodLabel, `Localess Network Error — ${methodLabel}`, [
+      ['Origin', normalizedOrigin],
+      ['URL', redactToken(url)],
+      ['Cause', causeText],
+      ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
+      ['Hint', NETWORK_ERROR_HINT],
+    ]);
+    return error;
+  }
+
+  /** The error for a request the caller cancelled: a decision, not a failure, so no error box. */
+  function abortedError(url: string, methodLabel: string, signal: AbortSignal, cause: unknown, attempts: number): LocalessNetworkError {
+    if (options.debug) {
+      console.log(logGroup(), `${methodLabel} aborted by the caller`);
+    }
+    return new LocalessNetworkError(normalizedOrigin, redactToken(url), ABORTED_HINT, cause ?? signal.reason, attempts, true);
+  }
+
   async function fetchJson<T>(url: string, methodLabel: string, callerSignal?: AbortSignal, fetchInit?: LocalessFetchInit): Promise<T> {
     // When the framework has been asked to cache this request, it owns caching for it entirely.
     // Layering our cache underneath would let a stale entry survive a `revalidateTag()`.
     const useInternalCache = fetchInit === undefined;
     const key = cacheKey(url);
 
-    if (useInternalCache && (await cache.has(key))) {
-      if (options.debug) {
-        console.log(LOG_GROUP, `${methodLabel} cache hit`);
+    if (useInternalCache) {
+      const cached = await cache.get(key);
+      if (cached !== undefined && cached !== null) {
+        if (options.debug) {
+          console.log(logGroup(), `${methodLabel} cache hit`);
+        }
+        return cached as T;
       }
-      return (await cache.get(key)) as T;
     }
 
     let attempt = 0;
 
     // Retrying is safe here because every method that reaches this function is a GET.
     for (;;) {
+      // Cancelled before this attempt (already, or while waiting to retry): no request to send.
+      if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, undefined, attempt);
       attempt++;
       const isLastAttempt = attempt >= maxAttempts;
 
@@ -756,32 +860,19 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         response = await doFetch(url, { ...fetchOptions, ...fetchInit, signal: attemptSignal(callerSignal) });
       } catch (cause) {
         // An abort the caller asked for is a decision, not a failure — never retry it.
-        const callerAborted = callerSignal?.aborted === true;
-        if (!callerAborted && !isLastAttempt) {
+        if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
+        if (!isLastAttempt) {
           if (options.debug) {
-            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} failed, retrying`);
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} failed, retrying`);
           }
-          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs));
+          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
           continue;
         }
-        const networkError = new LocalessNetworkError(normalizedOrigin, redactToken(url), NETWORK_ERROR_HINT, cause, attempt);
-        const causeText = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
-        console.error(
-          LOG_GROUP,
-          `${methodLabel} error :\n` +
-            renderErrorBox(`Localess Network Error — ${methodLabel}`, [
-              ['Origin', normalizedOrigin],
-              ['URL', redactToken(url)],
-              ['Cause', causeText],
-              ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
-              ['Hint', NETWORK_ERROR_HINT],
-            ])
-        );
-        throw networkError;
+        throw networkError(url, methodLabel, cause, attempt);
       }
 
       if (options.debug) {
-        console.log(LOG_GROUP, `${methodLabel} status : `, response.status);
+        console.log(logGroup(), `${methodLabel} status : `, response.status);
       }
 
       if (!response.ok) {
@@ -789,9 +880,9 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
           const serverAsked = retryAfterMs(response);
           const wait = serverAsked === undefined ? backoffDelay(attempt, baseDelayMs, maxDelayMs) : Math.min(serverAsked, maxDelayMs);
           if (options.debug) {
-            console.log(LOG_GROUP, `${methodLabel} attempt ${attempt} got ${response.status}, retrying in ${wait}ms`);
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} got ${response.status}, retrying in ${wait}ms`);
           }
-          await sleep(wait);
+          await sleep(wait, callerSignal);
           continue;
         }
 
@@ -800,25 +891,53 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         const bodyCode = extractBodyCode(body);
         const bodyDetails = extractBodyDetails(body);
         const apiError = new LocalessApiError(response.status, response.statusText, redactToken(url), body, hint, attempt);
-        console.error(
-          LOG_GROUP,
-          `${methodLabel} error :\n` +
-            renderErrorBox(`Localess API Error — ${methodLabel}`, [
-              ['Status', `${response.status} ${response.statusText}`],
-              ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
-              ...(bodyDetails?.reason ? ([['Reason', bodyDetails.reason]] as [string, string][]) : []),
-              ...(bodyDetails?.requiredPermissions?.length
-                ? ([['Required', bodyDetails.requiredPermissions.join(', ')]] as [string, string][])
-                : []),
-              ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
-              ['URL', redactToken(url)],
-              ['Hint', hint],
-            ])
-        );
+        if (isMissingDocument(response.status, body, methodLabel)) {
+          console.warn(logGroup(), `${methodLabel}: 404, ${bodyDetails?.text ?? 'Content not found.'} ${redactToken(url)}`);
+          throw apiError;
+        }
+        logErrorBox(methodLabel, `Localess API Error — ${methodLabel}`, [
+          ['Status', `${response.status} ${response.statusText}`],
+          ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
+          ...(bodyDetails?.text ? ([['Details', bodyDetails.text]] as [string, string][]) : []),
+          ...(bodyDetails?.reason ? ([['Reason', bodyDetails.reason]] as [string, string][]) : []),
+          ...(bodyDetails?.requiredTypes?.length
+            ? ([['Required', `token type(s): ${bodyDetails.requiredTypes.join(', ')}`]] as [string, string][])
+            : []),
+          ...(attempt > 1 ? ([['Attempts', String(attempt)]] as [string, string][]) : []),
+          ['URL', redactToken(url)],
+          ['Hint', hint],
+        ]);
         throw apiError;
       }
 
-      const data = (await response.json()) as T;
+      // The body can fail like the request did (a timeout mid-stream, a dropped connection): same retry, same error.
+      let text: string;
+      try {
+        text = await response.text();
+      } catch (cause) {
+        if (callerSignal?.aborted) throw abortedError(url, methodLabel, callerSignal, cause, attempt);
+        if (!isLastAttempt) {
+          if (options.debug) {
+            console.log(logGroup(), `${methodLabel} attempt ${attempt} failed reading the response, retrying`);
+          }
+          await sleep(backoffDelay(attempt, baseDelayMs, maxDelayMs), callerSignal);
+          continue;
+        }
+        throw networkError(url, methodLabel, cause, attempt);
+      }
+
+      let data: T;
+      try {
+        data = JSON.parse(text) as T;
+      } catch {
+        const apiError = new LocalessApiError(response.status, response.statusText, redactToken(url), text, NOT_JSON_HINT, attempt);
+        logErrorBox(methodLabel, `Localess API Error — ${methodLabel}`, [
+          ['Status', `${response.status} ${response.statusText}`],
+          ['URL', redactToken(url)],
+          ['Hint', NOT_JSON_HINT],
+        ]);
+        throw apiError;
+      }
       if (useInternalCache) {
         await cache.set(key, data);
       }
@@ -829,7 +948,7 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
   return {
     async getLinks(params?: LinksFetchParams): Promise<Links> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getLinks() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getLinks() params : ', JSON.stringify(params));
       }
       let kind = '';
       if (params?.kind) {
@@ -843,9 +962,10 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       if (params?.excludeChildren) {
         excludeChildren = `&excludeChildren=${params.excludeChildren}`;
       }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}`;
+      const version = versionParam(params?.version);
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/links?token=${options.token}${kind}${parentSlug}${excludeChildren}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getLinks fetch url : ', url);
+        console.log(logGroup(), 'getLinks fetch url : ', redactToken(url));
       }
 
       return fetchJson<Links>(url, 'getLinks', params?.signal, resolveFetchInit({ kind: 'links' }, params?.fetchInit));
@@ -853,18 +973,10 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getContentBySlug<T extends ContentData = ContentData>(slug: string, params?: ContentFetchParams): Promise<Content<T>> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentBySlug() slug : ', slug);
-        console.log(LOG_GROUP, 'getContentBySlug() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getContentBySlug() slug : ', slug);
+        console.log(logGroup(), 'getContentBySlug() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
       const resolveReference = params?.resolveReference ? `&resolveReference=${params.resolveReference}` : '';
       const resolveLink = params?.resolveLink ? `&resolveLink=${params.resolveLink}` : '';
@@ -874,9 +986,9 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
         // Not a slug any document can have — answered as not found, without a request.
         throw new LocalessApiError(404, 'Not Found', `slugs/${slug}`, undefined, 'The slug has an empty, "." or ".." segment.');
       }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/slugs/${slugPath}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentBySlug fetch url : ', url);
+        console.log(logGroup(), 'getContentBySlug fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentBySlug', params?.signal, resolveFetchInit({ kind: 'slug', slug }, params?.fetchInit));
@@ -884,25 +996,17 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getContentById<T extends ContentData = ContentData>(id: string, params?: ContentFetchParams): Promise<Content<T>> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentById() id : ', id);
-        console.log(LOG_GROUP, 'getContentById() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getContentById() id : ', id);
+        console.log(logGroup(), 'getContentById() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
+      const version = versionParam(params?.version);
       const locale = params?.locale ? `&locale=${encode(params.locale)}` : '';
       const resolveReference = params?.resolveReference ? `&resolveReference=${params.resolveReference}` : '';
       const resolveLink = params?.resolveLink ? `&resolveLink=${params.resolveLink}` : '';
       const resolveAsset = params?.resolveAsset ? `&resolveAsset=${params.resolveAsset}` : '';
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/contents/${encode(id)}?token=${options.token}${version}${locale}${resolveReference}${resolveLink}${resolveAsset}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getContentById fetch url : ', url);
+        console.log(logGroup(), 'getContentById fetch url : ', redactToken(url));
       }
 
       return fetchJson<Content<T>>(url, 'getContentById', params?.signal, resolveFetchInit({ kind: 'content', id }, params?.fetchInit));
@@ -910,21 +1014,13 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
 
     async getTranslations(locale: string, params?: TranslationFetchParams): Promise<Translations> {
       if (options.debug) {
-        console.log(LOG_GROUP, 'getTranslations() locale : ', locale);
-        console.log(LOG_GROUP, 'getTranslations() params : ', JSON.stringify(params));
+        console.log(logGroup(), 'getTranslations() locale : ', locale);
+        console.log(logGroup(), 'getTranslations() params : ', JSON.stringify(params));
       }
-      let version = '';
-      // Options
-      if (options?.version && options.version == 'draft') {
-        version = `&version=${options.version}`;
-      }
-      // Params
-      if (params?.version && params.version == 'draft') {
-        version = `&version=${params.version}`;
-      }
-      const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
+      const version = versionParam(params?.version);
+      const url = `${normalizedOrigin}/api/cdn/v1/spaces/${options.spaceId}/translations/${encode(locale)}?token=${options.token}${version}`;
       if (options.debug) {
-        console.log(LOG_GROUP, 'getTranslations fetch url : ', url);
+        console.log(logGroup(), 'getTranslations fetch url : ', redactToken(url));
       }
 
       return fetchJson<Translations>(
@@ -939,21 +1035,6 @@ export function localessClient(options: LocalessClientOptions): LocalessClient {
       return `${normalizedOrigin}/scripts/sync-v1.js`;
     },
 
-    assetLink(asset: ContentAsset | string, params?: AssetTransformParams): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      const base = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}`;
-      const qs = buildAssetQueryString(params);
-      return qs ? `${base}?${qs}` : base;
-    },
-
-    assetOriginalLink(asset: ContentAsset | string): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}/original`;
-    },
-
-    assetDownloadLink(asset: ContentAsset | string): string {
-      const uri = typeof asset === 'string' ? asset : asset.uri;
-      return `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/assets/${encode(uri)}/download`;
-    },
+    ...localessAssets(options),
   };
 }

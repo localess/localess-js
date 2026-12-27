@@ -3,3 +3,7 @@ out
 .idea
 .next
 .source
+.agents
+.claude
+packages/*/AGENTS.md
+playgrounds/*/AGENTS.md

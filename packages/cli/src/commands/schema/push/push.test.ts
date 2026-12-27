@@ -10,10 +10,6 @@ vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, push
 vi.mock('../../../session', () => ({
   getSession: async () => ({ isLoggedIn: true, token: 't'.repeat(20), space: 'space1', origin: 'http://localhost' }),
 }));
-vi.mock('@inquirer/prompts', () => ({ confirm: vi.fn().mockResolvedValue(true) }));
-
-import { confirm } from '@inquirer/prompts';
-
 import { schemaCommand } from '../index';
 
 function writeEntry(): string {
@@ -21,15 +17,15 @@ function writeEntry(): string {
   const entry = join(dir, 'schemas.ts');
   writeFileSync(
     entry,
-    `export const config = { schemas: [{ id: 'Button', type: 'NODE' as const, fields: [{ name: 'label', kind: 'TEXT' as const }] }] };`
+    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
   );
   return entry;
 }
 
 const okResponse = {
   message: 'ok',
-  counts: { created: 1, updated: 0, deleted: 0, unchanged: 0 },
-  ids: { created: ['Button'], updated: [], deleted: [] },
+  counts: { created: 1, updated: 0, unchanged: 0 },
+  ids: { created: ['Button'], updated: [] },
 };
 
 describe('schema push', () => {
@@ -40,54 +36,77 @@ describe('schema push', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     getSchemas.mockReset().mockResolvedValue([]);
     pushSchemas.mockReset().mockResolvedValue(okResponse);
-    vi.mocked(confirm).mockReset().mockResolvedValue(true);
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('pushes with type upsert by default', async () => {
+  const logs = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+  const errors = () => vi.mocked(console.error).mock.calls.map(call => call.join(' '));
+
+  it("sends the code's schemas", async () => {
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
-    expect(pushSchemas).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'upsert', schemas: [expect.objectContaining({ id: 'Button' })] })
-    );
-    expect(confirm).not.toHaveBeenCalled();
+    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
+    expect(logs()).toContain('ok');
   });
 
-  it('passes dryRun through', async () => {
+  it('--dry-run sends nothing and exits 0', async () => {
     await schemaCommand.parseAsync(['push', writeEntry(), '--dry-run'], { from: 'user' });
-    expect(pushSchemas).toHaveBeenCalledWith(expect.objectContaining({ dryRun: true }));
+    expect(pushSchemas).not.toHaveBeenCalled();
+    expect(logs()).toContain('Dry run: would create 1, update 0 schemas (0 unchanged). Nothing was sent.');
+    expect(process.exit).not.toHaveBeenCalledWith(1);
   });
 
-  it('uses type sync and asks for confirmation with --delete', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'NODE' }]);
-    await schemaCommand.parseAsync(['push', writeEntry(), '--delete'], { from: 'user' });
-    expect(confirm).toHaveBeenCalled();
-    expect(pushSchemas).toHaveBeenCalledWith(expect.objectContaining({ type: 'sync' }));
+  it('sends after a dry run (the option does not carry over to the next run)', async () => {
+    const entry = writeEntry();
+    await schemaCommand.parseAsync(['push', entry, '--dry-run'], { from: 'user' });
+    expect(pushSchemas).not.toHaveBeenCalled();
+    await schemaCommand.parseAsync(['push', entry], { from: 'user' });
+    expect(pushSchemas).toHaveBeenCalledTimes(1);
   });
 
-  it('skips confirmation with --delete --yes', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'NODE' }]);
-    await schemaCommand.parseAsync(['push', writeEntry(), '--delete', '--yes'], { from: 'user' });
-    expect(confirm).not.toHaveBeenCalled();
-    expect(pushSchemas).toHaveBeenCalled();
+  it('sends nothing when every schema is unchanged', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
+    await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
+    expect(pushSchemas).not.toHaveBeenCalled();
+    expect(logs()).toContain('No schemas to create or update (1 unchanged).');
   });
 
-  it('does not prompt for --delete when there is nothing stale', async () => {
-    getSchemas.mockResolvedValue([]);
-    await schemaCommand.parseAsync(['push', writeEntry(), '--delete'], { from: 'user' });
-    expect(confirm).not.toHaveBeenCalled();
-    expect(pushSchemas).toHaveBeenCalledWith(expect.objectContaining({ type: 'sync' }));
+  it('refuses a type change before sending', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'root' }]);
+    await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
+    expect(pushSchemas).not.toHaveBeenCalled();
+    expect(errors()).toContain(
+      "Schema 'Button': its type is root and can't change to node. Use a new name, or delete the schema in the app first."
+    );
+    expect(process.exit).toHaveBeenCalledWith(1);
   });
 
-  it('aborts and does not push when the deletion confirmation is declined', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'NODE' }]);
-    vi.mocked(confirm).mockResolvedValueOnce(false);
-    await schemaCommand.parseAsync(['push', writeEntry(), '--delete'], { from: 'user' });
+  it('refuses a type change in a dry run too', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'root' }]);
+    await schemaCommand.parseAsync(['push', writeEntry(), '--dry-run'], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
+  it('keeps schemas only in Localess, with a warning', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
+    await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
+    const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
+    expect(warnings).toContain('1 schema only in Localess is kept. Delete it in the app if you no longer need it.');
+    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
+  });
+
+  it('refuses --delete as an unknown option', async () => {
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('exit');
+    }) as never);
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    await expect(schemaCommand.parseAsync(['push', writeEntry(), '--delete'], { from: 'user' })).rejects.toThrow('exit');
+    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(pushSchemas).not.toHaveBeenCalled();
+  });
+
   it('prints unchanged schemas with --all', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Button', type: 'NODE', fields: [{ name: 'label', kind: 'TEXT' }] }]);
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
     await schemaCommand.parseAsync(['push', writeEntry(), '--all'], { from: 'user' });
 
     const logs = vi.mocked(console.log).mock.calls.map(call => call.join(' '));
@@ -97,8 +116,8 @@ describe('schema push', () => {
   it('warns when the server result does not match the local prediction', async () => {
     pushSchemas.mockResolvedValue({
       message: 'ok',
-      counts: { created: 0, updated: 0, deleted: 0, unchanged: 1 },
-      ids: { created: [], updated: [], deleted: [] },
+      counts: { created: 0, updated: 0, unchanged: 1 },
+      ids: { created: [], updated: [] },
     });
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
 
@@ -117,7 +136,7 @@ describe('schema push', () => {
   it('aborts without pushing when validation fails', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'localess-push-'));
     const entry = join(dir, 'schemas.ts');
-    writeFileSync(entry, `export const config = { schemas: [{ id: '1bad', type: 'NODE' as const }] };`);
+    writeFileSync(entry, `export const config = { schemas: [{ id: '1bad', type: 'node' as const }] };`);
     await schemaCommand.parseAsync(['push', entry], { from: 'user' });
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(1);

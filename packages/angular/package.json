@@ -1,56 +1,61 @@
 {
   "name": "@localess/angular",
-  "version": "4.1.0",
-  "description": "Angular Library for Localess's API.",
+  "version": "5.0.0",
+  "description": "Angular integration for the Localess headless CMS: components, directives, pipes, services, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
-    "sdk",
-    "api",
-    "client",
+    "cms",
+    "headless-cms",
     "angular",
+    "analog",
+    "ssr",
+    "visual-editor",
     "typescript"
   ],
   "author": "Lessify",
   "license": "MIT",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/angular#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git"
+    "url": "git+https://github.com/localess/localess-js.git",
+    "directory": "packages/angular"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "sideEffects": false,
+  "engines": {
+    "node": ">= 24.15.0"
+  },
   "scripts": {
     "build": "ng build localess-angular",
     "test": "ng test localess-angular --watch=false",
     "test:coverage": "ng test localess-angular --watch=false --configuration=coverage"
   },
   "peerDependencies": {
-    "@angular/common": ">=21.0.0 <23.0.0",
-    "@angular/compiler": ">=21.0.0 <23.0.0",
-    "@angular/core": ">=21.0.0 <23.0.0",
-    "@angular/platform-browser": ">=21.0.0 <23.0.0"
+    "@angular/common": ">=22.0.0 <23.0.0",
+    "@angular/compiler": ">=22.0.0 <23.0.0",
+    "@angular/core": ">=22.0.0 <23.0.0",
+    "@angular/platform-browser": ">=22.0.0 <23.0.0",
+    "@angular/router": ">=22.0.0 <23.0.0"
   },
   "dependencies": {
     "@localess/client": "*",
     "@localess/live-preview": "*",
     "@localess/model": "*",
     "@localess/richtext": "*",
-    "tslib": "^2.3.0"
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.19",
-    "@angular/cli": "^21.2.19",
-    "@angular/common": "^21.2.19",
-    "@angular/compiler": "^21.2.19",
-    "@angular/compiler-cli": "^21.2.19",
-    "@angular/core": "^21.2.19",
-    "@angular/platform-browser": "^21.2.19",
-    "@types/node": "^24.0.0",
-    "jsdom": "^30.0.1",
-    "ng-packagr": "^21.2.5",
-    "typescript": "^5.9.3",
-    "vitest": "4.1.11"
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "jsdom": "^30.1.3",
+    "ng-packagr": "^22.3.0"
   }
 }

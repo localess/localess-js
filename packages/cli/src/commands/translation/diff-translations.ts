@@ -1,4 +1,4 @@
-import type { Translations } from '../../models';
+import type { Translations } from '@localess/model';
 
 export type TranslationDiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
 
@@ -13,11 +13,11 @@ export interface TranslationDiffEntry {
  */
 export function diffTranslations(local: Translations, remote: Translations): TranslationDiffEntry[] {
   const entries: TranslationDiffEntry[] = Object.keys(local).map(key => {
-    if (!(key in remote)) return { key, status: 'create' };
+    if (!Object.hasOwn(remote, key)) return { key, status: 'create' };
     return { key, status: local[key] === remote[key] ? 'unchanged' : 'update' };
   });
   for (const key of Object.keys(remote)) {
-    if (!(key in local)) entries.push({ key, status: 'stale' });
+    if (!Object.hasOwn(local, key)) entries.push({ key, status: 'stale' });
   }
   return entries;
 }

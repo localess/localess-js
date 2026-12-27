@@ -1,7 +1,7 @@
 import { type Readable, readable } from 'svelte/store';
 
-import { localessSyncOn } from '../client';
-import type { EventToAppOf, EventToAppType } from '../models';
+import { localessSyncOn } from '../client.js';
+import type { EventToAppOf, EventToAppType } from '../models/index.js';
 
 export function localessSync<T extends EventToAppType>(event: T | T[]): Readable<EventToAppOf<T> | undefined> {
   // The start function runs on the first subscriber and its return value on the last unsubscribe,

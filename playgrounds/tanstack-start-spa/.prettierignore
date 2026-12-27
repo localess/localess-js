@@ -1,0 +1,6 @@
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+# Generated: TanStack Router writes it on every build, the Localess CLI writes the types
+src/routeTree.gen.ts
+src/shared/models/localess.d.ts

@@ -1,75 +1,60 @@
-export const RESET = '\x1b[0m';
-export const BRIGHT = '\x1b[1m';
-export const DIM = '\x1b[2m';
-export const UNDERSCORE = '\x1b[4m';
-export const BLINK = '\x1b[5m';
-export const REVERSE = '\x1b[7m';
-export const HIDDEN = '\x1b[8m';
+/** Prefix of a Management token: the only token type the Management API, and so the CLI, accepts. */
+export const MANAGEMENT_TOKEN_PREFIX = 'mgt_';
 
-export const FG_BLACK = '\x1b[30m';
-export const FG_RED = '\x1b[31m';
-export const FG_GREEN = '\x1b[32m';
-export const FG_YELLOW = '\x1b[33m';
-export const FG_BLUE = '\x1b[34m';
-export const FG_MAGENTA = '\x1b[35m';
-export const FG_CYAN = '\x1b[36m';
-export const FG_WHITE = '\x1b[37m';
-export const FG_GRAY = '\x1b[90m';
-export const FG_BRIGHT_RED = '\x1b[91m';
-export const FG_BRIGHT_GREEN = '\x1b[92m';
-export const FG_BRIGHT_YELLOW = '\x1b[93m';
-export const FG_BRIGHT_BLUE = '\x1b[94m';
-export const FG_BRIGHT_MAGENTA = '\x1b[95m';
-export const FG_BRIGHT_CYAN = '\x1b[96m';
-export const FG_BRIGHT_WHITE = '\x1b[97m';
+/** A count with its noun: `1 schema`, `2 schemas`. */
+export function pluralize(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
 
-export const BG_BLACK = '\x1b[40m';
-export const BG_RED = '\x1b[41m';
-export const BG_GREEN = '\x1b[42m';
-export const BG_YELLOW = '\x1b[43m';
-export const BG_BLUE = '\x1b[44m';
-export const BG_MAGENTA = '\x1b[45m';
-export const BG_CYAN = '\x1b[46m';
-export const BG_WHITE = '\x1b[47m';
-export const BG_GRAY = '\x1b[100m';
+const STRING_LITERAL_ESCAPES: Record<string, string> = {
+  '\\': '\\\\',
+  "'": "\\'",
+  '\n': '\\n',
+  '\r': '\\r',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
 
-export const BG_BRIGHT_RED = '\x1b[101m';
-export const BG_BRIGHT_GREEN = '\x1b[102m';
-export const BG_BRIGHT_YELLOW = '\x1b[103m';
-export const BG_BRIGHT_BLUE = '\x1b[104m';
-export const BG_BRIGHT_MAGENTA = '\x1b[105m';
-export const BG_BRIGHT_CYAN = '\x1b[106m';
-export const BG_BRIGHT_WHITE = '\x1b[107m';
+/**
+ * A single-quoted TypeScript string literal reading back as `value`, on one line: for text from Localess (a
+ * description, an enum value) written into generated code.
+ */
+export function toStringLiteral(value: string): string {
+  return `'${value.replace(/[\\'\n\r\u2028\u2029]/g, char => STRING_LITERAL_ESCAPES[char])}'`;
+}
+
+/**
+ * The lines of a JSDoc comment holding `text`: one per line of the text, with `*` + `/` written as `*\/` so the
+ * text can't close the comment early.
+ */
+export function toJsDocLines(text: string): string[] {
+  return text.replace(/\*\//g, '*\\/').split(/\r\n|[\n\r\u2028\u2029]/);
+}
+
+/** Whether a value is an object with keys (not an array, a string, a number or null). */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Translation keys are user data: on an object with no prototype, `toString`, `constructor` or `__proto__` is an
+// ordinary own key, never the inherited member (or a way to reach Object.prototype).
+function emptyRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
+}
 
 export function sortObjectKeys<T extends Record<string, unknown>>(input: T): T {
   return Object.keys(input)
     .sort()
-    .reduce(
-      (acc, key) => {
-        const value = input[key];
-        acc[key] =
-          value !== null && typeof value === 'object' && !Array.isArray(value) ? sortObjectKeys(value as Record<string, unknown>) : value;
-        return acc;
-      },
-      {} as Record<string, unknown>
-    ) as T;
-}
-
-export function nestedObjectToFlat(input: Record<string, unknown>, prefix = ''): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(input)) {
-    const fullKey = prefix ? `${prefix}.${key}` : key;
-    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-      Object.assign(result, nestedObjectToFlat(value as Record<string, unknown>, fullKey));
-    } else {
-      result[fullKey] = String(value);
-    }
-  }
-  return result;
+    .reduce((acc, key) => {
+      const value = input[key];
+      acc[key] =
+        value !== null && typeof value === 'object' && !Array.isArray(value) ? sortObjectKeys(value as Record<string, unknown>) : value;
+      return acc;
+    }, emptyRecord<unknown>()) as T;
 }
 
 export function dotToNestedObject(input: Record<string, string>): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
+  const result = emptyRecord<unknown>();
   for (const [key, value] of Object.entries(input)) {
     const parts = key.split('.');
     let current = result;
@@ -77,8 +62,8 @@ export function dotToNestedObject(input: Record<string, string>): Record<string,
       if (i === parts.length - 1) {
         current[parts[i]] = value;
       } else {
-        if (!(parts[i] in current)) {
-          current[parts[i]] = {};
+        if (!Object.hasOwn(current, parts[i])) {
+          current[parts[i]] = emptyRecord<unknown>();
         }
         current = current[parts[i]] as Record<string, unknown>;
       }
@@ -95,7 +80,7 @@ export function dotToNestedObject(input: Record<string, string>): Record<string,
 export function toNestedTranslations(input: Record<string, string>): { nested: Record<string, unknown>; dropped: string[] } {
   const keys = Object.keys(input);
   const dropped = keys.filter(key => keys.some(other => other.startsWith(`${key}.`))).sort();
-  const kept: Record<string, string> = {};
+  const kept = emptyRecord<string>();
   for (const key of keys) {
     if (!dropped.includes(key)) kept[key] = input[key];
   }

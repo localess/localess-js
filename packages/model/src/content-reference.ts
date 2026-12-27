@@ -1,14 +1,14 @@
 /**
  * Content Reference defines reference to a Content.
  */
-export interface ContentReference {
+export type ContentReference = {
   /**
-   * Define the type of REFERENCE
+   * Define the type of `reference`
    */
-  kind: 'REFERENCE';
+  kind: 'reference';
 
   /**
    * Unique identifier for the Content Document.
    */
   uri: string;
-}
+};

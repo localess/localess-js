@@ -1,24 +1,27 @@
 import process from 'node:process';
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
+import { reportError } from '../../../errors';
+import { validate } from '../../../schema-lib';
+import { pluralize } from '../../../utils';
+import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { loadSchemaConfig } from '../loader';
-import { validate } from '../schema-lib';
 
 type ValidateOptions = {
   format?: 'text' | 'json';
-  verbose?: boolean;
 };
 
 export const schemaValidateCommand = new Command('validate')
-  .description('Validate schema definitions offline (no login required)')
+  .description('Validate schema definitions without contacting Localess (no login required)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
-  .option('--format <format>', 'Output format: text or json', 'text')
-  .option('-v, --verbose', 'Print verbose debug output')
+  .addOption(new Option('--format <format>', 'Output format').choices(['text', 'json']).default('text'))
+  .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: ValidateOptions) => {
     try {
       const config = await loadSchemaConfig(entry);
       const result = validate(config);
+      verbose(`validated ${pluralize(config.schemas.length, 'schema')}: ${pluralize(result.issues.length, 'issue')}`);
       if (options.format === 'json') {
         console.log(JSON.stringify(result, null, 2));
       } else {
@@ -27,13 +30,18 @@ export const schemaValidateCommand = new Command('validate')
           if (issue.severity === 'error') console.error(line);
           else console.log(line);
         }
-        console.log(result.ok ? `Valid: ${config.schemas.length} schemas, ${result.issues.length} issues` : 'Validation failed');
+        if (result.ok) {
+          console.log(`Valid: ${pluralize(config.schemas.length, 'schema')}, ${pluralize(result.issues.length, 'issue')}`);
+        } else {
+          const errors = result.issues.filter(issue => issue.severity === 'error').length;
+          console.error(`Validation failed: ${pluralize(errors, 'error')}`);
+        }
       }
       if (!result.ok) {
         process.exit(1);
       }
     } catch (error) {
-      console.error('Failed to validate schemas:', error instanceof Error ? error.message : error);
+      reportError('Failed to validate schemas', error);
       process.exit(1);
     }
   });

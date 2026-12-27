@@ -1,8 +1,8 @@
-import type { Assets, ContentData, Links, References } from '@localess/client';
+import type { Assets, ContentData, Links, References } from '@localess/model';
 
 /**
  * Props every schema component registered in the Localess component registry must accept
- * (via `localessInit`'s `components` map or `fallbackComponent`).
+ * (via `defineLocaless`'s `components` map or `fallbackComponent`).
  *
  * Deliberately independent from {@link LocalessComponentProps} (the built-in renderer's own
  * props) so the schema-component contract can be restricted or extended without affecting
@@ -14,7 +14,7 @@ import type { Assets, ContentData, Links, References } from '@localess/client';
  * ```tsx
  * import type { LocalessSchemaProps } from '@localess/react';
  *
- * const HeroSection = ({ data, links, references }: LocalessSchemaProps<HeroSection>) => (
+ * const HeroSection = ({ data, locale }: LocalessSchemaProps<HeroSection>) => (
  *   <h1>{data.title}</h1>
  * );
  * ```
@@ -22,7 +22,7 @@ import type { Assets, ContentData, Links, References } from '@localess/client';
 export type LocalessSchemaProps<T extends ContentData = ContentData> = {
   /**
    * The content data object to render. Must have a `_schema` field that matches a key
-   * in the component registry configured via `localessInit`.
+   * in the component registry configured via `defineLocaless`.
    */
   data: T;
   /**
@@ -40,4 +40,9 @@ export type LocalessSchemaProps<T extends ContentData = ContentData> = {
    * Pass through to child components that consume asset content.
    */
   assets?: Assets;
+  /**
+   * The locale the content was fetched in, as the API resolved it (`Content.locale`): `LocalessDocument`
+   * passes `document.locale`. Pass it down to nested blocks with `links`, to format dates and numbers.
+   */
+  locale?: string;
 };

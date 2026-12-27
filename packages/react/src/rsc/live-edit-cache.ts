@@ -1,10 +1,12 @@
+import type { LiveEdit } from '../core/models/index.js';
+
 declare global {
-  var __localessLiveEditCache: Map<string, unknown> | undefined;
+  var __localessLiveEditCache: Map<string, LiveEdit> | undefined;
   var __localessLiveEditableIds: Set<string> | undefined;
 }
 
-function getCache(): Map<string, unknown> {
-  globalThis.__localessLiveEditCache = globalThis.__localessLiveEditCache ?? new Map<string, unknown>();
+function getCache(): Map<string, LiveEdit> {
+  globalThis.__localessLiveEditCache = globalThis.__localessLiveEditCache ?? new Map<string, LiveEdit>();
   return globalThis.__localessLiveEditCache;
 }
 
@@ -31,8 +33,8 @@ export function isLiveEditable(id: string): boolean {
  * Stores an in-flight Visual Editor edit for a content item, keyed by its `id`.
  * Called by {@link localessLiveEditAction} on `input`/`change` events.
  */
-export function setLiveEdit(id: string, data: unknown): void {
-  getCache().set(id, data);
+export function setLiveEdit(id: string, edit: LiveEdit): void {
+  getCache().set(id, edit);
 }
 
 /**
@@ -40,7 +42,7 @@ export function setLiveEdit(id: string, data: unknown): void {
  * overlay, not a persistent read. Safe because a live-editing session re-writes the
  * cache on every subsequent keystroke; nothing is lost across a single render.
  */
-export function consumeLiveEdit(id: string): unknown | undefined {
+export function consumeLiveEdit(id: string): LiveEdit | undefined {
   const cache = getCache();
   const value = cache.get(id);
   cache.delete(id);

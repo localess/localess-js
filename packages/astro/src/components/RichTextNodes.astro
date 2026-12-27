@@ -1,0 +1,17 @@
+---
+import type { LocalessAstroRichTextNode } from '../richtext';
+
+interface Props {
+  nodes: LocalessAstroRichTextNode[];
+}
+
+const Nodes = Astro.self;
+const { nodes } = Astro.props;
+---
+
+{nodes.map(node => {
+  if (node.kind === 'text') return node.text;
+  const Element: any = node.kind === 'component' ? node.component : node.tag;
+  const props = node.kind === 'component' ? node.props : node.attrs;
+  return node.children.length > 0 ? <Element {...props}><Nodes nodes={node.children} /></Element> : <Element {...props} />;
+})}

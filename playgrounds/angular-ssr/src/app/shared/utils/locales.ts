@@ -3,13 +3,7 @@ export type Locale = {
   name: string;
 }
 
-export const DEFAULT_LOCALE: Locale = {
-  id: '',
-  name: 'Default'
-}
-
 export const LOCALES: Locale[] = [
-  DEFAULT_LOCALE,
   {
     id: 'en',
     name: 'English'
@@ -35,3 +29,11 @@ export const LOCALES: Locale[] = [
     name: 'Russian'
   }
 ]
+
+/** The space's default locale: `/` redirects to it, and a page outside every locale (a 404) shows its translations. Replace it for your space's. */
+export const SPACE_DEFAULT_LOCALE = 'en';
+
+/** The locale's name in the page's language, from the space's translations (`locale.<id>`); its `name` without them. */
+export function localeName(locale: Locale, translations?: Record<string, string>): string {
+  return translations?.[`locale.${locale.id}`] ?? locale.name;
+}

@@ -1,31 +1,28 @@
 ---
-import options from 'virtual:localess-options';
-import { localessComponents } from 'virtual:import-localess-components';
-import { localessEditable, normalizeComponentKey } from '../';
+import { localessComponents, localessFallbackComponent } from 'virtual:import-localess-components';
+import { localessEditable } from '../';
+import { missingComponent } from '../lib/missing-component.js';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import type { LocalessComponentProps } from '../models';
 
 export type Props = LocalessComponentProps;
 
-const { data, links, references, assets, ...restProps } = Astro.props;
+const { data, links, references, assets, locale, ...restProps } = Astro.props;
 
 if (!data) {
   throw new Error('LocalessComponent property "data" is not provided.');
 }
 
-const key = normalizeComponentKey(data._schema, options.componentNaming ?? 'exact');
-const loader = localessComponents[key] || localessComponents['FallbackComponent'];
+const loader = localessComponents[data._schema] ?? localessFallbackComponent;
 
-if (!loader) {
-  throw new Error(
-    `No component found for schema "${data._schema}".
-      Make sure the component is:
-      • Registered in your astro.config.mjs, or
-      • Placed anywhere under the "/${options.componentsDir}" folder, or
-      • Enable the "enableFallbackComponent" option to handle missing components.`,
-  );
-}
-const Component: AstroComponentFactory = await loader();
+const missing = loader === undefined ? missingComponent(data._schema) : undefined;
+const Component: AstroComponentFactory | undefined = loader ? await loader() : undefined;
 ---
 
-<Component data={data} links={links} references={references} assets={assets} {...localessEditable(data)} {...restProps} />
+{
+  Component ? (
+    <Component data={data} links={links} references={references} assets={assets} locale={locale} {...localessEditable(data)} {...restProps} />
+  ) : (
+    missing && <p {...localessEditable(data)}>No component for schema <b>{missing.schema}</b>. Add a <b>{missing.typeName}</b> component to <code>componentsDir</code>, or register one for <b>{missing.schema}</b> in <code>components</code>.</p>
+  )
+}

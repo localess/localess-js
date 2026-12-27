@@ -18,8 +18,8 @@ export default defineConfig({
         'html-parser/index': resolve(import.meta.dirname, 'src/html-parser/index.ts'),
         'markdown-parser/index': resolve(import.meta.dirname, 'src/markdown-parser/index.ts'),
       },
-      formats: ['es', 'cjs'],
-      fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'mjs' : 'js'}`,
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
   },
 });

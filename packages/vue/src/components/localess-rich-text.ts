@@ -1,6 +1,12 @@
 import { defineComponent, type PropType } from 'vue';
 
-import { type LocalessRichTextInput, type LocalessVueRichTextRenderers, renderRichText } from '../richtext';
+import {
+  type LocalessRichTextAssetLink,
+  type LocalessRichTextInput,
+  type LocalessVueRichTextAttributes,
+  type LocalessVueRichTextComponents,
+  renderRichText,
+} from '../richtext.js';
 
 /**
  * Renders a Localess rich text field.
@@ -14,9 +20,17 @@ export const LocalessRichText = defineComponent({
   name: 'LocalessRichText',
   props: {
     content: { type: [Object, Array] as PropType<LocalessRichTextInput>, default: undefined },
-    renderers: { type: Object as PropType<LocalessVueRichTextRenderers>, default: undefined },
+    components: { type: Object as PropType<LocalessVueRichTextComponents>, default: undefined },
+    attributes: { type: Object as PropType<LocalessVueRichTextAttributes>, default: undefined },
+    /** Builds the `src` of the images that show an asset, by default `resolveAsset`. */
+    assetLink: { type: Function as PropType<LocalessRichTextAssetLink>, default: undefined },
   },
   setup(props) {
-    return () => renderRichText(props.content, { renderers: props.renderers });
+    return () =>
+      renderRichText(props.content, {
+        components: props.components,
+        attributes: props.attributes,
+        assetLink: props.assetLink,
+      });
   },
 });

@@ -1,31 +1,29 @@
-import type { LocalessRichTextNode } from '../model';
-import { type UnsupportedTracker } from '../parse-common';
-import { parseInline } from './inline';
+import { withRequiredBlocks } from '../editor-shape.js';
+import type { LocalessRichTextNode } from '../model.js';
+import { parseInline } from './inline.js';
+import { parseTable, startsTable } from './table.js';
 
-const ATX_HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const ATX_HEADING = /^ {0,3}(#{1,6})(?=\s|$)(.*?)(?:\s#+)?\s*$/;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)\s*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})\s*([^\s`]*)/;
 const BULLET_ITEM = /^(\s*)[-*+]\s+(.*)$/;
 const ORDERED_ITEM = /^(\s*)(\d{1,9})[.)]\s+(.*)$/;
 const THEMATIC_BREAK = /^ {0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/;
 const BLOCKQUOTE = /^ {0,3}> ?(.*)$/;
-const TABLE_ROW = /^ {0,3}\|.*\|\s*$/;
-const TABLE_DELIMITER = /^ {0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 /**
  * Parses Markdown block structure into model nodes.
  *
  * A documented **subset**, not CommonMark: ATX and setext headings,
  * paragraphs, bullet and ordered lists, fenced and indented code blocks,
- * blockquotes, and thematic breaks. Pipe tables have no representation in the
- * model and go through the unsupported policy.
+ * blockquotes, thematic breaks, and pipe tables.
  */
-export function parseBlocks(markdown: string, tracker: UnsupportedTracker): LocalessRichTextNode[] {
+export function parseBlocks(markdown: string): LocalessRichTextNode[] {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
-  return parseLines(lines, tracker);
+  return parseLines(lines);
 }
 
-function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichTextNode[] {
+function parseLines(lines: string[]): LocalessRichTextNode[] {
   const nodes: LocalessRichTextNode[] = [];
   let index = 0;
 
@@ -67,7 +65,7 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
     const atx = ATX_HEADING.exec(line);
     if (atx) {
       const level = atx[1].length as 1 | 2 | 3 | 4 | 5 | 6;
-      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2]) });
+      nodes.push({ type: 'heading', attrs: { level }, content: parseInline(atx[2].trim()) });
       index++;
       continue;
     }
@@ -97,61 +95,44 @@ function parseLines(lines: string[], tracker: UnsupportedTracker): LocalessRichT
         }
         break;
       }
-      const content = parseLines(quoted, tracker);
-      nodes.push(content.length ? { type: 'blockquote', content } : { type: 'blockquote' });
+      nodes.push(withRequiredBlocks({ type: 'blockquote', content: parseLines(quoted) }));
       continue;
     }
 
     const listItem = BULLET_ITEM.exec(line) ?? ORDERED_ITEM.exec(line);
     if (listItem) {
-      const [list, consumed] = parseList(lines, index, tracker);
+      const [list, consumed] = parseList(lines, index);
       nodes.push(list);
       index = consumed;
       continue;
     }
 
-    if (TABLE_ROW.test(line) && index + 1 < lines.length && TABLE_DELIMITER.test(lines[index + 1])) {
-      const rows: string[] = [];
-      while (index < lines.length && lines[index].trim() !== '' && lines[index].includes('|')) {
-        if (!TABLE_DELIMITER.test(lines[index])) rows.push(lines[index]);
-        index++;
-      }
-      if (tracker.record('table') === 'skip') continue;
-      // Unwrap: keep each row's cell text as a paragraph, drop the grid.
-      for (const row of rows) {
-        const cells = row
-          .trim()
-          .replace(/^\||\|$/g, '')
-          .split('|')
-          .map(cell => cell.trim())
-          .filter(cell => cell !== '');
-        if (cells.length) nodes.push({ type: 'paragraph', content: parseInline(cells.join(' ')) });
-      }
+    if (startsTable(lines, index)) {
+      const [table, consumed] = parseTable(lines, index, startsBlock);
+      nodes.push(table);
+      index = consumed;
       continue;
     }
 
     // Paragraph, possibly closed by a setext underline.
     const paragraph: string[] = [];
+    let level: 1 | 2 | undefined;
     while (index < lines.length && lines[index].trim() !== '') {
       const current = lines[index];
-      if (paragraph.length > 0 && SETEXT_UNDERLINE.test(current)) {
-        const level = current.trim().startsWith('=') ? 1 : 2;
-        nodes.push({ type: 'heading', attrs: { level }, content: parseInline(paragraph.join(' ')) });
-        index++;
-        break;
+      if (paragraph.length > 0) {
+        if (SETEXT_UNDERLINE.test(current)) {
+          level = current.trim().startsWith('=') ? 1 : 2;
+          index++;
+          break;
+        }
+        if (startsBlock(current) || startsTable(lines, index)) break;
       }
-      if (paragraph.length > 0 && startsBlock(current)) {
-        break;
-      }
-      paragraph.push(current.trim());
+      paragraph.push(current.trimStart());
       index++;
-      if (index <= lines.length && paragraph.length > 0 && index < lines.length && SETEXT_UNDERLINE.test(lines[index])) continue;
     }
-    if (paragraph.length > 0 && nodes[nodes.length - 1]?.type !== 'heading') {
-      nodes.push({ type: 'paragraph', content: parseInline(paragraph.join(' ')) });
-    } else if (paragraph.length > 0 && !wasConsumedAsHeading(nodes, paragraph)) {
-      nodes.push({ type: 'paragraph', content: parseInline(paragraph.join(' ')) });
-    }
+    const content = parseInline(joinLines(paragraph));
+    if (level) nodes.push({ type: 'heading', attrs: { level }, content });
+    else nodes.push({ type: 'paragraph', content });
   }
 
   return nodes;
@@ -178,11 +159,16 @@ function hasMoreIndented(lines: string[], index: number): boolean {
   return false;
 }
 
-function wasConsumedAsHeading(nodes: LocalessRichTextNode[], paragraph: string[]): boolean {
-  const last = nodes[nodes.length - 1];
-  if (!last || last.type !== 'heading') return false;
-  const text = (last.content ?? []).map(node => (node.type === 'text' ? node.text : '')).join('');
-  return text === paragraph.join(' ');
+/** Joins the lines of a paragraph as `parseInline` takes them: a newline is a hard break, a soft one a space. */
+function joinLines(lines: string[]): string {
+  return lines
+    .map((line, index) => {
+      if (index === lines.length - 1) return line.trimEnd();
+      // An odd number of backslashes: the last one is not escaped itself.
+      if (/\\*$/.exec(line)![0].length % 2 === 1) return `${line.slice(0, -1).trimEnd()}\n`;
+      return `${line.trimEnd()}${line.endsWith('  ') ? '\n' : ' '}`;
+    })
+    .join('');
 }
 
 function codeBlock(text: string, language: string | null): LocalessRichTextNode {
@@ -193,7 +179,7 @@ function codeBlock(text: string, language: string | null): LocalessRichTextNode 
 }
 
 /** Parses one list and its nested lists, returning the node and the next line index. */
-function parseList(lines: string[], start: number, tracker: UnsupportedTracker): [LocalessRichTextNode, number] {
+function parseList(lines: string[], start: number): [LocalessRichTextNode, number] {
   const first = BULLET_ITEM.exec(lines[start]) ?? ORDERED_ITEM.exec(lines[start])!;
   const ordered = ORDERED_ITEM.test(lines[start]);
   const baseIndent = first[1].length;
@@ -243,7 +229,7 @@ function parseList(lines: string[], start: number, tracker: UnsupportedTracker):
       break;
     }
 
-    items.push({ type: 'listItem', content: parseLines(childLines, tracker) });
+    items.push(withRequiredBlocks({ type: 'listItem', content: parseLines(childLines) }));
   }
 
   const node: any = ordered ? { type: 'orderedList' } : { type: 'bulletList' };

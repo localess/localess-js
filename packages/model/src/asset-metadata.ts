@@ -1,7 +1,7 @@
 /**
  * Resolved Asset metadata returned when resolveAsset=true.
  */
-export interface AssetMetadata {
+export type AssetMetadata = {
   /**
    * Unique identifier for the Asset.
    */
@@ -73,4 +73,4 @@ export interface AssetMetadata {
    * @example 65
    */
   duration?: number;
-}
+};

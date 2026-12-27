@@ -1,44 +1,46 @@
 {
   "name": "@localess/vue",
-  "version": "4.1.0",
-  "description": "Vue JavaScript/TypeScript SDK for Localess's API.",
+  "version": "5.0.0",
+  "description": "Vue 3 integration for the Localess headless CMS: components, composables, Vite plugin, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
-    "sdk",
-    "api",
-    "client",
+    "cms",
+    "headless-cms",
     "vue",
-    "javascript",
+    "vite-plugin",
+    "visual-editor",
     "typescript"
   ],
   "author": "Lessify",
-  "homepage": "https://github.com/Lessify/localess-js",
+  "homepage": "https://github.com/localess/localess-js/tree/main/packages/vue#readme",
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lessify/localess-js.git",
+    "url": "git+https://github.com/localess/localess-js.git",
     "directory": "packages/vue"
   },
   "bugs": {
-    "url": "https://github.com/Lessify/localess-js/issues"
+    "url": "https://github.com/localess/localess-js/issues"
   },
   "files": [
     "dist",
-    "SKILL.md"
+    "AGENTS.md",
+    "docs"
   ],
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./vite": {
       "types": "./dist/vite/index.d.ts",
-      "import": "./dist/vite/index.mjs",
-      "require": "./dist/vite/index.js"
+      "default": "./dist/vite/index.js"
+    },
+    "./vite/virtual-modules": {
+      "types": "./dist/vite/virtual-modules.d.ts"
     }
   },
   "private": false,
@@ -51,7 +53,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
-    "vue": ">=3.4"
+    "vue": ">=3.4",
+    "vite": "^5 || ^6 || ^7 || ^8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@localess/client": "*",
@@ -60,16 +68,11 @@
     "@localess/richtext": "*"
   },
   "devDependencies": {
-    "@types/node": "^24",
-    "@vitejs/plugin-vue": "^6.0.0",
-    "@vue/language-core": "^3.3.11",
-    "@vue/test-utils": "^2.4.6",
-    "happy-dom": "^20.9.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.16",
-    "vite-plugin-dts": "^5.0.0",
-    "vue": "^3.5.13",
-    "vue-tsc": "^3.3.11"
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^20.14.6",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.4"
   },
   "engines": {
     "node": ">= 24.0.0"

@@ -4,7 +4,7 @@
     "jsx": "preserve",
     "allowJs": true,
     "target": "ESNext",
-    "module": "ESNext",
+    "module": "NodeNext",
     "outDir": "dist",
     "lib": ["ESNext", "DOM"],
     "esModuleInterop": true,
@@ -15,7 +15,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "sourceMap": true,
-    "moduleResolution": "bundler"
+    "moduleResolution": "NodeNext"
   },
   "include": ["src/*.ts", "src/**/*.ts", "src/**/*.vue"],
   "exclude": ["node_modules"]

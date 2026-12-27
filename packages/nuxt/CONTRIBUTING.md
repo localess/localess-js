@@ -1,8 +1,7 @@
 # Contributing to `@localess/nuxt`
 
-Nuxt module wrapping `@localess/vue`. Read `CLAUDE.md` and
-`docs/decisions/011-nuxt-module-depends-on-vue.md` first — this package is the one sanctioned
-exception to rule 4, and the exception is narrow.
+Nuxt module wrapping `@localess/vue`. Read `CLAUDE.md` and `docs/decisions/011-nuxt-module-depends-on-vue.md` first — this package is the
+one sanctioned exception to rule 4, and the exception is narrow.
 
 ## Layout
 
@@ -10,58 +9,68 @@ exception to rule 4, and the exception is narrow.
 src/
   module.ts                  defineNuxtModule — all build-time wiring
   types.ts                   ModuleOptions and the two runtimeConfig shapes
+  registry.ts                which components are registered: overrides, collisions, the build warning
   devtools.ts                DevTools tab payload + HTML (served from /__localess in dev)
   runtime/
-    plugin.ts                registers @localess/vue's Localess plugin (client + SSR)
+    plugin.ts                calls @localess/vue's defineLocaless() (browser + SSR)
     server/
       client.ts              useLocalessServerClient — the ONE localessClient(...) call
       index.ts               barrel behind the #localess/server alias
 ```
 
-`src/module.ts` runs at build time in Node. `src/runtime/**` is shipped as-is and runs in the app.
-Never import from `runtime/` inside `module.ts` except via `resolver.resolve()` — the module and the
-runtime are different graphs.
+`src/module.ts` runs at build time in Node. `src/runtime/**` is shipped as-is and runs in the app. Never import from `runtime/` inside
+`module.ts` except via `resolver.resolve()` — the module and the runtime are different graphs.
 
 ## Sanctioned files (rule 7)
 
-This package reaches `@localess/client` **only** through `@localess/vue`, which re-exports the
-surface it needs. The designated files are:
+This package reaches `@localess/client` **only** through `@localess/vue`, which re-exports the surface it needs. The designated files are:
 
-| Role | File | May import |
-|---|---|---|
+| Role   | File                           | May import                                                                                                   |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | client | `src/runtime/server/client.ts` | `localessClient`, `LocalessClient` from `@localess/vue` — the only `localessClient(...)` call in the package |
-| models | `src/types.ts` | client option types, if ever needed, via `@localess/vue` |
+| models | `src/types.ts`                 | client option types, if ever needed, via `@localess/vue`                                                     |
 
-No file may import `@localess/client` directly. `src/module.ts`, `src/types.ts`, and `src/devtools.ts`
-import `ComponentNamingStrategy` (and `devtools.ts` `normalizeComponentKey`) from `@localess/vue`,
-not from `@localess/client`.
+No file may import `@localess/client` directly. `src/module.ts` prints the configuration with `logLocalessConfig` from `@localess/vue`, in
+the `build:before` hook (not for `nuxt prepare`); `runtime/plugin.ts` and `runtime/server/client.ts` pass the internal `__configPrinted`, so
+`@localess/vue` does not print it again. An option with a default in `defaults` cannot be told from one the user set, so the message would
+lack `(default)`: apply defaults in `setup()`. `src/registry.ts` and `src/devtools.ts` import `schemaTypeName` from `@localess/vue`, and the
+generated registry imports it from there too.
 
 ## Adding a module option
 
 1. Add it to `ModuleOptions` in `src/types.ts` with JSDoc.
-2. Decide **which runtime it belongs to** and add it to `PublicModuleOptions` or
-   `PrivateModuleOptions` — never both. Anything secret goes private. If you are unsure, it is
-   private.
+2. Decide **which runtime it belongs to** and add it to `PublicModuleOptions` or `PrivateModuleOptions` — never both. Anything secret goes
+   private. If you are unsure, it is private.
 3. Assign it in `setup()` in `src/module.ts`.
 4. Consume it in `runtime/plugin.ts` (public) or `runtime/server/client.ts` (private).
-5. Add a case to `src/module.setup.test.ts`. If the option is secret, assert it is absent from
-   `runtimeConfig.public` — that suite is what stops a secret reaching the browser.
-6. Update `SKILL.md`'s options table and `docs/nuxt.md`.
+5. Add a case to `src/module.setup.test.ts`. If the option is secret, assert it is absent from `runtimeConfig.public` — that suite is what
+   stops a secret reaching the browser.
+6. Update the options tables in `packages/nuxt/docs/setup.md` and `docs/api-reference.md` (both ship in the npm package),
+   `packages/nuxt/AGENTS.md` if the option changes a rule, and the README. Then
+   `npm run build:nuxt && node scripts/verify-agent-docs.mjs nuxt` (ADR 014).
 
-**Nuxt coerces `undefined` in `runtimeConfig` to `''`** so the value stays env-overridable. Any
-option that is meaningfully absent must be normalised where it is read — see the `cacheTTL` handling
-in `runtime/server/client.ts` and its test.
+**Nuxt coerces `undefined` in `runtimeConfig` to `''`** so the value stays env-overridable. Any option that is meaningfully absent must be
+normalised where it is read — see the `cacheTTL` handling in `runtime/server/client.ts` and its test.
 
 ## Component registration
 
-Keys are each discovered file's name verbatim (`Page.vue` -> `Page`), matching `@localess/vue/vite`'s
-convention; a non-`exact` `componentNaming` wraps the registry with `@localess/vue`'s
-`normalizeComponentKey`, as that plugin does.
+`componentsDir` has no default (ADR 016) and is resolved with `@nuxt/kit`'s `resolveAlias`, then from `rootDir`. Files are keyed by schema
+type name (`schemaTypeName`, imported from `@localess/vue`), after Nuxt's `.client`/`.server`/`.global`/`.island` suffixes are dropped with
+Nuxt's own regexes; the generated registry is a `Proxy` that looks every key up through `schemaTypeName`, as `@localess/vue/vite`'s does. A
+`.client.vue` component is wrapped with `createClientOnly` from `#app/components/client-only`, as Nuxt's loader does; `.server.vue` and
+`.island.vue` files are left out with a build warning. Files `isIgnored()` reports and `*.story.vue` are skipped. A `components:extend` hook
+removes the folder's files from Nuxt's own components, so a schema file never takes a global name (`RichText.vue` would otherwise become
+`LocalessRichText` and replace the SDK's). In `nuxt dev` the module watches `componentsDir` itself, with the chokidar version and options
+Nuxt uses: Nuxt's `builder:watch` hook reports the `app`, `server` and `shared` folders only, and `componentsDir` may be outside them.
 
-The registry is generated by `addTemplate` with static imports rather than by delegating to
-`@localess/vue/vite`'s `import.meta.glob` plugin. That is deliberate: the glob pattern is resolved
-relative to the Vite root, which differs between Nuxt's client and Nitro builds and cannot express a
-Windows absolute path. `generateComponentsTemplate()` is exported and unit-tested for this reason.
+The registry is generated by `addTemplate` with static imports rather than by delegating to `@localess/vue/vite`'s `import.meta.glob`
+plugin. That is deliberate: the glob pattern is resolved relative to the Vite root, which differs between Nuxt's client and Nitro builds and
+cannot express a Windows absolute path. `generateComponentsTemplate()` is exported and unit-tested for this reason.
+
+`resolveComponentRegistry()` in `src/registry.ts` decides which components the registry holds, and the template, the build warning and the
+DevTools panel all call it, so they cannot disagree: a `components` entry replaces every file with its schema name, silently; otherwise the
+first file in path order keeps a key, and each one left out is a collision, warned about at build time. The Vite plugins of `@localess/vue`,
+`@localess/react` and `@localess/astro` apply the same rule in their generated code, warning at run time.
 
 ## Testing
 
@@ -72,14 +81,13 @@ npm run build --workspace=@localess/nuxt
 
 `@localess/vue` must be built first (`npm run build:vue`) — `module.ts` imports from its `dist`.
 
-The end-to-end check is `playgrounds/nuxt`, which uses the module with no hand-written plugin. To
-verify the token split against a real build:
+The end-to-end checks are `playgrounds/nuxt-ssr` (server rendering) and `playgrounds/nuxt-ssg` (`nuxt generate`), which use the module with
+no hand-written plugin. `npm run test:playgrounds -- --only nuxt-ssr,nuxt-ssg` builds both against the mock Localess API and fails if the
+server token reaches the client output (see `e2e/README.md`). `npm run test:installed` installs the packed module in a small app outside the
+repository, which the playgrounds, linked to the workspace, cannot stand in for. To verify the token by hand:
 
 ```bash
-cd playgrounds/nuxt
-LOCALESS_PUBLIC_TOKEN=PUBLIC_SENTINEL LOCALESS_TOKEN=<real-token> npm run build
+cd playgrounds/nuxt-ssr
+LOCALESS_API_TOKEN=<real-token> npm run build
 grep -r "<real-token>" .output/public     # must find nothing
-grep -r "PUBLIC_SENTINEL" .output/public .output/server   # public token is expected
 ```
-
-Use a *different* value for each token, or the grep cannot distinguish them.

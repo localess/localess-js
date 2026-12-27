@@ -1,0 +1,11 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+import { markClasses } from '../../../shared/utils/rich-text';
+
+/** Replaces `text`, which stands for its marks too: the components and attributes of `bold`, `link`… no longer apply. */
+export type Props = LocalessRichTextComponentProps['text'];
+
+const { text, marks } = Astro.props;
+---
+
+<span data-override="text" class={markClasses(marks)}>{text}</span>

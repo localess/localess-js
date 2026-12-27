@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { escapeAttr, escapeHtml, sanitizeUrl } from './escape';
+import { escapeAttr, escapeHtml, sanitizeUrl } from './escape.js';
 
 describe('escapeHtml', () => {
   it('escapes &, <, > in text', () => {

@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['codeBlock'];
+
+const { language } = Astro.props;
+---
+
+<pre data-override="codeBlock" data-language={language}><code><slot /></code></pre>

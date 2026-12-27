@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import * as state from '../client';
-import { useLocalessSync } from './use-localess-sync';
+import * as state from '../client.js';
+import { useLocalessSync } from './use-localess-sync.js';
 
 describe('useLocalessSync', () => {
   it('subscribes via localessSyncOn on mount', () => {

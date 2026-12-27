@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '../models';
+
+type Props = LocalessRichTextComponentProps['link'];
+
+const { href, target } = Astro.props;
+---
+
+<a href={href} target={target} class="custom"><slot /></a>

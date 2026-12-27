@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { ContentDataSchema } from '@localess/model';
 
-import type { ContentDataSchema } from '../models';
 import { ContentDirective } from './content.directive';
 
 @Component({

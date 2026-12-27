@@ -1,22 +1,27 @@
-import { localessClient } from '@localess/client';
-import { OpenAPIObject } from 'openapi3-ts/oas30';
+import type { SchemaExport, Space, Translations } from '@localess/model';
 
 import { version } from '../package.json';
-import type {
-  LocalessClientOptions,
-  SchemaExport,
-  SchemaPushRequest,
-  SchemaPushResponse,
-  Space,
-  Translations,
-  TranslationUpdate,
-  TranslationUpdateResponse,
-  TranslationUpdateType,
-} from './models';
+import { chalkStderr } from './color';
+import { networkReason, request } from './http';
+import type { SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
-import { BRIGHT, FG_BLUE, FG_RED, RESET } from './utils';
+import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
+import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
+import { verbose } from './verbose';
 
-export type LocalessCliClientOptions = LocalessClientOptions & {
+export type LocalessCliClientOptions = {
+  /**
+   * Origin of the Localess instance, e.g. `https://cms.example.com`.
+   */
+  origin: string;
+  /**
+   * Space ID.
+   */
+  spaceId: string;
+  /**
+   * Management token (`mgt_…`), sent as `Authorization: Bearer` to the Management API.
+   */
+  token: string;
   /**
    * Number of times to retry failed fetch requests (network errors or 5xx). Default: 3
    */
@@ -27,44 +32,48 @@ export type LocalessCliClientOptions = LocalessClientOptions & {
   retryDelay?: number;
 };
 
-const LOG_GROUP = `${FG_BLUE}[Localess:Client]${RESET}`;
+/** Path of the Management API on a Localess instance (platform 5.0.0 and later). */
+export const MANAGEMENT_API_PATH = '/api/management/v1';
 
+/**
+ * Whether a failed response is worth retrying: any 5xx, except a 503 that says when to come back (`Retry-After`), such as a
+ * space being imported, which lasts minutes rather than the retry delay.
+ */
+function isRetryable(response: Response): boolean {
+  if (response.status < 500) return false;
+  return !isImporting(response);
+}
+
+/** The answer to a request, retried when it fails. A server error that stays is returned, as any other answer is. */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
+  sends: string | undefined,
   retryCount: number = 3,
-  retryDelay: number = 500,
-  debug?: boolean
+  retryDelay: number = 500
 ): Promise<Response> {
-  let attempt = 0;
-  let lastError: any;
-  while (attempt <= retryCount) {
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt >= retryCount;
     try {
-      const response = await fetch(url, options);
-      if (!response.ok && response.status >= 500) {
-        if (debug) {
-          console.log(LOG_GROUP, `fetchWithRetry: HTTP ${response.status} on attempt ${attempt + 1}`);
-        }
-        lastError = new Error(`HTTP ${response.status}`);
-      } else {
-        return response;
+      const response = await request(url, options, sends);
+      if (last || !isRetryable(response)) return response;
+    } catch (error) {
+      if (last) {
+        throw new Error(
+          `Can't reach ${new URL(url).origin}: ${networkReason(error)}. Tried ${attempt === 0 ? 'once' : `${attempt + 1} times`}; check the origin and your network.`,
+          { cause: error }
+        );
       }
-    } catch (err) {
-      if (debug) {
-        console.log(LOG_GROUP, `fetchWithRetry: network error on attempt ${attempt + 1}`, err);
-      }
-      lastError = err;
     }
-    attempt++;
-    if (attempt <= retryCount) {
-      await new Promise(res => setTimeout(res, retryDelay));
-    }
+    verbose(`retry ${attempt + 1} of ${retryCount} in ${retryDelay} ms`);
+    await new Promise(res => setTimeout(res, retryDelay));
   }
-  throw lastError;
 }
 
-function redactToken(url: string): string {
-  return url.replace(/([?&]token=)[^&]*/, '$1***');
+/** Why `origin` can't be one, or `undefined`. `localhost:4200` parses as a URL, with the scheme `localhost:`. */
+function originProblem(origin: string): string | undefined {
+  if (URL.canParse(origin) && /^https?:$/.test(new URL(origin).protocol)) return undefined;
+  return `"${origin}" is not a valid origin. Use the full address, e.g. https://cms.example.com`;
 }
 
 function tokensSettingsUrl(origin: string, spaceId: string): string {
@@ -78,12 +87,6 @@ function extractErrorMessage(body: unknown): string | undefined {
   return undefined;
 }
 
-function extractRequiredPermissions(body: unknown): string[] | undefined {
-  const details = body && typeof body === 'object' ? (body as Record<string, unknown>).details : undefined;
-  const permissions = details && typeof details === 'object' ? (details as Record<string, unknown>).requiredPermissions : undefined;
-  return Array.isArray(permissions) && permissions.every(p => typeof p === 'string') ? (permissions as string[]) : undefined;
-}
-
 function extractErrorCode(body: unknown): string | undefined {
   if (body && typeof body === 'object') {
     const record = body as Record<string, unknown>;
@@ -93,26 +96,69 @@ function extractErrorCode(body: unknown): string | undefined {
   return undefined;
 }
 
-function hintForStatus(status: number, body: unknown, tokensUrl: string): string {
+const MAX_DETAIL_LINES = 10;
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+/**
+ * The `details` of an error body as lines: what Localess explains beyond `message` — a text, the reasons a schema
+ * push was refused (`errors`), the refused translation keys (`keys`), or where a request body broke the API's rules.
+ * At most {@link MAX_DETAIL_LINES}, then a count of the rest.
+ */
+export function detailLines(body: unknown): string[] {
+  if (!body || typeof body !== 'object') return [];
+  const details = (body as Record<string, unknown>).details;
+  let lines: string[];
+  if (typeof details === 'string') {
+    lines = details.trim() ? [details.trim()] : [];
+  } else if (!details || typeof details !== 'object') {
+    lines = [];
+  } else {
+    const record = details as Record<string, unknown>;
+    if (Array.isArray(record.issues)) {
+      lines = (record.issues as { path?: unknown; message?: unknown }[]).map(issue => {
+        const path = Array.isArray(issue.path) && issue.path.length > 0 ? issue.path.join('.') : '(body)';
+        return `${path}: ${typeof issue.message === 'string' ? issue.message : 'invalid'}`;
+      });
+    } else if (isStringArray(record.errors)) {
+      lines = record.errors;
+    } else if (isStringArray(record.keys)) {
+      lines = [`Keys: ${record.keys.join(', ')}`];
+    } else {
+      lines = [JSON.stringify(details)];
+    }
+  }
+  if (lines.length <= MAX_DETAIL_LINES) return lines;
+  return [...lines.slice(0, MAX_DETAIL_LINES), `… and ${lines.length - MAX_DETAIL_LINES} more`];
+}
+
+/** A 503 that says when to come back (`Retry-After`): the space is being imported. Any other 503 is the server's or a proxy's. */
+function isImporting(response: Response): boolean {
+  return response.status === 503 && Boolean(response.headers?.get('retry-after'));
+}
+
+function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
-  const permissions = extractRequiredPermissions(body);
-  switch (status) {
+  const requiredCli = requiredCliVersion(response.status, body);
+  if (requiredCli) return updateCliHint(requiredCli, version);
+  if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
+  switch (response.status) {
     case 401:
-      return `Missing or invalid API token. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active token in your Localess Space settings: ${tokensUrl}`;
+      return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Settings → Access Tokens and shown only once; Public and Preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
     case 403:
-      return permissions?.length
-        ? `The token is missing the required permission(s): ${permissions.join(', ')}. Make sure you're using a CLI/API token with these permissions, not a CDN (read-only) token: ${tokensUrl}`
-        : `The token doesn't have access to this resource. Check the token's permissions in your Localess Space settings: ${tokensUrl}`;
+      return `The token doesn't have access to this resource. Check the token in your Localess Space settings: ${tokensUrl}`;
+    case 404:
+      if (!platformVersion(response))
+        return `There is no Management API (${MANAGEMENT_API_PATH}) at this origin: it needs Localess 5.0.0 or later. Check the origin. ${LOCALESS_4_HINT}`;
+      return message && message !== 'Not Found' ? `API responded with: "${message}".` : 'Not found. Check the space ID.';
     default:
       return message ? `API responded with: "${message}".` : 'Unexpected response from the Localess API.';
   }
 }
 
 const BOX_WIDTH = 88;
-
-function supportsColor(): boolean {
-  return Boolean(process.stdout?.isTTY) && process.env.NO_COLOR === undefined;
-}
 
 function splitLongWord(word: string, maxLineWidth: number): string[] {
   const tokens = word.split(/(?<=[/?&])/);
@@ -170,19 +216,22 @@ function wrapText(text: string, prefixLength: number): string[] {
   return lines.length > 0 ? lines : [''];
 }
 
-function renderErrorBox(title: string, rows: [label: string, value: string][]): string {
-  const color = supportsColor();
-  const colorize = (s: string) => (color ? `${FG_RED}${s}${RESET}` : s);
-  const boldColorize = (s: string) => (color ? `${BRIGHT}${FG_RED}${s}${RESET}` : s);
+/** A row of the box: one value, or several that each start on a line of their own under the label. */
+type ErrorBoxRow = [label: string, value: string | string[]];
+
+function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
+  const colorize = chalkStderr.red;
+  const boldColorize = chalkStderr.red.bold;
 
   const labelWidth = Math.max(...rows.map(([label]) => label.length));
   const contentLines: string[] = [];
   for (const [label, value] of rows) {
     const prefix = `${label.padEnd(labelWidth)} : `;
-    const wrapped = wrapText(value, prefix.length);
+    const indent = ' '.repeat(prefix.length);
+    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(item, prefix.length));
     contentLines.push(`${prefix}${wrapped[0]}`);
     for (const line of wrapped.slice(1)) {
-      contentLines.push(' '.repeat(prefix.length) + line);
+      contentLines.push(indent + line);
     }
   }
 
@@ -205,196 +254,150 @@ function renderErrorBox(title: string, rows: [label: string, value: string][]): 
 async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel: string, tokensUrl: string, silent = false): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);
-    const hint = hintForStatus(response.status, body, tokensUrl);
+    const hint = hintForResponse(response, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
+    const details = requiredCliVersion(response.status, body) ? [] : detailLines(body);
     if (!silent) {
       console.error(
         renderErrorBox(`Localess API Error — ${methodLabel}`, [
           ['Status', `${response.status} ${response.statusText}`],
-          ...(bodyCode ? ([['Code', bodyCode]] as [string, string][]) : []),
-          ['URL', redactToken(url)],
+          ...(bodyCode ? ([['Code', bodyCode]] as ErrorBoxRow[]) : []),
+          ...(details.length > 0 ? ([['Details', details]] as ErrorBoxRow[]) : []),
+          ['URL', url],
           ['Hint', hint],
         ])
       );
     }
-    throw new LocalessApiError(response.status, response.statusText, redactToken(url), body, hint);
+    throw new LocalessApiError(response.status, response.statusText, url, body, hint);
   }
-  return response.json();
-}
-
-/**
- * Normalize a `GET /schemas` response into `SchemaExport[]`. Newer backends return the array
- * directly; older backends return `Record<schemaId, Schema>` with raw Firestore timestamps —
- * fold the map key into `id` and drop the timestamps, so a new CLI works against both.
- */
-export function normalizeSchemasResponse(data: unknown): SchemaExport[] {
-  if (Array.isArray(data)) {
-    return data as SchemaExport[];
-  }
-  return Object.entries(data as Record<string, Record<string, unknown>>).map(([id, schema]) => {
-    const { createdAt, updatedAt, ...rest } = schema;
-    void createdAt;
-    void updatedAt;
-    return { id, ...rest } as SchemaExport;
+  return response.json().catch((error: unknown) => {
+    throw new Error(`${url} did not answer with JSON. Check that the origin is a Localess 5.0.0 (or later) instance. ${LOCALESS_4_HINT}`, {
+      cause: error,
+    });
   });
 }
 
+/**
+ * Client for the Localess Management API (`/api/management/v1`), authenticated with a Management token in
+ * `Authorization: Bearer`. The token never goes in a URL, and verbose output never prints it.
+ */
 export function localessCliClient(options: LocalessCliClientOptions) {
-  if (options.debug) {
-    console.log(LOG_GROUP, 'Client Options : ', options);
-  }
-  const cdn = localessClient(options);
   const normalizedOrigin = options.origin.replace(/\/+$/, '');
-  const fetchOptions: RequestInit = {
-    redirect: 'follow',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'X-Localess-Agent': 'Localess-CLI-Client',
-      'X-Localess-Agent-Version': version,
-    },
+  const baseUrl = `${normalizedOrigin}${MANAGEMENT_API_PATH}/spaces/${encodeURIComponent(options.spaceId)}`;
+  const tokensUrl = tokensSettingsUrl(normalizedOrigin, options.spaceId);
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    Authorization: `Bearer ${options.token}`,
+    'X-Localess-Agent': 'Localess-CLI-Client',
+    'X-Localess-Agent-Version': version,
   };
 
+  let checkedVersion: string | undefined;
+
+  /** Stops the command when the answer comes from a Localess too old for it. A command reads before it writes, so nothing is changed by then. */
+  function checkPlatform(response: Response): void {
+    const found = platformVersion(response);
+    const problem = platformProblem(found);
+    if (problem) throw new Error(problem);
+    if (found && found !== checkedVersion) verbose(`version check: Localess ${found} works with CLI ${version}`);
+    checkedVersion = found;
+  }
+
+  async function call<T>(
+    methodLabel: string,
+    path: string,
+    init: { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean } = {}
+  ): Promise<T> {
+    const problem = originProblem(options.origin);
+    if (problem) throw new Error(problem);
+    const url = `${baseUrl}${path}`;
+    const response = await fetchWithRetry(
+      url,
+      {
+        method: init.method ?? 'GET',
+        headers,
+        redirect: 'follow',
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      },
+      init.sends,
+      options.retryCount,
+      options.retryDelay
+    );
+    checkPlatform(response);
+    return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+  }
+
   /**
-   * The space's metadata, locales included. Needs the `DEV_TOOLS` permission.
-   * @param request.silent throw without printing the error box, for optional checks
+   * The space's metadata, locales included.
+   * @param params.silent throw without printing the error box, for optional checks
    */
-  async function getSpace(request: { silent?: boolean } = {}): Promise<Space> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSpace()');
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}?token=${options.token}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSpace fetch url : ', url);
-    }
-    const response = await fetchWithRetry(url, fetchOptions, options.retryCount, options.retryDelay, options.debug);
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSpace status : ', response.status);
-    }
-    return parseJsonOrThrow<Space>(response, url, 'getSpace', tokensSettingsUrl(normalizedOrigin, options.spaceId), request.silent);
+  function getSpace(params: { silent?: boolean } = {}): Promise<Space> {
+    return call<Space>('getSpace', '', { silent: params.silent });
   }
 
   async function getSchemas(): Promise<SchemaExport[]> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSchemas()');
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/schemas?token=${options.token}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSchemas fetch url : ', url);
-    }
-    const response = await fetchWithRetry(url, fetchOptions, options.retryCount, options.retryDelay, options.debug);
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getSchemas status : ', response.status);
-    }
-    const data = await parseJsonOrThrow<unknown>(response, url, 'getSchemas', tokensSettingsUrl(normalizedOrigin, options.spaceId));
-    return normalizeSchemasResponse(data);
+    const schemas = await call<SchemaExport[]>('getSchemas', '/schemas');
+    verbose(`received ${pluralize(schemas.length, 'schema')}`);
+    return schemas;
   }
 
-  async function getOpenApi(): Promise<OpenAPIObject> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getOpenApi()');
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/open-api?token=${options.token}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getOpenApi fetch url : ', url);
-    }
-    const response = await fetchWithRetry(url, fetchOptions, options.retryCount, options.retryDelay, options.debug);
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getOpenApi status : ', response.status);
-    }
-    return parseJsonOrThrow<OpenAPIObject>(response, url, 'getOpenApi', tokensSettingsUrl(normalizedOrigin, options.spaceId));
+  /** Every translation key of the space, in byte order — keys with no value in any locale included. */
+  async function getTranslationKeys(): Promise<string[]> {
+    const keys = await call<string[]>('getTranslationKeys', '/translations/keys');
+    verbose(`received ${pluralize(keys.length, 'translation key')}`);
+    return keys;
   }
 
   /**
    * The values stored for one locale, without fallback filling — keys the locale has no value
-   * for are absent. Unlike `getTranslations` (the published file, gaps filled from the fallback
-   * locale), safe to edit and push back. Needs a platform newer than 4.0.0.
+   * for are absent. What `pull` saves, `diff` compares against and `push` plans from.
    */
   async function getTranslationValues(locale: string): Promise<Translations> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getTranslationValues() locale : ', locale);
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/translations/${encodeURIComponent(locale)}/values?token=${options.token}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getTranslationValues fetch url : ', redactToken(url));
-    }
-    const response = await fetchWithRetry(url, fetchOptions, options.retryCount, options.retryDelay, options.debug);
-    if (options.debug) {
-      console.log(LOG_GROUP, 'getTranslationValues status : ', response.status);
-    }
-    return parseJsonOrThrow<Translations>(response, url, 'getTranslationValues', tokensSettingsUrl(normalizedOrigin, options.spaceId));
+    const values = await call<Translations>('getTranslationValues', `/translations/${encodeURIComponent(locale)}`);
+    verbose(`received ${pluralize(Object.keys(values).length, 'translation')} for "${locale}"`);
+    return values;
   }
 
-  async function updateTranslations(
-    locale: string,
-    type: TranslationUpdateType,
-    values: Translations,
-    dryRun?: boolean
-  ): Promise<TranslationUpdateResponse> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'updateTranslations() locale : ', locale);
-      console.log(LOG_GROUP, 'updateTranslations() type : ', type);
-      console.log(LOG_GROUP, 'updateTranslations() values : ', JSON.stringify(values));
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/translations/${encodeURIComponent(locale)}`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'updateTranslations fetch url : ', url);
-    }
-    const body: TranslationUpdate = { type, values, dryRun };
-    const response = await fetchWithRetry(
-      url,
-      {
-        method: 'POST',
-        headers: {
-          'X-API-KEY': options.token,
-          ...fetchOptions.headers,
-        },
-        body: JSON.stringify(body),
-      },
-      options.retryCount,
-      options.retryDelay,
-      options.debug
-    );
-    if (options.debug) {
-      console.log(LOG_GROUP, 'updateTranslations status : ', response.status);
-    }
-    return parseJsonOrThrow<TranslationUpdateResponse>(
-      response,
-      url,
-      'updateTranslations',
-      tokensSettingsUrl(normalizedOrigin, options.spaceId)
-    );
+  /** Creates keys the space doesn't have, with this locale's value; existing keys come back in `skipped`. */
+  function createTranslationKeys(locale: string, values: Translations): Promise<TranslationActionResponse> {
+    return postTranslations('createTranslationKeys', `/translations/${encodeURIComponent(locale)}/create`, { values });
   }
 
-  async function pushSchemas(request: SchemaPushRequest): Promise<SchemaPushResponse> {
-    if (options.debug) {
-      console.log(LOG_GROUP, 'pushSchemas() type : ', request.type, ' schemas : ', request.schemas.length);
-    }
-    const url = `${normalizedOrigin}/api/v1/spaces/${options.spaceId}/schemas`;
-    if (options.debug) {
-      console.log(LOG_GROUP, 'pushSchemas fetch url : ', url);
-    }
-    const response = await fetchWithRetry(
-      url,
-      {
-        method: 'POST',
-        headers: {
-          'X-API-KEY': options.token,
-          ...fetchOptions.headers,
-        },
-        body: JSON.stringify(request),
-      },
-      options.retryCount,
-      options.retryDelay,
-      options.debug
-    );
-    if (options.debug) {
-      console.log(LOG_GROUP, 'pushSchemas status : ', response.status);
-    }
-    return parseJsonOrThrow<SchemaPushResponse>(response, url, 'pushSchemas', tokensSettingsUrl(normalizedOrigin, options.spaceId));
+  /** Sets this locale's value of existing keys; unknown keys and equal values come back in `skipped`. */
+  function updateTranslationValues(locale: string, values: Translations): Promise<TranslationActionResponse> {
+    return postTranslations('updateTranslationValues', `/translations/${encodeURIComponent(locale)}/update`, { values });
   }
 
-  return { ...cdn, getSpace, getSchemas, getOpenApi, getTranslationValues, updateTranslations, pushSchemas };
+  /** Deletes whole keys, in every locale; unknown keys come back in `skipped`. */
+  function deleteTranslationKeys(keys: string[]): Promise<TranslationActionResponse> {
+    return postTranslations('deleteTranslationKeys', '/translations/delete', { keys });
+  }
+
+  function postTranslations(
+    label: string,
+    path: string,
+    body: { values: Translations } | { keys: string[] }
+  ): Promise<TranslationActionResponse> {
+    const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
+    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key') });
+  }
+
+  function pushSchemas(schemas: SchemaExport[]): Promise<SchemaPushResponse> {
+    const body: SchemaPushRequest = { schemas };
+    return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+  }
+
+  return {
+    getSpace,
+    getSchemas,
+    getTranslationKeys,
+    getTranslationValues,
+    createTranslationKeys,
+    updateTranslationValues,
+    deleteTranslationKeys,
+    pushSchemas,
+  };
 }
 
 export type LocalessCliClient = ReturnType<typeof localessCliClient>;

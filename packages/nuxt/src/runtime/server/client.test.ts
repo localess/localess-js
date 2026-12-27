@@ -16,7 +16,7 @@ describe('useLocalessServerClient', () => {
   beforeEach(() => {
     resetServerClientForTest();
     localessClient.mockClear();
-    runtimeConfig.localess = { serverToken: 'secret-token' };
+    runtimeConfig.localess = { token: 'prv_secrettoken' };
     runtimeConfig.public.localess = { origin: 'https://cms.example.com', spaceId: 'space-1', debug: false };
   });
 
@@ -24,20 +24,18 @@ describe('useLocalessServerClient', () => {
     vi.unstubAllGlobals();
   });
 
-  it('builds a client from the secret serverToken', () => {
+  it('builds a client from the server-only token', () => {
     useLocalessServerClient();
 
     expect(localessClient).toHaveBeenCalledWith(
-      expect.objectContaining({ token: 'secret-token', origin: 'https://cms.example.com', spaceId: 'space-1' })
+      expect.objectContaining({ token: 'prv_secrettoken', origin: 'https://cms.example.com', spaceId: 'space-1' })
     );
   });
 
-  it('never uses the public token', () => {
-    runtimeConfig.public.localess.token = 'public-token';
-
+  it('leaves the configuration message to the module, which printed it', () => {
     useLocalessServerClient();
 
-    expect(localessClient).not.toHaveBeenCalledWith(expect.objectContaining({ token: 'public-token' }));
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ __configPrinted: true }));
   });
 
   it('memoises the client across calls', () => {
@@ -56,10 +54,70 @@ describe('useLocalessServerClient', () => {
     expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ cacheTTL: 60 }));
   });
 
-  it('throws a message naming serverToken when it is missing', () => {
+  it('forwards cacheTTL false, which a NUXT_LOCALESS_CACHE_TTL=false variable arrives as', () => {
+    runtimeConfig.localess.cacheTTL = false;
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ cacheTTL: false }));
+  });
+
+  it('uses the default cacheTTL, silently, when it is unset', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    runtimeConfig.localess.cacheTTL = '';
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ cacheTTL: undefined }));
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each(['abc', true, -5])('warns and uses the default when cacheTTL is %j', value => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    runtimeConfig.localess.cacheTTL = value;
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ cacheTTL: undefined }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`Ignoring cacheTTL ${JSON.stringify(value)}`));
+    warn.mockRestore();
+  });
+
+  it('forwards version from the private config', () => {
+    runtimeConfig.localess.version = 'draft';
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: 'draft' }));
+  });
+
+  it('reads published content, silently, when version is unset, which Nuxt stores as an empty string', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    runtimeConfig.localess.version = '';
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: undefined }));
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each(['drafts', 'Draft', true])('warns and reads published content when version is %j', value => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    runtimeConfig.localess.version = value;
+
+    useLocalessServerClient();
+
+    expect(localessClient).toHaveBeenCalledWith(expect.objectContaining({ version: undefined }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`Ignoring version ${JSON.stringify(value)}`));
+    warn.mockRestore();
+  });
+
+  it('throws a message naming token when it is missing', () => {
     runtimeConfig.localess = {};
 
-    expect(() => useLocalessServerClient()).toThrow(/serverToken/);
+    expect(() => useLocalessServerClient()).toThrow('No `token` configured');
   });
 
   it('throws when called in the browser, naming the cause', () => {
@@ -80,7 +138,7 @@ describe('runtimeConfig coercion', () => {
   beforeEach(() => {
     resetServerClientForTest();
     localessClient.mockClear();
-    runtimeConfig.localess = { serverToken: 'secret-token' };
+    runtimeConfig.localess = { token: 'prv_secrettoken' };
     runtimeConfig.public.localess = { origin: 'https://cms.example.com', spaceId: 'space-1' };
   });
 

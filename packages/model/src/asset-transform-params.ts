@@ -69,8 +69,8 @@ export type AssetTransformParams = {
   /**
    * Output quality, 1–100.
    *
-   * **Omit it and each encoder applies its own default** — JPEG and WebP 80, AVIF 50; PNG is
-   * lossless and ignores it entirely. The API deliberately imposes no single number, because
+   * **Omit it and each encoder applies its own default** — JPEG and WebP 80, AVIF 50. PNG
+   * stays lossless without it; with it, the image is reduced to at most 256 colours. The API deliberately imposes no single number, because
    * a quality value is not portable between codecs: AVIF is quantizer-based and sits on a
    * different perceptual curve, so 50 there is roughly what 80 is for JPEG. Forcing 80 onto
    * AVIF produces a file several times larger than its own default, and larger than the

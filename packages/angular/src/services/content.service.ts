@@ -1,50 +1,41 @@
-import { isPlatformServer } from '@angular/common';
-import { inject, Injectable, makeStateKey, PLATFORM_ID, StateKey, TransferState } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import type { Content, ContentData, Links } from '@localess/model';
 
-import type { Content, ContentData, ContentFetchParams, Links, LinksFetchParams } from '../models';
+import type { ContentFetchParams, LinksFetchParams } from '../models';
 import { LocalessClientService } from './client.service';
+import { injectLoader, stateKey } from './transfer-state';
 
+/**
+ * Fetches content and links. In an app with server rendering, the server fetches and the browser takes over its values:
+ * on the first page from Angular's `TransferState`, and after a navigation from the next page's own HTML, so it needs no
+ * token. A browser with a client of its own (`provideLocalessClient()` in `app.config.ts`) fetches with that instead.
+ */
 @Injectable()
 export class LocalessContentService {
   private readonly client = inject(LocalessClientService);
-  private readonly transferState = inject(TransferState);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly load = injectLoader();
 
   /**
-   * Fetches content by slug, hydrating from `TransferState` on the browser when the same slug
-   * was already fetched server-side, and falling back to a direct client call otherwise (pure
-   * client-side-rendered apps using a public token, or any client-side navigation after the
-   * first hydration).
+   * Fetches content by its full slug. In a browser without a client, the server must have made the same call, with the same
+   * params, for the page being opened.
    */
   contentBySlug<T extends ContentData = ContentData>(slug: string, params?: ContentFetchParams): Promise<Content<T>> {
-    return this.loadAndHydrate(makeStateKey<Content<T>>(`ll:content:slug:${slug}`), () => this.client.getContentBySlug<T>(slug, params));
+    const key = stateKey<Content<T>>(['content', 'slug', slug], params);
+    return this.load(key, () => this.client.getContentBySlug<T>(slug, params), params?.signal);
   }
 
   /**
-   * Fetches content by ID, with the same `TransferState` hydration behavior as {@link contentBySlug}.
+   * Fetches content by ID, with the same hand-over from the server as {@link contentBySlug}.
    */
   contentById<T extends ContentData = ContentData>(id: string, params?: ContentFetchParams): Promise<Content<T>> {
-    return this.loadAndHydrate(makeStateKey<Content<T>>(`ll:content:id:${id}`), () => this.client.getContentById<T>(id, params));
+    const key = stateKey<Content<T>>(['content', 'id', id], params);
+    return this.load(key, () => this.client.getContentById<T>(id, params), params?.signal);
   }
 
   /**
-   * Fetches the links map, with the same `TransferState` hydration behavior as {@link contentBySlug}.
+   * Fetches the links map, with the same hand-over from the server as {@link contentBySlug}.
    */
   links(params?: LinksFetchParams): Promise<Links> {
-    const key = makeStateKey<Links>(`ll:links:${JSON.stringify(params ?? {})}`);
-    return this.loadAndHydrate(key, () => this.client.getLinks(params));
-  }
-
-  private async loadAndHydrate<T>(key: StateKey<T>, load: () => Promise<T>): Promise<T> {
-    if (this.transferState.hasKey(key)) {
-      const value = this.transferState.get(key, undefined as unknown as T);
-      this.transferState.remove(key);
-      return value;
-    }
-    const value = await load();
-    if (isPlatformServer(this.platformId)) {
-      this.transferState.set(key, value);
-    }
-    return value;
+    return this.load(stateKey<Links>(['links'], params), () => this.client.getLinks(params), params?.signal);
   }
 }

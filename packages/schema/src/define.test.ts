@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineConfig, defineEnum, defineSchema } from './define';
+import { defineConfig, defineEnum, defineSchema } from './define.js';
 
 const ButtonType = defineEnum({
   id: 'ButtonType',
@@ -11,40 +11,40 @@ const ButtonType = defineEnum({
 });
 
 describe('defineEnum', () => {
-  it('injects type ENUM and returns the definition', () => {
-    expect(ButtonType.type).toBe('ENUM');
+  it('injects type enum and returns the definition', () => {
+    expect(ButtonType.type).toBe('enum');
     expect(ButtonType.id).toBe('ButtonType');
   });
 });
 
 describe('defineSchema', () => {
-  it('normalizes by-value enum refs in OPTION source to the enum id', () => {
+  it('normalizes by-value enum refs in option source to the enum id', () => {
     const Button = defineSchema({
       id: 'Button',
-      type: 'NODE',
-      fields: [{ name: 'kind', kind: 'OPTION', source: ButtonType }],
+      type: 'node',
+      fields: [{ name: 'kind', kind: 'option', source: ButtonType }],
     });
-    expect(Button.fields?.[0]).toEqual({ name: 'kind', kind: 'OPTION', source: 'ButtonType' });
+    expect(Button.fields?.[0]).toEqual({ name: 'kind', kind: 'option', source: 'ButtonType' });
   });
 
-  it('normalizes by-value schema refs in SCHEMAS to id strings, mixed with plain strings', () => {
-    const Button = defineSchema({ id: 'Button', type: 'NODE', fields: [] });
+  it('normalizes by-value schema refs in schemas to id strings, mixed with plain strings', () => {
+    const Button = defineSchema({ id: 'Button', type: 'node', fields: [] });
     const Page = defineSchema({
       id: 'Page',
-      type: 'ROOT',
-      fields: [{ name: 'blocks', kind: 'SCHEMAS', schemas: [Button, 'Section'] }],
+      type: 'root',
+      fields: [{ name: 'blocks', kind: 'schemas', schemas: [Button, 'Section'] }],
     });
-    expect(Page.fields?.[0]).toEqual({ name: 'blocks', kind: 'SCHEMAS', schemas: ['Button', 'Section'] });
+    expect(Page.fields?.[0]).toEqual({ name: 'blocks', kind: 'schemas', schemas: ['Button', 'Section'] });
   });
 
   it('throws on duplicate field names', () => {
     expect(() =>
       defineSchema({
         id: 'Bad',
-        type: 'NODE',
+        type: 'node',
         fields: [
-          { name: 'label', kind: 'TEXT' },
-          { name: 'label', kind: 'NUMBER' },
+          { name: 'label', kind: 'text' },
+          { name: 'label', kind: 'number' },
         ],
       })
     ).toThrow(/duplicate field/i);
@@ -53,9 +53,9 @@ describe('defineSchema', () => {
 
 describe('defineConfig', () => {
   it('returns the config and throws on duplicate schema ids', () => {
-    const A = defineSchema({ id: 'Alpha', type: 'NODE' });
+    const A = defineSchema({ id: 'Alpha', type: 'node' });
     const config = defineConfig({ schemas: [A, ButtonType] });
     expect(config.schemas).toHaveLength(2);
-    expect(() => defineConfig({ schemas: [A, defineSchema({ id: 'Alpha', type: 'ROOT' })] })).toThrow(/duplicate schema id/i);
+    expect(() => defineConfig({ schemas: [A, defineSchema({ id: 'Alpha', type: 'root' })] })).toThrow(/duplicate schema id/i);
   });
 });

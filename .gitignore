@@ -171,3 +171,11 @@ dist
 
 #Claude
 .claude/worktrees
+
+# Playwright traces and screenshots of failed browser checks
+e2e/browser/.results/
+e2e/editor/.results/
+playwright-report/
+
+# Where the CLI e2e tests run the built CLI
+e2e/.cli/

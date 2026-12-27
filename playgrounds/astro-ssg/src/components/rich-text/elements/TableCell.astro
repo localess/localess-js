@@ -1,0 +1,9 @@
+---
+import type { LocalessRichTextComponentProps } from '@localess/astro';
+
+export type Props = LocalessRichTextComponentProps['tableCell'];
+
+const { align, colspan, rowspan } = Astro.props;
+---
+
+<td data-override="tableCell" {align} {colspan} {rowspan} class="py-1"><slot /></td>

@@ -9,6 +9,8 @@
  * Checks, per publishable package:
  *   - the manifest version matches the version being released
  *   - every `@localess/*` range is that exact version, never `"*"` or a floating range
+ *   - `repository.url` is the repository the release is built in: npm refuses a package whose
+ *     provenance names another one, and doesn't follow GitHub's redirect after a move
  *
  * Run it after the build: for ng-packagr libraries the published manifest is the generated one
  * under the build output, not the source `package.json`.
@@ -21,6 +23,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const DEPENDENCY_FIELDS = ['dependencies', 'peerDependencies'];
+
+/** Used outside GitHub Actions, which sets `GITHUB_REPOSITORY`. */
+const DEFAULT_REPOSITORY = 'localess/localess-js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -64,10 +69,12 @@ function publishableDirs(root) {
  *
  * @param {string} root Absolute path to the monorepo root.
  * @param {string} version Version being released.
+ * @param {string} repository GitHub repository the release is built in, as `owner/name`.
  * @returns {string[]} Human-readable problems; empty when everything is consistent.
  */
-export function verifyPublishManifests(root, version) {
+export function verifyPublishManifests(root, version, repository) {
   const problems = [];
+  const repositoryUrl = `git+https://github.com/${repository}.git`;
 
   for (const packageDir of publishableDirs(root)) {
     const publishDir = resolvePublishDir(packageDir);
@@ -83,6 +90,11 @@ export function verifyPublishManifests(root, version) {
 
     if (pkg.version !== version) {
       problems.push(`${pkg.name} — version is ${pkg.version}, expected ${version} (${relative})`);
+    }
+
+    if (pkg.repository?.url !== repositoryUrl) {
+      const found = pkg.repository?.url ? `"${pkg.repository.url}"` : 'missing';
+      problems.push(`${pkg.name} — repository.url is ${found}, expected "${repositoryUrl}" (${relative})`);
     }
 
     for (const field of DEPENDENCY_FIELDS) {
@@ -105,7 +117,8 @@ export function verifyPublishManifests(root, version) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const version = process.argv[2] ?? readJson(resolve(ROOT, 'package.json')).version;
-  const problems = verifyPublishManifests(ROOT, version);
+  const repository = process.env.GITHUB_REPOSITORY ?? DEFAULT_REPOSITORY;
+  const problems = verifyPublishManifests(ROOT, version, repository);
 
   if (problems.length > 0) {
     console.error(`\nRefusing to publish ${version}. ${problems.length} problem(s):\n`);

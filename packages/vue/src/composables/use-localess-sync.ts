@@ -1,7 +1,7 @@
 import { onMounted, onScopeDispose, type Ref, ref } from 'vue';
 
-import { localessSyncOn } from '../client';
-import type { EventToAppOf, EventToAppType } from '../models';
+import { localessSyncOn } from '../client.js';
+import type { EventToAppOf, EventToAppType } from '../models/index.js';
 
 export function useLocalessSync<T extends EventToAppType>(event: T | T[]): Ref<EventToAppOf<T> | undefined> {
   const latest = ref<EventToAppOf<T>>();

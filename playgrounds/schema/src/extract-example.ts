@@ -2,24 +2,30 @@ import type { Content } from '@localess/model';
 import type { LocalessRichTextDocument } from '@localess/richtext';
 import type { InferContent, InferContentData } from '@localess/schema';
 
-import { Button } from './schemas/button';
-import { Page } from './schemas/page';
-import { config } from './schemas';
+import type { config } from './schemas';
+import type { Article } from './schemas/article';
+import type { Button } from './schemas/button';
+import type { Card } from './schemas/card';
+import type { Page } from './schemas/page';
 
 /**
- * `InferContentData` unions the content type of every ROOT schema in the config — this is what
+ * `InferContentData` unions the content type of every `root` schema in the config — this is what
  * you'd type a page-fetching function's return value as.
  */
 export type ContentData = InferContentData<typeof config>;
 
-/** `InferContent` resolves a single schema's content type, `SCHEMAS`/`SCHEMA` refs included. */
+/** `InferContent` resolves a single schema's content type, `schemas`/`schema` refs included. */
 export type PageContent = InferContent<typeof Page, typeof config>;
 export type ButtonContent = InferContent<typeof Button, typeof config>;
+/** A field of every kind: `option`/`options` take the enum's values, `schema`/`schemas` the listed nodes' content. */
+export type ArticleContent = InferContent<typeof Article, typeof config>;
+/** `Card` lists itself, so its content nests to any depth. */
+export type CardContent = InferContent<typeof Card, typeof config>;
 
 /**
  * `Page.content`'s real shape, precisely typed against `@localess/richtext`'s node/mark union —
  * not `@localess/model`'s `ContentRichText`, which is intentionally a loose placeholder (see
- * docs/richtext.md). Every node and mark below is exactly what the Localess Studio TipTap editor
+ * packages/richtext/docs/model.md). Every node and mark below is exactly what the Localess Studio TipTap editor
  * produces, and is a real response body from `GET /content/{slug}`.
  */
 const richContent: LocalessRichTextDocument = {
@@ -70,7 +76,7 @@ const exampleApiResponse: Content<PageContent> = {
   id: 'Sud2GFSZFjGhwAeje25H',
   name: 'Home',
   locale: 'en',
-  kind: 'DOCUMENT',
+  kind: 'document',
   slug: 'home',
   fullSlug: 'home',
   parentSlug: '',
@@ -88,7 +94,7 @@ const exampleApiResponse: Content<PageContent> = {
         _id: 'e188a55d-8f78-47af-b412-40f2460bd33c',
         _schema: 'Button',
         label: 'Primary',
-        type: 'primary'
+        type: 'primary',
       },
       {
         _id: 'a1635a22-e214-49e4-8349-cf41d239c770',
@@ -101,4 +107,40 @@ const exampleApiResponse: Content<PageContent> = {
   },
 };
 
+/**
+ * Not a real response: an `Article` written by hand, to show what each kind infers to. Fields left out are optional.
+ * Required ones (`title`, `body`, `publishDate`, `size`, `author`, `cover`) fail to compile when missing.
+ */
+const exampleArticle: ArticleContent = {
+  _id: '0b6f1c1e-4d0a-4c55-9a59-1a2b3c4d5e6f',
+  _schema: 'Article',
+  title: 'Every field kind',
+  summary: 'One field of each kind, with the type it infers to.',
+  body: richContent,
+  notes: '**Check** the links before publishing.',
+  readingTime: 4,
+  accent: '#0055ff',
+  publishDate: '2026-12-20',
+  reviewedAt: '2026-12-20T10:00:00.000Z',
+  featured: true,
+  size: 'medium',
+  sizes: ['small', 'large'],
+  canonical: { kind: 'link', type: 'url', target: '_self', uri: 'https://example.com/every-field-kind' },
+  author: { kind: 'reference', uri: 'c1a2b3c4-0000-4000-8000-000000000001' },
+  related: [{ kind: 'reference', uri: 'c1a2b3c4-0000-4000-8000-000000000002' }],
+  cover: { kind: 'asset', uri: 'a1b2c3d4-0000-4000-8000-000000000003' },
+  downloads: [{ kind: 'asset', uri: 'a1b2c3d4-0000-4000-8000-000000000004' }],
+  hero: {
+    _id: '7d1e2f3a-0000-4000-8000-000000000005',
+    _schema: 'Card',
+    title: 'Hero',
+    cards: [{ _id: '7d1e2f3a-0000-4000-8000-000000000006', _schema: 'Card', title: 'A card in a card', size: 'small' }],
+  },
+  sections: [
+    { _id: '7d1e2f3a-0000-4000-8000-000000000007', _schema: 'Section' },
+    { _id: '7d1e2f3a-0000-4000-8000-000000000008', _schema: 'Card', title: 'A card section' },
+  ],
+};
+
 console.log(JSON.stringify(exampleApiResponse, null, 2));
+console.log(JSON.stringify(exampleArticle, null, 2));

@@ -1,5 +1,5 @@
 {
-  "name": "schema-playground",
+  "name": "playground-schema",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,12 +15,13 @@
   },
   "dependencies": {
     "@localess/model": "*",
-    "@localess/richtext": "*",
-    "@localess/schema": "*"
+    "@localess/richtext": "*"
   },
   "devDependencies": {
     "@localess/cli": "*",
-    "tsx": "^4.19.0",
-    "typescript": "^5.9.3"
+    "@localess/schema": "*",
+    "@types/node": "^24",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
   }
 }

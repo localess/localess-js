@@ -19,11 +19,11 @@ describe('generateComponentsTemplate on a POSIX host', () => {
     expect(code).toContain('import __component_0__ from "C:/app/components/Page.vue";');
   });
 
-  it('normalises a Windows override path too', () => {
+  it('normalises a Windows components entry path too', () => {
     const code = generateComponentsTemplate([], [{ key: 'Page', importPath: 'C:\\app\\Custom.vue' }]);
 
     expect(code).not.toContain('\\\\');
-    expect(code).toContain('import __override_0__ from "C:/app/Custom.vue";');
+    expect(code).toContain('import __component_0__ from "C:/app/Custom.vue";');
   });
 
   it('leaves a POSIX path unchanged', () => {

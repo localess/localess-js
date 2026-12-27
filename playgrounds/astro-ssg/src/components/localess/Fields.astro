@@ -1,0 +1,53 @@
+---
+import { findAsset, findLink, findReference, localessEditable, localessEditableField, resolveAsset } from '@localess/astro';
+import type { LocalessSchemaProps } from '@localess/astro';
+import LocalessComponent from '@localess/astro/LocalessComponent.astro';
+import LocalessRichText from '@localess/astro/LocalessRichText.astro';
+import { parseMarkdownToRichText } from '@localess/richtext/markdown-parser';
+import type { Fieldsi18n, Fieldsplain, Target } from '../../shared/models/localess';
+import { localeHref } from '../../shared/utils/route';
+
+/** Serves `fieldsplain` and `fieldsi18n`: one field of every kind. */
+export type Props = LocalessSchemaProps<Fieldsplain | Fieldsi18n>;
+
+const { data, links, references, assets, locale } = Astro.props;
+const title = (reference: Fieldsplain['reference']) => findReference<Target>(references, reference)?.data?.title ?? 'none';
+const asset = findAsset(assets, data.asset);
+---
+
+<main {...localessEditable(data)} class="flex flex-col gap-2">
+  <h1 {...localessEditableField('text')} data-e2e="text">{data.text}</h1>
+  <p {...localessEditableField('textarea')} data-e2e="textarea" class="whitespace-pre-line">{data.textarea}</p>
+  {data.richtext && (
+    <div {...localessEditableField('richtext')} class="prose dark:prose-invert">
+      <LocalessRichText content={data.richtext} />
+    </div>
+  )}
+  <div data-e2e="markdown" class="prose dark:prose-invert">
+    <LocalessRichText content={parseMarkdownToRichText(data.markdown).doc} />
+  </div>
+  <p data-e2e="number">{data.number}</p>
+  <p data-e2e="color" style={{ color: data.color }}>{data.color}</p>
+  <time data-e2e="date" datetime={data.date}>{data.date}</time>
+  <time data-e2e="datetime" datetime={data.datetime}>{data.datetime}</time>
+  <p data-e2e="boolean">{String(data.boolean)}</p>
+  <p data-e2e="option">{data.option}</p>
+  <p data-e2e="options">{data.options?.join(', ')}</p>
+  <a data-e2e="link" href={localeHref(findLink(links, data.link), data.link, locale)} target={data.link?.target}>{data.link?.type}</a>
+  <p data-e2e="reference">{title(data.reference)}</p>
+  <ul>
+    {data.references?.map(item => <li data-e2e="references">{title(item)}</li>)}
+  </ul>
+  {data.asset && (
+    <figure>
+      <img data-e2e="asset" src={resolveAsset(data.asset)} alt={asset?.alt ?? ''} width={asset?.width} height={asset?.height} />
+      <figcaption data-e2e="asset-name">{asset?.name ?? 'none'}</figcaption>
+    </figure>
+  )}
+  <ul>
+    {data.assets?.map(item => <li data-e2e="assets">{findAsset(assets, item)?.name ?? 'none'}</li>)}
+  </ul>
+  <p data-e2e="locale">{locale}</p>
+  {data.block && <LocalessComponent data={data.block} links={links} references={references} assets={assets} locale={locale} />}
+  {data.blocks?.map(block => <LocalessComponent data={block} links={links} references={references} assets={assets} locale={locale} />)}
+</main>

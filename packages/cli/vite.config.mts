@@ -2,7 +2,6 @@ import { chmodSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
 // The CLI is invoked directly via its `bin` entry (`localess/dist/index.mjs`, shebang `#!/usr/bin/env node`).
 // Rollup/Vite doesn't preserve or set the executable bit on emitted files, so without this the file is
@@ -20,24 +19,18 @@ function makeBinExecutable() {
 }
 
 export default defineConfig({
-  plugins: [
-    dts({
-      include: ['src'],
-      rollupTypes: true,
-    }),
-    makeBinExecutable(),
-  ],
+  plugins: [makeBinExecutable()],
   build: {
-    target: 'node20',
+    target: 'node24',
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),
       formats: ['es'],
       fileName: () => 'index.mjs',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         ...builtinModules,
-        ...builtinModules.map((m) => `node:${m}`),
+        ...builtinModules.map(m => `node:${m}`),
         '@localess/client',
         '@localess/model',
         '@localess/schema',
@@ -45,7 +38,6 @@ export default defineConfig({
         'commander',
         'chalk',
         'jiti',
-        'orval',
         'zod',
       ],
     },

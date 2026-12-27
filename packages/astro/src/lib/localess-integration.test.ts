@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { localessIntegration } from './localess-integration';
+import { localessIntegration } from './localess-integration.js';
 
-const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1', token: 'secret-token' };
+const baseOptions = { origin: 'https://cms.example.com', spaceId: 'space-1' };
 
 function runConfigSetup(integration: ReturnType<typeof localessIntegration>, config: { output?: string } = {}) {
   const updateConfig = vi.fn();
@@ -20,22 +20,55 @@ describe('localessIntegration', () => {
     expect(localessIntegration(baseOptions).name).toBe('@localess/astro');
   });
 
-  it('registers all three vite plugins', () => {
-    const integration = localessIntegration(baseOptions);
-    const { updateConfig } = runConfigSetup(integration);
-
-    const [[configArg]] = updateConfig.mock.calls;
-    expect(configArg.vite.plugins).toHaveLength(3);
+  it('throws when origin or spaceId is missing', () => {
+    expect(() => localessIntegration({ ...baseOptions, origin: '' })).toThrow(/`origin` and `spaceId` are required/);
+    expect(() => localessIntegration({ ...baseOptions, spaceId: undefined as any })).toThrow(/`origin` and `spaceId` are required/);
   });
 
-  it('injects the client instance via the page-ssr stage only', () => {
-    const integration = localessIntegration(baseOptions);
-    const { injectScript } = runConfigSetup(integration);
+  it('defines what asset URLs start with, for the server and the browser', () => {
+    const { updateConfig } = runConfigSetup(localessIntegration({ ...baseOptions, origin: 'https://cms.example.com//' }));
 
-    const pageSsrCalls = injectScript.mock.calls.filter(([stage]) => stage === 'page-ssr');
-    expect(pageSsrCalls).toHaveLength(1);
-    expect(pageSsrCalls[0][1]).toContain('virtual:localess-init');
-    expect(pageSsrCalls[0][1]).not.toContain(baseOptions.token);
+    expect(updateConfig.mock.calls[0][0].vite.define).toEqual({
+      __LOCALESS_ASTRO_ASSET_PATH__: '"https://cms.example.com/api/cdn/v1/spaces/space-1/assets/"',
+    });
+  });
+
+  it('puts no token of an old configuration in the generated code', async () => {
+    const options = { ...baseOptions, token: 'prv_secrettoken', livePreview: true, componentsDir: 'src/components/localess' };
+    const { updateConfig, injectScript, addMiddleware, addDevToolbarApp } = runConfigSetup(localessIntegration(options), {
+      output: 'server',
+    });
+    const { define, plugins } = updateConfig.mock.calls[0][0].vite;
+    const modules: string[] = [];
+    for (const [plugin, id] of [
+      [plugins[0], '\0virtual:localess-options'],
+      [plugins[1], '\0virtual:import-localess-components'],
+    ]) {
+      modules.push((await plugin.load.call({ resolve: async (path: string) => ({ id: path }) }, id)).code);
+    }
+
+    expect(modules[0]).toBe('export default {"spaceId":"space-1"}');
+    expect(JSON.stringify([define, modules, injectScript.mock.calls, addMiddleware.mock.calls, addDevToolbarApp.mock.calls])).not.toContain(
+      'secrettoken'
+    );
+  });
+
+  it('passes the component options to the registry plugin, and reads no folder without componentsDir', async () => {
+    const registryCode = async (options: Record<string, unknown>) => {
+      const { updateConfig } = runConfigSetup(localessIntegration({ ...baseOptions, ...options }));
+      const plugin = updateConfig.mock.calls[0][0].vite.plugins.find((p: any) => p.name === 'vite-plugin-import-localess-components');
+      return (await plugin.load.call({ resolve: async (id: string) => ({ id }) }, '\0virtual:import-localess-components')).code as string;
+    };
+
+    expect(await registryCode({})).not.toContain('import.meta.glob');
+    const code = await registryCode({
+      componentsDir: 'src/components/localess',
+      components: { hero: 'Hero' },
+      fallbackComponent: 'Fallback',
+    });
+    expect(code).toContain('"/src/components/localess/**/*.astro"');
+    expect(code).toContain('import __manual_component_0__ from "/src/components/localess/Hero.astro";');
+    expect(code).toContain('import __fallback_component__ from "/src/components/localess/Fallback.astro";');
   });
 
   it('registers the dev toolbar app', () => {
@@ -117,6 +150,38 @@ describe('localessIntegration', () => {
         expect(reload).toHaveBeenCalledTimes(1);
       } finally {
         vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('a sync script that fails to load', () => {
+    /** Runs a page script with its imports swapped for stubs, and a loader that rejects. */
+    async function runPageScriptWithFailedLoad(options: Partial<Parameters<typeof localessIntegration>[0]>, config?: object) {
+      const { injectScript } = runConfigSetup(localessIntegration({ ...baseOptions, ...options }), config);
+      const [, code] = injectScript.mock.calls.find(([stage]) => stage === 'page')!;
+      const body = code.replace(/import \{[^}]*\} from "@localess\/astro";/, '');
+      const failure = new Event('error');
+      await new Function(
+        'window',
+        'loadLocalessSync',
+        'handleLocalessMessage',
+        `return (async () => { ${body}; await Promise.resolve(); })();`
+      )({}, () => Promise.reject(failure), vi.fn());
+      await Promise.resolve();
+      return failure;
+    }
+
+    it.each([
+      ['enableSync', { enableSync: true }, undefined],
+      ['livePreview', { livePreview: true }, { output: 'server' }],
+    ])('is logged, not left as an unhandled rejection, with %s', async (_, options, config) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        const failure = await runPageScriptWithFailedLoad(options, config);
+
+        await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[Localess] Failed to load sync script.', failure));
+      } finally {
+        error.mockRestore();
       }
     });
   });
