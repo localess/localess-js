@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// accb2f2b2603b057c89c5c732c259e6c9fea51f9f056fc850a0cc162762b0c1c
+// c82fa7101bdbcbdcc3705647be7ae44e707d1c6972855913ae268d1387e1a963
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
