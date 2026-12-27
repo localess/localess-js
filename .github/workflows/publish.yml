@@ -3,12 +3,14 @@ name: Publish to npm
 on:
   push:
     branches: [main, dev]
+  # By hand, on `dev`: publishes a snapshot also when no package changed.
+  workflow_dispatch:
 permissions:
   id-token: write
   contents: read
 jobs:
   publish:
-    if: github.ref_name == 'main'
+    if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     # contents: write lets the job push the release tag and create the GitHub release.
     permissions:
@@ -265,6 +267,11 @@ jobs:
           fi
         shell: bash
 
+      # A push that changes nothing the packages ship (their docs and README count) needs no snapshot.
+      - name: Check that a package changed since the last snapshot
+        id: packages
+        run: node scripts/snapshot-changes.mjs
+
       - name: Publish all packages to npm with tag 'dev'
-        if: steps.latest.outputs.publish == 'true'
+        if: steps.latest.outputs.publish == 'true' && (steps.packages.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
         run: node scripts/publish-packages.mjs --tag dev
