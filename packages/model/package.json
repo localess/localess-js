@@ -1,6 +1,6 @@
 {
   "name": "@localess/model",
-  "version": "5.0.1",
+  "version": "5.1.0",
   "description": "Shared domain model types for the Localess headless CMS — content, asset, link, and translation shapes used across the SDK — and the findLink, findReference and findAsset helpers.",
   "keywords": [
     "localess",

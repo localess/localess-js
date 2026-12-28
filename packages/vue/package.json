@@ -1,6 +1,6 @@
 {
   "name": "@localess/vue",
-  "version": "5.0.1",
+  "version": "5.1.0",
   "description": "Vue 3 integration for the Localess headless CMS: components, composables, Vite plugin, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",

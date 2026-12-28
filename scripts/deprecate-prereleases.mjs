@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/**
+ * Marks the test versions on npm (`5.0.0-dev.…`, `3.0.1-next.…`) that are older than the latest
+ * release as deprecated: they stay installable, with a warning. Releases are never touched.
+ * Also removes the `next` dist-tag where it points to a version older than `latest`.
+ *
+ * Usage, after a release, on a computer logged in to npm (`npm login`):
+ *   node scripts/deprecate-prereleases.mjs         # only say what would change
+ *   node scripts/deprecate-prereleases.mjs --run   # change it; npm asks for the second factor
+ *
+ * Undo, for one package: npm deprecate "@localess/react@<range printed>" ""
+ */
+
+import { spawnSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { packagesInPublishOrder } from './publish-packages.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const REGISTRY = 'https://registry.npmjs.org';
+
+const VERSION = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/;
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+
+function release(version) {
+  const match = VERSION.exec(version);
+  if (!match) throw new Error(`Not a version: "${version}"`);
+  return { numbers: match.slice(1, 4).map(Number), base: match.slice(1, 4).join('.'), prerelease: !!match[4] };
+}
+
+function compare(a, b) {
+  const index = a.findIndex((number, at) => number !== b[at]);
+  return index === -1 ? 0 : a[index] - b[index];
+}
+
+/**
+ * Plans what to deprecate for one package.
+ *
+ * @param {{ versions: Record<string, { deprecated?: string }>, 'dist-tags': Record<string, string> }} packument npm's answer for the package.
+ * @returns {{ versions: string[], range: string, removeNext: boolean }} `range` matches exactly the
+ *   test versions of the releases it names: `>=5.0.0-0 <5.0.0` holds `5.0.0-dev.1` and not `5.0.0`.
+ */
+export function deprecationPlan(packument) {
+  const { latest, next } = packument['dist-tags'];
+  const latestRelease = release(latest);
+  if (latestRelease.prerelease) throw new Error(`latest is a test version: ${latest}`);
+
+  /** A test version of the latest release itself, or of an earlier one. */
+  const isOld = version => release(version).prerelease && compare(release(version).numbers, latestRelease.numbers) <= 0;
+
+  const versions = Object.keys(packument.versions).filter(version => isOld(version) && !packument.versions[version].deprecated);
+  const bases = [...new Map(versions.map(version => [release(version).base, release(version).numbers]))].sort((a, b) =>
+    compare(a[1], b[1])
+  );
+
+  return {
+    versions,
+    range: bases.map(([base]) => `>=${base}-0 <${base}`).join(' || '),
+    removeNext: next !== undefined && isOld(next),
+  };
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+
+function npm(...args) {
+  if (spawnSync('npm', args, { stdio: 'inherit' }).status !== 0) throw new Error(`npm ${args[0]} failed for ${args.at(-2)}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const run = process.argv.includes('--run');
+
+  try {
+    for (const { name } of packagesInPublishOrder(ROOT)) {
+      const response = await fetch(`${REGISTRY}/${name.replace('/', '%2f')}`, { signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) throw new Error(`npm answered ${response.status} when asked for ${name}`);
+      const packument = await response.json();
+      const { latest, next } = packument['dist-tags'];
+      const { versions, range, removeNext } = deprecationPlan(packument);
+
+      console.log(`\n${name} (latest ${latest}): ${versions.length} test version(s) to deprecate`);
+      if (versions.length > 0) {
+        console.log(`  range: ${range}`);
+        if (run) npm('deprecate', '--loglevel', 'warn', `${name}@${range}`, `Test version. Use ${latest} or later.`);
+      }
+      if (removeNext) {
+        console.log(`  the "next" tag points to ${next}: to remove`);
+        if (run) npm('dist-tag', 'rm', name, 'next');
+      }
+    }
+    console.log(run ? '\nDone.\n' : '\nNothing was changed. Run it again with --run to do this.\n');
+  } catch (error) {
+    console.error(`\n${error.message}\n`);
+    process.exit(1);
+  }
+}

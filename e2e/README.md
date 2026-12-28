@@ -434,7 +434,7 @@ deployment editors open. The tests use the editor's own form and check that:
 - the site logs no error, and no request of the browser carries the Preview token.
 
 CI runs it in `editor.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So a
-change in the platform can fail it with no change here: the first line of the run names the platform's version and commit. A failed test
+change in the platform can fail it with no change here: the first line of the run names the platform's version and build time. A failed test
 keeps a trace and a screenshot in `editor/.results/`.
 
 The static playgrounds are not in it: their pages hold the mock's content, so each space would need a build of its own.
