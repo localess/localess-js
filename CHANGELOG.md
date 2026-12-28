@@ -11,7 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 > grouped by the version-bump commits already present in history; purely internal commits (CI tweaks, formatting, the Next.js example app
 > under `apps/`) are generally omitted unless they affect consumers.
 
-## [Unreleased]
+## [5.1.0] - 2026-12-28
+
+No changes: the packages are the same as 5.0.1. The version number follows [Localess 5.1.0](https://github.com/localess/localess/releases).
+5.0.1 works with it too, and 5.1.0 still works with Localess 5.0.0.
 
 ## [5.0.1] - 2026-12-27
 
