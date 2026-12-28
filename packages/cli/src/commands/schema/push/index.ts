@@ -2,6 +2,7 @@ import process from 'node:process';
 
 import { Command } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
@@ -28,7 +29,7 @@ export const schemaPushCommand = new Command('push')
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
-      console.error('Please log in first using "localess login" command');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
       return;
     }

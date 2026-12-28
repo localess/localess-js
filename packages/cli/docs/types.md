@@ -7,7 +7,7 @@ Once the project keeps a `schemas/` folder (from `schema pull` or written by han
 for projects without one.
 
 ```bash
-localess type generate [--path <output>]
+npx @localess/cli type generate [--path <output>]
 ```
 
 **Options:**
@@ -39,10 +39,10 @@ localess type generate [--path <output>]
 
 ```bash
 # Default output to .localess/localess.d.ts
-localess type generate
+npx @localess/cli type generate
 
 # Custom output path
-localess type generate --path src/types/localess.d.ts
+npx @localess/cli type generate --path src/types/localess.d.ts
 ```
 
 **Generated output:**

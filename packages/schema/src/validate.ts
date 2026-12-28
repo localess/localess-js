@@ -8,7 +8,7 @@ const ENUM_VALUE_PATTERN = /^[a-zA-Z]$|^[a-zA-Z][a-zA-Z0-9-_]*[a-zA-Z0-9]$/;
 
 /**
  * The start of every type name Localess gives its own types: the fixed components of the OpenAPI spec it serves
- * (`LocalessContent`) and the helper types `localess type generate` declares (`LocalessContentAsset`). `validate` refuses a
+ * (`LocalessContent`) and the helper types `npx @localess/cli type generate` declares (`LocalessContentAsset`). `validate` refuses a
  * schema id whose type name starts with it (`schema/reserved-id`), as Localess does: `localess-hero`, but not
  * `locales-switcher` (`LocalesSwitcher`).
  */

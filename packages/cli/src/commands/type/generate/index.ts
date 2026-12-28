@@ -3,6 +3,7 @@ import process from 'node:process';
 
 import { Command } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { reportError } from '../../../errors';
 import { DEFAULT_CONFIG_DIR, writeFile } from '../../../file';
@@ -25,7 +26,7 @@ export const typeGenerateCommand = new Command('generate')
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
-      console.error('Please log in first using "localess login" command');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
     }
     const client = localessCliClient({

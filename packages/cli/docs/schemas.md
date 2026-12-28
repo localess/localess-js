@@ -13,8 +13,8 @@ No login, and no call to Localess (only the npm update check, whose box goes to 
 `@localess/schema`'s `validate()` against the entry's config and prints each issue (`ERROR`/`WARNING`, code, path, message).
 
 ```bash
-localess schema validate ./schemas/index.ts
-localess schema validate ./schemas/index.ts --format json   # machine-readable, for CI
+npx @localess/cli schema validate ./schemas/index.ts
+npx @localess/cli schema validate ./schemas/index.ts --format json   # machine-readable, for CI
 ```
 
 Exit code `1` when any error-severity issue is present; `0` otherwise (warnings alone don't fail). Also exits `1` when the entry file can't
@@ -30,10 +30,10 @@ Fetches the space's schemas and (re)generates one TypeScript definition file per
 `--path` (default `schemas`).
 
 ```bash
-localess schema pull
-localess schema pull --path src/schemas
-localess schema pull --print-width 100   # match your own .prettierrc printWidth
-localess schema pull --ts-extensions     # import './button.ts' instead of './button' (below)
+npx @localess/cli schema pull
+npx @localess/cli schema pull --path src/schemas
+npx @localess/cli schema pull --print-width 100   # match your own .prettierrc printWidth
+npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead of './button' (below)
 ```
 
 - **Ids.** A schema id starts with a letter, then letters, digits, `-`, `_` or `.`, and ends with a letter or digit, 2-50 characters
@@ -122,8 +122,8 @@ change schemas ([ci.md](ci.md#which-check-runs-when)). Equality follows the serv
 are ignored — so `unchanged` here means a push would be a no-op there. Unlike `push`, `diff` does not run `validate()` first.
 
 ```bash
-localess schema diff ./schemas/index.ts
-localess schema diff ./schemas/index.ts --all   # also list unchanged schemas
+npx @localess/cli schema diff ./schemas/index.ts
+npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
 ## `schema push <entry> [--dry-run] [-a|--all]`
@@ -132,8 +132,8 @@ Validates, diffs, checks, then pushes the entry's schemas to the space. The push
 `{ schemas }`). The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-localess schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
-localess schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
+npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
+npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
 **Look for removed and renamed fields before you push.** The report names schemas, not fields: a schema you removed a field from shows only

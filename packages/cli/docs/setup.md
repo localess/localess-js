@@ -39,7 +39,7 @@ warn when the token does not start with `mgt_`. The token never appears in a URL
 Authenticate and persist credentials locally. Interactive prompts fill in any missing options.
 
 ```bash
-localess login \
+npx @localess/cli login \
   --origin https://cms.example.com \
   --space YOUR_SPACE_ID \
   --token YOUR_MANAGEMENT_TOKEN
@@ -72,7 +72,7 @@ masked prompt. CI needs no `login`: it sets the `LOCALESS_*` environment variabl
 ### `localess logout`
 
 ```bash
-localess logout
+npx @localess/cli logout
 ```
 
 - Clears `.localess/credentials.json` (writes `{}`)

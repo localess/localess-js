@@ -25,7 +25,7 @@ function leaves(command: Command): Command[] {
 
 describe('program', () => {
   it('is named as the binary, so the usage line can be typed', () => {
-    expect(program.name()).toBe('localess');
+    expect(program.name()).toBe('npx @localess/cli');
   });
 
   it('offers -v, --verbose on every command', () => {

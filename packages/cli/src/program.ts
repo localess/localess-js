@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 
 import { version } from '../package.json';
+import { CLI_COMMAND } from './cli-command';
 import { agentsMdCommand } from './commands/agents-md';
 import { loginCommand } from './commands/login';
 import { logoutCommand } from './commands/logout';
@@ -13,7 +14,7 @@ import { checkForUpdate } from './version-check';
 
 export const program = new Command();
 
-program.name('localess').description('Command line for the Localess CMS: translations, schemas and types').version(version);
+program.name(CLI_COMMAND).description('Command line for the Localess CMS: translations, schemas and types').version(version);
 
 let updateCheckPromise: Promise<string | null>;
 
@@ -34,7 +35,7 @@ function describeCommand(command: Command): string {
   const given = Object.entries(command.opts())
     .filter(([name]) => name !== 'verbose')
     .map(([name, value]) => `${name}=${name === 'token' ? '***' : value}`);
-  return ['localess', commandPath(command), ...command.args, ...(given.length > 0 ? [`(${given.join(', ')})`] : [])].join(' ');
+  return [CLI_COMMAND, commandPath(command), ...command.args, ...(given.length > 0 ? [`(${given.join(', ')})`] : [])].join(' ');
 }
 
 program.hook('preAction', (_thisCommand, actionCommand) => {

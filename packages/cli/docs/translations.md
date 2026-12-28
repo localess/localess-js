@@ -33,7 +33,7 @@ the parent of a key in the file (`button` beside `button.save`), which a nested 
 them in Localess if they are unused.
 
 ```bash
-localess translation push <locale> --path <file> [options]
+npx @localess/cli translation push <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -86,22 +86,22 @@ _Nested (automatically flattened before uploading):_
 
 ```bash
 # Basic push — add missing translations only
-localess translation push en --path ./locales/en.json
+npx @localess/cli translation push en --path ./locales/en.json
 
 # Update existing translations (don't add new) — prompts for confirmation
-localess translation push de --path ./locales/de.json --type update-existing
+npx @localess/cli translation push de --path ./locales/de.json --type update-existing
 
 # Same, but skip the confirmation prompt (e.g. scripted/CI use)
-localess translation push de --path ./locales/de.json --type update-existing --yes
+npx @localess/cli translation push de --path ./locales/de.json --type update-existing --yes
 
 # Delete keys absent from the default locale's file, in every locale — prompts for confirmation
-localess translation push en --path ./locales/en.json --type delete-missing-key
+npx @localess/cli translation push en --path ./locales/en.json --type delete-missing-key
 
 # Print what would change, send nothing
-localess translation push fr --path ./locales/fr.json --dry-run
+npx @localess/cli translation push fr --path ./locales/fr.json --dry-run
 
 # Push nested-format translations
-localess translation push de --path ./locales/de.json --format nested
+npx @localess/cli translation push de --path ./locales/de.json --format nested
 ```
 
 ## `localess translation pull <locale>`
@@ -115,7 +115,7 @@ read the CDN API, which fills such gaps from the default locale; `pull` no longe
 itself: merge the file over the default locale's, or set a fallback locale in its i18n library.
 
 ```bash
-localess translation pull <locale> --path <file> [options]
+npx @localess/cli translation pull <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -136,14 +136,14 @@ localess translation pull <locale> --path <file> [options]
 
 ```bash
 # Pull as flat JSON
-localess translation pull en --path ./locales/en.json
+npx @localess/cli translation pull en --path ./locales/en.json
 
 # Pull as nested JSON
-localess translation pull de --path ./locales/de.json --format nested
+npx @localess/cli translation pull de --path ./locales/de.json --format nested
 
 # Pull German values, edit, push the changes back
-localess translation pull de --path ./locales/de.json
-localess translation push de --path ./locales/de.json --type update-existing
+npx @localess/cli translation pull de --path ./locales/de.json
+npx @localess/cli translation push de --path ./locales/de.json --type update-existing
 ```
 
 ## `localess translation diff <locale>`
@@ -157,7 +157,7 @@ use `push --dry-run` ([ci.md](ci.md#which-check-runs-when)). Compares against th
 on. A locale the space doesn't have is refused (Localess answers `400`). Does not modify anything; use `push` to apply changes.
 
 ```bash
-localess translation diff <locale> --path <file> [options]
+npx @localess/cli translation diff <locale> --path <file> [options]
 ```
 
 **Arguments:**
@@ -179,13 +179,13 @@ localess translation diff <locale> --path <file> [options]
 
 ```bash
 # Compare a local file against the space (exits 1 on drift)
-localess translation diff en --path ./locales/en.json
+npx @localess/cli translation diff en --path ./locales/en.json
 
 # Also list unchanged keys
-localess translation diff en --path ./locales/en.json --all
+npx @localess/cli translation diff en --path ./locales/en.json --all
 
 # Scheduled drift check: changes made in the app (not a pull-request check)
-- run: localess translation diff en --path ./locales/en.json
+- run: npx @localess/cli translation diff en --path ./locales/en.json
 ```
 
 **Sample output** (2000 translations, 6 changed):

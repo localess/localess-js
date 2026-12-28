@@ -1,5 +1,6 @@
 import { Command, Option } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { DIFF_FAILED_EXIT_CODE, exitDiffUsageErrors, printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
@@ -32,7 +33,7 @@ export const translationDiffCommand = new Command('diff')
     const session = await getSession();
     if (!session.isLoggedIn) {
       console.error('Not logged in');
-      console.error('Please log in first using "localess login" command');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(DIFF_FAILED_EXIT_CODE);
       return;
     }
