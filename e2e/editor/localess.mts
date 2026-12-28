@@ -65,12 +65,14 @@ export class AppApi {
     await this.post('/auth/login', { email: ADMIN.email, password: ADMIN.password });
   }
 
-  /** The platform's version and commit, for the test output: its `dev` image changes without a change here. */
+  /**
+   * The platform's version and when it was built, for the test output: its `dev` image changes without a change here. Asked of the
+   * Management API, which names the version in 5.0.0 too, where no other answer does; 5.0.0 doesn't name the time.
+   */
   async version(): Promise<string> {
-    const { version, gitCommitSha } = await answered<{ version: string; gitCommitSha: string }>(
-      await this.request.get(`${ORIGIN}/assets/version.json`)
-    );
-    return `${version} (${gitCommitSha.slice(0, 7)})`;
+    const headers = (await this.request.get(`${ORIGIN}/api/management/v1/spaces/none/schemas`)).headers();
+    const built = headers['x-localess-build-time'];
+    return `${headers['x-localess-version'] ?? 'of an unknown version'}${built ? `, built ${built}` : ''}`;
   }
 
   /** Creates a space from the template and publishes all of it, as the template leaves its documents unpublished. */
