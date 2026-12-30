@@ -20,6 +20,8 @@ type ExpectedKeys<K extends SchemaFieldKind> =
   | 'displayName'
   | 'description'
   | 'required'
+  | 'deprecated'
+  | 'deprecatedDescription'
   | (Table[K]['translatable'] extends true ? 'translatable' : never)
   | (Table[K]['range'] extends keyof RangeKeys ? RangeKeys[Table[K]['range']] : never)
   | Table[K]['own'][number];

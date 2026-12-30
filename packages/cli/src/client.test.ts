@@ -302,6 +302,32 @@ describe('localessCliClient', () => {
     );
   });
 
+  it('getPushLosses sends the push to the losses route', async () => {
+    const losses = [{ id: 'Button', losses: [{ reason: 'field-removed', field: 'label', documents: { count: 0, first: [] } }] }];
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(losses)));
+
+    expect(await localessCliClient(baseOptions).getPushLosses([{ id: 'Button', type: 'node' }])).toEqual(losses);
+    expect(fetch).toHaveBeenCalledWith(
+      `${base}/schemas/losses`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ schemas: [{ id: 'Button', type: 'node' }] }) })
+    );
+  });
+
+  it('getPushLosses answers undefined, without an error box, for a Localess that lacks the route', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+
+    expect(await localessCliClient(baseOptions).getPushLosses([])).toBeUndefined();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('getPushLosses throws on any other refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Bad request body' }, { ok: false, status: 400 })));
+
+    await expect(localessCliClient(baseOptions).getPushLosses([])).rejects.toThrow(LocalessApiError);
+  });
+
   it('pushSchemas throws when the request ultimately fails', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.reject(new Error('network down')));
     const client = localessCliClient({ ...baseOptions, retryCount: 0 });

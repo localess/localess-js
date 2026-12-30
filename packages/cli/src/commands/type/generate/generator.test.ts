@@ -240,6 +240,18 @@ describe('generateTypes – field optionality', () => {
     expect(result).not.toContain('  title?: string;');
   });
 
+  it('emits a deprecated field as optional, with its message', () => {
+    const fields = [
+      { name: 'teaser', kind: 'text', required: true, description: 'The intro', deprecated: true, deprecatedDescription: 'Use lead' },
+      { name: 'wide', kind: 'boolean', deprecated: true },
+      { name: 'zoom', kind: 'number', required: true, deprecated: false },
+    ] as const;
+    const result = generateTypes([{ id: 'card', type: 'node', fields: [...fields] }]);
+    expect(result).toContain('  /**\n   * The intro\n   * @deprecated Use lead\n   */\n  teaser?: string;');
+    expect(result).toContain('  /** @deprecated */\n  wide?: boolean;');
+    expect(result).toContain('  zoom: number;');
+  });
+
   it('emits optional field with ?', () => {
     const schemas: SchemaExport[] = [{ id: 'card', type: 'node', fields: [{ name: 'subtitle', kind: 'text', required: false }] }];
     const result = generateTypes(schemas);

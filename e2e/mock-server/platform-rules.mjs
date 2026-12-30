@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// c3fd6b550da21a13505f6b6d59edd92201053c607ffd436cc8549d3f7a47499e
+// 919b95e2c517333c8cce5b97750a8234fa0a42a5d880665fcefc1d05a9e6dda6
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
@@ -63,6 +63,22 @@ var SchemaFieldKind = /* @__PURE__ */ function(SchemaFieldKind) {
 	SchemaFieldKind["SCHEMAS"] = "schemas";
 	return SchemaFieldKind;
 }({});
+/** Field kinds that can never be translatable. */
+var UNTRANSLATABLE_FIELD_KINDS = /* @__PURE__ */ new Set([
+	"reference",
+	"references",
+	"schema",
+	"schemas"
+]);
+/**
+* Whether a field holds a value per locale. Always false for REFERENCE, REFERENCES, SCHEMA and
+* SCHEMAS, even when stored data still carries a leftover `translatable` flag on them.
+* @param {SchemaField} field schema field
+* @return {boolean} true when the field is translatable
+*/
+function isFieldTranslatable(field) {
+	return !UNTRANSLATABLE_FIELD_KINDS.has(field.kind) && "translatable" in field && field.translatable === true;
+}
 var AssetFileType = /* @__PURE__ */ function(AssetFileType) {
 	AssetFileType["ANY"] = "any";
 	AssetFileType["IMAGE"] = "image";
@@ -206,7 +222,9 @@ var schemaFieldBaseSchema = z.object({
 	kind: schemaFieldKindSchema,
 	displayName: z.string().max(30).optional(),
 	required: z.boolean().optional(),
-	description: z.string().max(250).optional()
+	description: z.string().max(250).optional(),
+	deprecated: z.boolean().optional(),
+	deprecatedDescription: z.string().max(250).optional()
 });
 var schemaFieldTranslatableBaseSchema = schemaFieldBaseSchema.extend({ translatable: z.boolean().optional() });
 var schemaFieldTextSchema = schemaFieldTranslatableBaseSchema.extend({
@@ -380,7 +398,137 @@ z.strictObject({
 	update.fields?.forEach((field, index) => addRangeIssues(ctx, field, ["fields", index]));
 	addEnumValueIssues(ctx, update.values, ["values"]);
 });
+z.strictObject({ fields: z.array(schemaFieldSchema).optional() });
 z.strictObject({ name: zSchemaName });
+// packages/shared/src/models/content.model.ts
+/** A block (`{ _id, _schema, … }`); one stored before `_schema` existed carries only the legacy `schema` key. */
+function isContentBlock(arg) {
+	if (typeof arg !== "object" || arg === null || Array.isArray(arg)) return false;
+	const block = arg;
+	return typeof block["_id"] === "string" && (typeof block["_schema"] === "string" || typeof block["schema"] === "string");
+}
+// packages/shared/src/content.ts
+/**
+* Schema id of a stored block. Blocks saved before `_schema` existed carry it only under the
+* legacy `schema` key, which is read as a fallback and never served.
+*/
+function contentSchemaId(content) {
+	return content._schema || content["schema"];
+}
+/**
+* Whether `value` is a block `field` holds: its schema is one the field lists (`schemas`) and a NODE of the space.
+* Any other block, one of a schema taken off the list or deleted since, is not served; the editor keeps it, flagged, until removed.
+*/
+function isListedBlock(field, value, schemas) {
+	if (!isContentBlock(value)) return false;
+	const schemaId = contentSchemaId(value);
+	return (field.kind === SchemaFieldKind.SCHEMA || field.kind === SchemaFieldKind.SCHEMAS) && !!field.schemas?.includes(schemaId) && schemas.get(schemaId)?.type === SchemaType.NODE;
+}
+/**
+* The values of the ENUM an `OPTION`/`OPTIONS` field takes its values from. `undefined` for any other field, and when
+* the space has no such ENUM: then nothing says which values are gone, and every value is kept.
+*/
+function enumValuesOf(field, schemas) {
+	if (field.kind !== SchemaFieldKind.OPTION && field.kind !== SchemaFieldKind.OPTIONS) return void 0;
+	const source = schemas.get(field.source);
+	return source?.type === SchemaType.ENUM ? new Set((source.values ?? []).map((it) => it.value)) : void 0;
+}
+/**
+* An `OPTION`/`OPTIONS` field's value without the values its ENUM no longer has (deleted, or renamed since): an
+* `OPTION` keeps its value or has none (`undefined`), an `OPTIONS` list keeps the values still listed, and has none
+* when it held only such values. Any other field's value is returned as it is.
+*/
+function listedOptionValue(field, value, schemas) {
+	const values = enumValuesOf(field, schemas);
+	if (!values || value === void 0) return value;
+	if (field.kind === SchemaFieldKind.OPTION) return typeof value === "string" && values.has(value) ? value : void 0;
+	if (!Array.isArray(value)) return void 0;
+	const list = value;
+	const kept = list.filter((it) => typeof it === "string" && values.has(it));
+	return kept.length === 0 && list.length > 0 ? void 0 : kept;
+}
+/**
+* Whether a `LINK`, `REFERENCE` or `ASSET` field's value points nowhere: an object without a `uri`, as the editor
+* used to save a field nobody filled when another field changed. It is no value: never served, and never stored again.
+*/
+function isEmptyPointer(field, value) {
+	if (field.kind !== SchemaFieldKind.LINK && field.kind !== SchemaFieldKind.REFERENCE && field.kind !== SchemaFieldKind.ASSET) return false;
+	if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+	const uri = value.uri;
+	return typeof uri !== "string" || uri === "";
+}
+/** A field's value as served: none for an empty pointer (`isEmptyPointer`), and options only their enum still has. */
+function servedValue(field, value, schemas) {
+	return isEmptyPointer(field, value) ? void 0 : listedOptionValue(field, value, schemas);
+}
+// packages/shared/src/schema-loss.ts
+/** What decides how a field's value is read: one block, a list of blocks, or a value of its own. */
+function shapeOf(field) {
+	if (field.kind === SchemaFieldKind.SCHEMA) return "block";
+	return field.kind === SchemaFieldKind.SCHEMAS ? "blocks" : "value";
+}
+/**
+* What `after` no longer serves of the fields in `before`, in their order: a field that is gone (deleted or renamed: the
+* same here, a new name starts empty), one that changed between a value, a block and a list of blocks, and each schema a
+* block field no longer lists.
+*/
+function fieldLosses(before, after) {
+	const byName = new Map(after.map((it) => [it.name, it]));
+	return before.flatMap((field) => {
+		const next = byName.get(field.name);
+		if (!next) return [{
+			reason: "field-removed",
+			field: field.name
+		}];
+		if (shapeOf(next) !== shapeOf(field)) return [{
+			reason: "kind-changed",
+			field: field.name
+		}];
+		return blockSchemas(field).filter((it) => !blockSchemas(next).includes(it)).map((it) => ({
+			reason: "schema-unlisted",
+			field: field.name,
+			schema: it
+		}));
+	});
+}
+function blockSchemas(field) {
+	return field.kind === SchemaFieldKind.SCHEMA || field.kind === SchemaFieldKind.SCHEMAS ? field.schemas ?? [] : [];
+}
+/** The blocks of `holder` in `field` that are served. */
+function servedBlocks(holder, field, schemas) {
+	const value = holder[field.name];
+	return (shapeOf(field) === "block" ? [value] : shapeOf(field) === "blocks" && Array.isArray(value) ? value : []).filter((it) => isListedBlock(field, it, schemas));
+}
+/** Whether `holder` serves a value for `field`, in any locale: an empty text or list is none. */
+function servesValue(holder, field, schemas) {
+	const localised = `${field.name}_i18n_`;
+	return Object.keys(holder).some((key) => {
+		if (key !== field.name && !(isFieldTranslatable(field) && key.startsWith(localised))) return false;
+		const value = servedValue(field, holder[key], schemas);
+		return value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+	});
+}
+/**
+* Which of `losses` (`fieldLosses` of schema `name`) take something out of `content`: out of the content itself, when
+* it is of that schema, or a served block of it at any depth. `schemas` as they are before the change. Without
+* recursion: nothing limits how deep blocks nest.
+*/
+function lossesIn(content, name, losses, schemas) {
+	const fieldsOf = (schema) => schema && "fields" in schema ? schema.fields ?? [] : [];
+	const changed = new Map(fieldsOf(schemas.get(name)).map((it) => [it.name, it]));
+	const left = new Set(losses);
+	const holders = [content];
+	for (let holder = holders.pop(); holder && left.size; holder = holders.pop()) {
+		if (contentSchemaId(holder) === name) for (const loss of left) {
+			const field = changed.get(loss.field);
+			if (!field) continue;
+			const blocks = servedBlocks(holder, field, schemas);
+			if (loss.schema ? blocks.some((it) => contentSchemaId(it) === loss.schema) : blocks.length > 0 || shapeOf(field) === "value" && servesValue(holder, field, schemas)) left.delete(loss);
+		}
+		for (const field of fieldsOf(schemas.get(contentSchemaId(holder)))) for (const it of servedBlocks(holder, field, schemas)) holders.push(it);
+	}
+	return losses.filter((it) => !left.has(it));
+}
 // packages/shared/src/models/common.zod.ts
 /**
 * A boolean sent as text (a query parameter, an environment variable): exactly `true` or `false`, lowercase; anything
@@ -981,4 +1129,4 @@ function buildTranslationMap(rows, locale, defaultLocale) {
 	for (const row of rows) values[row.key] = row.locales[locale] || row.locales[defaultLocale];
 	return values;
 }
-export { buildTranslationMap, docSchemaToExport, isTranslationKey, planSchemaPush, storedLocaleValues, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };
+export { buildTranslationMap, docSchemaToExport, fieldLosses, isTranslationKey, lossesIn, planSchemaPush, storedLocaleValues, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };

@@ -1,5 +1,6 @@
 import process from 'node:process';
 
+import { confirm } from '@inquirer/prompts';
 import { Command } from 'commander';
 
 import { CLI_COMMAND } from '../../../cli-command';
@@ -13,9 +14,11 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from './check';
+import { deprecatedFields, printPushLosses } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
+  yes?: boolean;
   all?: boolean;
 };
 
@@ -23,6 +26,7 @@ export const schemaPushCommand = new Command('push')
   .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
   .option('--dry-run', 'Print what would change and send nothing')
+  .option('-y, --yes', 'Skip the confirmation prompt of a push that takes content off the website')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
   .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: PushOptions) => {
@@ -83,9 +87,34 @@ export const schemaPushCommand = new Command('push')
         console.log(`No schemas to create or update (${unchanged} unchanged).`);
         return;
       }
+      const losses = await client.getPushLosses(local);
+      if (!losses) {
+        const deprecated = deprecatedFields(local);
+        if (deprecated.length > 0) {
+          console.error(
+            `Deprecated fields need Localess 5.4.0 or later: ${deprecated.join(', ')}. This Localess would drop \`deprecated\`.`
+          );
+          console.error('Aborting: update Localess first.');
+          process.exit(1);
+          return;
+        }
+        if (updated > 0) console.warn('This Localess can not say whether the push takes content off your website: 5.4.0 and later can.');
+      } else if (losses.length > 0) {
+        printPushLosses(losses, remote);
+      }
       if (options.dryRun) {
         console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
         return;
+      }
+      if (losses?.length && options.yes) verbose('confirmation: skipped by --yes');
+      else if (losses?.length) {
+        const proceed = await confirm({ message: 'Push anyway?', default: false });
+        verbose(`confirmation: ${proceed ? 'yes' : 'no'}`);
+        if (!proceed) {
+          console.log('Aborted.');
+          process.exit(1);
+          return;
+        }
       }
       const response = await client.pushSchemas(local);
       console.log(response.message);

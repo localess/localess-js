@@ -34,6 +34,7 @@ function answer(url: string, method: string): unknown {
     if (method === 'GET') return [{ id: 'Hero', type: 'node', fields: [] }];
     return { message: 'Created 1, updated 0 schemas (0 unchanged)', counts: {}, ids: { created: ['Card'], updated: [] } };
   }
+  if (url.endsWith('/schemas/losses')) return [];
   if (url.endsWith('/translations/keys')) return ['nav.home', 'nav.old'];
   if (url.endsWith('/translations/en')) return { 'nav.home': SECRET_TEXT };
   if (url.endsWith('/translations/delete')) return { message: '1 key deleted', keys: ['nav.old'], skipped: [] };

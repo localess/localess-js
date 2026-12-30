@@ -13,16 +13,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-The version number follows [Localess 5.3.0](https://github.com/localess/localess/releases): there is no 5.2.0 of the SDK. It still works
-with Localess 5.0.0 and later.
+The version number follows [Localess 5.4.0](https://github.com/localess/localess/releases): there is no 5.2.0 or 5.3.0 of the SDK. It still
+works with Localess 5.0.0 and later.
 
 ### Added
 
+- **Deprecated fields: `deprecated: true` and `deprecatedDescription`** on every field kind of `@localess/schema` and `@localess/model`
+  (Localess 5.4.0 and later), for a field whose content is still being moved. Its inferred type is optional, `required` or not;
+  `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both. `validate()` reports a message over 250
+  characters (`field/deprecated-description-too-long`) and warns about one without `deprecated: true` (`field/not-deprecated`).
+  `schema push` stops with an older Localess, which would drop them.
 - **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
   document (Localess 5.2.0 and later). The framework packages export the same type.
 
 ### Changed
 
+- **`@localess/cli`: `schema push` asks before content leaves the website** (Localess 5.4.0 and later). It lists what documents hold in
+  fields the push deletes, renames or changes to or from blocks, and in blocks a field no longer allows. `-y, --yes` skips the question. **A
+  pipeline without `--yes` now stops on such a push**, with exit code `1`; a push that loses nothing runs as before. `--dry-run` prints the
+  list too.
 - **`@localess/cli`: `translation push` refuses a change of more than 99,998 keys before it sends anything**, and says to push the file in
   parts. Localess 5.3.0 takes at most 100,000 values in one request and answered with an error that did not say what to do.
 

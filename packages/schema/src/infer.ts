@@ -53,9 +53,12 @@ type FieldValue<F, C> = F extends { kind: 'text' | 'textarea' | 'markdown' | 'co
                           : unknown;
 
 type FieldsOf<S> = S extends { fields: readonly (infer F)[] } ? F : never;
-type RequiredFieldNames<S> = FieldsOf<S> extends infer F ? (F extends { required: true; name: infer N extends string } ? N : never) : never;
+// A deprecated field is never required: the editor lets it be emptied.
+type IsRequired<F> = F extends { required: true } ? (F extends { deprecated: true } ? false : true) : false;
+type RequiredFieldNames<S> =
+  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F> extends true ? N : never) : never) : never;
 type OptionalFieldNames<S> =
-  FieldsOf<S> extends infer F ? (F extends { required: true } ? never : F extends { name: infer N extends string } ? N : never) : never;
+  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F> extends true ? never : N) : never) : never;
 type FieldByName<S, N> = Extract<FieldsOf<S>, { name: N }>;
 
 type FieldsObject<S, C> = Prettify<

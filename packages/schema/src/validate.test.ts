@@ -138,6 +138,15 @@ describe('validate', () => {
     ).toContain('field/display-name-too-long');
   });
 
+  it('limits a deprecated field message, and warns about one nobody would see', () => {
+    const page = (field: object) => ({
+      schemas: [{ id: 'Page', type: 'root' as const, fields: [{ name: 'old', kind: 'text' as const, ...field }] }],
+    });
+    expect(validate(page({ deprecated: true, deprecatedDescription: 'Use title' }))).toEqual({ ok: true, issues: [] });
+    expect(issuesOf(page({ deprecated: true, deprecatedDescription: 'x'.repeat(251) }))).toContain('field/deprecated-description-too-long');
+    expect(warningsOf(page({ deprecatedDescription: 'Use title' }))).toEqual(['field/not-deprecated Page.old']);
+  });
+
   it('warns about a node no other schema lists, without failing', () => {
     const Card = { id: 'Card', type: 'node' as const, fields: [{ name: 'more', kind: 'schemas' as const, schemas: ['Card'] }] };
     const Orphan = { id: 'Orphan', type: 'node' as const };

@@ -177,10 +177,12 @@ export function generateTypes(schemas: SchemaExport[]): string {
           .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
           .flatMap(field => {
             const tsType = fieldToTsType(field, nameOf);
-            const opt = field.required ? '' : '?';
+            const opt = field.required && !field.deprecated ? '' : '?';
             const lines: string[] = [];
-            if (field.description) {
-              lines.push(toFieldJsDoc(field.description));
+            const deprecated = field.deprecated ? `@deprecated ${field.deprecatedDescription ?? ''}`.trimEnd() : undefined;
+            const doc = [field.description, deprecated].filter(it => it).join('\n');
+            if (doc) {
+              lines.push(toFieldJsDoc(doc));
             }
             lines.push(`  ${field.name}${opt}: ${tsType};`);
             return lines;

@@ -234,4 +234,25 @@ describe('recursive nodes', () => {
       children: [{ _id: '2', _schema: 'Tree' as const, label: 'child', leaf: { _id: '3', _schema: 'Leaf' as const } }],
     }).toExtend<TreeContent>();
   });
+
+  it('makes a deprecated field optional, required or not, as the editor lets it be emptied', () => {
+    const Post = defineSchema({
+      id: 'Post',
+      type: 'root',
+      fields: [
+        { name: 'title', kind: 'text', required: true, deprecated: false },
+        { name: 'teaser', kind: 'text', required: true, deprecated: true, deprecatedDescription: 'Use lead' },
+        { name: 'note', kind: 'number', deprecated: true },
+      ],
+    });
+    const posts = defineConfig({ schemas: [Post] });
+    void posts;
+    expectTypeOf<InferContent<typeof Post, typeof posts>>().toEqualTypeOf<{
+      _id: string;
+      _schema: 'Post';
+      title: string;
+      teaser?: string;
+      note?: number;
+    }>();
+  });
 });

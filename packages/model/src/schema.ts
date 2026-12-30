@@ -43,6 +43,13 @@ export type SchemaFieldBase = {
   displayName?: string;
   required?: boolean;
   description?: string;
+  /**
+   * The field is on its way out: its content is being moved elsewhere, and the field removed afterwards. Content still
+   * has it; the editor marks it, no longer requires it, and hides it where it is empty. Needs Localess 5.4.0.
+   */
+  deprecated?: boolean;
+  /** What editors and developers read while the field is `deprecated`, e.g. what to use instead. At most 250 characters. */
+  deprecatedDescription?: string;
 };
 
 /**

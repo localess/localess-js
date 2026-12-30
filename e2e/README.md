@@ -103,14 +103,15 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `GET` (the space itself)                                                                                | Its name, locales and default locale                                                  |
 | `GET /schemas`, `POST /schemas`                                                                         | The schemas; a push, which creates and updates, all or nothing                        |
+| `POST /schemas/losses`                                                                                  | What a push would take out of the drafts, per schema; writes nothing                  |
 | `GET /translations/keys`, `GET /translations/{locale}`                                                  | Every key; the values stored for one locale, without the default locale's in the gaps |
 | `POST /translations/{locale}/create`, `POST /translations/{locale}/update`, `POST /translations/delete` | New keys, changed values, deleted keys; what was not written is in `skipped`          |
 
 **What a write may hold is decided by the platform's own code**, not by a copy written here:
 [`mock-server/platform-rules.mjs`](mock-server/platform-rules.mjs) is a bundle of its request schemas and its push plan (`zSchemaPush`,
-`planSchemaPush`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as the sync script;
-`node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails when a checkout
-next to this repository holds newer rules.
+`planSchemaPush`, `fieldLosses`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as
+the sync script; `node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails
+when a checkout next to this repository holds newer rules.
 
 A body of more than 100,000 values (every text, number, list and object in it counts as one) is a `413` before the token is checked, as in
 Localess 5.3.0.

@@ -3,7 +3,9 @@ import type { SchemaExport, Space } from '@localess/model';
 import {
   buildTranslationMap,
   docSchemaToExport,
+  fieldLosses,
   isTranslationKey,
+  lossesIn,
   planSchemaPush,
   storedLocaleValues,
   type StoredTranslation,
@@ -92,6 +94,8 @@ export class MockManagement {
         return json(200, this.#exportSchemas(), NO_STORE);
       case 'POST schemas 1':
         return this.#pushSchemas(body);
+      case 'POST schemas 2':
+        return path[1] === 'losses' ? this.#pushLosses(body) : notFound();
       case 'GET translations 2':
         return path[1] === 'keys' ? json(200, this.#keys(), NO_STORE) : this.#storedValues(path[1]);
       case 'POST translations 2':
@@ -132,6 +136,28 @@ export class MockManagement {
       },
       NO_STORE
     );
+  }
+
+  /** What a push takes out of the drafts. The fixtures hold a draft per locale, as served: the default locale's is read. */
+  #pushLosses(body: unknown): Reply {
+    const parsed = zSchemaPush.safeParse(body);
+    if (!parsed.success) return badBody(parsed.error);
+    const answer = planSchemaPush(this.#schemas, parsed.data.schemas)
+      .updates.sort((a, b) => byteOrder(a.id, b.id))
+      .flatMap(pushed => {
+        const stored = this.#schemas.get(pushed.id);
+        if (!stored || stored.type === 'enum' || pushed.type === 'enum') return [];
+        const all = fieldLosses(stored.fields ?? [], pushed.fields ?? []);
+        const losses = all.flatMap(loss => {
+          const holding = this.#space.documents
+            .filter(it => lossesIn(it.draft[this.#space.defaultLocale], pushed.id, [loss], this.#schemas).length > 0)
+            .sort((a, b) => byteOrder(a.fullSlug, b.fullSlug));
+          const first = holding.slice(0, 5).map(({ name, fullSlug }) => ({ name, fullSlug }));
+          return holding.length > 0 ? [{ ...loss, documents: { count: holding.length, first } }] : [];
+        });
+        return losses.length > 0 ? [{ id: pushed.id, losses }] : [];
+      });
+    return json(200, answer, NO_STORE);
   }
 
   #translation(key: string): StoredTranslation {

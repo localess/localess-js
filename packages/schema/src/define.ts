@@ -137,7 +137,8 @@ export function defineEnum<const TId extends string, const TValues extends reado
  * of a field's origin. See `docs/decisions/008-schema-package.md`.
  *
  * Every `kind` accepts `name` (required), plus `displayName?`, `required?`, `description?`,
- * and — except on `reference` / `references` / `schema` / `schemas`, which the
+ * `deprecated?` (the field is on its way out: never required, and marked in the editor), `deprecatedDescription?`
+ * (what to use instead) and — except on `reference` / `references` / `schema` / `schemas`, which the
  * Localess editor never translates — `translatable?`. Kind-specific extras:
  * - `text` / `textarea` / `richtext` / `markdown` — `minLength?`, `maxLength?`
  * - `number` — `minValue?`, `maxValue?`

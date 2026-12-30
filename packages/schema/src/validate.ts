@@ -214,6 +214,12 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
       if (field.description && field.description.length > 250) {
         error('field/description-too-long', fieldPath, 'Field description exceeds 250 characters');
       }
+      if (field.deprecatedDescription && field.deprecatedDescription.length > 250) {
+        error('field/deprecated-description-too-long', fieldPath, 'Field deprecatedDescription exceeds 250 characters');
+      }
+      if (field.deprecatedDescription && !field.deprecated) {
+        warning('field/not-deprecated', fieldPath, 'deprecatedDescription is shown only with deprecated: true');
+      }
       for (const problem of rangeProblems(field)) error('field/invalid-range', fieldPath, problem);
       if ('translatable' in field && field.translatable && !(field.kind in TRANSLATABLE_FIELD_KINDS)) {
         error(

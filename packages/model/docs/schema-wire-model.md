@@ -27,7 +27,8 @@ type SchemaExport = SchemaComponentExport | SchemaEnumExport;
 type SchemaField = SchemaFieldText | SchemaFieldTextarea | … | SchemaFieldAssets; // one per kind
 ```
 
-Every field has `SchemaFieldBase`: `{ name, kind: SchemaFieldKind, displayName?, required?, description? }`. Narrow a `SchemaField` by
+Every field has `SchemaFieldBase`:
+`{ name, kind: SchemaFieldKind, displayName?, required?, description?, deprecated?, deprecatedDescription? }`. Narrow a `SchemaField` by
 `kind` to read the rest.
 
 | `kind`                                         | Type                                                                                                  | Adds                                                                                                |

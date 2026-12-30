@@ -3,7 +3,7 @@ import type { SchemaExport, Space, Translations } from '@localess/model';
 import { version } from '../package.json';
 import { chalkStderr } from './color';
 import { networkReason, request } from './http';
-import type { SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
+import type { SchemaPushLosses, SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
 import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
@@ -304,11 +304,14 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     checkedVersion = found;
   }
 
-  async function call<T>(
-    methodLabel: string,
-    path: string,
-    init: { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean } = {}
-  ): Promise<T> {
+  type CallInit = { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean };
+
+  async function call<T>(methodLabel: string, path: string, init: CallInit = {}): Promise<T> {
+    const { response, url } = await send(path, init);
+    return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+  }
+
+  async function send(path: string, init: CallInit): Promise<{ response: Response; url: string }> {
     const problem = originProblem(options.origin);
     if (problem) throw new Error(problem);
     const url = `${baseUrl}${path}`;
@@ -325,7 +328,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
       options.retryDelay
     );
     checkPlatform(response);
-    return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+    return { response, url };
   }
 
   /**
@@ -388,6 +391,17 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
   }
 
+  /**
+   * What pushing `schemas` takes out of the content Localess serves, per schema; writes nothing. `undefined` from a
+   * Localess before 5.4.0, which can't say, and doesn't know `deprecated` fields either.
+   */
+  async function getPushLosses(schemas: SchemaExport[]): Promise<SchemaPushLosses[] | undefined> {
+    const body: SchemaPushRequest = { schemas };
+    const { response, url } = await send('/schemas/losses', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+    if (response.status === 404) return undefined;
+    return parseJsonOrThrow<SchemaPushLosses[]>(response, url, 'getPushLosses', tokensUrl);
+  }
+
   return {
     getSpace,
     getSchemas,
@@ -396,6 +410,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     createTranslationKeys,
     updateTranslationValues,
     deleteTranslationKeys,
+    getPushLosses,
     pushSchemas,
   };
 }

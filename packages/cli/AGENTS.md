@@ -32,8 +32,9 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
 - **In CI, set all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN`**, or the CLI falls
   back to the credentials file. The variable is `LOCALESS_SPACE`, not `LOCALESS_SPACE_ID`.
 - **It needs Localess 5.0.0+ and Node.js 24.15.0+.** For Localess 4.x use `@localess/cli@4`.
-- **Run a push with `--dry-run` first.** For schemas it names schemas, not the fields that change, and
-  `schema push` never asks: read `git diff` for removed and renamed fields. For translations,
+- **Run a push with `--dry-run` first.** `schema push` lists content that would leave the website and asks;
+  in CI it stops unless `--yes`. Tell the user before you add `--yes`; to move content first, set
+  `deprecated: true` on the field (Localess 5.4.0+, `docs/schemas.md`). For translations,
   `update-existing` overwrites edits made in Localess since the
   last pull; `delete-missing-key` deletes keys from every locale and runs only with the default locale.
   Both prompt unless `--yes`. `add-missing` (the default) is safe unattended, but it only creates keys

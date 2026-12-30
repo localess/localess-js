@@ -126,7 +126,7 @@ npx @localess/cli schema diff ./schemas/index.ts
 npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-## `schema push <entry> [--dry-run] [-a|--all]`
+## `schema push <entry> [--dry-run] [-y|--yes] [-a|--all]`
 
 Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only** (`POST /schemas` with
 `{ schemas }`). The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
@@ -134,12 +134,25 @@ Validates, diffs, checks, then pushes the entry's schemas to the space. The push
 ```bash
 npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
 npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
+npx @localess/cli schema push ./schemas/index.ts --yes       # also when content leaves the website, without asking
 ```
 
-**Look for removed and renamed fields before you push.** The report names schemas, not fields: a schema you removed a field from shows only
-as `~ <id>`. And `schema push` asks for no confirmation. Both remove the field from the schema, and a renamed one starts empty. Read
-`git diff` of the schema files. If someone may also have changed a schema in the app, pull what the space holds into another folder
-(`localess schema pull --path /tmp/space-schemas`) and compare.
+**It asks before content leaves the website** (Localess 5.4.0 and later). When documents hold content that the pushed schemas no longer
+have, the push lists it, with how many documents hold it and the first five by path, and asks `Push anyway?`:
+
+```text
+⚠ Content will disappear from your website, at the next publish of each document:
+  Page.teaser is deleted or renamed: 7 documents (home, about, blog/a, blog/b, blog/c, and 2 more)
+  Page.body no longer allows Banner: 1 document (home)
+```
+
+It counts a field that is gone (deleted or renamed), one that changed between a value and blocks, and a `node` taken off a
+`schema`/`schemas` field. `-y, --yes` pushes without asking. Without a terminal to answer in, as in CI, it stops and exits `1`. `--dry-run`
+prints the list, asks nothing and exits `0`. A push that loses nothing never asks. An older Localess can't tell: the push says so and goes
+on. To move the content first, [deprecate the field](#renaming-or-removing-a-field).
+
+The report itself names schemas, not fields: a changed schema shows only as `~ <id>`. If someone may also have changed a schema in the app,
+pull what the space holds into another folder (`localess schema pull --path /tmp/space-schemas`) and compare.
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
@@ -157,6 +170,7 @@ as `~ <id>`. And `schema push` asks for no confirmation. Both remove the field f
   problem is printed and exits `1` without sending, `--dry-run` included. The server checks again and writes all or nothing
   (`400 Referential integrity check failed`).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).`, sends nothing, exits `0`.
+- Content would leave the website: lists it and asks (above). On no, prints `Aborted.` and exits `1`.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, sends nothing, exits `0`.
 - Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the
   server's returned `ids` (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without
@@ -178,12 +192,23 @@ as `~ <id>`. And `schema push` asks for no confirmation. Both remove the field f
 ### Renaming or removing a field
 
 A push sends each schema whole. Localess cannot tell a rename from a removal plus an addition: a field renamed in code (`subtitle` →
-`tagline`) leaves the schema, and `tagline` starts empty in every document. The CLI never touches content and cannot see which documents
-used the old field. To rename without losing what editors wrote:
+`tagline`) leaves the schema, and `tagline` starts empty in every document. The CLI never touches content. To rename without losing what
+editors wrote:
 
-1. Add `tagline` next to `subtitle`, and push.
-2. Copy the values into `tagline` in the Localess app, and switch the app code to `tagline`; its `InferContent` types follow the schema.
-3. Remove `subtitle`, and push again.
+1. Add `tagline` next to `subtitle`, mark `subtitle` as deprecated, and push:
+
+   ```ts
+   defineField({ name: 'subtitle', kind: 'text', deprecated: true, deprecatedDescription: 'Use Tagline' }),
+   defineField({ name: 'tagline', kind: 'text' }),
+   ```
+
+2. Move the values into `tagline` in the Localess app, where `subtitle` is marked with the message, and hidden where it is empty. Switch the
+   app code to `tagline`. The website still gets `subtitle` meanwhile.
+3. When the schema's page in the app says that `subtitle` is not used any more, remove it from the code, and push again. If a document still
+   holds it, the push names it and asks.
+
+`deprecated` needs Localess 5.4.0: `schema push` stops with an older one, which would drop it. Leave it out there, and check the documents
+yourself in step 3.
 
 A removed field's values stay in each document's stored data: the API stops serving them only when the document is next saved (draft) or
 published, and a field added back under the same name gets them again. A schema change rebuilds no document, so a new field reaches

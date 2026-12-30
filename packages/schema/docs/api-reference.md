@@ -39,7 +39,7 @@ export type { SchemaEnumValue }; // { name, value }
 export type { SchemaType }; // 'root' | 'node' | 'enum'
 export type { SchemaField }; // the union of every field kind below
 export type { SchemaFieldKind }; // 'text' | 'textarea' | ... | 'schemas'
-export type { SchemaFieldBase }; // name, kind, displayName, required, description
+export type { SchemaFieldBase }; // name, kind, displayName, required, description, deprecated, deprecatedDescription
 export type { AssetFileType }; // 'any' | 'image' | 'video' | 'text' | 'audio' | 'application'
 export type { SchemaFieldText, SchemaFieldTextarea, SchemaFieldMarkdown, SchemaFieldRichText };
 export type { SchemaFieldNumber, SchemaFieldColor, SchemaFieldDate, SchemaFieldDateTime, SchemaFieldBoolean };

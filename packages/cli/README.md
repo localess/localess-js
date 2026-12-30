@@ -423,13 +423,13 @@ npx @localess/cli schema diff ./schemas/index.ts
 npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `localess schema push <entry> [--dry-run] [-a|--all]`
+### `localess schema push <entry> [--dry-run] [-y|--yes] [-a|--all]`
 
 Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only**. The pre-push diff uses the
 same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent: it names schemas, not the fields that change
+npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
 npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
@@ -441,6 +441,10 @@ npx @localess/cli schema push ./schemas/index.ts             # create and update
   that isn't one of its fields or can't be a preview (e.g. a `schemas` field), a block field naming a schema that isn't a `node`, or an
   option field whose source isn't an `enum`. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push
   and writes all or nothing.
+- **Asks before content leaves the website** (Localess 5.4.0 and later): when documents hold content in a field you deleted, renamed or
+  changed to or from blocks, or blocks a field no longer allows, it lists them and asks `Push anyway?`. `-y, --yes` skips the question. In
+  CI, where nobody can answer, it stops and exits `1`. `--dry-run` prints the list too. To move the content first, mark the field
+  `deprecated: true` ([renaming or removing a field](docs/schemas.md#renaming-or-removing-a-field)).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`
 - Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the

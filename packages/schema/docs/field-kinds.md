@@ -1,14 +1,18 @@
 # Field kinds
 
-Every field has `name` and `kind`, and optionally `displayName`, `description` and `required`. Every kind except `reference`, `references`,
-`schema` and `schemas` also takes `translatable`; on those four it is a compile error and a `validate()` error, because the editor never
-translates them.
+Every field has `name` and `kind`, and optionally `displayName`, `description`, `required`, `deprecated` and `deprecatedDescription`. Every
+kind except `reference`, `references`, `schema` and `schemas` also takes `translatable`; on those four it is a compile error and a
+`validate()` error, because the editor never translates them.
 
 A translatable field fetched in a locale with no value of its own returns the default locale's value (an empty string is a value). A field
 that is not translatable has one value for every locale.
 
-A `required: true` field is a non-optional key of the inferred content type; every other field is optional. The editor checks `required` in
-the default locale only: in another locale a translatable field may stay empty, and is served the default locale's value.
+`deprecated: true` marks a field on its way out, on every kind: content still has it, the editor shows `deprecatedDescription` with it, and
+nobody has to fill it. See [Deprecating a field](defining.md#deprecating-a-field).
+
+A `required: true` field is a non-optional key of the inferred content type, unless it is `deprecated`; every other field is optional. The
+editor checks `required` in the default locale only: in another locale a translatable field may stay empty, and is served the default
+locale's value.
 
 `minLength` and `maxLength` check a value, not its absence: an empty field that is not `required` passes a `minLength`. In another locale
 they check that locale's own value. On `richtext` they count the text's characters, not the stored document. A `richtext` field an editor

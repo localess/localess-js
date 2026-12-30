@@ -101,6 +101,11 @@ jobs:
       - run: npx @localess/cli translation push en --path src/locales/en.json
 ```
 
+**`schema push` stops this job when content would leave the website** (Localess 5.4.0 and later): a field deleted or renamed, or a block
+taken off a field, while documents still use it. The pull request's `--dry-run` lists the same documents, but does not fail. Move their
+content first and [deprecate the field](schemas.md#renaming-or-removing-a-field) meanwhile, or, when the loss is on purpose, run the push
+once by hand with `--yes`. Adding `--yes` here would turn the check off for every push.
+
 **The pushed translations are not on the site yet**: someone has to click Publish on the Translations page in Localess
 ([translations.md](translations.md)).
 

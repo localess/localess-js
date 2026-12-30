@@ -103,8 +103,9 @@ share a `name`, or editors could not tell them apart. Localess applies the same 
 
 ## `defineField(field)`
 
-Defines one field. Every field has `name` and `kind`, and optionally `displayName` (at most 30 characters), `description`, `required` and,
-on most kinds, `translatable`. The other properties depend on the kind: [field-kinds.md](field-kinds.md).
+Defines one field. Every field has `name` and `kind`, and optionally `displayName` (at most 30 characters), `description`, `required`,
+`deprecated` with `deprecatedDescription` ([below](#deprecating-a-field)) and, on most kinds, `translatable`. The other properties depend on
+the kind: [field-kinds.md](field-kinds.md).
 
 A field name starts with a lowercase letter, then letters, digits or `_`, ending in a letter or digit, 2-30 characters (`heroImage`), and
 does not contain `_i18n_`.
@@ -179,6 +180,25 @@ A `schema`/`schemas` field must list at least one schema, and only `node` schema
 field, because Localess cannot tell a rename from a removal plus an addition, and no content is migrated.
 `node_modules/@localess/cli/docs/schemas.md` gives the steps for renaming a field without losing what editors wrote, and what a removed
 field leaves in content.
+
+### Deprecating a field
+
+A field whose content is being moved elsewhere can't be removed yet. Mark it (Localess 5.4.0 and later):
+
+```ts
+defineField({ name: 'teaser', kind: 'text', required: true, deprecated: true, deprecatedDescription: 'Use Lead' });
+```
+
+| Where             | A `deprecated` field                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| The website       | Is served as before                                                                                                                            |
+| The editor        | Shows `deprecatedDescription` (at most 250 characters), takes no new blocks, may be emptied though `required`, and is hidden where it is empty |
+| The schema's page | Says how many documents still hold something in it, then that it can be deleted                                                                |
+| Inferred types    | Is optional, `required` or not                                                                                                                 |
+
+`deprecated: false` is the same as leaving it out. Once no document holds the field, remove it from the code and push.
+
+### Other changes
 
 Other changes are accepted, and existing documents keep what they hold:
 

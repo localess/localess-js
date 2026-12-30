@@ -110,6 +110,8 @@ describe('emitSchemaFiles', () => {
         fields: [
           // Deliberately scrambled key order — output must follow the UI order regardless.
           {
+            deprecatedDescription: 'Use title',
+            deprecated: true,
             maxLength: 30,
             description: 'Text that will appear inside the button',
             minLength: 3,
@@ -132,6 +134,8 @@ describe('emitSchemaFiles', () => {
         '      required: true,',
         '      translatable: true,',
         "      description: 'Text that will appear inside the button',",
+        '      deprecated: true,',
+        "      deprecatedDescription: 'Use title',",
         '      minLength: 3,',
         '      maxLength: 30,',
         '    }),',

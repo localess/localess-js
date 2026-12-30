@@ -74,8 +74,8 @@ const management = (path: string, init: RequestInit = {}) =>
     headers: { authorization: `Bearer ${server.space.managementToken}`, 'content-type': 'application/json' },
   });
 
-/** The writes the mock was asked for. */
-const writes = () => server.requests.filter(request => request.method === 'POST');
+/** The writes the mock was asked for: `schemas/losses` is a POST that only reads. */
+const writes = () => server.requests.filter(request => request.method === 'POST' && !request.path.endsWith('/schemas/losses'));
 
 /** The translations the CDN serves for `locale`. */
 async function served(locale: string, version: 'published' | 'draft'): Promise<Record<string, string>> {
@@ -273,6 +273,45 @@ export const Quote = defineSchema({
     await pull('again');
     assert.match(read('again/quote.ts'), /id: 'quote'/);
     assert.match(read('again/target.ts'), /displayName: 'Link target'/);
+  });
+
+  it('says what a push takes off the website, and sends it only with --yes', async () => {
+    await pull();
+    const page = read('schemas/page.ts');
+    const without = page.replace(/ {4}defineField\(\{(?:(?!defineField)[^])*?name: 'description'[^]*?\}\),\n/, '');
+    assert.notEqual(without, page);
+    write('schemas/page.ts', without);
+
+    const warning = /Page\.description is deleted or renamed: 5 documents \(blog\/archive\/first-post, .*, home\)/;
+    const preview = await localess('schema', 'push', 'schemas/index.ts', '--dry-run');
+    assert.equal(preview.code, 0, preview.stderr);
+    assert.match(preview.stderr, warning);
+
+    const asked = await localess('schema', 'push', 'schemas/index.ts');
+    assert.equal(asked.code, 1);
+    assert.match(asked.stderr, warning);
+    assert.match(asked.stderr, /the prompt got no answer/);
+    assert.deepEqual(writes(), []);
+
+    const sent = await localess('schema', 'push', 'schemas/index.ts', '--yes');
+    assert.match(sent.stdout, /Created 0, updated 1 schemas/);
+    assert.match(sent.stderr, warning);
+  });
+
+  it('deprecates a field without a question, and a pull reads it back', async () => {
+    await pull();
+    const page = read('schemas/page.ts');
+    const deprecated = page.replace(/name: 'description',/, "name: 'description', deprecated: true, deprecatedDescription: 'Use content',");
+    assert.notEqual(deprecated, page);
+    write('schemas/page.ts', deprecated);
+    await typeChecks('schemas/index.ts');
+
+    assert.match(await succeeds('schema', 'push', 'schemas/index.ts'), /Created 0, updated 1 schemas/);
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    await pull('again');
+    assert.match(read('again/page.ts'), /deprecated: true,\s+deprecatedDescription: 'Use content'/);
+    await succeeds('type', 'generate');
+    assert.match(read('.localess/localess.d.ts'), /@deprecated Use content/);
   });
 
   it('keeps the schemas the code leaves out', async () => {

@@ -18,6 +18,7 @@ export const TARGET = 'e2e/mock-server/platform-rules.mjs';
 /** What the bundle holds, by the platform module it comes from, relative to the platform checkout. */
 export const RULES = {
   'packages/shared/src/models/schema.zod.ts': ['zSchemaPush'],
+  'packages/shared/src/schema-loss.ts': ['fieldLosses', 'lossesIn'],
   'packages/shared/src/models/translation.zod.ts': ['zTranslationKeysDelete', 'zTranslationValuesCreate', 'zTranslationValuesUpdate'],
   'packages/shared/src/models/translation.model.ts': ['isTranslationKey'],
   'apps/server/src/shared/utils/schema.utils.ts': ['docSchemaToExport', 'planSchemaPush'],
