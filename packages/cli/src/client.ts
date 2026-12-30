@@ -3,7 +3,7 @@ import type { SchemaExport, Space, Translations } from '@localess/model';
 import { version } from '../package.json';
 import { chalkStderr } from './color';
 import { networkReason, request } from './http';
-import type { SchemaPushLosses, SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
+import type { SchemaDeprecation, SchemaPushLosses, SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
 import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
@@ -139,10 +139,17 @@ function isImporting(response: Response): boolean {
   return response.status === 503 && Boolean(response.headers?.get('retry-after'));
 }
 
+/** A push refused for what it takes off the website: more than was accepted, so it changed since the check. */
+function isUnacceptedLoss(body: unknown): boolean {
+  const details = (body as { details?: { losses?: unknown } } | undefined)?.details;
+  return Array.isArray(details?.losses);
+}
+
 function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
   const requiredCli = requiredCliVersion(response.status, body);
   if (requiredCli) return updateCliHint(requiredCli, version);
+  if (isUnacceptedLoss(body)) return 'Documents changed since they were checked. Run the command again to see what a push takes now.';
   if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
   switch (response.status) {
     case 401:
@@ -386,8 +393,13 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key') });
   }
 
-  function pushSchemas(schemas: SchemaExport[]): Promise<SchemaPushResponse> {
-    const body: SchemaPushRequest = { schemas };
+  /**
+   * Creates and updates `schemas`; all or nothing.
+   * @param acceptedLosses what the push may take off the website (`getPushLosses`), for a Localess that asks: it refuses
+   * the push for anything else. Left out when there is nothing: a Localess before 5.4.0 refuses the key.
+   */
+  function pushSchemas(schemas: SchemaExport[], acceptedLosses: SchemaPushLosses[] = []): Promise<SchemaPushResponse> {
+    const body: SchemaPushRequest = { schemas, ...(acceptedLosses.length > 0 ? { acceptedLosses } : {}) };
     return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
   }
 
@@ -402,6 +414,13 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     return parseJsonOrThrow<SchemaPushLosses[]>(response, url, 'getPushLosses', tokensUrl);
   }
 
+  /** What still uses the deprecated schemas, fields and enum values of the space; `undefined` from a Localess before 5.4.0. */
+  async function getDeprecations(): Promise<SchemaDeprecation[] | undefined> {
+    const { response, url } = await send('/schemas/deprecated', {});
+    if (response.status === 404) return undefined;
+    return parseJsonOrThrow<SchemaDeprecation[]>(response, url, 'getDeprecations', tokensUrl);
+  }
+
   return {
     getSpace,
     getSchemas,
@@ -411,6 +430,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     updateTranslationValues,
     deleteTranslationKeys,
     getPushLosses,
+    getDeprecations,
     pushSchemas,
   };
 }

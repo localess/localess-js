@@ -147,6 +147,60 @@ describe('validate', () => {
     expect(warningsOf(page({ deprecatedDescription: 'Use title' }))).toEqual(['field/not-deprecated Page.old']);
   });
 
+  it('checks the message of a deprecated schema, enum and enum value as that of a field', () => {
+    const long = { deprecated: true, deprecatedDescription: 'x'.repeat(251) };
+    const idle = { deprecatedDescription: 'Use blue' };
+    const config = (it: object) => ({
+      schemas: [
+        { id: 'Page', type: 'root' as const, ...it },
+        { id: 'Colors', type: 'enum' as const, values: [{ name: 'Red', value: 'red', ...it }], ...it },
+      ],
+    });
+    expect(validate(config({ deprecated: true, deprecatedDescription: 'Use blue' }))).toEqual({ ok: true, issues: [] });
+    expect(issuesOf(config(long))).toEqual([
+      'schema/deprecated-description-too-long',
+      'schema/deprecated-description-too-long',
+      'enum/deprecated-description-too-long',
+    ]);
+    expect(warningsOf(config(idle))).toEqual([
+      'schema/not-deprecated Page',
+      'schema/not-deprecated Colors',
+      'enum/not-deprecated Colors.Red',
+    ]);
+  });
+
+  it('warns about a field that only deprecated ones could fill', () => {
+    const config = (it: object, field: object = {}) => ({
+      schemas: [
+        {
+          id: 'Page',
+          type: 'root' as const,
+          fields: [
+            { name: 'color', kind: 'option' as const, source: 'Colors', required: true, ...field },
+            { name: 'body', kind: 'schemas' as const, schemas: ['Banner', 'Card'], ...field },
+          ],
+        },
+        {
+          id: 'Colors',
+          type: 'enum' as const,
+          values: [
+            { name: 'Red', value: 'red', deprecated: true },
+            { name: 'Blue', value: 'blue', ...it },
+          ],
+        },
+        { id: 'Banner', type: 'node' as const, deprecated: true },
+        { id: 'Card', type: 'node' as const, ...it },
+      ],
+    });
+    expect(warningsOf(config({}))).toEqual([]);
+    expect(warningsOf(config({ deprecated: true }))).toEqual(['field/only-deprecated Page.color', 'field/only-deprecated Page.body']);
+    expect(validate(config({ deprecated: true })).issues[0].message).toBe(
+      "every value of 'Colors' is deprecated: editors can't fill the field, so it is not required"
+    );
+    // The field goes too: nothing to say.
+    expect(warningsOf(config({ deprecated: true }, { deprecated: true }))).toEqual([]);
+  });
+
   it('warns about a node no other schema lists, without failing', () => {
     const Card = { id: 'Card', type: 'node' as const, fields: [{ name: 'more', kind: 'schemas' as const, schemas: ['Card'] }] };
     const Orphan = { id: 'Orphan', type: 'node' as const };

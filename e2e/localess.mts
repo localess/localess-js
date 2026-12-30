@@ -1,9 +1,9 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 
-import type { FixtureAsset } from '../mock-server/types.mts';
+import type { FixtureAsset } from './mock-server/types.mts';
 
-/** The platform's image: its newest `dev` build, or another one, such as a release, in `EDITOR_IMAGE`. */
-export const IMAGE = process.env['EDITOR_IMAGE'] ?? 'ghcr.io/localess/localess:dev';
+/** The platform's image: its newest `dev` build, or another one, such as a release, in `LOCALESS_IMAGE`. */
+export const IMAGE = process.env['LOCALESS_IMAGE'] ?? 'ghcr.io/localess/localess:dev';
 
 const PORT = 4700;
 
@@ -19,9 +19,12 @@ const TEMPLATE = 'contents_fields';
 /** The App API refuses a change without this header, its guard against cross-site requests. */
 const HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
+/** The container {@link RUN_COMMAND} starts. */
+export const CONTAINER = 'localess-e2e';
+
 /** The command that runs the image: the server and its database in one container, removed with its data once stopped. */
 export const RUN_COMMAND = [
-  `docker run --rm --name localess-e2e-editor -p 127.0.0.1:${PORT}:3000`,
+  `docker run --rm --name ${CONTAINER} -p 127.0.0.1:${PORT}:3000`,
   `-e LOCALESS_PUBLIC_URL=${ORIGIN}`,
   `-e LOCALESS_ADMIN_EMAIL=${ADMIN.email}`,
   `-e LOCALESS_ADMIN_PASSWORD=${ADMIN.firstPassword}`,
@@ -42,6 +45,9 @@ async function answered<T>(response: APIResponse): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** A schema of a space, as the App API answers it: `id` is not the name that code knows it by. */
+export type SpaceSchema = { id: string; name: string; type: string; fields?: { name: string }[]; values?: { value: string }[] };
+
 /** The App API, the one the editor uses, on a request context that keeps its session. */
 export class AppApi {
   private readonly request: APIRequestContext;
@@ -54,11 +60,15 @@ export class AppApi {
     return answered<T>(await this.request.post(`${ORIGIN}/api${path}`, { headers: HEADERS, data }));
   }
 
+  private async put(path: string, data: object): Promise<void> {
+    await answered(await this.request.put(`${ORIGIN}/api${path}`, { headers: HEADERS, data }));
+  }
+
   /** Signs in for the first time, which asks for a new password. */
   async activateAdmin(): Promise<void> {
     await this.post('/auth/login', { email: ADMIN.email, password: ADMIN.firstPassword });
     const data = { currentPassword: ADMIN.firstPassword, newPassword: ADMIN.password };
-    await answered(await this.request.put(`${ORIGIN}/api/app/me/password`, { headers: HEADERS, data }));
+    await this.put('/app/me/password', data);
   }
 
   async signIn(): Promise<void> {
@@ -90,6 +100,58 @@ export class AppApi {
     }
     await this.post(`/app/spaces/${id}/translations/publish`);
     return { id, publicToken, previewToken, items };
+  }
+
+  /** Creates a space with nothing in it, served in English and German, and answers its id and tokens. */
+  async createEmptySpace(name: string): Promise<{ id: string; publicToken: string; managementToken: string }> {
+    const { id } = await this.post<{ id: string }>('/app/spaces', { name });
+    await this.post(`/app/spaces/${id}/locales`, { localeId: 'de' });
+    const token = (type: string) => this.post<{ token: string }>(`/app/spaces/${id}/tokens`, { name: `Token ${type}`, type });
+    return { id, publicToken: (await token('public')).token, managementToken: (await token('management')).token };
+  }
+
+  async schemas(spaceId: string): Promise<SpaceSchema[]> {
+    return answered(await this.request.get(`${ORIGIN}/api/app/spaces/${spaceId}/schemas`));
+  }
+
+  /** Creates a schema as the Schemas page does, and saves `update`, its fields or values, to it. */
+  async createSchema(spaceId: string, name: string, type: 'root' | 'node' | 'enum', update: object): Promise<void> {
+    await this.post(`/app/spaces/${spaceId}/schemas`, { name, type });
+    await this.updateSchema(spaceId, name, update);
+  }
+
+  async updateSchema(spaceId: string, name: string, update: object): Promise<void> {
+    await this.put(`/app/spaces/${spaceId}/schemas/${await this.schemaId(spaceId, name)}`, update);
+  }
+
+  /** Deletes a schema, which Localess refuses while a document or a field uses it. */
+  async deleteSchema(spaceId: string, name: string): Promise<void> {
+    const id = await this.schemaId(spaceId, name);
+    await answered(await this.request.delete(`${ORIGIN}/api/app/spaces/${spaceId}/schemas/${id}`, { headers: HEADERS }));
+  }
+
+  private async schemaId(spaceId: string, name: string): Promise<string> {
+    const schema = (await this.schemas(spaceId)).find(it => it.name === name);
+    if (!schema) throw new Error(`The space has no schema ${name}`);
+    return schema.id;
+  }
+
+  /** Creates a document, and answers its id. */
+  async createDocument(spaceId: string, schema: string, slug: string): Promise<string> {
+    const document = { kind: 'document', name: slug, slug, schema, parentId: null };
+    return (await this.post<{ id: string }>(`/app/spaces/${spaceId}/contents`, document)).id;
+  }
+
+  /** Saves a document and publishes it, as an editor does. */
+  async publish(spaceId: string, documentId: string, data: object): Promise<void> {
+    await this.put(`/app/spaces/${spaceId}/contents/${documentId}/data`, { data });
+    await this.post(`/app/spaces/${spaceId}/contents/${documentId}/publish`);
+  }
+
+  /** What the website gets of a published document. */
+  async published(space: { id: string; publicToken: string }, documentId: string, locale = 'en'): Promise<Record<string, unknown>> {
+    const url = `${ORIGIN}/api/cdn/v1/spaces/${space.id}/contents/${documentId}?locale=${locale}&token=${space.publicToken}`;
+    return (await answered<{ data: Record<string, unknown> }>(await this.request.get(url))).data;
   }
 
   /** Adds the site the space's Visual Editor shows. */

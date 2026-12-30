@@ -11,10 +11,10 @@ import { toSchemaExport, validate } from '../../../schema-lib';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
-import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
+import { describeSchemaChange, diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from './check';
-import { deprecatedFields, printPushLosses } from './losses';
+import { deprecatedParts, printPushLosses } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
@@ -25,7 +25,7 @@ type PushOptions = {
 export const schemaPushCommand = new Command('push')
   .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
-  .option('--dry-run', 'Print what would change and send nothing')
+  .option('--dry-run', 'Print what would change and send nothing (exit 1 when the push would need a confirmation)')
   .option('-y, --yes', 'Skip the confirmation prompt of a push that takes content off the website')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
   .option(...VERBOSE_OPTION)
@@ -61,7 +61,7 @@ export const schemaPushCommand = new Command('push')
       const entries = diffSchemas(local, remote);
       verbose(`compared ${local.length} in code with ${remote.length} in Localess`);
       printDiffReport(
-        entries.map(item => ({ label: item.id, status: item.status })),
+        entries.map(item => ({ label: item.id, status: item.status, details: item.changes?.map(describeSchemaChange) })),
         { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
       const stale = entries.filter(item => item.status === 'stale').length;
@@ -89,11 +89,9 @@ export const schemaPushCommand = new Command('push')
       }
       const losses = await client.getPushLosses(local);
       if (!losses) {
-        const deprecated = deprecatedFields(local);
+        const deprecated = deprecatedParts(local);
         if (deprecated.length > 0) {
-          console.error(
-            `Deprecated fields need Localess 5.4.0 or later: ${deprecated.join(', ')}. This Localess would drop \`deprecated\`.`
-          );
+          console.error(`\`deprecated\` needs Localess 5.4.0 or later: this Localess would drop it from ${deprecated.join(', ')}.`);
           console.error('Aborting: update Localess first.');
           process.exit(1);
           return;
@@ -104,6 +102,11 @@ export const schemaPushCommand = new Command('push')
       }
       if (options.dryRun) {
         console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
+        // As the push itself in a pipeline, which has nobody to ask.
+        if (losses?.length && !options.yes) {
+          console.error('The push needs a confirmation: run it in a terminal, or with --yes.');
+          process.exit(1);
+        }
         return;
       }
       if (losses?.length && options.yes) verbose('confirmation: skipped by --yes');
@@ -116,7 +119,7 @@ export const schemaPushCommand = new Command('push')
           return;
         }
       }
-      const response = await client.pushSchemas(local);
+      const response = await client.pushSchemas(local, losses);
       console.log(response.message);
       printSchemaDiffMismatches(reconcileSchemaDiff(entries, response));
     } catch (error) {

@@ -77,6 +77,7 @@ npm run playgrounds:types  # writes every playground's localess.d.ts from the mo
 npm run test:browser      # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
 npm run test:installed    # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run test:editor       # opens the SPA and SSR playgrounds in the Visual Editor of a real Localess (needs Docker, after test:playgrounds)
+npm run test:platform     # changes schemas from code on a real Localess with content: nothing may be lost (needs Docker)
 npm run e2e:mock        # the mock alone, on http://127.0.0.1:4400
 ```
 

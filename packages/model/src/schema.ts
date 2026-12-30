@@ -30,26 +30,30 @@ export type SchemaFieldKind =
 /** Restriction for `asset`/`assets` fields. */
 export type AssetFileType = 'any' | 'image' | 'video' | 'text' | 'audio' | 'application';
 
+/** Mixed into what can be on its way out: a schema, a field and an enum's value. */
+export type SchemaDeprecatable = {
+  /**
+   * On its way out: it keeps working where content uses it, and is not offered for new use, while that content is moved
+   * elsewhere. Needs Localess 5.4.0.
+   */
+  deprecated?: boolean;
+  /** What editors and developers read while it is `deprecated`, e.g. what to use instead. At most 250 characters. */
+  deprecatedDescription?: string;
+};
+
 /** A single named value of an `enum` schema. */
-export type SchemaEnumValue = {
+export type SchemaEnumValue = SchemaDeprecatable & {
   name: string;
   value: string;
 };
 
 /** Properties shared by every schema field kind. */
-export type SchemaFieldBase = {
+export type SchemaFieldBase = SchemaDeprecatable & {
   name: string;
   kind: SchemaFieldKind;
   displayName?: string;
   required?: boolean;
   description?: string;
-  /**
-   * The field is on its way out: its content is being moved elsewhere, and the field removed afterwards. Content still
-   * has it; the editor marks it, no longer requires it, and hides it where it is empty. Needs Localess 5.4.0.
-   */
-  deprecated?: boolean;
-  /** What editors and developers read while the field is `deprecated`, e.g. what to use instead. At most 250 characters. */
-  deprecatedDescription?: string;
 };
 
 /**
@@ -199,7 +203,7 @@ export type SchemaField =
 export type TranslatableSchemaFieldKind = Exclude<SchemaFieldKind, 'reference' | 'references' | 'schema' | 'schemas'>;
 
 /** Export (wire) representation of a `root`/`node` schema — matches the Localess backend SchemaExport. */
-export type SchemaComponentExport = {
+export type SchemaComponentExport = SchemaDeprecatable & {
   id: string;
   type: 'root' | 'node';
   displayName?: string;
@@ -210,7 +214,7 @@ export type SchemaComponentExport = {
 };
 
 /** Export (wire) representation of an `enum` schema. */
-export type SchemaEnumExport = {
+export type SchemaEnumExport = SchemaDeprecatable & {
   id: string;
   type: 'enum';
   displayName?: string;

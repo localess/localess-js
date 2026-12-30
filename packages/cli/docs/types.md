@@ -28,7 +28,9 @@ npx @localess/cli type generate [--path <output>]
    `Record<string, unknown>` constraint as types inferred by `@localess/schema` do; fields sorted by name in code-unit order, the same on
    every machine; optional unless `required: true`, `_id: string` plus a literal `_schema: '<schemaId>'` discriminator; a `schema`/`schemas`
    field that allows no schema is `{ _id: string; _schema: string }`, as `@localess/schema` infers it); one string-literal union `type` per
-   `enum` schema (`string` if it has no values); and a `LocalessContentData` union of all `root` schema types (`unknown` if none)
+   `enum` schema (`string` if it has no values); and a `LocalessContentData` union of all `root` schema types (`unknown` if none). What is
+   `deprecated` has a `@deprecated` tag with its message; a deprecated enum value is named in the comment of its enum's type, and a field is
+   optional while only deprecated ones could fill it
 3. Type names are the schema's type name, its id in PascalCase (`-`, `_` and `.` separate words: `hero-banner` → `HeroBanner`). The types
    the file declares itself start with `Localess`, and Localess refuses a schema whose type name does (`localess-hero`), so a schema may be
    called `content`, `assets` or `content-link`. It refuses two ids that take one type name as well, in any case. A space imported from

@@ -1,8 +1,9 @@
 # End-to-end tests against a mock Localess API
 
 The packages' unit tests stub `fetch`. These tests run the built packages against a local HTTP server that answers like the Localess API, so
-CI checks the integration without a real space, a real token or network access. Two suites go further, each in a CI workflow of its own: the
-[installed packages](#installed-packages) and the [real Localess editor](#in-the-real-localess-editor).
+CI checks the integration without a real space, a real token or network access. Three suites go further, outside the build's CI workflow:
+the [installed packages](#installed-packages), the [real Localess editor](#in-the-real-localess-editor) and
+[schema migrations on a real Localess](#schema-migrations-on-a-real-localess).
 
 ```bash
 npm run build          # the tests import each package's dist
@@ -11,6 +12,7 @@ npm run test:playgrounds  # type-checks, lints and builds every playground again
 npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
 npm run test:installed   # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run test:editor    # opens the built SPA and SSR playgrounds in the editor of a real Localess (needs Docker and the network)
+npm run test:platform  # changes schemas from code on a real Localess with content (needs Docker and the network)
 npm run playgrounds:types  # writes the playgrounds' localess.d.ts from the mock's schemas
 npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
 ```
@@ -419,12 +421,12 @@ npm run test:playgrounds   # builds the apps
 docker pull ghcr.io/localess/localess:dev   # gets the platform's newest build; without it, Docker uses the one it has
 npm run test:editor
 npm run test:editor -- --project vue-spa next-ssr   # some apps only
-EDITOR_IMAGE=ghcr.io/localess/localess:5.0.0 npm run test:editor   # another version of the platform
+LOCALESS_IMAGE=ghcr.io/localess/localess:5.0.0 npm run test:editor   # another version of the platform
 ```
 
 It needs Docker, and no account: the platform's image is public and holds its own database. The run starts it on `http://localhost:4700` as
-the container `localess-e2e-editor`, prints its version, and removes it with its data at the end. After a run that was killed,
-`docker rm -f localess-e2e-editor` removes it.
+the container `localess-e2e`, prints its version, and removes it with its data at the end. After a run that was killed,
+`docker rm -f localess-e2e` removes it.
 
 Each test has a space of its own, made from the platform's "Contents (all fields)" template, the one `fixtures/fields.mts` copies, with
 every document published. It also has its own copy of the app, on a port from 4710. A build holds its origin, space and token as they were
@@ -438,9 +440,9 @@ deployment editors open. The tests use the editor's own form and check that:
 - a saved draft stays on the page, and shows again when the editor opens again, although a browser-only app reads published content only;
 - the site logs no error, and no request of the browser carries the Preview token.
 
-CI runs it in `editor.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So a
-change in the platform can fail it with no change here: the first line of the run names the platform's version and build time. A failed test
-keeps a trace and a screenshot in `editor/.results/`.
+CI runs it in `platform.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So
+a change in the platform can fail it with no change here: the first line of the run names the platform's version and build time. A failed
+test keeps a trace and a screenshot in `editor/.results/`.
 
 The static playgrounds are not in it: their pages hold the mock's content, so each space would need a build of its own.
 
@@ -455,3 +457,32 @@ The static playgrounds are not in it: their pages hold the mock's content, so ea
 
 Tests use `node:test` and run as TypeScript directly (Node 24 strips the types), so code here uses only erasable syntax: no `enum`, no
 parameter properties.
+
+## Schema migrations on a real Localess
+
+The mock answers what one push loses. Whether a website keeps its content through a whole migration takes documents that are written,
+published and read again. `npm run test:platform` ([`platform/schema-migrations.mts`](platform/schema-migrations.mts)) does that with the
+built `localess` command and a real Localess, 5.4.0 or later:
+
+```bash
+npm run build
+npm run test:platform
+docker build -t localess:local ../localess && LOCALESS_IMAGE=localess:local npm run test:platform   # a checkout of the platform
+```
+
+Like the editor's suite, it needs Docker, and starts the image on `http://localhost:4700` as the container `localess-e2e`, so the two can't
+run at once. Each test has a space of its own, in English and German, and checks the exit code, what the CLI prints, what Localess stored
+and what the website gets:
+
+| Migration                              | Must hold                                                                                                                                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A field is renamed in code             | Refused while a document holds it, translations included. With both fields, the old one `deprecated`, the website keeps it until the content is moved; then its removal passes with no question |
+| An enum value and a block are replaced | The same, and the app deletes the block's schema once neither a document nor a field uses it                                                                                                    |
+| A page's schema is retired             | Its documents can still be edited and published; none can be created                                                                                                                            |
+| The schemas are made in the app        | `type generate` and `schema pull` name what is deprecated, and a push of the pulled files changes nothing                                                                                       |
+| A colleague adds a field in the app    | A push of older code does not take its content away                                                                                                                                             |
+| Staging, then production               | Each space is judged by its own content: the same code passes one and is refused by the other                                                                                                   |
+| `--yes`                                | Accepts the loss, which the website sees at the document's next publish                                                                                                                         |
+| `@localess/cli` 5.1.0                  | Pushes what loses nothing; Localess refuses the rest and names the content and the CLI to update to                                                                                             |
+
+CI runs it in `platform.yml`, beside the editor's suite.

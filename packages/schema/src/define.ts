@@ -1,4 +1,11 @@
-import type { SchemaComponentExport, SchemaEnumExport, SchemaEnumValue, SchemaField, SchemaFieldKind } from '@localess/model';
+import type {
+  SchemaComponentExport,
+  SchemaDeprecatable,
+  SchemaEnumExport,
+  SchemaEnumValue,
+  SchemaField,
+  SchemaFieldKind,
+} from '@localess/model';
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -48,7 +55,7 @@ type FieldInputOf<F> = F extends { kind: 'option' | 'options' }
 export type SchemaFieldInput = FieldInputOf<SchemaField>;
 
 /** Authoring input for defineEnum: type is injected by the helper. */
-export interface EnumDefinitionInput {
+export interface EnumDefinitionInput extends SchemaDeprecatable {
   id: string;
   displayName?: string;
   description?: string;
@@ -57,7 +64,7 @@ export interface EnumDefinitionInput {
 }
 
 /** Authoring input for defineSchema. */
-export interface ComponentDefinitionInput {
+export interface ComponentDefinitionInput extends SchemaDeprecatable {
   id: string;
   type: 'root' | 'node';
   displayName?: string;
@@ -75,17 +82,23 @@ type NormalizeField<F> = Prettify<
     (F extends { schemas: infer A } ? { schemas: NormalizeRefs<A> } : unknown)
 >;
 
-type DefinedEnum<TId extends string, TValues> = Prettify<
+// `deprecated: true` is kept as a literal: a field that allows only deprecated nodes is never required (see `infer.ts`).
+type Deprecation<TDeprecated> = { deprecatedDescription?: string } & (TDeprecated extends true
+  ? { deprecated: true }
+  : { deprecated?: boolean });
+
+type DefinedEnum<TId extends string, TValues, TDeprecated> = Prettify<
   {
     id: TId;
     type: 'enum';
     displayName?: string;
     description?: string;
     labels?: readonly string[];
-  } & (TValues extends readonly unknown[] ? { values: TValues } : unknown)
+  } & Deprecation<TDeprecated> &
+    (TValues extends readonly unknown[] ? { values: TValues } : unknown)
 >;
 
-type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields> = Prettify<
+type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields, TDeprecated> = Prettify<
   {
     id: TId;
     type: TType;
@@ -93,7 +106,8 @@ type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields
     description?: string;
     labels?: readonly string[];
     previewField?: string;
-  } & (TFields extends readonly unknown[] ? { fields: { -readonly [K in keyof TFields]: NormalizeField<TFields[K]> } } : unknown)
+  } & Deprecation<TDeprecated> &
+    (TFields extends readonly unknown[] ? { fields: { -readonly [K in keyof TFields]: NormalizeField<TFields[K]> } } : unknown)
 >;
 
 /**
@@ -102,7 +116,10 @@ type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields
  *
  * - `id` — unique schema id; also what `option`/`options` fields reference via `source`
  * - `values` — the fixed option set; each `{ name, value }` becomes one selectable option, and
- *   every `value` across the config becomes part of `InferEnum`'s literal union
+ *   every `value` across the config becomes part of `InferEnum`'s literal union. A value with `deprecated: true` stays
+ *   in it, and in the content that has it, but editors can not choose it any more
+ * - `deprecated` — the enum is on its way out: the fields that use it keep working, and the Localess schema editor
+ *   offers it to no other
  *
  * @param definition the enum definition (id, values, optional display metadata)
  * @returns the definition with `type: 'enum'`, literal types preserved
@@ -117,14 +134,20 @@ type DefinedComponent<TId extends string, TType extends 'root' | 'node', TFields
  * });
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function defineEnum<const TId extends string, const TValues extends readonly SchemaEnumValue[] | undefined = undefined>(definition: {
+export function defineEnum<
+  const TId extends string,
+  const TValues extends readonly SchemaEnumValue[] | undefined = undefined,
+  const TDeprecated extends boolean | undefined = undefined,
+>(definition: {
   id: TId;
   displayName?: string;
   description?: string;
   labels?: readonly string[];
+  deprecated?: TDeprecated;
+  deprecatedDescription?: string;
   values?: TValues;
-}): DefinedEnum<TId, TValues> {
-  return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues>;
+}): DefinedEnum<TId, TValues, TDeprecated> {
+  return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues, TDeprecated>;
 }
 
 /**
@@ -198,6 +221,8 @@ type FieldNameOf<TFields> = TFields extends readonly { name: infer N extends str
  * - `previewField` — name of one of this schema's own fields, shown as its preview label in the
  *   Localess editor; restricted to the field names in `fields` (falls back to plain `string`
  *   when `fields` is omitted)
+ * - `deprecated` — the schema is on its way out: its documents or blocks can still be edited and published, and
+ *   editors can add no new ones. `deprecatedDescription` says what to use instead
  * - `fields` — ordered list of `defineField(...)` results and/or raw field literals; see
  *   `defineField` for the per-kind property reference
  *
@@ -218,6 +243,7 @@ export function defineSchema<
   const TId extends string,
   const TType extends 'root' | 'node',
   const TFields extends readonly SchemaFieldInput[] | undefined = undefined,
+  const TDeprecated extends boolean | undefined = undefined,
 >(definition: {
   id: TId;
   type: TType;
@@ -225,8 +251,10 @@ export function defineSchema<
   description?: string;
   labels?: readonly string[];
   previewField?: FieldNameOf<TFields>;
+  deprecated?: TDeprecated;
+  deprecatedDescription?: string;
   fields?: TFields & StrictFields<TFields>;
-}): DefinedComponent<TId, TType, TFields> {
+}): DefinedComponent<TId, TType, TFields, TDeprecated> {
   const seen = new Set<string>();
   const fields = definition.fields?.map(field => {
     if (seen.has(field.name)) {
@@ -242,7 +270,7 @@ export function defineSchema<
     }
     return out;
   });
-  return { ...definition, ...(fields ? { fields } : {}) } as unknown as DefinedComponent<TId, TType, TFields>;
+  return { ...definition, ...(fields ? { fields } : {}) } as unknown as DefinedComponent<TId, TType, TFields, TDeprecated>;
 }
 
 /**

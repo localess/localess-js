@@ -102,6 +102,18 @@ describe('emitSchemaFiles', () => {
     expect(button).toContain(`defineField({ name: 'kind', kind: 'option', source: ButtonType }),`);
   });
 
+  it('carries what is deprecated: a schema, an enum and one of its values', () => {
+    const gone = { deprecated: true, deprecatedDescription: 'Use blue' };
+    const files = emitSchemaFiles([
+      { id: 'Banner', type: 'node', ...gone },
+      { id: 'Colors', type: 'enum', ...gone, values: [{ name: 'Red', value: 'red', ...gone }] },
+    ]);
+    const own = "  deprecated: true,\n  deprecatedDescription: 'Use blue',\n";
+    expect(files.get('banner.ts')).toContain(`  type: 'node',\n${own}`);
+    expect(files.get('colors.ts')).toContain(own);
+    expect(files.get('colors.ts')).toContain("{ name: 'Red', value: 'red', deprecated: true, deprecatedDescription: 'Use blue' }");
+  });
+
   it('wraps a defineField call onto multiple lines when it would exceed the print width', () => {
     const files = emitSchemaFiles([
       {

@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 919b95e2c517333c8cce5b97750a8234fa0a42a5d880665fcefc1d05a9e6dda6
+// 083eddb833f0aa8d2f90309f1ca6dcd536abab5b54ae7e76274eaacff40297e4
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
@@ -171,16 +171,23 @@ var zSchemaDisplayName = z.string().max(50);
 var zSchemaDescription = z.string().max(250);
 /** A schema label, as `zSchemaDisplayName`; the imports alone also take one with spaces (see `schemaBaseSchema`). */
 var zSchemaLabel = z.string().min(2).max(50).regex(/^\S+$/, "Labels have no spaces");
+/** `Deprecatable`: of a schema, a field and an enum's value. */
+var deprecatableShape = {
+	deprecated: z.boolean().optional(),
+	deprecatedDescription: z.string().max(250).optional()
+};
 var schemaBaseSchema = z.object({
 	id: zSchemaName,
 	type: schemaTypeSchema,
 	displayName: zSchemaDisplayName.optional(),
 	description: zSchemaDescription.optional(),
-	labels: z.array(z.string().min(2).max(50)).optional()
+	labels: z.array(z.string().min(2).max(50)).optional(),
+	...deprecatableShape
 });
 var schemaEnumValueSchema = z.object({
 	name: z.string(),
-	value: z.string()
+	value: z.string(),
+	...deprecatableShape
 });
 /**
 * An enum value as the App API and the push take it: `name` (what editors see) 1-50 characters without spaces around,
@@ -223,8 +230,7 @@ var schemaFieldBaseSchema = z.object({
 	displayName: z.string().max(30).optional(),
 	required: z.boolean().optional(),
 	description: z.string().max(250).optional(),
-	deprecated: z.boolean().optional(),
-	deprecatedDescription: z.string().max(250).optional()
+	...deprecatableShape
 });
 var schemaFieldTranslatableBaseSchema = schemaFieldBaseSchema.extend({ translatable: z.boolean().optional() });
 var schemaFieldTextSchema = schemaFieldTranslatableBaseSchema.extend({
@@ -333,6 +339,31 @@ function addRangeIssues(ctx, field, path) {
 	});
 }
 /**
+* A loss as `POST …/losses` answers it (`SchemaChangeLoss`), sent back with the change to accept it; its documents, and
+* any other key, are dropped, so an answer can be sent back as it is.
+*/
+var zSchemaChangeLoss = z.discriminatedUnion("reason", [
+	z.object({
+		reason: z.literal([
+			"field-removed",
+			"kind-changed",
+			"kind-mismatch",
+			"untranslated",
+			"source-changed"
+		]),
+		field: z.string()
+	}),
+	z.object({
+		reason: z.literal("schema-unlisted"),
+		field: z.string(),
+		schema: z.string()
+	}),
+	z.object({
+		reason: z.literal("value-removed"),
+		value: z.string()
+	})
+]);
+/**
 * `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). Strict, so
 * the pre-5.0.0 `type` and `dryRun` keys are refused rather than ignored: an older CLI's dry run must never write.
 * Push only: a SCHEMA/SCHEMAS field must allow at least one schema, or the editor can add no block; and a field's
@@ -340,7 +371,14 @@ function addRangeIssues(ctx, field, path) {
 * enum's values are valid (`zSchemaEnumValue`), none twice. Imports keep accepting such fields, labels and values, since
 * existing spaces and their exports may already hold them.
 */
-var zSchemaPush = z.strictObject({ schemas: zSchemaExportArraySchema }).superRefine((push, ctx) => {
+var zSchemaPush = z.strictObject({
+	schemas: zSchemaExportArraySchema,
+	/** What the push may take off the website, as `POST …/schemas/losses` answered it: anything else refuses it. */
+	acceptedLosses: z.array(z.object({
+		id: z.string(),
+		losses: z.array(zSchemaChangeLoss)
+	})).optional()
+}).superRefine((push, ctx) => {
 	push.schemas.forEach((schema, schemaIndex) => {
 		schema.labels?.forEach((label, labelIndex) => {
 			if (!zSchemaLabel.safeParse(label).success) ctx.addIssue({
@@ -392,13 +430,19 @@ z.strictObject({
 	description: zSchemaDescription.optional(),
 	labels: z.array(zSchemaLabel).optional(),
 	previewField: z.string().max(200).optional(),
+	...deprecatableShape,
 	fields: z.array(schemaFieldSchema).optional(),
-	values: z.array(schemaEnumValueSchema).optional()
+	values: z.array(schemaEnumValueSchema).optional(),
+	/** What the change may take off the website, as `POST …/losses` answered it: anything else refuses it (409). */
+	acceptedLosses: z.array(zSchemaChangeLoss).optional()
 }).superRefine((update, ctx) => {
 	update.fields?.forEach((field, index) => addRangeIssues(ctx, field, ["fields", index]));
 	addEnumValueIssues(ctx, update.values, ["values"]);
 });
-z.strictObject({ fields: z.array(schemaFieldSchema).optional() });
+z.strictObject({
+	fields: z.array(schemaFieldSchema).optional(),
+	values: z.array(schemaEnumValueSchema).optional()
+});
 z.strictObject({ name: zSchemaName });
 // packages/shared/src/models/content.model.ts
 /** A block (`{ _id, _schema, … }`); one stored before `_schema` existed carries only the legacy `schema` key. */
@@ -423,6 +467,32 @@ function isListedBlock(field, value, schemas) {
 	if (!isContentBlock(value)) return false;
 	const schemaId = contentSchemaId(value);
 	return (field.kind === SchemaFieldKind.SCHEMA || field.kind === SchemaFieldKind.SCHEMAS) && !!field.schemas?.includes(schemaId) && schemas.get(schemaId)?.type === SchemaType.NODE;
+}
+/**
+* Whether `content` holds, at any depth, a block of schema `name` that the editor shows, and so lets remove: one in a
+* `SCHEMA`/`SCHEMAS` field of its holder, listed by it or not (`isListedBlock`), or anywhere in a holder whose own schema
+* was deleted. Not one left under a key the holder's schema has no block field for (a field deleted since): nobody
+* sees it. `content` itself is no block. Without recursion: nothing limits how deep blocks nest.
+*/
+function holdsBlockOf(content, name, schemas) {
+	const holders = [content];
+	for (let holder = holders.pop(); holder; holder = holders.pop()) for (const value of blockValues(holder, schemas)) {
+		if (!isContentBlock(value)) continue;
+		if (contentSchemaId(value) === name) return true;
+		holders.push(value);
+	}
+	return false;
+}
+/** What may be a block among the values of `holder` the editor shows. */
+function blockValues(holder, schemas) {
+	const schema = schemas.get(contentSchemaId(holder));
+	if (!schema) return Object.values(holder).flat();
+	if (schema.type === SchemaType.ENUM) return [];
+	return (schema.fields ?? []).flatMap((field) => {
+		const value = holder[field.name];
+		if (field.kind === SchemaFieldKind.SCHEMA) return [value];
+		return field.kind === SchemaFieldKind.SCHEMAS && Array.isArray(value) ? value : [];
+	});
 }
 /**
 * The values of the ENUM an `OPTION`/`OPTIONS` field takes its values from. `undefined` for any other field, and when
@@ -457,77 +527,381 @@ function isEmptyPointer(field, value) {
 	const uri = value.uri;
 	return typeof uri !== "string" || uri === "";
 }
+/**
+* Whether a RICH_TEXT value holds nothing: absent, `''`, or a document of empty paragraphs only, which is what an editor
+* emptied by hand leaves. An image or a rule alone is content.
+*/
+function isEmptyRichText(value) {
+	if (value === void 0 || value === null || value === "") return true;
+	if (typeof value !== "object" || Array.isArray(value)) return false;
+	const { type, content } = value;
+	if (type !== "doc" && !content && Object.keys(value).length) return false;
+	return (content ?? []).every((it) => it.type === "paragraph" && !it.content?.length);
+}
 /** A field's value as served: none for an empty pointer (`isEmptyPointer`), and options only their enum still has. */
 function servedValue(field, value, schemas) {
 	return isEmptyPointer(field, value) ? void 0 : listedOptionValue(field, value, schemas);
 }
 // packages/shared/src/schema-loss.ts
-/** What decides how a field's value is read: one block, a list of blocks, or a value of its own. */
-function shapeOf(field) {
-	if (field.kind === SchemaFieldKind.SCHEMA) return "block";
-	return field.kind === SchemaFieldKind.SCHEMAS ? "blocks" : "value";
+/** Kinds that hold plain text, or what reads as it: any of them becomes any of `TEXT_KINDS` without harm. */
+var TEXT_LIKE_KINDS = /* @__PURE__ */ new Set([
+	SchemaFieldKind.TEXT,
+	SchemaFieldKind.TEXTAREA,
+	SchemaFieldKind.MARKDOWN,
+	SchemaFieldKind.COLOR,
+	SchemaFieldKind.DATE,
+	SchemaFieldKind.DATETIME,
+	SchemaFieldKind.OPTION
+]);
+var TEXT_KINDS = /* @__PURE__ */ new Set([
+	SchemaFieldKind.TEXT,
+	SchemaFieldKind.TEXTAREA,
+	SchemaFieldKind.MARKDOWN
+]);
+var POINTER_KINDS = /* @__PURE__ */ new Set([
+	SchemaFieldKind.LINK,
+	SchemaFieldKind.REFERENCE,
+	SchemaFieldKind.ASSET
+]);
+var isBlockKind = (kind) => kind === SchemaFieldKind.SCHEMA || kind === SchemaFieldKind.SCHEMAS;
+var isOptionKind = (kind) => kind === SchemaFieldKind.OPTION || kind === SchemaFieldKind.OPTIONS;
+var sourceOf = (field) => "source" in field ? field.source : "";
+var listedSchemas = (field) => "schemas" in field ? field.schemas ?? [] : [];
+var fieldsOf = (schema) => schema && schema.type !== SchemaType.ENUM ? schema.fields ?? [] : [];
+/** An enum's values, in their order; `undefined` when there is no such enum: then every value is served. */
+function valuesOf(schemas, name) {
+	const schema = schemas.get(name);
+	return schema?.type === SchemaType.ENUM ? (schema.values ?? []).map((it) => it.value) : void 0;
+}
+/** Which of enum `from`'s values enum `to` does not have. */
+function missingValues(before, from, after, to) {
+	const kept = valuesOf(after, to);
+	return kept ? (valuesOf(before, from) ?? []).filter((it) => !kept.includes(it)) : [];
 }
 /**
-* What `after` no longer serves of the fields in `before`, in their order: a field that is gone (deleted or renamed: the
-* same here, a new name starts empty), one that changed between a value, a block and a list of blocks, and each schema a
-* block field no longer lists.
+* Every loss the change can cause, whether or not a document holds anything there: in the order of `before`, of its
+* fields, of a field's schemas and of an enum's values.
 */
-function fieldLosses(before, after) {
-	const byName = new Map(after.map((it) => [it.name, it]));
-	return before.flatMap((field) => {
-		const next = byName.get(field.name);
-		if (!next) return [{
-			reason: "field-removed",
-			field: field.name
-		}];
-		if (shapeOf(next) !== shapeOf(field)) return [{
-			reason: "kind-changed",
-			field: field.name
-		}];
-		return blockSchemas(field).filter((it) => !blockSchemas(next).includes(it)).map((it) => ({
-			reason: "schema-unlisted",
-			field: field.name,
-			schema: it
+function possibleLosses(before, after) {
+	return [...before].flatMap(([name, schema]) => {
+		return (schema.type === SchemaType.ENUM ? missingValues(before, name, after, name).map((value) => ({
+			reason: "value-removed",
+			value
+		})) : possibleFieldLosses(fieldsOf(schema), fieldsOf(after.get(name)), before, after)).map((loss) => ({
+			schema: name,
+			loss
 		}));
 	});
 }
-function blockSchemas(field) {
-	return field.kind === SchemaFieldKind.SCHEMA || field.kind === SchemaFieldKind.SCHEMAS ? field.schemas ?? [] : [];
+/**
+* The root and node schemas whose content `lossesIn` can find a loss in: those of `possibleLosses`, and for an enum the
+* ones with a field that takes its options from it. An enum that was missing until now counts too: its fields kept every
+* value, and keep only its own from here on.
+*/
+function schemasLosing(before, after) {
+	const losing = new Set(possibleLosses(before, after).map((it) => it.schema));
+	const created = new Set([...after.keys()].filter((it) => !before.has(it)));
+	return [...before].filter(([, it]) => it.type !== SchemaType.ENUM).filter(([name, it]) => losing.has(name) || fieldsOf(it).some((field) => losing.has(sourceOf(field)) || created.has(sourceOf(field)))).map(([name]) => name);
 }
+function possibleFieldLosses(fields, next, before, after) {
+	const byName = new Map(next.map((it) => [it.name, it]));
+	return fields.flatMap((field) => {
+		const to = byName.get(field.name);
+		if (!to) return [{
+			reason: "field-removed",
+			field: field.name
+		}];
+		if (isBlockKind(field.kind) || isBlockKind(to.kind)) {
+			if (field.kind !== to.kind) return [{
+				reason: "kind-changed",
+				field: field.name
+			}];
+			return listedSchemas(field).filter((it) => !listedSchemas(to).includes(it)).map((schema) => ({
+				reason: "schema-unlisted",
+				field: field.name,
+				schema
+			}));
+		}
+		const losses = [];
+		if (field.kind !== to.kind) {
+			if (isOptionKind(to.kind) || field.kind === SchemaFieldKind.RICH_TEXT && POINTER_KINDS.has(to.kind)) losses.push({
+				reason: "kind-changed",
+				field: field.name
+			});
+			else if (!readsAs(field.kind, to.kind)) losses.push({
+				reason: "kind-mismatch",
+				field: field.name
+			});
+		} else if (isOptionKind(field.kind) && sourceOf(field) !== sourceOf(to)) {
+			if (!valuesOf(before, sourceOf(field)) || missingValues(before, sourceOf(field), after, sourceOf(to)).length) losses.push({
+				reason: "source-changed",
+				field: field.name
+			});
+		}
+		if (isFieldTranslatable(field) && !isFieldTranslatable(to)) losses.push({
+			reason: "untranslated",
+			field: field.name
+		});
+		return losses;
+	});
+}
+function readsAs(from, to) {
+	return TEXT_LIKE_KINDS.has(from) && TEXT_KINDS.has(to);
+}
+/** Whether a served value is one: an empty text, list or rich text is none. */
+function hasValue(field, value) {
+	if (value === void 0 || value === null || value === "") return false;
+	if (Array.isArray(value)) return value.length > 0;
+	return field.kind !== SchemaFieldKind.RICH_TEXT || !isEmptyRichText(value);
+}
+var asList = (value) => Array.isArray(value) ? value : value === void 0 ? [] : [value];
 /** The blocks of `holder` in `field` that are served. */
 function servedBlocks(holder, field, schemas) {
 	const value = holder[field.name];
-	return (shapeOf(field) === "block" ? [value] : shapeOf(field) === "blocks" && Array.isArray(value) ? value : []).filter((it) => isListedBlock(field, it, schemas));
+	return (field.kind === SchemaFieldKind.SCHEMAS ? Array.isArray(value) ? value : [] : [value]).filter((it) => isListedBlock(field, it, schemas));
 }
-/** Whether `holder` serves a value for `field`, in any locale: an empty text or list is none. */
-function servesValue(holder, field, schemas) {
-	const localised = `${field.name}_i18n_`;
-	return Object.keys(holder).some((key) => {
-		if (key !== field.name && !(isFieldTranslatable(field) && key.startsWith(localised))) return false;
-		const value = servedValue(field, holder[key], schemas);
-		return value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+/** What `holder` loses of a value `field` once it is `to`. A value of a locale the space no longer has is not served. */
+function valueLosses(holder, field, to, before, after, locales) {
+	const own = (loss) => ({
+		schema: contentSchemaId(holder),
+		loss
+	});
+	return [field.name, ...isFieldTranslatable(field) ? locales.map((it) => `${field.name}_i18n_${it}`) : []].flatMap((key) => {
+		const value = servedValue(field, holder[key], before);
+		if (!hasValue(field, value)) return [];
+		if (!to) return [own({
+			reason: "field-removed",
+			field: field.name
+		})];
+		if (isBlockKind(to.kind)) return [own({
+			reason: "kind-changed",
+			field: field.name
+		})];
+		const next = servedValue(to, holder[key], after);
+		const losses = [];
+		if (isOptionKind(to.kind)) {
+			const kept = asList(next);
+			const gone = asList(value).filter((it) => !kept.includes(it));
+			if (gone.length && field.kind !== to.kind) losses.push(own({
+				reason: "kind-changed",
+				field: field.name
+			}));
+			else if (gone.length && sourceOf(field) !== sourceOf(to)) losses.push(own({
+				reason: "source-changed",
+				field: field.name
+			}));
+			else for (const it of gone) losses.push({
+				schema: sourceOf(field),
+				loss: {
+					reason: "value-removed",
+					value: String(it)
+				}
+			});
+		} else if (field.kind !== to.kind && !hasValue(to, next)) losses.push(own({
+			reason: "kind-changed",
+			field: field.name
+		}));
+		else if (field.kind !== to.kind && !readsAs(field.kind, to.kind) && !(typeof value === "string" && TEXT_KINDS.has(to.kind))) losses.push(own({
+			reason: "kind-mismatch",
+			field: field.name
+		}));
+		if (key !== field.name && !isFieldTranslatable(to) && hasValue(to, next)) {
+			const shared = servedValue(to, holder[field.name], after);
+			if (JSON.stringify(shared) !== JSON.stringify(next)) losses.push(own({
+				reason: "untranslated",
+				field: field.name
+			}));
+		}
+		return losses;
 	});
 }
+/** What `holder` loses of its blocks in `field` once it is `to`: the blocks themselves, not what is in them. */
+function blockLosses(field, blocks, to) {
+	if (!blocks.length) return [];
+	if (!to) return [{
+		reason: "field-removed",
+		field: field.name
+	}];
+	if (to.kind !== field.kind) return [{
+		reason: "kind-changed",
+		field: field.name
+	}];
+	return blocks.map(contentSchemaId).filter((it) => !listedSchemas(to).includes(it)).map((schema) => ({
+		reason: "schema-unlisted",
+		field: field.name,
+		schema
+	}));
+}
 /**
-* Which of `losses` (`fieldLosses` of schema `name`) take something out of `content`: out of the content itself, when
-* it is of that schema, or a served block of it at any depth. `schemas` as they are before the change. Without
-* recursion: nothing limits how deep blocks nest.
+* What the change takes out of `content` as it is served in `locales` (the space's): of the content itself and its
+* served blocks at any depth. Each loss once, in the order they are met. Without recursion: nothing limits how deep
+* blocks nest.
 */
-function lossesIn(content, name, losses, schemas) {
-	const fieldsOf = (schema) => schema && "fields" in schema ? schema.fields ?? [] : [];
-	const changed = new Map(fieldsOf(schemas.get(name)).map((it) => [it.name, it]));
-	const left = new Set(losses);
+function lossesIn(content, before, after, locales) {
+	const found = /* @__PURE__ */ new Map();
 	const holders = [content];
-	for (let holder = holders.pop(); holder && left.size; holder = holders.pop()) {
-		if (contentSchemaId(holder) === name) for (const loss of left) {
-			const field = changed.get(loss.field);
-			if (!field) continue;
-			const blocks = servedBlocks(holder, field, schemas);
-			if (loss.schema ? blocks.some((it) => contentSchemaId(it) === loss.schema) : blocks.length > 0 || shapeOf(field) === "value" && servesValue(holder, field, schemas)) left.delete(loss);
+	for (let holder = holders.pop(); holder; holder = holders.pop()) {
+		const name = contentSchemaId(holder);
+		const next = fieldsOf(after.get(name));
+		for (const field of fieldsOf(before.get(name))) {
+			const to = next.find((it) => it.name === field.name);
+			let losses;
+			if (isBlockKind(field.kind)) {
+				const blocks = servedBlocks(holder, field, before);
+				losses = blockLosses(field, blocks, to).map((loss) => ({
+					schema: name,
+					loss
+				}));
+				for (const it of blocks) holders.push(it);
+			} else losses = valueLosses(holder, field, to, before, after, locales);
+			for (const it of losses) found.set(schemaLossKey(it), it);
 		}
-		for (const field of fieldsOf(schemas.get(contentSchemaId(holder)))) for (const it of servedBlocks(holder, field, schemas)) holders.push(it);
 	}
-	return losses.filter((it) => !left.has(it));
+	return [...found.values()];
+}
+/**
+* Gathers what the change takes out of many documents: `add` each one that names a schema of `schemasLosing`, then
+* `result` answers by schema, in byte order of the name, its losses in the order of its fields or values, each with
+* `describe` of the documents it is in.
+*/
+function collectLosses(before, after, locales) {
+	const found = /* @__PURE__ */ new Map();
+	return {
+		add(document, content) {
+			for (const it of lossesIn(content, before, after, locales)) {
+				const key = schemaLossKey(it);
+				const entry = found.get(key) ?? {
+					...it,
+					documents: []
+				};
+				entry.documents.push(document);
+				found.set(key, entry);
+			}
+		},
+		result(describe) {
+			const inOrder = [.../* @__PURE__ */ new Set([...possibleLosses(before, after).map(schemaLossKey), ...found.keys()])].flatMap((key) => found.get(key) ?? []);
+			return [...new Set(inOrder.map((it) => it.schema))].sort((a, b) => a < b ? -1 : 1).map((id) => ({
+				id,
+				losses: inOrder.filter((it) => it.schema === id).map((it) => ({
+					...it.loss,
+					documents: describe(it.documents)
+				}))
+			}));
+		}
+	};
+}
+/** Which of `losses`, by schema, `accepted` does not name. */
+function unacceptedLosses(losses, accepted) {
+	const keys = new Set(accepted.flatMap(({ id, losses: of }) => of.map((loss) => schemaLossKey({
+		schema: id,
+		loss
+	}))));
+	return losses.map((it) => ({
+		...it,
+		losses: it.losses.filter((loss) => !keys.has(schemaLossKey({
+			schema: it.id,
+			loss
+		})))
+	})).filter((it) => it.losses.length);
+}
+/** The same loss of the same schema has the same key. */
+function schemaLossKey({ schema, loss }) {
+	return JSON.stringify([
+		schema,
+		loss.reason,
+		"field" in loss ? loss.field : null,
+		"schema" in loss ? loss.schema : "value" in loss ? loss.value : null
+	]);
+}
+// packages/shared/src/schema-deprecation.ts
+/** The schemas without their deprecated fields. */
+function withoutDeprecatedFields(schemas) {
+	return new Map([...schemas].map(([name, it]) => [name, it.type === SchemaType.ENUM ? it : {
+		...it,
+		fields: it.fields?.filter((f) => !f.deprecated)
+	}]));
+}
+/** The schemas without the deprecated values of their enums. */
+function withoutDeprecatedValues(schemas) {
+	return new Map([...schemas].map(([name, it]) => [name, it.type === SchemaType.ENUM ? {
+		...it,
+		values: it.values?.filter((v) => !v.deprecated)
+	} : it]));
+}
+/** Whether the schema, one of its fields or one of its values is deprecated. */
+function hasDeprecation(schema) {
+	if (schema.deprecated) return true;
+	return (schema.type === SchemaType.ENUM ? schema.values : schema.fields)?.some((it) => it.deprecated) ?? false;
+}
+/** How many fields of the other schemas allow `name` or take their options from it. */
+function fieldsUsing(schemas, name) {
+	return [...schemas.values()].filter((it) => it.name !== name).flatMap((it) => it.type === SchemaType.ENUM ? [] : it.fields ?? []).filter((it) => "schemas" in it && it.schemas?.includes(name) || "source" in it && it.source === name).length;
+}
+var count = (documents) => ({
+	count: documents.length,
+	first: []
+});
+/**
+* Counts what uses everything deprecated in the space: `add` the draft of each document that names one of `names` as a
+* `_schema`, at any depth, once each; then `result`, with the number of documents created with each ROOT schema. `schemas`:
+* all of the space, by name; `locales`: the ones it serves content in. Schemas in byte order of the name.
+*/
+function collectDeprecations(schemas, locales) {
+	const [noFields, noValues] = [withoutDeprecatedFields(schemas), withoutDeprecatedValues(schemas)];
+	const ofFields = collectLosses(schemas, noFields, locales);
+	const ofValues = collectLosses(schemas, noValues, locales);
+	const nodes = [...schemas.values()].filter((it) => it.type === SchemaType.NODE && it.deprecated).map((it) => it.name);
+	const holders = new Map(nodes.map((it) => [it, 0]));
+	return {
+		/** Of a document that names none of them, nothing is counted. Empty: no need to read any. */
+		names: [.../* @__PURE__ */ new Set([
+			...schemasLosing(schemas, noFields),
+			...schemasLosing(schemas, noValues),
+			...nodes
+		])],
+		add(content) {
+			ofFields.add(null, content);
+			ofValues.add(null, content);
+			for (const node of nodes) if (holdsBlockOf(content, node, schemas)) holders.set(node, (holders.get(node) ?? 0) + 1);
+		},
+		result(documentsOf) {
+			const documents = /* @__PURE__ */ new Map();
+			for (const { id, losses } of [...ofFields.result(count), ...ofValues.result(count)]) for (const it of losses) if (it.reason === "field-removed") documents.set(JSON.stringify([
+				id,
+				"field",
+				it.field
+			]), it.documents.count);
+			else if (it.reason === "value-removed") documents.set(JSON.stringify([
+				id,
+				"value",
+				it.value
+			]), it.documents.count);
+			const left = (name, kind, key) => documents.get(JSON.stringify([
+				name,
+				kind,
+				key
+			])) ?? 0;
+			return [...schemas.values()].filter(hasDeprecation).sort((a, b) => a.name < b.name ? -1 : 1).map((it) => {
+				const fields = it.type === SchemaType.ENUM ? [] : it.fields ?? [];
+				const values = it.type === SchemaType.ENUM ? it.values ?? [] : [];
+				return {
+					schema: it.name,
+					...it.deprecated && { usage: {
+						documents: (it.type === SchemaType.ROOT ? documentsOf.get(it.name) : holders.get(it.name)) ?? 0,
+						fields: fieldsUsing(schemas, it.name)
+					} },
+					fields: fields.filter((f) => f.deprecated).map((f) => ({
+						name: f.name,
+						documents: left(it.name, "field", f.name)
+					})),
+					values: values.filter((v) => v.deprecated).map((v) => ({
+						value: v.value,
+						documents: left(it.name, "value", v.value)
+					}))
+				};
+			});
+		}
+	};
 }
 // packages/shared/src/models/common.zod.ts
 /**
@@ -663,6 +1037,32 @@ zPageable(["name"], "name").extend({
 	...zTranslationFilter,
 	parent: z.string().min(1).max(150).optional()
 });
+// apps/server/src/modules/schemas/utils/schema-conflicts.ts
+/**
+* The 409 messages of schema writes, shared by the service (its checks) and the repository (the same checks again
+* under the row lock, for what changed between the service's read and the write).
+*/
+/** "Home (home), News (news) and 1 more". */
+function listed({ count, first }) {
+	const more = count > first.length ? ` and ${count - first.length} more` : "";
+	return `${first.map((it) => `${it.name} (${it.fullSlug})`).join(", ")}${more}`;
+}
+function lossMessage(loss) {
+	const where = `${loss.documents.count} ${loss.documents.count === 1 ? "document" : "documents"}: ${listed(loss.documents)}`;
+	switch (loss.reason) {
+		case "field-removed": return `field '${loss.field}' goes, with content in ${where}`;
+		case "kind-changed": return `the new kind of field '${loss.field}' can not take the content of ${where}`;
+		case "kind-mismatch": return `field '${loss.field}' changes its kind, with values of the old one in ${where}`;
+		case "untranslated": return `field '${loss.field}' is no longer translatable, with translations in ${where}`;
+		case "source-changed": return `field '${loss.field}' takes its options from another enum, which does not have those chosen in ${where}`;
+		case "schema-unlisted": return `field '${loss.field}' no longer allows '${loss.schema}', with blocks in ${where}`;
+		case "value-removed": return `value '${loss.value}' goes, chosen in ${where}`;
+	}
+}
+/** One line per loss a write was not told to accept: "Schema 'page': field 'title' goes, with content in 1 document: Home (home)". */
+function lossMessages(losses) {
+	return losses.flatMap(({ id, losses: of }) => of.map((it) => `Schema '${id}': ${lossMessage(it)}`));
+}
 // packages/shared/src/locales.ts
 /**
 * Locales Google Cloud Translation accepts.
@@ -1026,6 +1426,8 @@ function docSchemaToExport(id, schema) {
 		if (schema.displayName) out.displayName = schema.displayName;
 		if (schema.description) out.description = schema.description;
 		if (schema.labels) out.labels = schema.labels;
+		if (schema.deprecated) out.deprecated = true;
+		if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
 		if (schema.values) out.values = schema.values;
 		return out;
 	}
@@ -1036,13 +1438,15 @@ function docSchemaToExport(id, schema) {
 	if (schema.displayName) out.displayName = schema.displayName;
 	if (schema.description) out.description = schema.description;
 	if (schema.labels) out.labels = schema.labels;
+	if (schema.deprecated) out.deprecated = true;
+	if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
 	if (schema.previewField) out.previewField = schema.previewField;
 	if (schema.fields) out.fields = schema.fields;
 	return out;
 }
 /**
 * Returns true if any imported field differs from the existing Firestore schema document.
-* Compares type, displayName, description, and labels for all schema types.
+* Compares type, displayName, description, labels, deprecated and its description for all schema types.
 * For ROOT/NODE schemas, also compares previewField and fields array (deep, key-order-insensitive).
 * For ENUM schemas, also compares the values array (deep, key-order-insensitive).
 * @param {Schema} existing - the current Firestore schema document
@@ -1054,6 +1458,8 @@ function isSchemaChanged(existing, imported) {
 	if ((existing.displayName ?? void 0) !== (imported.displayName ?? void 0)) return true;
 	if ((existing.description ?? void 0) !== (imported.description ?? void 0)) return true;
 	if (!isLabelsEqual(existing.labels, imported.labels)) return true;
+	if ((existing.deprecated ?? false) !== (imported.deprecated ?? false)) return true;
+	if ((existing.deprecatedDescription || void 0) !== (imported.deprecatedDescription || void 0)) return true;
 	if ((existing.type === SchemaType.ROOT || existing.type === SchemaType.NODE) && (imported.type === SchemaType.ROOT || imported.type === SchemaType.NODE)) {
 		if ((existing.previewField ?? void 0) !== (imported.previewField ?? void 0)) return true;
 		if (stableStringify(existing.fields ?? []) !== stableStringify(imported.fields ?? [])) return true;
@@ -1129,4 +1535,4 @@ function buildTranslationMap(rows, locale, defaultLocale) {
 	for (const row of rows) values[row.key] = row.locales[locale] || row.locales[defaultLocale];
 	return values;
 }
-export { buildTranslationMap, docSchemaToExport, fieldLosses, isTranslationKey, lossesIn, planSchemaPush, storedLocaleValues, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };
+export { buildTranslationMap, collectDeprecations, collectLosses, docSchemaToExport, isTranslationKey, lossMessages, planSchemaPush, storedLocaleValues, unacceptedLosses, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };

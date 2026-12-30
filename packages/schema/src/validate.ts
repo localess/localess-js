@@ -1,6 +1,6 @@
-import type { SchemaFieldKind, TranslatableSchemaFieldKind } from '@localess/model';
+import type { SchemaDeprecatable, SchemaFieldKind, TranslatableSchemaFieldKind } from '@localess/model';
 
-import type { LocalessSchemaConfig, SchemaDefinition } from './define.js';
+import type { ComponentDefinition, LocalessSchemaConfig, SchemaDefinition } from './define.js';
 
 const SCHEMA_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]*[a-zA-Z0-9]$/;
 const FIELD_NAME_PATTERN = /^[a-z][a-zA-Z0-9_]*[a-zA-Z0-9]$/;
@@ -58,6 +58,17 @@ const PREVIEW_FIELD_KINDS: Record<SchemaFieldKind, boolean> = {
   schemas: false,
 };
 
+type FieldDefinition = NonNullable<ComponentDefinition['fields']>[number];
+
+/** What an `option`/`options` or `schema`/`schemas` field can be filled with; `undefined` for a schema the config lacks. */
+function choicesOf(field: FieldDefinition, byId: Map<string, SchemaDefinition>): (SchemaDeprecatable | undefined)[] {
+  if (field.kind === 'option' || field.kind === 'options') {
+    const source = byId.get(field.source);
+    return source?.type === 'enum' ? [...(source.values ?? [])] : [];
+  }
+  return field.kind === 'schema' || field.kind === 'schemas' ? (field.schemas ?? []).map(id => byId.get(id)) : [];
+}
+
 export interface ValidationIssue {
   severity: 'error' | 'warning';
   code: string;
@@ -111,6 +122,14 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
   const issues: ValidationIssue[] = [];
   const error = (code: string, path: string, message: string) => issues.push({ severity: 'error', code, path, message });
   const warning = (code: string, path: string, message: string) => issues.push({ severity: 'warning', code, path, message });
+  const deprecation = (it: SchemaDeprecatable, prefix: 'schema' | 'field' | 'enum', path: string) => {
+    if (it.deprecatedDescription && it.deprecatedDescription.length > 250) {
+      error(`${prefix}/deprecated-description-too-long`, path, 'deprecatedDescription exceeds 250 characters');
+    }
+    if (it.deprecatedDescription && !it.deprecated) {
+      warning(`${prefix}/not-deprecated`, path, 'deprecatedDescription is shown only with deprecated: true');
+    }
+  };
   const byId = new Map<string, SchemaDefinition>();
   for (const schema of config.schemas) byId.set(schema.id, schema);
   const ids = config.schemas.map(it => it.id);
@@ -144,6 +163,7 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
     if (schema.description && schema.description.length > 250) {
       error('schema/description-too-long', path, 'description exceeds 250 characters');
     }
+    deprecation(schema, 'schema', path);
     for (const label of schema.labels ?? []) {
       if (label.length < 2 || label.length > 50 || label.includes(' ')) {
         error('schema/invalid-label', path, `Label '${label}' must be 2-50 characters without spaces`);
@@ -166,6 +186,7 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
         if (value.value.length < 1 || value.value.length > 50 || !ENUM_VALUE_PATTERN.test(value.value)) {
           error('enum/invalid-value', `${path}.${value.name}`, `Enum value '${value.value}' is invalid`);
         }
+        deprecation(value, 'enum', `${path}.${value.name}`);
         if (values.findIndex(it => it.value === value.value) !== index) {
           error(
             'enum/duplicate-value',
@@ -214,11 +235,14 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
       if (field.description && field.description.length > 250) {
         error('field/description-too-long', fieldPath, 'Field description exceeds 250 characters');
       }
-      if (field.deprecatedDescription && field.deprecatedDescription.length > 250) {
-        error('field/deprecated-description-too-long', fieldPath, 'Field deprecatedDescription exceeds 250 characters');
-      }
-      if (field.deprecatedDescription && !field.deprecated) {
-        warning('field/not-deprecated', fieldPath, 'deprecatedDescription is shown only with deprecated: true');
+      deprecation(field, 'field', fieldPath);
+      const choices = field.deprecated ? [] : choicesOf(field, byId);
+      if (choices.length > 0 && choices.every(it => it?.deprecated)) {
+        warning(
+          'field/only-deprecated',
+          fieldPath,
+          `every ${'source' in field ? `value of '${field.source}'` : 'schema the field allows'} is deprecated: editors can't fill the field, so it is not required`
+        );
       }
       for (const problem of rangeProblems(field)) error('field/invalid-range', fieldPath, problem);
       if ('translatable' in field && field.translatable && !(field.kind in TRANSLATABLE_FIELD_KINDS)) {

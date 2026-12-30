@@ -49,7 +49,7 @@ describe('schema push', () => {
 
   it("sends the code's schemas", async () => {
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
-    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
+    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })], []);
     expect(logs()).toContain('ok');
   });
 
@@ -97,7 +97,7 @@ describe('schema push', () => {
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
     const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
     expect(warnings).toContain('1 schema only in Localess is kept. Delete it in the app if you no longer need it.');
-    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
+    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })], []);
   });
 
   describe('that takes content off the website', () => {
@@ -105,6 +105,21 @@ describe('schema push', () => {
     const home = { count: 1, first: [{ name: 'Home', fullSlug: 'home' }] };
     const warnings = () => vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
     const run = (...options: string[]) => schemaCommand.parseAsync(['push', writeEntry(), ...options], { from: 'user' });
+    const found = [
+      {
+        id: 'Button',
+        losses: [
+          { reason: 'field-removed', field: 'old', documents },
+          { reason: 'kind-changed', field: 'body', documents: home },
+          { reason: 'kind-mismatch', field: 'size', documents: home },
+          { reason: 'untranslated', field: 'title', documents: home },
+          { reason: 'source-changed', field: 'color', documents: home },
+          { reason: 'schema-unlisted', field: 'items', schema: 'Card', documents: home },
+          { reason: 'something-new', field: 'later', documents: home },
+        ],
+      },
+      { id: 'Colors', losses: [{ reason: 'value-removed', value: 'red', documents: home }] },
+    ];
     const stored = (field: object) => [
       {
         id: 'Button',
@@ -118,16 +133,7 @@ describe('schema push', () => {
 
     beforeEach(() => {
       getSchemas.mockResolvedValue(stored({}));
-      getPushLosses.mockResolvedValue([
-        {
-          id: 'Button',
-          losses: [
-            { reason: 'field-removed', field: 'old', documents },
-            { reason: 'kind-changed', field: 'body', documents: home },
-            { reason: 'schema-unlisted', field: 'items', schema: 'Card', documents: home },
-          ],
-        },
-      ]);
+      getPushLosses.mockResolvedValue(found);
     });
 
     it('says which, asks, and sends nothing on no', async () => {
@@ -135,18 +141,26 @@ describe('schema push', () => {
       const text = warnings().join('\n');
       expect(text).toContain('Content will disappear from your website');
       expect(text).toContain('Button.old is deleted or renamed: 7 documents (a, b, c, d, e, and 2 more)');
-      expect(text).toContain('Button.body changes its kind: 1 document (home)');
+      expect(text).toContain('Button.body changes its kind, which can not take the content: 1 document (home)');
+      expect(text).toContain('Button.title is no longer translatable, its translations go: 1 document (home)');
+      expect(text).toContain('Button.color takes its options from another enum, without the chosen ones: 1 document (home)');
+      expect(text).toContain('Colors no longer has the value "red": 1 document (home)');
+      expect(text).toContain('Button.later: something-new: 1 document (home)');
+      // Nothing goes there: said apart.
+      expect(text.split('Values stay on your website, but no longer fit their field:')[1]).toMatch(
+        /^\S*\s+Button\.size changes its kind: 1 document \(home\)/
+      );
       expect(text).toContain('Button.items no longer allows Card: 1 document (home)');
-      expect(text).toContain('Keep the field in code with `deprecated: true`');
+      expect(text).toContain('Keep the field or value in code with `deprecated: true`');
       expect(confirm).toHaveBeenCalledWith({ message: 'Push anyway?', default: false });
       expect(pushSchemas).not.toHaveBeenCalled();
       expect(process.exit).toHaveBeenCalledWith(1);
     });
 
-    it('sends on yes, and with --yes without asking', async () => {
+    it('sends on yes, with what was accepted, and with --yes without asking', async () => {
       confirm.mockResolvedValue(true);
       await run();
-      expect(pushSchemas).toHaveBeenCalledTimes(1);
+      expect(pushSchemas).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'Button' })], found);
       confirm.mockClear();
       await run('--yes');
       expect(confirm).not.toHaveBeenCalled();
@@ -154,16 +168,24 @@ describe('schema push', () => {
       expect(warnings().filter(it => it.includes('Button.old'))).toHaveLength(2);
     });
 
-    it('says it in a dry run, without asking', async () => {
+    it('says it in a dry run without asking, which fails unless --yes accepts it', async () => {
+      await run('--dry-run', '--yes');
+      expect(process.exit).not.toHaveBeenCalled();
       await run('--dry-run');
       expect(warnings().join('\n')).toContain('Button.old is deleted or renamed');
+      expect(errors()).toContain('The push needs a confirmation: run it in a terminal, or with --yes.');
       expect(confirm).not.toHaveBeenCalled();
       expect(pushSchemas).not.toHaveBeenCalled();
-      expect(process.exit).not.toHaveBeenCalledWith(1);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
     });
 
-    it('does not point at deprecating a field that already is', async () => {
-      getSchemas.mockResolvedValue(stored({ deprecated: true }));
+    it('does not point at deprecating a field or a value that already is', async () => {
+      const colors = (it: object) => ({ id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red', ...it }] });
+      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({})]);
+      await run('--yes');
+      expect(warnings().join('\n')).toContain('Keep the value in code with `deprecated: true`');
+      vi.mocked(console.warn).mockClear();
+      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({ deprecated: true })]);
       await run('--yes');
       expect(warnings().join('\n')).not.toContain('deprecated: true');
     });
@@ -184,16 +206,21 @@ describe('schema push', () => {
     });
   });
 
-  it('refuses deprecated fields for a Localess that would drop them', async () => {
+  it('refuses anything deprecated for a Localess that would drop it', async () => {
     getPushLosses.mockResolvedValue(undefined);
     const entry = join(mkdtempSync(join(tmpdir(), 'localess-push-')), 'schemas.ts');
     writeFileSync(
       entry,
-      `export const config = { schemas: [{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text', deprecated: true }] }] };`
+      `export const config = { schemas: [
+        { id: 'Button', type: 'node', deprecated: true, fields: [{ name: 'label', kind: 'text', deprecated: true }] },
+        { id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red', deprecated: true }, { name: 'Blue', value: 'blue' }] },
+      ] };`
     );
     for (const options of [[], ['--dry-run'], ['--yes']]) {
       await schemaCommand.parseAsync(['push', entry, ...options], { from: 'user' });
-      expect(errors().join('\n')).toContain('Deprecated fields need Localess 5.4.0 or later: Button.label.');
+      expect(errors().join('\n')).toContain(
+        '`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button, Button.label, Colors "red".'
+      );
     }
     expect(pushSchemas).not.toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledTimes(3);

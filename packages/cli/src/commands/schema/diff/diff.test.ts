@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getSchemas = vi.fn();
-vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas }) }));
+const getPushLosses = vi.fn();
+const getDeprecations = vi.fn();
+vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, getDeprecations }) }));
 vi.mock('../../../session', () => ({
   getSession: async () => ({ isLoggedIn: true, token: 't'.repeat(20), space: 'space1', origin: 'http://localhost' }),
 }));
@@ -28,6 +30,8 @@ describe('schema diff', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     getSchemas.mockReset();
+    getPushLosses.mockReset().mockResolvedValue([]);
+    getDeprecations.mockReset().mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -64,6 +68,100 @@ describe('schema diff', () => {
     expect(logs.some(line => line.includes('Button'))).toBe(true);
     expect(logs.some(line => line.includes('Only in Localess (1)'))).toBe(true);
     expect(logs.some(line => line.includes('Unchanged'))).toBe(false);
+  });
+
+  describe('of a schema that differs', () => {
+    const home = { count: 1, first: [{ name: 'Home', fullSlug: 'home' }] };
+    const lines = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      getSchemas.mockResolvedValue([
+        {
+          id: 'Button',
+          type: 'node',
+          fields: [
+            { name: 'label', kind: 'number' },
+            { name: 'old', kind: 'text' },
+            { name: 'unused', kind: 'text' },
+          ],
+        },
+      ]);
+    });
+
+    it('prints each change, and marks those that take content off the website', async () => {
+      getPushLosses.mockResolvedValue([
+        {
+          id: 'Button',
+          losses: [
+            { reason: 'kind-mismatch', field: 'label', documents: home },
+            { reason: 'field-removed', field: 'old', documents: home },
+          ],
+        },
+      ]);
+      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+
+      const index = lines().findIndex(it => it.includes('~ Button'));
+      expect(lines().slice(index + 1, index + 4)).toEqual([
+        '      ~ field label: kind "number" → "text" ⚠ values no longer fit',
+        '      - field old (text): in Localess, not in your code; a push deletes it ⚠ takes content off your website',
+        '      - field unused (text): in Localess, not in your code; a push deletes it',
+      ]);
+      const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
+      expect(warnings.some(it => it.includes('Button.old is deleted or renamed: 1 document (home)'))).toBe(true);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('prints the changes without marks for a Localess that can not say what is lost', async () => {
+      getPushLosses.mockResolvedValue(undefined);
+      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+      expect(lines().some(it => it.includes('- field old (text)'))).toBe(true);
+      expect(lines().some(it => it.includes('⚠'))).toBe(false);
+    });
+  });
+
+  describe('of a space with something deprecated', () => {
+    const output = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+    const run = (value: object = { name: 'Red', value: 'red', deprecated: true }) => {
+      getSchemas.mockResolvedValue([
+        { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] },
+        { id: 'Colors', type: 'enum', values: [value] },
+      ]);
+      return schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    };
+
+    it('says what still uses each', async () => {
+      getDeprecations.mockResolvedValue([
+        { schema: 'Banner', usage: { documents: 3, fields: 1 }, fields: [], values: [] },
+        { schema: 'Colors', usage: { documents: 0, fields: 2 }, fields: [], values: [{ value: 'red', documents: 0 }] },
+        { schema: 'Old', usage: { documents: 0, fields: 0 }, fields: [], values: [] },
+        { schema: 'Page', fields: [{ name: 'teaser', documents: 1 }], values: [] },
+      ]);
+      await run();
+      const all = output();
+      expect(all.slice(all.findIndex(it => it.includes('Deprecated in Localess')) + 1)).toEqual([
+        '  Banner: 3 documents left, used by 1 field',
+        '  Colors: used by 2 fields',
+        '  Colors "red": not used any more, can be deleted',
+        '  Old: not used any more, can be deleted',
+        '  Page.teaser: 1 document left',
+      ]);
+    });
+
+    it('says nothing of it for a Localess that can not, and does not ask without any', async () => {
+      getDeprecations.mockResolvedValue(undefined);
+      await run();
+      expect(getDeprecations).toHaveBeenCalledTimes(1);
+      await run({ name: 'Red', value: 'red' });
+      expect(getDeprecations).toHaveBeenCalledTimes(1);
+      expect(output().join('\n')).not.toContain('Deprecated in Localess');
+    });
+  });
+
+  it('does not ask what is lost when nothing is updated', async () => {
+    getSchemas.mockResolvedValue([]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    expect(getPushLosses).not.toHaveBeenCalled();
   });
 
   it('also prints unchanged schemas with --all', async () => {

@@ -81,31 +81,33 @@ The CLI loads the entry file and uses the first export shaped like a config (the
 
 Defines a `root` or `node` schema.
 
-| Property       | Required | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`           | Yes      | A letter first, then letters, digits, `-`, `_` or `.`, a letter or digit last, 2-50 characters: `HeroBanner`. Its type name, the one `type generate` and `schema pull` give it, is its PascalCase: `-`, `_` and `.` separate words, and every word starts upper case and keeps the rest as written (`hero-banner` and `heroBanner` take `HeroBanner`, `html-block` takes `HtmlBlock`, `HTMLBlock` stays `HTMLBlock`, `grid-3x3` takes `Grid3x3`). No two schemas take one type name, and none starts with `Localess` ([validation.md](validation.md)). It becomes `data._schema` in content as written |
-| `type`         | Yes      | `'root'` or `'node'`. Fixed once pushed: Localess refuses a type change. To make a block a page as well, keep the `node` and add a `root` with a `schema` field listing it                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `displayName`  | No       | Shown in the Localess app, at most 50 characters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `description`  | No       | At most 250 characters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `labels`       | No       | Tags to filter the Schemas page by. A schema with several shows under each, since the filter matches any picked label. Editors adding content don't see them. 2-50 characters each, no spaces, none twice                                                                                                                                                                                                                                                                                                                                                                                              |
-| `previewField` | No       | The field shown as a block's title in the editor. Shown only for a `node`, under the block's name in a `schema`/`schemas` field; a `root` is never a block, so on one it has no effect yet (you can still set it). Must name one of this schema's own fields; a typo is a compile error. Only `text`, `textarea`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options` fields can be one: `validate()` checks it (`schema/preview-field-kind`), the compiler does not                                                                                                                 |
-| `fields`       | No       | The fields, in editor order                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Property                              | Required | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                                  | Yes      | A letter first, then letters, digits, `-`, `_` or `.`, a letter or digit last, 2-50 characters: `HeroBanner`. Its type name, the one `type generate` and `schema pull` give it, is its PascalCase: `-`, `_` and `.` separate words, and every word starts upper case and keeps the rest as written (`hero-banner` and `heroBanner` take `HeroBanner`, `html-block` takes `HtmlBlock`, `HTMLBlock` stays `HTMLBlock`, `grid-3x3` takes `Grid3x3`). No two schemas take one type name, and none starts with `Localess` ([validation.md](validation.md)). It becomes `data._schema` in content as written |
+| `type`                                | Yes      | `'root'` or `'node'`. Fixed once pushed: Localess refuses a type change. To make a block a page as well, keep the `node` and add a `root` with a `schema` field listing it                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `displayName`                         | No       | Shown in the Localess app, at most 50 characters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `description`                         | No       | At most 250 characters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `labels`                              | No       | Tags to filter the Schemas page by. A schema with several shows under each, since the filter matches any picked label. Editors adding content don't see them. 2-50 characters each, no spaces, none twice                                                                                                                                                                                                                                                                                                                                                                                              |
+| `previewField`                        | No       | The field shown as a block's title in the editor. Shown only for a `node`, under the block's name in a `schema`/`schemas` field; a `root` is never a block, so on one it has no effect yet (you can still set it). Must name one of this schema's own fields; a typo is a compile error. Only `text`, `textarea`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options` fields can be one: `validate()` checks it (`schema/preview-field-kind`), the compiler does not                                                                                                                 |
+| `deprecated`, `deprecatedDescription` | No       | On its way out, and what to use instead ([below](#deprecating))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `fields`                              | No       | The fields, in editor order                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 It returns the definition with `source` and `schemas` references turned into ids, which is what Localess stores, and throws on a duplicate
 field name.
 
 ## `defineEnum(definition)`
 
-Defines an `enum`: `id`, and optionally `displayName`, `description`, `labels`, and `values`, a list of `{ name, value }`. `name` is the
-label editors see (1-50 characters, no spaces around); `value` is what content stores: 1-50 characters, a letter first, then letters,
-digits, `-` or `_`, ending in a letter or digit (a single letter, such as `s`, is one). No two values share a `value`, and no two should
-share a `name`, or editors could not tell them apart. Localess applies the same rules.
+Defines an `enum`: `id`, and optionally `displayName`, `description`, `labels`, `deprecated` with `deprecatedDescription`
+([below](#deprecating)), and `values`, a list of `{ name, value }`, each of which can be `deprecated` too. `name` is the label editors see
+(1-50 characters, no spaces around); `value` is what content stores: 1-50 characters, a letter first, then letters, digits, `-` or `_`,
+ending in a letter or digit (a single letter, such as `s`, is one). No two values share a `value`, and no two should share a `name`, or
+editors could not tell them apart. Localess applies the same rules.
 
 ## `defineField(field)`
 
 Defines one field. Every field has `name` and `kind`, and optionally `displayName` (at most 30 characters), `description`, `required`,
-`deprecated` with `deprecatedDescription` ([below](#deprecating-a-field)) and, on most kinds, `translatable`. The other properties depend on
-the kind: [field-kinds.md](field-kinds.md).
+`deprecated` with `deprecatedDescription` ([below](#deprecating)) and, on most kinds, `translatable`. The other properties depend on the
+kind: [field-kinds.md](field-kinds.md).
 
 A field name starts with a lowercase letter, then letters, digits or `_`, ending in a letter or digit, 2-30 characters (`heroImage`), and
 does not contain `_i18n_`.
@@ -181,26 +183,45 @@ field, because Localess cannot tell a rename from a removal plus an addition, an
 `node_modules/@localess/cli/docs/schemas.md` gives the steps for renaming a field without losing what editors wrote, and what a removed
 field leaves in content.
 
-### Deprecating a field
+### Deprecating
 
-A field whose content is being moved elsewhere can't be removed yet. Mark it (Localess 5.4.0 and later):
+What documents still use can't be removed yet. Mark it (Localess 5.4.0 and later): a field, a `root` or `node` schema, an enum, or one of an
+enum's values. It works as before where it is used, is not offered for new use, and Localess counts what is left.
 
 ```ts
 defineField({ name: 'teaser', kind: 'text', required: true, deprecated: true, deprecatedDescription: 'Use Lead' });
+
+defineSchema({ id: 'Banner', type: 'node', deprecated: true, deprecatedDescription: 'Use Hero' });
+
+defineEnum({
+  id: 'Colors',
+  values: [
+    { name: 'Red', value: 'red', deprecated: true, deprecatedDescription: 'Use Crimson' },
+    { name: 'Crimson', value: 'crimson' },
+  ],
+});
 ```
 
-| Where             | A `deprecated` field                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| The website       | Is served as before                                                                                                                            |
-| The editor        | Shows `deprecatedDescription` (at most 250 characters), takes no new blocks, may be emptied though `required`, and is hidden where it is empty |
-| The schema's page | Says how many documents still hold something in it, then that it can be deleted                                                                |
-| Inferred types    | Is optional, `required` or not                                                                                                                 |
+| `deprecated`    | In the editor                                                                                             | Localess counts                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| A field         | Shows the message, takes no new blocks, may be emptied though `required`, and is hidden where it is empty | the documents that hold something in it                      |
+| A `root` schema | Its documents can be edited, moved and published; none can be created or cloned                           | its documents                                                |
+| A `node` schema | Its blocks can be edited, moved and deleted; none can be added or cloned                                  | the documents with such a block, and the fields that list it |
+| An enum value   | Stays where it is chosen, with the message; other documents don't list it                                 | the documents that have it                                   |
+| An enum         | Its fields work as before; the schema editor doesn't offer it to other fields                             | the fields that use it                                       |
 
-`deprecated: false` is the same as leaving it out. Once no document holds the field, remove it from the code and push.
+- The website is served as before.
+- Editors read `deprecatedDescription` (at most 250 characters); on an enum, whoever edits schemas does.
+- The inferred types keep all of it, since content still has it. A deprecated field is optional, `required` or not, and so is one that only
+  deprecated schemas or values could fill.
+- The schema's page in the app and `localess schema diff` say what is left. Once nothing uses it, remove it from the code and push. The push
+  never deletes a schema: delete that one in the app.
+- `deprecated: false` is the same as leaving it out.
 
 ### Other changes
 
-Other changes are accepted, and existing documents keep what they hold:
+Localess doesn't refuse the other changes, and existing documents keep what they hold. Where one takes content off the website,
+`schema push` names it first and asks (Localess 5.4.0 and later; `node_modules/@localess/cli/docs/schemas.md`):
 
 | Change                                                      | Existing documents                                                                                                                                                                                                                                                                                                               | Do                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

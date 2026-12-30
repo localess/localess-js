@@ -1,7 +1,7 @@
+import { ORIGIN } from '../localess.mts';
 import type { Fields } from '../mock-server/fixtures/schemas.mts';
 import { heroAsset } from '../mock-server/fixtures/space.mts';
 import { expect, test } from './fixtures.mts';
-import { ORIGIN } from './localess.mts';
 
 test.afterEach(({ editor }) => {
   expect(editor.errors, 'errors in the site').toEqual([]);

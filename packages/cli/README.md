@@ -412,7 +412,8 @@ npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead
 ### `localess schema diff <entry>`
 
 Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with
-the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). It also runs
+the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). Under a
+schema that differs it lists the settings, fields and enum values that do, and marks those that take content off the website. It also runs
 the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`.
 Exits `1` if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2`
 when the comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the
@@ -441,9 +442,10 @@ npx @localess/cli schema push ./schemas/index.ts             # create and update
   that isn't one of its fields or can't be a preview (e.g. a `schemas` field), a block field naming a schema that isn't a `node`, or an
   option field whose source isn't an `enum`. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push
   and writes all or nothing.
-- **Asks before content leaves the website** (Localess 5.4.0 and later): when documents hold content in a field you deleted, renamed or
-  changed to or from blocks, or blocks a field no longer allows, it lists them and asks `Push anyway?`. `-y, --yes` skips the question. In
-  CI, where nobody can answer, it stops and exits `1`. `--dry-run` prints the list too. To move the content first, mark the field
+- **Asks before content leaves the website** (Localess 5.4.0 and later): when documents hold content the push takes away (a field deleted,
+  renamed or changed to a kind that can't take the value, a block or an enum value no longer allowed, translations turned off), it lists
+  them and asks `Push anyway?`. `-y, --yes` skips the question. In CI, where nobody can answer, it stops and exits `1`, and so does
+  `--dry-run`. Localess refuses a push that takes more than was listed. To move the content first, mark the field, enum value or schema
   `deprecated: true` ([renaming or removing a field](docs/schemas.md#renaming-or-removing-a-field)).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`

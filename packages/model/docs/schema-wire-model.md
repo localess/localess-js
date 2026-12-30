@@ -12,12 +12,13 @@ Every string literal matches the API's own values: definitions round-trip throug
 type SchemaExport = SchemaComponentExport | SchemaEnumExport;
 ```
 
-| Type                    | Shape                                                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `SchemaType`            | `'root' \| 'node' \| 'enum'`: a content type, a block nested in one, a fixed set of values                             |
-| `SchemaComponentExport` | `{ id, type: 'root' \| 'node', displayName?, description?, labels?: string[], previewField?, fields?: SchemaField[] }` |
-| `SchemaEnumExport`      | `{ id, type: 'enum', displayName?, description?, labels?: string[], values?: SchemaEnumValue[] }`                      |
-| `SchemaEnumValue`       | `{ name: string; value: string }`                                                                                      |
+| Type                    | Shape                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `SchemaType`            | `'root' \| 'node' \| 'enum'`: a content type, a block nested in one, a fixed set of values                                        |
+| `SchemaComponentExport` | `{ id, type: 'root' \| 'node', displayName?, description?, labels?: string[], previewField?, fields?: SchemaField[] }`            |
+| `SchemaEnumExport`      | `{ id, type: 'enum', displayName?, description?, labels?: string[], values?: SchemaEnumValue[] }`                                 |
+| `SchemaEnumValue`       | `{ name: string; value: string }`                                                                                                 |
+| `SchemaDeprecatable`    | `{ deprecated?: boolean; deprecatedDescription?: string }`, part of the three above and of every field (Localess 5.4.0 and later) |
 
 `id` is the schema's id: the `_schema` of the content it types.
 

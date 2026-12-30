@@ -284,8 +284,17 @@ export const Quote = defineSchema({
 
     const warning = /Page\.description is deleted or renamed: 5 documents \(blog\/archive\/first-post, .*, home\)/;
     const preview = await localess('schema', 'push', 'schemas/index.ts', '--dry-run');
-    assert.equal(preview.code, 0, preview.stderr);
+    assert.equal(preview.code, 1, preview.stderr);
     assert.match(preview.stderr, warning);
+    assert.match(preview.stderr, /The push needs a confirmation/);
+    assert.equal((await localess('schema', 'push', 'schemas/index.ts', '--dry-run', '--yes')).code, 0);
+
+    const diff = await localess('schema', 'diff', 'schemas/index.ts');
+    assert.equal(diff.code, 1);
+    assert.match(
+      diff.stdout,
+      /- field description \(\w+\): in Localess, not in your code; a push deletes it ⚠ takes content off your website/
+    );
 
     const asked = await localess('schema', 'push', 'schemas/index.ts');
     assert.equal(asked.code, 1);
@@ -296,6 +305,24 @@ export const Quote = defineSchema({
     const sent = await localess('schema', 'push', 'schemas/index.ts', '--yes');
     assert.match(sent.stdout, /Created 0, updated 1 schemas/);
     assert.match(sent.stderr, warning);
+  });
+
+  it('says which option of an enum documents have chosen, and that Localess refuses a push nobody accepted', async () => {
+    await pull();
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const schemas = before.map(it => (it.type === 'enum' ? { ...it, values: [] } : it));
+    const body = JSON.stringify({ schemas });
+    const refused = await management('/schemas', { method: 'POST', body });
+    assert.equal(refused.status, 400);
+    const { message, details } = (await refused.json()) as { message: string; details: { errors: string[] } };
+    assert.match(message, /accept it with @localess\/cli 5\.4\.0 or later/);
+    assert.match(details.errors.join('\n'), /Schema '\w+': value '\w+' goes, chosen in \d+ documents?: /);
+    assert.deepEqual(await (await management('/schemas')).json(), before);
+
+    writeConfig(schemas);
+    const sent = await localess('schema', 'push', 'config.ts', '--yes');
+    assert.equal(sent.code, 0, sent.stderr);
+    assert.match(sent.stderr, /\w+ no longer has the value "\w+": \d+ documents? \(/);
   });
 
   it('deprecates a field without a question, and a pull reads it back', async () => {
@@ -312,6 +339,34 @@ export const Quote = defineSchema({
     assert.match(read('again/page.ts'), /deprecated: true,\s+deprecatedDescription: 'Use content'/);
     await succeeds('type', 'generate');
     assert.match(read('.localess/localess.d.ts'), /@deprecated Use content/);
+  });
+
+  it('deprecates a schema and an enum value, says what is left of them, and a pull reads both back', async () => {
+    const gone = { deprecated: true, deprecatedDescription: 'Use another' };
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const root = before.find(it => it.type === 'root')!;
+    const colors = before.find(it => it.type === 'enum' && it.values?.length)!;
+    const value = colors.type === 'enum' ? colors.values![0] : undefined;
+    const schemas = before.map(it => {
+      if (it.id === root.id) return { ...it, ...gone };
+      return it.type === 'enum' && it.id === colors.id
+        ? { ...it, values: it.values!.map((v, i) => (i === 0 ? { ...v, ...gone } : v)) }
+        : it;
+    });
+    writeConfig(schemas);
+
+    assert.match(await succeeds('schema', 'push', 'config.ts'), /Created 0, updated 2 schemas/);
+    const diff = await succeeds('schema', 'diff', 'config.ts');
+    assert.match(diff, /In sync/);
+    assert.match(diff, new RegExp(`Deprecated in Localess\\n(?:.*\\n)*  ${root.id}: \\d+ documents? left`));
+    assert.match(diff, new RegExp(`${colors.id} "${value!.value}": (\\d+ documents? left|not used any more, can be deleted)`));
+
+    await pull();
+    await typeChecks('schemas/index.ts');
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    await succeeds('type', 'generate');
+    assert.match(read('.localess/localess.d.ts'), /@deprecated Use another/);
+    assert.match(read('.localess/localess.d.ts'), new RegExp(`Deprecated value \`${value!.value}\`: Use another`));
   });
 
   it('keeps the schemas the code leaves out', async () => {

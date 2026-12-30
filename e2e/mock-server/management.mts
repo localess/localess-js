@@ -2,13 +2,18 @@ import type { SchemaExport, Space } from '@localess/model';
 
 import {
   buildTranslationMap,
+  collectDeprecations,
+  collectLosses,
   docSchemaToExport,
-  fieldLosses,
   isTranslationKey,
-  lossesIn,
+  lossMessages,
   planSchemaPush,
+  type PushLosses,
+  type SchemaDeprecation,
+  type SchemaPushPlan,
   storedLocaleValues,
   type StoredTranslation,
+  unacceptedLosses,
   zSchemaPush,
   zTranslationKeysDelete,
   zTranslationValuesCreate,
@@ -92,6 +97,8 @@ export class MockManagement {
         return json(200, this.#publicSpace(), NO_STORE);
       case 'GET schemas 1':
         return json(200, this.#exportSchemas(), NO_STORE);
+      case 'GET schemas 2':
+        return path[1] === 'deprecated' ? json(200, this.#deprecations(), NO_STORE) : notFound();
       case 'POST schemas 1':
         return this.#pushSchemas(body);
       case 'POST schemas 2':
@@ -121,9 +128,15 @@ export class MockManagement {
   #pushSchemas(body: unknown): Reply {
     const parsed = zSchemaPush.safeParse(body);
     if (!parsed.success) return badBody(parsed.error);
-    const { creates, updates, unchanged, errors } = planSchemaPush(this.#schemas, parsed.data.schemas);
+    const plan = planSchemaPush(this.#schemas, parsed.data.schemas);
+    const { creates, updates, unchanged, errors } = plan;
     if (errors.length > 0) {
       return apiError(400, 'FAILED_PRECONDITION', 'Referential integrity check failed', { errors }, NO_STORE);
+    }
+    const losses = unacceptedLosses(this.#lossesOf(plan), parsed.data.acceptedLosses ?? []);
+    if (losses.length > 0) {
+      const message = 'The push takes content off the website: deprecate what goes instead, or accept it with @localess/cli 5.4.0 or later';
+      return apiError(400, 'FAILED_PRECONDITION', message, { errors: lossMessages(losses), losses }, NO_STORE);
     }
     for (const schema of [...creates, ...updates]) this.#schemas.set(schema.id, schema);
     const counts = { created: creates.length, updated: updates.length, unchanged: unchanged.length };
@@ -142,22 +155,30 @@ export class MockManagement {
   #pushLosses(body: unknown): Reply {
     const parsed = zSchemaPush.safeParse(body);
     if (!parsed.success) return badBody(parsed.error);
-    const answer = planSchemaPush(this.#schemas, parsed.data.schemas)
-      .updates.sort((a, b) => byteOrder(a.id, b.id))
-      .flatMap(pushed => {
-        const stored = this.#schemas.get(pushed.id);
-        if (!stored || stored.type === 'enum' || pushed.type === 'enum') return [];
-        const all = fieldLosses(stored.fields ?? [], pushed.fields ?? []);
-        const losses = all.flatMap(loss => {
-          const holding = this.#space.documents
-            .filter(it => lossesIn(it.draft[this.#space.defaultLocale], pushed.id, [loss], this.#schemas).length > 0)
-            .sort((a, b) => byteOrder(a.fullSlug, b.fullSlug));
-          const first = holding.slice(0, 5).map(({ name, fullSlug }) => ({ name, fullSlug }));
-          return holding.length > 0 ? [{ ...loss, documents: { count: holding.length, first } }] : [];
-        });
-        return losses.length > 0 ? [{ id: pushed.id, losses }] : [];
-      });
-    return json(200, answer, NO_STORE);
+    return json(200, this.#lossesOf(planSchemaPush(this.#schemas, parsed.data.schemas)), NO_STORE);
+  }
+
+  /** What still uses what is deprecated, counted in the drafts as {@link MockManagement.#pushLosses} reads them. */
+  #deprecations(): SchemaDeprecation[] {
+    // The platform names a stored schema in the row, not only by its key.
+    const deprecations = collectDeprecations(new Map([...this.#schemas].map(([name, schema]) => [name, { ...schema, name }])), []);
+    const documents = new Map<string, number>();
+    for (const { draft } of this.#space.documents) {
+      const data = draft[this.#space.defaultLocale];
+      deprecations.add(data);
+      documents.set(data._schema, (documents.get(data._schema) ?? 0) + 1);
+    }
+    return deprecations.result(documents);
+  }
+
+  #lossesOf({ creates, updates }: SchemaPushPlan): PushLosses[] {
+    const after = new Map([...this.#schemas, ...[...creates, ...updates].map(({ id, ...schema }) => [id, schema] as const)]);
+    const losses = collectLosses<FixtureSpace['documents'][number]>(this.#schemas, after, []);
+    for (const document of this.#space.documents) losses.add(document, document.draft[this.#space.defaultLocale]);
+    return losses.result(documents => {
+      const sorted = [...documents].sort((a, b) => byteOrder(a.fullSlug, b.fullSlug));
+      return { count: sorted.length, first: sorted.slice(0, 5).map(({ name, fullSlug }) => ({ name, fullSlug })) };
+    });
   }
 
   #translation(key: string): StoredTranslation {

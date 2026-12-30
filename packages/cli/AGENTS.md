@@ -34,7 +34,8 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
 - **It needs Localess 5.0.0+ and Node.js 24.15.0+.** For Localess 4.x use `@localess/cli@4`.
 - **Run a push with `--dry-run` first.** `schema push` lists content that would leave the website and asks;
   in CI it stops unless `--yes`. Tell the user before you add `--yes`; to move content first, set
-  `deprecated: true` on the field (Localess 5.4.0+, `docs/schemas.md`). For translations,
+  `deprecated: true` on the field, enum value or schema (Localess 5.4.0+); `schema diff` says when nothing
+  uses it any more (`docs/schemas.md`). For translations,
   `update-existing` overwrites edits made in Localess since the
   last pull; `delete-missing-key` deletes keys from every locale and runs only with the default locale.
   Both prompt unless `--yes`. `add-missing` (the default) is safe unattended, but it only creates keys

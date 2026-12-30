@@ -18,20 +18,31 @@ works with Localess 5.0.0 and later.
 
 ### Added
 
-- **Deprecated fields: `deprecated: true` and `deprecatedDescription`** on every field kind of `@localess/schema` and `@localess/model`
-  (Localess 5.4.0 and later), for a field whose content is still being moved. Its inferred type is optional, `required` or not;
-  `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both. `validate()` reports a message over 250
-  characters (`field/deprecated-description-too-long`) and warns about one without `deprecated: true` (`field/not-deprecated`).
-  `schema push` stops with an older Localess, which would drop them.
+- **`deprecated: true` and `deprecatedDescription`** on fields, `root` and `node` schemas, enums and enum values, in `@localess/schema` and
+  `@localess/model` (Localess 5.4.0 and later), for what is on its way out while its content is moved. It works as before where it is used,
+  and editors are not offered it for new use.
+  - The inferred type of a deprecated field is optional, `required` or not, and so is that of a field only deprecated schemas or values
+    could fill.
+  - `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both properties.
+  - `schema diff` lists what still uses each deprecated schema, field and value, and says when it can be deleted.
+  - `validate()` reports a message over 250 characters (`schema/`, `enum/` and `field/deprecated-description-too-long`), and warns about one
+    without `deprecated: true` (`…/not-deprecated`) and about a field only deprecated ones could fill (`field/only-deprecated`).
+  - `schema push` stops with an older Localess, which would drop them.
 - **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
   document (Localess 5.2.0 and later). The framework packages export the same type.
 
 ### Changed
 
 - **`@localess/cli`: `schema push` asks before content leaves the website** (Localess 5.4.0 and later). It lists what documents hold in
-  fields the push deletes, renames or changes to or from blocks, and in blocks a field no longer allows. `-y, --yes` skips the question. **A
-  pipeline without `--yes` now stops on such a push**, with exit code `1`; a push that loses nothing runs as before. `--dry-run` prints the
-  list too.
+  fields the push deletes, renames or changes to a kind that can't take the value, in blocks a field no longer allows, in options an enum no
+  longer has, and in translations of a field that is no longer translatable; and apart from them the values that stay but no longer fit
+  their field's new kind. `-y, --yes` skips the question. **A pipeline without `--yes` now stops on such a push**, with exit code `1`, **and
+  so does `--dry-run`**; a push that loses nothing runs as before.
+- **Localess 5.4.0 refuses a schema push that takes content off the website and was not confirmed by this CLI.** An older CLI can't confirm
+  it, `--yes` included: update `@localess/cli` with Localess.
+- **`@localess/cli`: `schema diff` lists what differs in each schema**: settings, fields and enum values that come, go, change or move. A
+  field in the space that the code does not have reads "in Localess, not in your code; a push deletes it", and changes that take content off
+  the website are marked. `schema push` prints the same list before it sends.
 - **`@localess/cli`: `translation push` refuses a change of more than 99,998 keys before it sends anything**, and says to push the file in
   parts. Localess 5.3.0 takes at most 100,000 values in one request and answered with an error that did not say what to do.
 

@@ -328,6 +328,48 @@ describe('localessCliClient', () => {
     await expect(localessCliClient(baseOptions).getPushLosses([])).rejects.toThrow(LocalessApiError);
   });
 
+  it('getDeprecations reads what still uses what is deprecated, undefined for a Localess that lacks the route', async () => {
+    const found = [{ schema: 'Page', usage: { documents: 3, fields: 0 }, fields: [], values: [] }];
+    vi.mocked(fetch).mockImplementationOnce(() => Promise.resolve(jsonResponse(found)));
+    expect(await localessCliClient(baseOptions).getDeprecations()).toEqual(found);
+    expect(fetch).toHaveBeenCalledWith(`${base}/schemas/deprecated`, expect.objectContaining({ method: 'GET' }));
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+    expect(await localessCliClient(baseOptions).getDeprecations()).toBeUndefined();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('pushSchemas sends the accepted losses only when there are any: a Localess before 5.4.0 refuses the key', async () => {
+    const answer = { message: 'ok', counts: { created: 0, updated: 0, unchanged: 0 }, ids: { created: [], updated: [] } };
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(answer)));
+    const accepted = [{ id: 'Button', losses: [{ reason: 'value-removed' as const, value: 'red', documents: { count: 1, first: [] } }] }];
+
+    await localessCliClient(baseOptions).pushSchemas([], []);
+    await localessCliClient(baseOptions).pushSchemas([], accepted);
+
+    expect(vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(init?.body as string) as unknown)).toEqual([
+      { schemas: [] },
+      { schemas: [], acceptedLosses: accepted },
+    ]);
+  });
+
+  it('pushSchemas says to run it again when documents lose more than was accepted', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const details = {
+      errors: ["Schema 'Button': field 'label' goes, with content in 1 document: Home (home)"],
+      losses: [{ id: 'Button' }],
+    };
+    vi.mocked(fetch).mockImplementation(() =>
+      Promise.resolve(jsonResponse({ message: 'The push …', details }, { ok: false, status: 400 }))
+    );
+
+    await expect(localessCliClient(baseOptions).pushSchemas([])).rejects.toThrow(LocalessApiError);
+    const box = errorSpy.mock.calls.join('\n');
+    expect(box).toContain("field 'label' goes, with content in 1 document");
+    expect(box).toContain('Documents changed since they were checked');
+  });
+
   it('pushSchemas throws when the request ultimately fails', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.reject(new Error('network down')));
     const client = localessCliClient({ ...baseOptions, retryCount: 0 });

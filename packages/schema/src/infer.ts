@@ -53,16 +53,34 @@ type FieldValue<F, C> = F extends { kind: 'text' | 'textarea' | 'markdown' | 'co
                           : unknown;
 
 type FieldsOf<S> = S extends { fields: readonly (infer F)[] } ? F : never;
-// A deprecated field is never required: the editor lets it be emptied.
-type IsRequired<F> = F extends { required: true } ? (F extends { deprecated: true } ? false : true) : false;
-type RequiredFieldNames<S> =
-  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F> extends true ? N : never) : never) : never;
-type OptionalFieldNames<S> =
-  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F> extends true ? never : N) : never) : never;
+type DeprecatedIds<C> = SchemasOf<C> extends infer D ? (D extends { id: infer Id extends string; deprecated: true } ? Id : never) : never;
+// Whether something not deprecated can fill the field: a value of its enum, or a schema it allows. `true` for a field of
+// another kind, or when that can't be told.
+type HasChoice<F, C> = F extends { kind: 'option' | 'options'; source: infer S extends string }
+  ? FindById<C, S> extends { values: readonly [infer V, ...infer Rest] }
+    ? [Exclude<V | Rest[number], { deprecated: true }>] extends [never]
+      ? false
+      : true
+    : true
+  : F extends { kind: 'schema' | 'schemas' }
+    ? [AllowedIds<F>] extends [never]
+      ? true
+      : [AllowedIds<F>] extends [DeprecatedIds<C>]
+        ? false
+        : true
+    : true;
+// A deprecated field is never required (the editor lets it be emptied), nor one that only deprecated ones could fill.
+type IsRequired<F, C> = F extends { required: true } ? (F extends { deprecated: true } ? false : HasChoice<F, C>) : false;
+type RequiredFieldNames<S, C> =
+  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F, C> extends true ? N : never) : never) : never;
+type OptionalFieldNames<S, C> =
+  FieldsOf<S> extends infer F ? (F extends { name: infer N extends string } ? (IsRequired<F, C> extends true ? never : N) : never) : never;
 type FieldByName<S, N> = Extract<FieldsOf<S>, { name: N }>;
 
 type FieldsObject<S, C> = Prettify<
-  { [N in RequiredFieldNames<S>]: FieldValue<FieldByName<S, N>, C> } & { [N in OptionalFieldNames<S>]?: FieldValue<FieldByName<S, N>, C> }
+  { [N in RequiredFieldNames<S, C>]: FieldValue<FieldByName<S, N>, C> } & {
+    [N in OptionalFieldNames<S, C>]?: FieldValue<FieldByName<S, N>, C>;
+  }
 >;
 
 /** Content type of a single `root`/`node` definition, resolved against config C. */

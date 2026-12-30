@@ -35,8 +35,9 @@ export type { ValidationResult }; // { ok: boolean; issues: ValidationIssue[] }
 export type { SchemaExport }; // SchemaComponentExport | SchemaEnumExport
 export type { SchemaComponentExport }; // a root or node schema as Localess stores it
 export type { SchemaEnumExport }; // an enum schema as Localess stores it
-export type { SchemaEnumValue }; // { name, value }
+export type { SchemaEnumValue }; // { name, value, deprecated?, deprecatedDescription? }
 export type { SchemaType }; // 'root' | 'node' | 'enum'
+export type { SchemaDeprecatable }; // { deprecated?, deprecatedDescription? }: schemas, fields and enum values have it
 export type { SchemaField }; // the union of every field kind below
 export type { SchemaFieldKind }; // 'text' | 'textarea' | ... | 'schemas'
 export type { SchemaFieldBase }; // name, kind, displayName, required, description, deprecated, deprecatedDescription

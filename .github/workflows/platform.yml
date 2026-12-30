@@ -1,7 +1,7 @@
-name: Localess editor
+name: Real Localess
 
-# Opens the browser-only and the server-rendered playgrounds in the Visual Editor of a real Localess, from the platform's public Docker image
-# (e2e/README.md, "In the real Localess editor").
+# Runs against a real Localess, from the platform's public Docker image (e2e/README.md): opens the browser-only and the server-rendered
+# playgrounds in its Visual Editor, and changes schemas from code in spaces with content.
 #
 # A workflow of its own, not a step of publish.yml: it runs the platform's newest `dev` image, so a change there can fail it
 # with no change here. That is what it is for, and why it must not hold up a release.
@@ -55,3 +55,27 @@ jobs:
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+          persist-credentials: false
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Change the schemas of spaces with content
+        run: npm run test:platform

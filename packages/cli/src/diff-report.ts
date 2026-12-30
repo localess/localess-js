@@ -19,6 +19,15 @@ export function exitDiffUsageErrors(error: { exitCode: number }): never {
 export interface DiffEntry {
   label: string;
   status: DiffStatus;
+  /** What differs in it, a line each. */
+  details?: DiffDetail[];
+}
+
+export interface DiffDetail {
+  symbol: '+' | '~' | '-';
+  text: string;
+  /** What to mind about it, at the end of the line. */
+  warning?: string;
 }
 
 export interface DiffCounts {
@@ -41,6 +50,8 @@ const STATUS_STYLE: Record<DiffStatus, { symbol: string; label: string; color: t
   stale: { symbol: '-', label: 'Stale', color: chalk.red },
   unchanged: { symbol: '=', label: 'Unchanged', color: chalk.dim },
 };
+
+const DETAIL_COLOR = { '+': chalk.green, '~': chalk.yellow, '-': chalk.red };
 
 /**
  * Prints a grouped, color-coded diff report (create/update/stale sections, `+`/`~`/`-` symbols)
@@ -65,6 +76,9 @@ export function printDiffReport(entries: DiffEntry[], options: { all?: boolean; 
     console.log(style.color.bold(`\n${label} (${group.length})`));
     for (const item of group) {
       console.log(style.color(`  ${style.symbol} ${item.label}`));
+      for (const { symbol, text, warning } of item.details ?? []) {
+        console.log(`${DETAIL_COLOR[symbol](`      ${symbol} ${text}`)}${warning ? chalk.yellow.bold(` ⚠ ${warning}`) : ''}`);
+      }
     }
   }
 

@@ -6,13 +6,15 @@ import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { DIFF_FAILED_EXIT_CODE, exitDiffUsageErrors, printDiffReport } from '../../../diff-report';
 import { reportError } from '../../../errors';
-import { toSchemaExport } from '../../../schema-lib';
+import { toSchemaExport, validate } from '../../../schema-lib';
 import { getSession } from '../../../session';
 import { pluralize } from '../../../utils';
 import { verbose, VERBOSE_OPTION } from '../../../verbose';
-import { diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
+import { describeSchemaChange, diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from '../push/check';
+import { lossWarning, printPushLosses } from '../push/losses';
+import { hasDeprecations, printDeprecations } from './deprecations';
 
 type DiffOptions = {
   all?: boolean;
@@ -43,13 +45,25 @@ export const schemaDiffCommand = new Command('diff')
       const remote = await client.getSchemas();
       const entries = diffSchemas(local, remote);
       verbose(`compared ${local.length} in code with ${remote.length} in Localess`);
-      const { drift } = printDiffReport(
-        entries.map(item => ({ label: item.id, status: item.status })),
-        { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
-      );
       // The same checks as `schema push`: a push Localess would refuse is shown here too.
       const problems = findPushProblems(local, remote);
       verbose(`checked whether Localess would accept a push: ${pluralize(problems.length, 'problem')}`);
+      // What it would take off the website; Localess answers only for schemas it could take.
+      const asks = problems.length === 0 && entries.some(item => item.status === 'update') && validate(config).ok;
+      const losses = (asks ? await client.getPushLosses(local) : undefined) ?? [];
+      const { drift } = printDiffReport(
+        entries.map(item => ({
+          label: item.id,
+          status: item.status,
+          details: item.changes?.map(change => ({
+            ...describeSchemaChange(change),
+            warning: change.field === undefined && change.value === undefined ? undefined : lossWarning(losses, item.id, change),
+          })),
+        })),
+        { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
+      );
+      if (losses.length > 0) printPushLosses(losses, remote);
+      if (hasDeprecations(remote)) printDeprecations((await client.getDeprecations()) ?? []);
       if (problems.length > 0) {
         console.error('Localess would refuse a push:');
         for (const problem of problems) console.error(`  ${problem}`);

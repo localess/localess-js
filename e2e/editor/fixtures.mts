@@ -1,7 +1,7 @@
 import { expect, type FrameLocator, type Locator, type Page, test as base } from '@playwright/test';
 
+import { AppApi, type Item, ORIGIN, type Space } from '../localess.mts';
 import { type Playground, PLAYGROUNDS } from '../playgrounds.mts';
-import { AppApi, type Item, ORIGIN, type Space } from './localess.mts';
 import { startSite } from './site.mts';
 
 /** The first port of the sites: each test worker has the one at its index. */
