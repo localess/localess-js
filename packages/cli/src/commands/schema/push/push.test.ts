@@ -120,6 +120,7 @@ describe('schema push', () => {
       },
       { id: 'Colors', losses: [{ reason: 'value-removed', value: 'red', documents: home }] },
     ];
+    const notAccepted = 'The push takes content off your website: run it in a terminal to confirm, or with --accept-data-loss.';
     const stored = (field: object) => [
       {
         id: 'Button',
@@ -151,51 +152,60 @@ describe('schema push', () => {
         /^\S*\s+Button\.size changes its kind: 1 document \(home\)/
       );
       expect(text).toContain('Button.items no longer allows Card: 1 document (home)');
-      expect(text).toContain('Keep the field or value in code with `deprecated: true`');
+      expect(text).toContain('Keep the block, field or value in code with `deprecated: true`');
       expect(confirm).toHaveBeenCalledWith({ message: 'Push anyway?', default: false });
       expect(pushSchemas).not.toHaveBeenCalled();
       expect(process.exit).toHaveBeenCalledWith(1);
     });
 
-    it('sends on yes, with what was accepted, and with --yes without asking', async () => {
+    it('sends on yes, with what was accepted, and with --accept-data-loss without asking', async () => {
       confirm.mockResolvedValue(true);
       await run();
       expect(pushSchemas).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'Button' })], found);
       confirm.mockClear();
-      await run('--yes');
+      await run('--accept-data-loss');
       expect(confirm).not.toHaveBeenCalled();
       expect(pushSchemas).toHaveBeenCalledTimes(2);
       expect(warnings().filter(it => it.includes('Button.old'))).toHaveLength(2);
     });
 
-    it('says it in a dry run without asking, which fails unless --yes accepts it', async () => {
-      await run('--dry-run', '--yes');
+    it('says it in a dry run without asking, which fails unless --accept-data-loss accepts it', async () => {
+      await run('--dry-run', '--accept-data-loss');
       expect(process.exit).not.toHaveBeenCalled();
       await run('--dry-run');
       expect(warnings().join('\n')).toContain('Button.old is deleted or renamed');
-      expect(errors()).toContain('The push needs a confirmation: run it in a terminal, or with --yes.');
+      expect(errors()).toContain(notAccepted);
       expect(confirm).not.toHaveBeenCalled();
       expect(pushSchemas).not.toHaveBeenCalled();
       expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
     });
 
-    it('does not point at deprecating a field or a value that already is', async () => {
+    it('does not point at deprecating a field, a value or a block that already is', async () => {
       const colors = (it: object) => ({ id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red', ...it }] });
-      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({})]);
-      await run('--yes');
+      const card = { id: 'Card', type: 'node', deprecated: true };
+      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({}), card]);
+      await run('--accept-data-loss');
       expect(warnings().join('\n')).toContain('Keep the value in code with `deprecated: true`');
       vi.mocked(console.warn).mockClear();
-      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({ deprecated: true })]);
-      await run('--yes');
+      getSchemas.mockResolvedValue([...stored({ deprecated: true }), colors({ deprecated: true }), card]);
+      await run('--accept-data-loss');
       expect(warnings().join('\n')).not.toContain('deprecated: true');
     });
 
     it('stops when the prompt gets no answer, as in a pipeline', async () => {
       confirm.mockRejectedValue(Object.assign(new Error('closed'), { name: 'ExitPromptError' }));
       await run();
-      expect(errors().join('\n')).toContain('the prompt got no answer');
+      expect(errors()[0]).toBe(notAccepted);
+      expect(errors()[1]).toContain('the prompt got no answer');
       expect(pushSchemas).not.toHaveBeenCalled();
       expect(process.exit).toHaveBeenCalledWith(1);
+    });
+
+    it('says only that it is aborted on Ctrl+C', async () => {
+      confirm.mockRejectedValue(Object.assign(new Error('closed with SIGINT'), { name: 'ExitPromptError' }));
+      await run();
+      expect(errors()).toEqual(['Aborted.']);
+      expect(pushSchemas).not.toHaveBeenCalled();
     });
 
     it('says that a Localess before 5.4.0 can not tell, and pushes', async () => {
@@ -216,7 +226,7 @@ describe('schema push', () => {
         { id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red', deprecated: true }, { name: 'Blue', value: 'blue' }] },
       ] };`
     );
-    for (const options of [[], ['--dry-run'], ['--yes']]) {
+    for (const options of [[], ['--dry-run'], ['--accept-data-loss']]) {
       await schemaCommand.parseAsync(['push', entry, ...options], { from: 'user' });
       expect(errors().join('\n')).toContain(
         '`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button, Button.label, Colors "red".'
@@ -226,12 +236,12 @@ describe('schema push', () => {
     expect(process.exit).toHaveBeenCalledTimes(3);
   });
 
-  it('refuses --delete as an unknown option', async () => {
+  it.each(['--delete', '--yes', '-y'])('refuses %s as an unknown option', async option => {
     vi.spyOn(process, 'exit').mockImplementation((() => {
       throw new Error('exit');
     }) as never);
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    await expect(schemaCommand.parseAsync(['push', writeEntry(), '--delete'], { from: 'user' })).rejects.toThrow('exit');
+    await expect(schemaCommand.parseAsync(['push', writeEntry(), option], { from: 'user' })).rejects.toThrow('exit');
     expect(process.exit).toHaveBeenCalledWith(1);
     expect(pushSchemas).not.toHaveBeenCalled();
   });

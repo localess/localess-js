@@ -482,7 +482,7 @@ and what the website gets:
 | The schemas are made in the app        | `type generate` and `schema pull` name what is deprecated, and a push of the pulled files changes nothing                                                                                       |
 | A colleague adds a field in the app    | A push of older code does not take its content away                                                                                                                                             |
 | Staging, then production               | Each space is judged by its own content: the same code passes one and is refused by the other                                                                                                   |
-| `--yes`                                | Accepts the loss, which the website sees at the document's next publish                                                                                                                         |
+| `--accept-data-loss`                   | Accepts the loss, which the website sees at the document's next publish                                                                                                                         |
 | `@localess/cli` 5.1.0                  | Pushes what loses nothing; Localess refuses the rest and names the content and the CLI to update to                                                                                             |
 
 CI runs it in `platform.yml`, beside the editor's suite.

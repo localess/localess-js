@@ -18,7 +18,7 @@ import { AppApi, CONTAINER, IMAGE, ORIGIN, RUN_COMMAND } from '../localess.mts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const CLI = join(ROOT, 'packages/cli/dist/index.mjs');
-const WORK = join(ROOT, 'e2e/.cli');
+const WORK = join(ROOT, 'e2e/.platform');
 
 /** A CLI from before Localess could refuse a push, as a project that has not updated it runs. */
 const OLD_CLI = '5.1.0';
@@ -108,6 +108,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
   );
 
   after(async () => {
+    rmSync(WORK, { recursive: true, force: true });
     await context?.dispose();
     execFileSync('docker', ['rm', '-f', CONTAINER], { stdio: 'ignore' });
   });
@@ -296,7 +297,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
     await serves(documents.get(production)!, { lead: 'Hello', teaser: undefined });
   });
 
-  it('`--yes` accepts the loss, which reaches the website when the document is published', async () => {
+  it('`--accept-data-loss` accepts the loss, which reaches the website when the document is published', async () => {
     code(page(text('title'), text('size')));
     await localess(0, 'schema', 'push', 'schemas.ts');
     const home = await api.createDocument(space.id, 'page', 'home');
@@ -304,7 +305,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
     await api.publish(space.id, home, before);
 
     code(page(text('title')));
-    await localess(0, 'schema', 'push', 'schemas.ts', '--yes');
+    await localess(0, 'schema', 'push', 'schemas.ts', '--accept-data-loss');
     await serves(home, { title: 'Home', size: 'large' });
     await api.publish(space.id, home, before);
     await serves(home, { title: 'Home', size: undefined });

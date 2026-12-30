@@ -275,7 +275,7 @@ export const Quote = defineSchema({
     assert.match(read('again/target.ts'), /displayName: 'Link target'/);
   });
 
-  it('says what a push takes off the website, and sends it only with --yes', async () => {
+  it('says what a push takes off the website, and sends it only with --accept-data-loss', async () => {
     await pull();
     const page = read('schemas/page.ts');
     const without = page.replace(/ {4}defineField\(\{(?:(?!defineField)[^])*?name: 'description'[^]*?\}\),\n/, '');
@@ -286,8 +286,8 @@ export const Quote = defineSchema({
     const preview = await localess('schema', 'push', 'schemas/index.ts', '--dry-run');
     assert.equal(preview.code, 1, preview.stderr);
     assert.match(preview.stderr, warning);
-    assert.match(preview.stderr, /The push needs a confirmation/);
-    assert.equal((await localess('schema', 'push', 'schemas/index.ts', '--dry-run', '--yes')).code, 0);
+    assert.match(preview.stderr, /or with --accept-data-loss/);
+    assert.equal((await localess('schema', 'push', 'schemas/index.ts', '--dry-run', '--accept-data-loss')).code, 0);
 
     const diff = await localess('schema', 'diff', 'schemas/index.ts');
     assert.equal(diff.code, 1);
@@ -299,10 +299,10 @@ export const Quote = defineSchema({
     const asked = await localess('schema', 'push', 'schemas/index.ts');
     assert.equal(asked.code, 1);
     assert.match(asked.stderr, warning);
-    assert.match(asked.stderr, /the prompt got no answer/);
+    assert.match(asked.stderr, /or with --accept-data-loss/);
     assert.deepEqual(writes(), []);
 
-    const sent = await localess('schema', 'push', 'schemas/index.ts', '--yes');
+    const sent = await localess('schema', 'push', 'schemas/index.ts', '--accept-data-loss');
     assert.match(sent.stdout, /Created 0, updated 1 schemas/);
     assert.match(sent.stderr, warning);
   });
@@ -320,7 +320,7 @@ export const Quote = defineSchema({
     assert.deepEqual(await (await management('/schemas')).json(), before);
 
     writeConfig(schemas);
-    const sent = await localess('schema', 'push', 'config.ts', '--yes');
+    const sent = await localess('schema', 'push', 'config.ts', '--accept-data-loss');
     assert.equal(sent.code, 0, sent.stderr);
     assert.match(sent.stderr, /\w+ no longer has the value "\w+": \d+ documents? \(/);
   });

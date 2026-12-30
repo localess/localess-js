@@ -104,7 +104,7 @@ jobs:
 **`schema push` stops this job when content would leave the website** (Localess 5.4.0 and later): a field deleted or renamed, a block taken
 off a field, an enum value gone, while documents still use it. The pull request's `--dry-run` lists the same documents and fails too, before
 the merge. Move their content first and [deprecate what goes](schemas.md#renaming-or-removing-a-field) meanwhile, or, when the loss is on
-purpose, run the push by hand with `--yes` before you merge. Adding `--yes` here would turn the check off for every push.
+purpose, run the push by hand with `--accept-data-loss` before you merge. Adding that here would turn the check off for every push.
 
 **The pushed translations are not on the site yet**: someone has to click Publish on the Translations page in Localess
 ([translations.md](translations.md)).

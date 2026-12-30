@@ -61,7 +61,8 @@ export function lossWarning(found: SchemaPushLosses[], schemaId: string, item: {
 
 /**
  * Warns which documents a push takes content of, and apart from them where a value stays but no longer fits its field.
- * Points at `deprecated` when a field or an enum value goes that `remote`, the space's schemas, does not have as deprecated yet.
+ * Points at `deprecated` when a field, an enum value or a block goes that `remote`, the space's schemas, does not have as
+ * deprecated yet.
  */
 export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[]): void {
   const all = found.flatMap(({ id, losses }) => losses.map(loss => ({ id, loss })));
@@ -83,11 +84,15 @@ export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[
       const schema = remote.find(it => it.id === id);
       if (loss.reason === 'field-removed') return fieldsOf(schema).some(it => it.name === loss.field && it.deprecated) ? [] : ['field'];
       if (loss.reason === 'value-removed') return valuesOf(schema).some(it => it.value === loss.value && it.deprecated) ? [] : ['value'];
+      if (loss.reason === 'schema-unlisted') return remote.some(it => it.id === loss.schema && it.deprecated) ? [] : ['block'];
       return [];
     })
   );
   if (going.size > 0) {
-    const what = [...going].sort().join(' or ');
+    const what = [...going]
+      .sort()
+      .join(', ')
+      .replace(/, (?=\w+$)/, ' or ');
     console.warn(`Still moving the content? Keep the ${what} in code with \`deprecated: true\` until no document uses it.`);
   }
 }

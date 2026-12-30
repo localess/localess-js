@@ -36,10 +36,10 @@ works with Localess 5.0.0 and later.
 - **`@localess/cli`: `schema push` asks before content leaves the website** (Localess 5.4.0 and later). It lists what documents hold in
   fields the push deletes, renames or changes to a kind that can't take the value, in blocks a field no longer allows, in options an enum no
   longer has, and in translations of a field that is no longer translatable; and apart from them the values that stay but no longer fit
-  their field's new kind. `-y, --yes` skips the question. **A pipeline without `--yes` now stops on such a push**, with exit code `1`, **and
-  so does `--dry-run`**; a push that loses nothing runs as before.
+  their field's new kind. `--accept-data-loss` pushes without asking. **A pipeline without it now stops on such a push**, with exit code
+  `1`, **and so does `--dry-run`**; a push that loses nothing runs as before.
 - **Localess 5.4.0 refuses a schema push that takes content off the website and was not confirmed by this CLI.** An older CLI can't confirm
-  it, `--yes` included: update `@localess/cli` with Localess.
+  it: update `@localess/cli` with Localess.
 - **`@localess/cli`: `schema diff` lists what differs in each schema**: settings, fields and enum values that come, go, change or move. A
   field in the space that the code does not have reads "in Localess, not in your code; a push deletes it", and changes that take content off
   the website are marked. `schema push` prints the same list before it sends.

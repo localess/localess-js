@@ -33,7 +33,7 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
   back to the credentials file. The variable is `LOCALESS_SPACE`, not `LOCALESS_SPACE_ID`.
 - **It needs Localess 5.0.0+ and Node.js 24.15.0+.** For Localess 4.x use `@localess/cli@4`.
 - **Run a push with `--dry-run` first.** `schema push` lists content that would leave the website and asks;
-  in CI it stops unless `--yes`. Tell the user before you add `--yes`; to move content first, set
+  in CI it stops. Never add `--accept-data-loss` unless the user agreed to lose what it lists; to move content first, set
   `deprecated: true` on the field, enum value or schema (Localess 5.4.0+); `schema diff` says when nothing
   uses it any more (`docs/schemas.md`). For translations,
   `update-existing` overwrites edits made in Localess since the

@@ -18,15 +18,17 @@ import { deprecatedParts, printPushLosses } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
-  yes?: boolean;
+  acceptDataLoss?: boolean;
   all?: boolean;
 };
+
+const NOT_ACCEPTED = 'The push takes content off your website: run it in a terminal to confirm, or with --accept-data-loss.';
 
 export const schemaPushCommand = new Command('push')
   .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
-  .option('--dry-run', 'Print what would change and send nothing (exit 1 when the push would need a confirmation)')
-  .option('-y, --yes', 'Skip the confirmation prompt of a push that takes content off the website')
+  .option('--dry-run', 'Print what would change and send nothing (exit 1 when documents would lose content)')
+  .option('--accept-data-loss', 'Push without asking although documents lose content, which leaves the website')
   .option('-a, --all', 'Also print unchanged schemas in the preview')
   .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: PushOptions) => {
@@ -103,15 +105,19 @@ export const schemaPushCommand = new Command('push')
       if (options.dryRun) {
         console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
         // As the push itself in a pipeline, which has nobody to ask.
-        if (losses?.length && !options.yes) {
-          console.error('The push needs a confirmation: run it in a terminal, or with --yes.');
+        if (losses?.length && !options.acceptDataLoss) {
+          console.error(NOT_ACCEPTED);
           process.exit(1);
         }
         return;
       }
-      if (losses?.length && options.yes) verbose('confirmation: skipped by --yes');
+      if (losses?.length && options.acceptDataLoss) verbose('confirmation: skipped by --accept-data-loss');
       else if (losses?.length) {
-        const proceed = await confirm({ message: 'Push anyway?', default: false });
+        const proceed = await confirm({ message: 'Push anyway?', default: false }).catch((error: unknown) => {
+          // Nobody to answer, as in a pipeline; Ctrl+C is an answer.
+          if (error instanceof Error && !error.message.includes('SIGINT')) console.error(NOT_ACCEPTED);
+          throw error;
+        });
         verbose(`confirmation: ${proceed ? 'yes' : 'no'}`);
         if (!proceed) {
           console.log('Aborted.');

@@ -153,7 +153,7 @@ npx @localess/cli schema diff ./schemas/index.ts
 npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-## `schema push <entry> [--dry-run] [-y|--yes] [-a|--all]`
+## `schema push <entry> [--dry-run] [--accept-data-loss] [-a|--all]`
 
 Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only** (`POST /schemas` with
 `{ schemas }`). The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
@@ -161,7 +161,7 @@ Validates, diffs, checks, then pushes the entry's schemas to the space. The push
 ```bash
 npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
 npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
-npx @localess/cli schema push ./schemas/index.ts --yes       # also when content leaves the website, without asking
+npx @localess/cli schema push ./schemas/index.ts --accept-data-loss   # also when content leaves the website, without asking
 ```
 
 **It asks before content leaves the website** (Localess 5.4.0 and later). When documents hold content that the pushed schemas no longer
@@ -187,13 +187,13 @@ have, the push lists it, with how many documents hold it and the first five by p
 | Deletes an enum value, or changes its `value`                                                          | have chosen it                                                                                     |
 | Changes a field's kind to one that reads the value differently (`text` → `number`, `asset` → `assets`) | have a value. The website still gets the old one: check that your app can handle it until refilled |
 
-`-y, --yes` pushes without asking. Without a terminal to answer in, as in CI, it stops and exits `1`, and so does `--dry-run`, which asks
-nothing; `--dry-run --yes` exits `0`. A push that loses nothing never asks. To move the content first,
+`--accept-data-loss` pushes without asking. Without a terminal to answer in, as in CI, it stops and exits `1`, and so does `--dry-run`,
+which asks nothing; `--dry-run --accept-data-loss` exits `0`. A push that loses nothing never asks. To move the content first,
 [deprecate it](#renaming-or-removing-a-field).
 
 Localess counts again when it writes, and refuses the push if documents lose anything that was not in the list, such as a field filled in
 meanwhile. Run it again to see what it is now. An older Localess can't tell what a push loses: the push says so and goes on. A CLI before
-5.4.0 can't confirm a loss to Localess 5.4.0, `--yes` included: Localess refuses the push and the error box lists why.
+5.4.0 can't confirm a loss to Localess 5.4.0: Localess refuses the push and the error box lists why.
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
