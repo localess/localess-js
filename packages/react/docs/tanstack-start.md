@@ -183,7 +183,7 @@ export const getPage = createServerFn({ method: 'GET' })
 - **A config file does not read `.env` into `process.env`.** Load it before the import runs, for example with `node --env-file=.env`, or set
   the variables in the build's environment.
 
-**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+**Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
 events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
 but comes with every saved draft too.
 

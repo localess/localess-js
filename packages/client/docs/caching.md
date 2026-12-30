@@ -75,12 +75,15 @@ Localess answers a request for content, links or translations with a redirect to
 cache headers for both. A server that calls `fetch` keeps neither, so there only the client's cache counts. A browser does (an SPA), and so
 does a CDN or caching proxy in front of Localess:
 
-| Answer                                    | Kept for                                        | So                                                                                       |
-| ----------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Which version is current                  | 60 seconds, or the token's Cache TTL            | a publish, or in a preview a save, shows up to that much later                           |
-| One version of a document                 | 7 days; a new publish has an address of its own | nothing to do for the document itself                                                    |
-| Its `links`, `references` and `assets`    | with that version                               | a change to one of **them** shows once this document is published again, or after 7 days |
-| `404`: no such document, or not published | 10 minutes                                      | a page opened before its first publish can stay missing that long                        |
+| Answer                                                                 | Kept for                                   | So                                                                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Which version is current                                               | 60 seconds, or the token's Cache TTL       | a publish, or in a preview a save, shows up to that much later                                        |
+| One version of a document, with its `links`, `references` and `assets` | 7 days; a change has an address of its own | nothing to do: a change to the document, or to one it links to, references or shows, is a new version |
+| `404`: no such document, or not published                              | 10 minutes                                 | a page opened before its first publish can stay missing that long                                     |
+
+All documents of a space share one version for published content and one for drafts, so after a publish each page is asked for once more.
+**Before Localess 5.3.0** each document had its own: a change to a linked or referenced document or to an asset showed only once the page's
+own document was published again, or after 7 days.
 
 This adds to `cacheTTL`. Set a token's Cache TTL, in seconds, in Localess, in your space's Settings → Access Tokens; `0` makes every request
 ask again. Give a preview deployment behind a CDN a token of its own with Cache TTL `0`: `cacheTTL: false` turns off the client's cache

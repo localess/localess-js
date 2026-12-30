@@ -151,7 +151,7 @@ React Router follows no links, so what is not in the list is not in the site.
 **Translations in the root's `loader`** stay those of the first page on a client-side navigation, since `ssr: false` does not run the root's
 loader again. Export the `shouldRevalidate` [below](#the-root-route) from `app/root.tsx`.
 
-**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+**Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
 events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
 but comes with every saved draft too.
 

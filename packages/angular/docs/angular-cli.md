@@ -178,7 +178,7 @@ export const serverRoutes: ServerRoute[] = [
 - **Your own 404 page:** the build writes none. Add `{ '**': '404' }` to the list, and in the resolver return `undefined` for the slug `404`
   before it fetches. The build then writes `404/index.html` with what your app shows for a missing page. Have your host answer with that
   file: many look for `404.html`, so copy it there after the build.
-- **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+- **Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
   events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
   page, but comes with every saved draft too.
 - The build fetches published content, with a Preview token too: only `version: 'draft'` puts drafts into the HTML.

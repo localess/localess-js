@@ -11,6 +11,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 > grouped by the version-bump commits already present in history; purely internal commits (CI tweaks, formatting, the Next.js example app
 > under `apps/`) are generally omitted unless they affect consumers.
 
+## [Unreleased]
+
+The version number follows [Localess 5.3.0](https://github.com/localess/localess/releases): there is no 5.2.0 of the SDK. It still works
+with Localess 5.0.0 and later.
+
+### Added
+
+- **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
+  document (Localess 5.2.0 and later). The framework packages export the same type.
+
+### Changed
+
+- **`@localess/cli`: `translation push` refuses a change of more than 99,998 keys before it sends anything**, and says to push the file in
+  parts. Localess 5.3.0 takes at most 100,000 values in one request and answered with an error that did not say what to do.
+
+### Documentation
+
+- **Caching:** since Localess 5.3.0 a page shows a change to a linked or referenced document or an asset about a minute later, no longer
+  after up to 7 days.
+- **Webhooks:** they are in Settings → Webhooks since Localess 5.2.0, and only a Space Admin or an Admin can create them. **Send Again**
+  (5.3.0) sends an event once more, with the same `webhook-id`.
+
 ## [5.1.0] - 2026-12-28
 
 No changes: the packages are the same as 5.0.1. The version number follows [Localess 5.1.0](https://github.com/localess/localess/releases).

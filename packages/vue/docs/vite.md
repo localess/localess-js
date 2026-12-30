@@ -322,7 +322,7 @@ await writeFile(
 - **With [Vue Router](#vue-router-with-a-server)** there is no server to ask, so write each page's JSON next to it:
   `await writeFile(join(folder, '_content.json'), state)`.
 - A document published after the build needs a new build.
-- **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+- **Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
   events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved
   page, but comes with every saved draft too.
 - **For editors**, build the site a second time, with `VITE_LOCALESS_PREVIEW=true`, `LOCALESS_PREVIEW=true` and a Preview token. Edits show

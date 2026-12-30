@@ -62,5 +62,6 @@ const t = await client.getTranslations('en');
   fetch returns: the cache gives every request the same object, so the next visitor would see the change. Copy it first, with
   `structuredClone()`.
 - **A CDN in front of Localess caches too:** a publish takes up to a minute more to show there, or the token's Cache TTL (Settings → Access
-  Tokens; `0` turns it off, for a preview deployment). A linked or referenced document or an asset that changed can stay old for up to 7
-  days, until the page's own document is published again. A server that fetches from Localess directly sees none of this.
+  Tokens; `0` turns it off, for a preview deployment). A linked or referenced document or an asset that changed shows as soon as that too;
+  before Localess 5.3.0 it could stay old there for up to 7 days, until the page's own document was published again. A server that fetches
+  from Localess directly sees none of this.

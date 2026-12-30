@@ -3,8 +3,9 @@
 Localess calls a URL of yours when content or translations change. Use it to clear a cache, or to rebuild a static site. Without one, a
 server-rendered site shows a publish once its caches expire ([caching.md](caching.md)), and a static site after its next build.
 
-Create webhooks in Localess, in your space's Developers → Webhooks (the developer or admin role is needed): a URL, the events, optional
-request headers, and **Sign deliveries** when the receiver is your own code.
+Create webhooks in Localess, in your space's Settings → Webhooks (only a Space Admin or an Admin can; before Localess 5.2.0, a developer or
+an admin, in Developers → Webhooks): a URL, the events, optional request headers, and **Sign deliveries** when the receiver is your own
+code.
 
 | Your site                                               | Point the webhook at                                                                                           |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -57,7 +58,7 @@ export function isLocalessWebhook(headers: Headers, body: string, secret: string
   if (key.length === 0) throw new Error('The webhook secret is empty');
 
   const timestamp = headers.get('webhook-timestamp');
-  if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) < 300)) return false; // an old delivery, sent again
+  if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) < 300)) return false; // an old request, replayed
 
   const signed = `${headers.get('webhook-id')}.${timestamp}.${body}`;
   const expected = Buffer.from('v1,' + createHmac('sha256', key).update(signed).digest('base64'));
@@ -89,8 +90,11 @@ export async function POST(request: Request) {
 
 ## What to expect of a delivery
 
-- **It is sent once.** There is no retry when your endpoint fails or takes longer than 30 seconds, so keep an expiry as well, such as
-  `revalidate: 3600`. The webhook's page in Localess lists each delivery with the answer it got.
+- **It is sent once.** Localess does not retry by itself when your endpoint fails or takes longer than 30 seconds, so keep an expiry as
+  well, such as `revalidate: 3600`. The webhook's page in Localess lists each delivery with the answer it got.
+- **Send Again** (Localess 5.3.0 and later), in a delivery on that page, sends its event once more, also one that succeeded: with the same
+  `webhook-id`, and a new `webhook-timestamp` and signature, so the check above accepts it. A receiver that must not handle an event twice
+  keeps the ids it has handled.
 - **The URL** is `https`, on the standard port and a public host. A redirect is not followed: use the final address. A Localess started with
   `LOCALESS_WEBHOOK_ALLOW_INTERNAL=true`, for development only, also calls `http://localhost`.
 - **With a CDN in front of Localess**, the CDN can still answer with the version before for a minute after the call, and your site would

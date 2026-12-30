@@ -132,7 +132,7 @@ When `next` has no `tags` of its own, the client tags each request:
 the same way. Revalidate the space tag: a page also shows other documents, through `references` and `links`, so refreshing only the
 published document's own slug leaves those pages stale.
 
-In Localess, in your space's Developers → Webhooks, add a webhook with the URL of this route, `https://example.com/api/revalidate`, and the
+In Localess, in your space's Settings → Webhooks, add a webhook with the URL of this route, `https://example.com/api/revalidate`, and the
 events `content.published`, `content.unpublished`, `content.changed` (it covers a deleted or moved page) and `translation.published`. Turn
 on **Sign deliveries**, and keep the secret it shows once, `whsec_…`, in `LOCALESS_WEBHOOK_SECRET`:
 
@@ -322,7 +322,7 @@ A static export is fixed at build time: editors see the content of the last buil
 the site twice: the public export with sync off, and a preview export for the editor with `NEXT_PUBLIC_LOCALESS_PREVIEW=true` and a client
 with a Preview token and `version: 'draft'`, and rebuild the preview on publish.
 
-**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+**Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
 events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
 but comes with every saved draft too.
 
