@@ -417,15 +417,30 @@ describe('@localess/client against the mock Localess API', () => {
   });
 
   describe('the cv redirect', () => {
+    /** One for every published document: the latest publish of the space. */
+    const publishedVersion = Math.max(...space.documents.flatMap(it => (it.publishedAt ? [Date.parse(it.publishedAt)] : [])));
+
     it('redirects a request without the current cv to the same one with it, which the client follows', async () => {
       await client().getContentBySlug('home', { locale: 'de', resolveLink: true });
       assert.deepEqual(
         server.requests.map(request => request.status),
         [302, 200]
       );
-      assert.equal(server.requests[1].query.cv, String(Date.parse(home.publishedAt!)));
+      assert.equal(server.requests[1].query.cv, String(publishedVersion));
       assert.equal(server.requests[1].query.locale, 'de');
       assert.equal(server.requests[1].query.resolveLink, 'true');
+    });
+
+    it('has one cv for all published documents, and one for the drafts', async () => {
+      const cvOf = async (slug: string, version?: 'draft') => {
+        server.clearRequests();
+        await client(version && 'preview').getContentBySlug(slug, { version });
+        return server.requests[1].query.cv;
+      };
+      assert.equal(await cvOf('blog/hello-world'), String(publishedVersion));
+      const draft = await cvOf('home', 'draft');
+      assert.equal(await cvOf('blog/hello-world', 'draft'), draft);
+      assert.ok(Number(draft) >= publishedVersion);
     });
 
     it("names the query in the platform's order", async () => {
@@ -435,7 +450,7 @@ describe('@localess/client against the mock Localess API', () => {
 
       assert.equal(
         await location(`/contents/slugs/home?resolveAsset&token=${token}&locale=fr`),
-        `${base}/contents/slugs/home?cv=${Date.parse(home.publishedAt!)}&locale=fr&token=${token}&resolveAsset=true`
+        `${base}/contents/slugs/home?cv=${publishedVersion}&locale=fr&token=${token}&resolveAsset=true`
       );
       assert.match((await location(`/links?kind=folder&token=${token}`)) ?? '', new RegExp(`/links\\?cv=\\d+&kind=folder&token=${token}$`));
       assert.match((await location(`/translations/de?token=${token}`)) ?? '', new RegExp(`/translations/de\\?cv=\\d+&token=${token}$`));

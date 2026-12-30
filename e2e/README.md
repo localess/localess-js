@@ -80,8 +80,9 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 - **Query flags.** `resolveLink`, `resolveReference`, `resolveAsset` and `excludeChildren` are off when absent or `false`, on when bare or
   `true`; any other value is a `400` naming the flag. `kind` must be `document` or `folder`. `excludeChildren` without `parentSlug` lists
   the root level only.
-- **The `cv` redirect.** Content, links and translations answer a request without `cv` with a `302` to the same URL with `cv` (the time the
-  version was built) and the query in the platform's order; the SDK's `fetch` follows it, so a read makes two requests.
+- **The `cv` redirect.** Content, links and translations answer a request without `cv` with a `302` to the same URL with `cv` (the time of
+  the latest change: one for all documents of the space, one for the links list, one for the translations, each for published and draft) and
+  the query in the platform's order; the SDK's `fetch` follows it, so a read makes two requests.
 - **Locales.** `en` (the default), `de`, `ro`, `ru`, `fr` and `es`. An unknown locale, or one a document lacks, gets the default locale's
   data; the answer's `locale` and `Content-Language` header name the locale asked for.
 - **Resolving.** `resolveLink`, `resolveReference` and `resolveAsset` fill `links`, `references` and `assets` from the ids in the document's
@@ -110,6 +111,9 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 `planSchemaPush`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as the sync script;
 `node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails when a checkout
 next to this repository holds newer rules.
+
+A body of more than 100,000 values (every text, number, list and object in it counts as one) is a `413` before the token is checked, as in
+Localess 5.3.0.
 
 Writes change the running mock, never the fixtures: a pull reads a push back, and new translations are in the CDN's drafts at once, but not
 in what is published, as in Localess. `reset()` and `POST /__e2e/reset` undo them. The API sends no CORS headers, so no web page can call

@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// c82fa7101bdbcbdcc3705647be7ae44e707d1c6972855913ae268d1387e1a963
+// c3fd6b550da21a13505f6b6d59edd92201053c607ffd436cc8549d3f7a47499e
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
@@ -11,7 +11,7 @@ var SchemaType = /* @__PURE__ */ function(SchemaType) {
 	return SchemaType;
 }({});
 /**
-* A schema's name (the App API, the push, the `.localess.zip` import and the web dialog check the same rule): a letter
+* A schema's name (the App API, the push and the web dialog check the same rule): a letter
 * first, then letters, digits, `-`, `_` and `.`, a letter or digit last; 2 to {@link SCHEMA_NAME_MAX_LENGTH} characters;
 * and taking a type name ({@link schemaTypeName}) that no other schema of the space takes, in any case, and that does
 * not start with {@link RESERVED_SCHEMA_PREFIX}.
@@ -144,8 +144,8 @@ var SCHEMA_PREVIEW_FIELD_KINDS = [
 var FIELD_NAME_PATTERN = /^[a-z]+[a-zA-Z0-9_]*[a-zA-Z0-9]+$/;
 var RESERVED_FIELD_NAMES = ["_id", "_schema"];
 /**
-* A schema's name, one rule for every way one is made (App API create and rename, the push, the `.localess.zip`
-* import): an export always imports again. `SCHEMA_NAME_PATTERN` (`schema.model.ts`) says what it is.
+* A schema's name, one rule for every way one is made (App API create and rename, the push): what a pull reads
+* always pushes again. `SCHEMA_NAME_PATTERN` (`schema.model.ts`) says what it is.
 */
 var zSchemaName = z.string().min(2).max(50).regex(SCHEMA_NAME_PATTERN, "Schema names start with a letter, then letters, digits, -, _ and ., and end with a letter or digit").refine((name) => !isReservedSchemaName(name), { message: `Schema names starting with ${RESERVED_SCHEMA_PREFIX} are reserved` });
 var schemaTypeSchema = z.enum(SchemaType);
@@ -381,7 +381,12 @@ z.strictObject({
 	addEnumValueIssues(ctx, update.values, ["values"]);
 });
 z.strictObject({ name: zSchemaName });
-z.stringbool({
+// packages/shared/src/models/common.zod.ts
+/**
+* A boolean sent as text (a query parameter, an environment variable): exactly `true` or `false`, lowercase; anything
+* else is refused. Not `z.coerce.boolean()`, which reads `"false"` as `true` (any non-empty string is).
+*/
+var zBoolean = z.stringbool({
 	truthy: ["true"],
 	falsy: ["false"],
 	case: "sensitive"
@@ -448,19 +453,13 @@ var TRANSLATION_STATUSES = [
 ];
 /** A key's status in one locale (`?locale=`): a non-blank value, or none. */
 var LOCALE_STATUSES = ["translated", "untranslated"];
+// packages/shared/src/models/translation-file.ts
+/** The two shapes of a translation file: `{ "nav.home": "Home" }`, or `{ "nav": { "home": "Home" } }`. Keys are stored flat. */
+var TRANSLATION_FILE_FORMATS = ["flat", "nested"];
 // packages/shared/src/models/translation.zod.ts
 /** A key a translation is created with or renamed to (`isTranslationKey`). */
 var zTranslationKey = z.string().refine(isTranslationKey, { message: "Must start with a letter, end with a letter or digit, and use only letters, digits, -, _ and . (at most 150)" });
 var zTranslationValue = z.string().max(TRANSLATION_VALUE_MAX_LENGTH);
-/** One entry of an export file (`zTranslationFile`): the key as `id`. */
-var zTranslationFileEntry = z.object({
-	id: z.string(),
-	locales: z.record(z.string(), zTranslationValue),
-	labels: z.array(z.string()).optional(),
-	description: z.string().optional()
-});
-z.array(zTranslationFileEntry);
-z.record(z.string(), zTranslationValue);
 var zTranslationActionValues = z.record(z.string(), zTranslationValue.min(1));
 /** `POST /api/management/v1/spaces/:spaceId/translations/:locale/create`: new keys, with this locale's value. */
 var zTranslationValuesCreate = z.object({ values: zTranslationActionValues });
@@ -480,6 +479,23 @@ z.strictObject({
 	description: zDescription.optional()
 });
 z.strictObject({ value: zTranslationValue });
+z.strictObject({
+	sourceLocale: z.string().min(1).max(64),
+	targetLocale: z.string().min(1).max(64),
+	overwrite: z.boolean().default(false),
+	after: z.uuid().optional()
+}).refine((it) => it.sourceLocale !== it.targetLocale, {
+	path: ["targetLocale"],
+	message: "Choose another locale than the source"
+});
+z.object({
+	format: z.enum(TRANSLATION_FILE_FORMATS).default("flat"),
+	missing: zBoolean.default(false)
+});
+z.strictObject({
+	locale: z.string().min(1).max(64),
+	values: zTranslationActionValues
+}).extend({ replace: z.boolean() });
 z.strictObject({ key: zTranslationKey });
 /**
 * What both views of the Translations page filter by, the same on the list and the tree: `search` (the key, or the value

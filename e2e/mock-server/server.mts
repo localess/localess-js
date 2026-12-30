@@ -311,9 +311,17 @@ class MockSpace {
     );
   }
 
-  /** The `cv` of a document: its publish, or its last edit for a draft. */
-  documentBuiltAt(document: FixtureDocument, version: Version): number {
-    return time(version === 'published' && document.publishedAt ? document.publishedAt : document.updatedAt);
+  /**
+   * The `cv` every document of the space answers to in `version`: the latest publish, or for drafts the latest edit or publish.
+   * One for all, as an answer can hold other documents (`links`, `references`).
+   */
+  documentsChangedAt(version: Version): number {
+    return Math.max(
+      ...this.space.documents.flatMap(({ publishedAt, updatedAt }) => [
+        ...(publishedAt ? [time(publishedAt)] : []),
+        ...(version === 'draft' ? [time(updatedAt)] : []),
+      ])
+    );
   }
 
   /** The `302` to the same request with the current `cv`, when it lacks it or has an old one. */
@@ -358,7 +366,7 @@ class MockSpace {
       return apiError(404, 'NOT_FOUND', 'Content not found', version === 'draft' ? NO_DOCUMENT : NOT_PUBLISHED);
     }
     const locale = this.localeFor(query.get('locale'));
-    const current = this.documentBuiltAt(document, version);
+    const current = this.documentsChangedAt(version);
     const redirect = this.redirect(query, current, () => {
       let url = `${path}?cv=${current}`;
       if (query.has('locale')) url += `&locale=${encodeURIComponent(query.get('locale') ?? '')}`;
@@ -520,6 +528,18 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
+/** The most values one body may hold: every text, number, list and object in it counts as one. */
+const REQUEST_MAX_VALUES = 100_000;
+
+function countValues(value: unknown): number {
+  if (typeof value !== 'object' || value === null) return 1;
+  return Object.values(value).reduce<number>((count, child) => count + countValues(child), 1);
+}
+
+/** The platform's answer to a body of too many values: before the token is checked, and not in the API's error shape. */
+const tooManyValues = (): Reply =>
+  json(413, { message: 'The request holds more than 100,000 values', error: 'Payload Too Large', statusCode: 413 });
+
 /** Whether `request` comes from a `@localess/cli` below `minimum`, compared by `major.minor.patch`. Any other client is served. */
 function isCliOlderThan(minimum: string | undefined, request: IncomingMessage): minimum is string {
   const version = request.headers['x-localess-agent-version'];
@@ -658,8 +678,12 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       await new Promise(resolve => setTimeout(resolve, fault.delayMs));
       if (response.destroyed) return;
     }
-    if (management && isCliOlderThan(minimumCliVersion, request)) return sendReply(upgradeCli(minimumCliVersion));
-    if (management) return sendReply(mock.management.handle(method, segments, request.headers.authorization, await readJson(request)));
+    if (management) {
+      const body = await readJson(request);
+      if (countValues(body) > REQUEST_MAX_VALUES) return sendReply(tooManyValues());
+      if (isCliOlderThan(minimumCliVersion, request)) return sendReply(upgradeCli(minimumCliVersion));
+      return sendReply(mock.management.handle(method, segments, request.headers.authorization, body));
+    }
     const reply = mock.handle(`http://${request.headers.host ?? 'localhost'}`, segments, url.searchParams);
     if ('bytes' in reply) return send(reply.status, reply.headers, reply.bytes);
     return sendReply(reply);

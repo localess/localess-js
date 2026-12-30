@@ -334,6 +334,22 @@ describe('mock server', () => {
       assert.match(details.issues[0].message, /^Field kind must be one of: /);
     });
 
+    it('refuses a body of more than 100,000 values before it checks the token', async () => {
+      const push = (keys: number) => {
+        const values = Object.fromEntries(Array.from({ length: keys }, (_, i) => [`k${i}`, 'x']));
+        return management('/translations/en/create', { method: 'POST', body: JSON.stringify({ values }), headers: { authorization: '' } });
+      };
+      // The body and its `values` count too.
+      assert.equal((await push(99_998)).status, 401);
+      const refused = await push(99_999);
+      assert.equal(refused.status, 413);
+      assert.deepEqual(await refused.json(), {
+        message: 'The request holds more than 100,000 values',
+        error: 'Payload Too Large',
+        statusCode: 413,
+      });
+    });
+
     it('keeps its writes until a reset, and never changes the fixtures', async () => {
       const count = async () => ((await (await management('/schemas')).json()) as unknown[]).length;
       const push = () => management('/schemas', { method: 'POST', body: JSON.stringify({ schemas: [{ id: 'quote', type: 'node' }] }) });
