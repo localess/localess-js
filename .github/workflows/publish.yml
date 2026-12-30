@@ -3,7 +3,7 @@ name: Publish to npm
 on:
   push:
     branches: [main, dev]
-  # By hand, on `dev`: publishes a snapshot also when no package changed.
+  # By hand, on `dev`: publishes a snapshot also when no package changed. On `main`: only deprecates the old test versions.
   workflow_dispatch:
 permissions:
   id-token: write
@@ -160,6 +160,36 @@ jobs:
             --title "$TAG" \
             --notes-file release-notes.md \
             --generate-notes
+        shell: bash
+
+  # Marks the test versions of this release and of earlier ones (`5.1.0-dev.…`) as deprecated. A job of its own: when it
+  # fails, the release is out already, and this job alone can run again. Trusted publishing covers `npm publish`, not
+  # `npm deprecate`, so it needs a token: a granular one, "Read and write (stage only)", which can't publish directly.
+  deprecate-test-versions:
+    needs: publish
+    if: ${{ !cancelled() && github.ref_name == 'main' && (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Deprecate the old test versions on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_DEPRECATE_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::notice title=Test versions not deprecated::The secret NPM_DEPRECATE_TOKEN is not set. By hand: node scripts/deprecate-prereleases.mjs --run"
+            exit 0
+          fi
+          node scripts/deprecate-prereleases.mjs --run --release "$(node -p "require('./package.json').version")"
         shell: bash
 
   publish-snapshot:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { deprecationPlan } from './deprecate-prereleases.mjs';
+import { deprecationPlan, readReleased } from './deprecate-prereleases.mjs';
 
 function packument(versions, tags) {
   return { versions: Object.fromEntries(versions.map(version => [version, {}])), 'dist-tags': tags };
@@ -34,5 +34,33 @@ describe('deprecationPlan', () => {
 
   it('refuses a latest that is a test version', () => {
     assert.throws(() => deprecationPlan(packument(['5.0.0-dev.1'], { latest: '5.0.0-dev.1' })), /latest is a test version/);
+  });
+});
+
+describe('readReleased', () => {
+  /** Answers with each `latest` in turn, and counts the pauses. */
+  function npmShowing(...latest) {
+    const answers = latest.map(version => packument([version], { latest: version }));
+    const seen = { pauses: 0 };
+    return { seen, read: async () => answers.shift(), pause: async () => seen.pauses++ };
+  }
+
+  it('waits until npm shows the release as latest', async () => {
+    const { seen, read, pause } = npmShowing('5.0.1', '5.0.1', '5.1.0');
+    assert.equal((await readReleased(read, '5.1.0', { pause }))['dist-tags'].latest, '5.1.0');
+    assert.equal(seen.pauses, 2);
+  });
+
+  it('takes a later release, and any without one to wait for', async () => {
+    for (const expected of ['5.1.0', undefined]) {
+      const { seen, read, pause } = npmShowing('5.10.0');
+      assert.equal((await readReleased(read, expected, { pause }))['dist-tags'].latest, '5.10.0');
+      assert.equal(seen.pauses, 0);
+    }
+  });
+
+  it('gives up after the last attempt', async () => {
+    const { read, pause } = npmShowing('5.0.1', '5.0.1');
+    await assert.rejects(readReleased(read, '5.1.0', { attempts: 2, pause }), /still shows 5\.0\.1 as latest, not 5\.1\.0/);
   });
 });
