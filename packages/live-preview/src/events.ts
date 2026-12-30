@@ -17,9 +17,10 @@ export type EventToApp =
   | ({ type: 'change'; documentId: string } & LiveEdit)
   /**
    * The editor opened a schema block in its form. `root` is `true` when it went back to the
-   * document root, which the sync script treats as clearing the selection.
+   * document root, which the sync script treats as clearing the selection. `readOnly` is `true` when the
+   * user can't change the document (Localess 5.2.0 and later).
    */
-  | { type: 'enterSchema'; id: string; schema: string; field?: string; root?: boolean }
+  | { type: 'enterSchema'; id: string; schema: string; field?: string; root?: boolean; readOnly?: boolean }
   | { type: 'hoverSchema'; id: string; schema: string; field?: string };
 
 export type EventCallback = (event: EventToApp) => void;

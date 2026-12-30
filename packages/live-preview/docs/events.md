@@ -3,15 +3,15 @@
 The Visual Editor sends events to the previewed page through the sync script. Subscribe with the controller's `on`, `onChange` and
 `onDocument` (`docs/sync.md`), or with `window.localess` directly.
 
-| Event                          | Carries                       | When                                                                                      |
-| ------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `input`                        | `documentId` and a `LiveEdit` | a field's value changes: the author types, or picks a link, a reference or an asset       |
-| `change`                       | `documentId` and a `LiveEdit` | a block is added, removed, duplicated or moved; also the editor's state when it connects  |
-| `save`, `publish`, `unpublish` | `documentId`                  | the document is saved, published, unpublished                                             |
-| `enterSchema`                  | `id`, `schema`, `root?`       | the editor opens a block in its form; `root: true` when it goes back to the document root |
-| `hoverSchema`                  | `id`, `schema`, `field?`      | the cursor is over a block, or one of its fields, in the editor's form                    |
-| `leaveSchema`                  |                               | the cursor leaves a block                                                                 |
-| `pong`                         |                               | the editor answered the sync script, once per page load                                   |
+| Event                          | Carries                              | When                                                                                                                                                 |
+| ------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                        | `documentId` and a `LiveEdit`        | a field's value changes: the author types, or picks a link, a reference or an asset                                                                  |
+| `change`                       | `documentId` and a `LiveEdit`        | a block is added, removed, duplicated or moved; also the editor's state when it connects                                                             |
+| `save`, `publish`, `unpublish` | `documentId`                         | the document is saved, published, unpublished                                                                                                        |
+| `enterSchema`                  | `id`, `schema`, `root?`, `readOnly?` | the editor opens a block in its form; `root: true` when it goes back to the document root; `readOnly: true` when the user can only view the document |
+| `hoverSchema`                  | `id`, `schema`, `field?`             | the cursor is over a block, or one of its fields, in the editor's form                                                                               |
+| `leaveSchema`                  |                                      | the cursor leaves a block                                                                                                                            |
+| `pong`                         |                                      | the editor answered the sync script, once per page load                                                                                              |
 
 `documentId` is the `id` of the `Content` the API returned (not the `_id` of a block). `data` is the whole edited `data` of that document,
 typed `any`: cast it to your generated type. The rest of the `LiveEdit` is `links`, `references` and `assets`: what that `data` points to
