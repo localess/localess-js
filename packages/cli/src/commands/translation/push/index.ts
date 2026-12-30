@@ -17,6 +17,7 @@ import {
   isTranslationKey,
   keysWithoutValue,
   MAX_REQUEST_BYTES,
+  MAX_REQUEST_KEYS,
   parentKeys,
   planPush,
   requestBytes,
@@ -193,6 +194,13 @@ export const translationPushCommand = new Command('push')
 
       if (plan.length === 0) {
         console.log(chalk.dim(`No translations to ${verb} for locale "${locale}".`));
+        return;
+      }
+      if (plan.length > MAX_REQUEST_KEYS) {
+        console.error(
+          `The change has ${plan.length} keys; Localess takes at most ${MAX_REQUEST_KEYS} in one request. Push the file in parts (several files, one push each).`
+        );
+        process.exit(1);
         return;
       }
       const planned: Translations = Object.fromEntries(plan.map(key => [key, translationValues[key]]));

@@ -433,6 +433,28 @@ describe('translationPushCommand', () => {
     expectNoWrite(client);
   });
 
+  it.each([
+    [99_998, false],
+    [99_999, true],
+  ])('with %i new keys, refuses more than one request can hold: %s', async (count, refused) => {
+    loggedIn();
+    file(Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, 'x'])));
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    exits();
+
+    if (refused) {
+      await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('The change has 99999 keys; Localess takes at most 99998'));
+      expectNoWrite(client);
+    } else {
+      await push(['en', '-p', 'en.json']);
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(client.createTranslationKeys).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('names a "__proto__" key of a nested file as an invalid new key', async () => {
     loggedIn();
     vi.mocked(readFile).mockResolvedValue('{"__proto__":"x","b":{"new":"New"}}');
