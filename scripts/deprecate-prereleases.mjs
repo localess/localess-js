@@ -93,6 +93,21 @@ export async function readReleased(read, expected, { attempts = 20, pause = () =
   }
 }
 
+/**
+ * The `spawnSync` arguments that start npm. On Windows npm is `npm.cmd`, which only a shell can start:
+ * there every argument is quoted, because a range holds `<`, `>` and `|`.
+ *
+ * @param {string[]} args
+ * @param {string} [platform]
+ * @returns {[string, string[], import('node:child_process').SpawnSyncOptions]}
+ */
+export function npmCommand(args, platform = process.platform) {
+  if (platform !== 'win32') return ['npm', args, { stdio: 'inherit' }];
+  const unsafe = args.find(arg => /["%\r\n]/.test(arg));
+  if (unsafe !== undefined) throw new Error(`Cannot pass this to npm on Windows: ${unsafe}`);
+  return [['npm', ...args.map(arg => `"${arg}"`)].join(' '), [], { stdio: 'inherit', shell: true }];
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 function options() {
@@ -113,7 +128,9 @@ async function readPackument(name) {
 }
 
 function npm(...args) {
-  if (spawnSync('npm', args, { stdio: 'inherit' }).status !== 0) throw new Error(`npm ${args[0]} failed for ${args.at(-2)}`);
+  const { status, error } = spawnSync(...npmCommand(args));
+  if (error) throw new Error(`npm could not be started: ${error.message}`);
+  if (status !== 0) throw new Error(`npm ${args[0]} failed for ${args.at(-2)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -138,6 +155,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(run ? '\nDone.\n' : '\nNothing was changed. Run it again with --run to do this.\n');
   } catch (error) {
     console.error(`\n${error.message}\n`);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }

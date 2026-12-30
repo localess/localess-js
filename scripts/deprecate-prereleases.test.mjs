@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { deprecationPlan, readReleased } from './deprecate-prereleases.mjs';
+import { deprecationPlan, npmCommand, readReleased } from './deprecate-prereleases.mjs';
 
 function packument(versions, tags) {
   return { versions: Object.fromEntries(versions.map(version => [version, {}])), 'dist-tags': tags };
@@ -34,6 +34,26 @@ describe('deprecationPlan', () => {
 
   it('refuses a latest that is a test version', () => {
     assert.throws(() => deprecationPlan(packument(['5.0.0-dev.1'], { latest: '5.0.0-dev.1' })), /latest is a test version/);
+  });
+});
+
+describe('npmCommand', () => {
+  const args = ['deprecate', '@localess/react@>=4.1.0-0 <4.1.0 || >=5.0.0-0 <5.0.0', 'Test version. Use 5.0.0 or later.'];
+
+  it('starts npm directly, without a shell, outside Windows', () => {
+    assert.deepEqual(npmCommand(args, 'linux'), ['npm', args, { stdio: 'inherit' }]);
+  });
+
+  it('starts npm in a shell on Windows, with every argument quoted', () => {
+    assert.deepEqual(npmCommand(args, 'win32'), [
+      'npm "deprecate" "@localess/react@>=4.1.0-0 <4.1.0 || >=5.0.0-0 <5.0.0" "Test version. Use 5.0.0 or later."',
+      [],
+      { stdio: 'inherit', shell: true },
+    ]);
+  });
+
+  it('refuses what a Windows shell would read as more than text', () => {
+    for (const arg of ['a" & calc', '%PATH%', 'a\nb']) assert.throws(() => npmCommand([arg], 'win32'), /Cannot pass this to npm/);
   });
 });
 
