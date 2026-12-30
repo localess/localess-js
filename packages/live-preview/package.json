@@ -1,6 +1,6 @@
 {
   "name": "@localess/live-preview",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "Framework-neutral Visual Editor bridge for Localess — sync script loading, editable attributes, and editor events.",
   "keywords": [
     "localess",

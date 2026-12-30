@@ -1,6 +1,6 @@
 {
   "name": "@localess/svelte",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "Svelte 5 and SvelteKit integration for the Localess headless CMS: components, stores, Vite plugin, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",

@@ -1,6 +1,6 @@
 {
   "name": "@localess/react",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "React integration for the Localess headless CMS, including Next.js, React Router and TanStack Start: component mapping, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
