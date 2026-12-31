@@ -172,6 +172,11 @@ Requirements: Node.js >= 24.0.0, npm >= 10.
   `dependencies` or `devDependencies` (checked by `scripts/shared-tools.test.mjs`). Playgrounds list their own, as a user's app would. The
   root also lists `cookie` 2: SvelteKit 3 and Astro leave it external in their server builds, which then load the copy at the repo root,
   where Express would otherwise put `cookie` 0.7.
+- **Package Audit** (`build.yml`) fails a pull request on a high or critical vulnerability in what users install
+  (`node scripts/audit-shipped.mjs`), and only warns about the playgrounds, build and test packages (`npm audit`). Two `overrides` in the
+  root `package.json` are there for it: `tar` 8 for `@mapbox/node-pre-gyp` (Nitro) and `css-select` 7 with `css-what` 8 for `svgo` (Astro,
+  cssnano). Drop each when a release asks for them itself. npm keeps a locked version that an override no longer allows: check with
+  `npm ls`.
 - `@localess/model`, `@localess/client`, `@localess/richtext`, `@localess/live-preview`, `@localess/schema`, `@localess/react`,
   `@localess/vue`, `@localess/astro`, `@localess/cli` build with **Vite in library mode** (`vite.config.mts`). Entry point `src/index.ts` →
   `dist/`. `@localess/svelte` builds with **`svelte-package`** (ESM-only), gated by `svelte-check`. `@localess/nuxt` builds with

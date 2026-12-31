@@ -113,6 +113,13 @@
     },
     "eslint-plugin-react": {
       "eslint": "$eslint"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.2.1"
+    },
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
     }
   }
 }

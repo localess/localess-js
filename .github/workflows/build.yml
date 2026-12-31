@@ -6,6 +6,30 @@ on:
   pull_request:
     branches: [ main, dev ]
 jobs:
+  audit:
+    name: Package Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+
+      # Neither step installs anything. The first fails on a high or critical vulnerability, the second only warns.
+      - name: What users install
+        run: node scripts/audit-shipped.mjs
+      - name: Playgrounds, build and test packages
+        run:
+          npm audit --audit-level=high || echo "::warning::A playground, build or test package has a known vulnerability (high or
+          critical), or the audit service gave no answer, see the log of this step."
+
   build:
     runs-on: ubuntu-latest
 
