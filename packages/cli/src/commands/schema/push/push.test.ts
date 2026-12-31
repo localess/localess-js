@@ -1,6 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -32,7 +33,9 @@ const okResponse = {
 };
 
 describe('schema push', () => {
+  const terminal = process.stdin.isTTY;
   beforeEach(() => {
+    process.stdin.isTTY = true;
     vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -42,7 +45,10 @@ describe('schema push', () => {
     confirm.mockReset().mockResolvedValue(false);
     pushSchemas.mockReset().mockResolvedValue(okResponse);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    process.stdin.isTTY = terminal;
+    vi.restoreAllMocks();
+  });
 
   const logs = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
   const errors = () => vi.mocked(console.error).mock.calls.map(call => call.join(' '));
@@ -143,7 +149,9 @@ describe('schema push', () => {
       expect(text).toContain('Content will disappear from your website');
       expect(text).toContain('Button.old is deleted or renamed: 7 documents (a, b, c, d, e, and 2 more)');
       expect(text).toContain('Button.body changes its kind, which can not take the content: 1 document (home)');
-      expect(text).toContain('Button.title is no longer translatable, its translations go: 1 document (home)');
+      expect(text).toContain(
+        'Button.title is no longer translatable, its translations go (from a draft too, at its next save): 1 document (home)'
+      );
       expect(text).toContain('Button.color takes its options from another enum, without the chosen ones: 1 document (home)');
       expect(text).toContain('Colors no longer has the value "red": 1 document (home)');
       expect(text).toContain('Button.later: something-new: 1 document (home)');
@@ -192,13 +200,60 @@ describe('schema push', () => {
       expect(warnings().join('\n')).not.toContain('deprecated: true');
     });
 
-    it('stops when the prompt gets no answer, as in a pipeline', async () => {
-      confirm.mockRejectedValue(Object.assign(new Error('closed'), { name: 'ExitPromptError' }));
+    it('stops at once without a terminal, as in a pipeline, and does not ask', async () => {
+      process.stdin.isTTY = false;
       await run();
-      expect(errors()[0]).toBe(notAccepted);
-      expect(errors()[1]).toContain('the prompt got no answer');
+      expect(errors()).toEqual([notAccepted]);
+      expect(logs()).not.toContain('Aborted.');
+      expect(confirm).not.toHaveBeenCalled();
       expect(pushSchemas).not.toHaveBeenCalled();
-      expect(process.exit).toHaveBeenCalledWith(1);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it.each([
+      [['kind-mismatch'], 'leaves values that no longer fit their field'],
+      [['translations-restored'], 'brings old translations back to your website'],
+      [
+        ['kind-mismatch', 'translations-restored'],
+        'brings old translations back to your website and leaves values that no longer fit their field',
+      ],
+      [['kind-mismatch', 'field-removed'], 'takes content off your website'],
+    ])('names what it does when it stops: %j', async (reasons, does) => {
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: reasons.map(reason => ({ reason, field: 'old', documents: home })) }]);
+      await run('--dry-run');
+      expect(errors()).toEqual([`The push ${does}: run it in a terminal to confirm, or with --accept-data-loss.`]);
+    });
+
+    it('says apart that old translations come back', async () => {
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: [{ reason: 'translations-restored', field: 'old', documents: home }] }]);
+      await run();
+      const text = warnings().join('\n');
+      expect(text).toMatch(/Old translations will come back to your website.*\n.*Button\.old is translatable again: 1 document \(home\)/);
+      expect(text).not.toContain('disappear');
+      expect(text).not.toContain('deprecated: true');
+    });
+
+    it('warns that it takes off a `deprecated` the code does not have, not of what it deletes', async () => {
+      const gone = { deprecated: true };
+      const values = [{ name: 'Red', value: 'red', ...gone }];
+      getPushLosses.mockResolvedValue([]);
+      getSchemas.mockResolvedValue([
+        {
+          id: 'Button',
+          type: 'node',
+          ...gone,
+          fields: [
+            { name: 'label', kind: 'text', ...gone },
+            { name: 'old', kind: 'text', ...gone },
+          ],
+        },
+        { id: 'Colors', type: 'enum', values },
+      ]);
+      await run();
+      expect(warnings()).toContain(
+        'The push takes `deprecated` off Button, Button.label. Marked in the app? Then add it to your code first.'
+      );
+      expect(pushSchemas).toHaveBeenCalledTimes(1);
     });
 
     it('says only that it is aborted on Ctrl+C', async () => {

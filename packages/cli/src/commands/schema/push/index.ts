@@ -1,8 +1,8 @@
 import process from 'node:process';
 
-import { confirm } from '@inquirer/prompts';
 import { Command } from 'commander';
 
+import { ask } from '../../../ask';
 import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { printDiffReport } from '../../../diff-report';
@@ -14,15 +14,13 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { describeSchemaChange, diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from './check';
-import { deprecatedParts, printPushLosses } from './losses';
+import { deprecatedNotKept, LOSSES_UNKNOWN, notAccepted, printPushLosses, warnUndeprecated } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
   acceptDataLoss?: boolean;
   all?: boolean;
 };
-
-const NOT_ACCEPTED = 'The push takes content off your website: run it in a terminal to confirm, or with --accept-data-loss.';
 
 export const schemaPushCommand = new Command('push')
   .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
@@ -91,36 +89,33 @@ export const schemaPushCommand = new Command('push')
       }
       const losses = await client.getPushLosses(local);
       if (!losses) {
-        const deprecated = deprecatedParts(local);
-        if (deprecated.length > 0) {
-          console.error(`\`deprecated\` needs Localess 5.4.0 or later: this Localess would drop it from ${deprecated.join(', ')}.`);
+        const dropped = deprecatedNotKept(local);
+        if (dropped) {
+          console.error(dropped);
           console.error('Aborting: update Localess first.');
           process.exit(1);
           return;
         }
-        if (updated > 0) console.warn('This Localess can not say whether the push takes content off your website: 5.4.0 and later can.');
+        if (updated > 0) console.warn(LOSSES_UNKNOWN);
       } else if (losses.length > 0) {
         printPushLosses(losses, remote);
       }
+      warnUndeprecated(local, remote);
       if (options.dryRun) {
         console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
         // As the push itself in a pipeline, which has nobody to ask.
         if (losses?.length && !options.acceptDataLoss) {
-          console.error(NOT_ACCEPTED);
+          console.error(notAccepted(losses));
           process.exit(1);
         }
         return;
       }
       if (losses?.length && options.acceptDataLoss) verbose('confirmation: skipped by --accept-data-loss');
       else if (losses?.length) {
-        const proceed = await confirm({ message: 'Push anyway?', default: false }).catch((error: unknown) => {
-          // Nobody to answer, as in a pipeline; Ctrl+C is an answer.
-          if (error instanceof Error && !error.message.includes('SIGINT')) console.error(NOT_ACCEPTED);
-          throw error;
-        });
-        verbose(`confirmation: ${proceed ? 'yes' : 'no'}`);
+        const proceed = await ask('Push anyway?');
         if (!proceed) {
-          console.log('Aborted.');
+          if (proceed === undefined) console.error(notAccepted(losses));
+          else console.log('Aborted.');
           process.exit(1);
           return;
         }

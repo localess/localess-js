@@ -5,10 +5,8 @@ import type { FixtureAsset } from './mock-server/types.mts';
 /** The platform's image: its newest `dev` build, or another one, such as a release, in `LOCALESS_IMAGE`. */
 export const IMAGE = process.env['LOCALESS_IMAGE'] ?? 'ghcr.io/localess/localess:dev';
 
-const PORT = 4700;
-
-/** The Localess the tests start. Not on `127.0.0.1`, where the sites are: the editor shows sites of other origins only. */
-export const ORIGIN = `http://localhost:${PORT}`;
+/** Not on `127.0.0.1`, where the sites are: the editor shows sites of other origins only. */
+const originAt = (port: number) => `http://localhost:${port}`;
 
 /** The administrator the server creates, who must replace `firstPassword` at the first sign-in. Made up, as the server is thrown away. */
 const ADMIN = { email: 'admin@e2e.localess.test', firstPassword: 'e2e-admin-first-password', password: 'e2e-admin-password' };
@@ -19,19 +17,26 @@ const TEMPLATE = 'contents_fields';
 /** The App API refuses a change without this header, its guard against cross-site requests. */
 const HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
-/** The container {@link RUN_COMMAND} starts. */
-export const CONTAINER = 'localess-e2e';
+/** A Localess to start: the server and its database in one container, removed with its data once stopped. */
+export function localessServer(image: string, container: string, port: number) {
+  const origin = originAt(port);
+  const command = [
+    `docker run --rm --name ${container} -p 127.0.0.1:${port}:3000`,
+    `-e LOCALESS_PUBLIC_URL=${origin}`,
+    `-e LOCALESS_ADMIN_EMAIL=${ADMIN.email}`,
+    `-e LOCALESS_ADMIN_PASSWORD=${ADMIN.firstPassword}`,
+    '-e LOCALESS_LOGIN_RATE_LIMIT=10000',
+    '-e LOCALESS_TEST_TEMPLATES=true',
+    image,
+  ].join(' ');
+  return { image, container, origin, command };
+}
+export type LocalessServer = ReturnType<typeof localessServer>;
 
-/** The command that runs the image: the server and its database in one container, removed with its data once stopped. */
-export const RUN_COMMAND = [
-  `docker run --rm --name ${CONTAINER} -p 127.0.0.1:${PORT}:3000`,
-  `-e LOCALESS_PUBLIC_URL=${ORIGIN}`,
-  `-e LOCALESS_ADMIN_EMAIL=${ADMIN.email}`,
-  `-e LOCALESS_ADMIN_PASSWORD=${ADMIN.firstPassword}`,
-  '-e LOCALESS_LOGIN_RATE_LIMIT=10000',
-  '-e LOCALESS_TEST_TEMPLATES=true',
-  IMAGE,
-].join(' ');
+/** The Localess the tests start, of {@link IMAGE}. */
+export const LOCALESS = localessServer(IMAGE, 'localess-e2e', 4700);
+
+export const { container: CONTAINER, origin: ORIGIN, command: RUN_COMMAND } = LOCALESS;
 
 /** A document or folder of a space, as `GET /links` lists it. */
 export type Item = { id: string; kind: 'document' | 'folder'; name: string; fullSlug: string };
@@ -51,17 +56,19 @@ export type SpaceSchema = { id: string; name: string; type: string; fields?: { n
 /** The App API, the one the editor uses, on a request context that keeps its session. */
 export class AppApi {
   private readonly request: APIRequestContext;
+  private readonly origin: string;
 
-  constructor(request: APIRequestContext) {
+  constructor(request: APIRequestContext, origin: string = ORIGIN) {
     this.request = request;
+    this.origin = origin;
   }
 
   private async post<T>(path: string, data?: object): Promise<T> {
-    return answered<T>(await this.request.post(`${ORIGIN}/api${path}`, { headers: HEADERS, data }));
+    return answered<T>(await this.request.post(`${this.origin}/api${path}`, { headers: HEADERS, data }));
   }
 
   private async put(path: string, data: object): Promise<void> {
-    await answered(await this.request.put(`${ORIGIN}/api${path}`, { headers: HEADERS, data }));
+    await answered(await this.request.put(`${this.origin}/api${path}`, { headers: HEADERS, data }));
   }
 
   /** Signs in for the first time, which asks for a new password. */
@@ -80,7 +87,7 @@ export class AppApi {
    * Management API, which names the version in 5.0.0 too, where no other answer does; 5.0.0 doesn't name the time.
    */
   async version(): Promise<string> {
-    const headers = (await this.request.get(`${ORIGIN}/api/management/v1/spaces/none/schemas`)).headers();
+    const headers = (await this.request.get(`${this.origin}/api/management/v1/spaces/none/schemas`)).headers();
     const built = headers['x-localess-build-time'];
     return `${headers['x-localess-version'] ?? 'of an unknown version'}${built ? `, built ${built}` : ''}`;
   }
@@ -92,7 +99,7 @@ export class AppApi {
     const publicToken = (await token('public')).token;
     const previewToken = (await token('preview')).token;
     const links = await answered<Record<string, Item>>(
-      await this.request.get(`${ORIGIN}/api/cdn/v1/spaces/${id}/links?version=draft&token=${previewToken}`)
+      await this.request.get(`${this.origin}/api/cdn/v1/spaces/${id}/links?version=draft&token=${previewToken}`)
     );
     const items = Object.values(links);
     for (const item of items) {
@@ -102,16 +109,16 @@ export class AppApi {
     return { id, publicToken, previewToken, items };
   }
 
-  /** Creates a space with nothing in it, served in English and German, and answers its id and tokens. */
-  async createEmptySpace(name: string): Promise<{ id: string; publicToken: string; managementToken: string }> {
+  /** Creates a space with nothing in it, served in English and German, and answers where it is and its tokens. */
+  async createEmptySpace(name: string): Promise<{ origin: string; id: string; publicToken: string; managementToken: string }> {
     const { id } = await this.post<{ id: string }>('/app/spaces', { name });
     await this.post(`/app/spaces/${id}/locales`, { localeId: 'de' });
     const token = (type: string) => this.post<{ token: string }>(`/app/spaces/${id}/tokens`, { name: `Token ${type}`, type });
-    return { id, publicToken: (await token('public')).token, managementToken: (await token('management')).token };
+    return { origin: this.origin, id, publicToken: (await token('public')).token, managementToken: (await token('management')).token };
   }
 
   async schemas(spaceId: string): Promise<SpaceSchema[]> {
-    return answered(await this.request.get(`${ORIGIN}/api/app/spaces/${spaceId}/schemas`));
+    return answered(await this.request.get(`${this.origin}/api/app/spaces/${spaceId}/schemas`));
   }
 
   /** Creates a schema as the Schemas page does, and saves `update`, its fields or values, to it. */
@@ -127,7 +134,7 @@ export class AppApi {
   /** Deletes a schema, which Localess refuses while a document or a field uses it. */
   async deleteSchema(spaceId: string, name: string): Promise<void> {
     const id = await this.schemaId(spaceId, name);
-    await answered(await this.request.delete(`${ORIGIN}/api/app/spaces/${spaceId}/schemas/${id}`, { headers: HEADERS }));
+    await answered(await this.request.delete(`${this.origin}/api/app/spaces/${spaceId}/schemas/${id}`, { headers: HEADERS }));
   }
 
   private async schemaId(spaceId: string, name: string): Promise<string> {
@@ -150,7 +157,7 @@ export class AppApi {
 
   /** What the website gets of a published document. */
   async published(space: { id: string; publicToken: string }, documentId: string, locale = 'en'): Promise<Record<string, unknown>> {
-    const url = `${ORIGIN}/api/cdn/v1/spaces/${space.id}/contents/${documentId}?locale=${locale}&token=${space.publicToken}`;
+    const url = `${this.origin}/api/cdn/v1/spaces/${space.id}/contents/${documentId}?locale=${locale}&token=${space.publicToken}`;
     return (await answered<{ data: Record<string, unknown> }>(await this.request.get(url))).data;
   }
 
@@ -161,7 +168,7 @@ export class AppApi {
 
   async uploadAsset(space: Space, { metadata, bytes }: FixtureAsset): Promise<string> {
     const file = { name: `${metadata.name}${metadata.extension}`, mimeType: metadata.type, buffer: Buffer.from(bytes) };
-    const base = `${ORIGIN}/api/app/spaces/${space.id}/assets`;
+    const base = `${this.origin}/api/app/spaces/${space.id}/assets`;
     const { id } = await answered<{ id: string }>(
       await this.request.post(`${base}/files`, { headers: HEADERS, multipart: { parentId: '', file } })
     );
@@ -171,7 +178,7 @@ export class AppApi {
 
   /** The draft of a document in the default locale, as the CDN serves it: what Save stored. */
   async draft<T>(space: Space, id: string): Promise<T> {
-    const url = `${ORIGIN}/api/cdn/v1/spaces/${space.id}/contents/${id}?version=draft&token=${space.previewToken}`;
+    const url = `${this.origin}/api/cdn/v1/spaces/${space.id}/contents/${id}?version=draft&token=${space.previewToken}`;
     return (await answered<{ data: T }>(await this.request.get(url))).data;
   }
 }

@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 083eddb833f0aa8d2f90309f1ca6dcd536abab5b54ae7e76274eaacff40297e4
+// 7f2cbfe0b4b4ba49e923fe2036c8dec94724a14b853eac96b577bb6d06c4871c
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
@@ -42,6 +42,17 @@ var schemaTypeNameClash = (name, names) => {
 * `localess-hero` is reserved, `locales-switcher` (`LocalesSwitcher`) is not.
 */
 var isReservedSchemaName = (name) => schemaTypeName(name).startsWith(RESERVED_SCHEMA_PREFIX);
+/**
+* A schema, a field or an enum's value as it is stored: nothing about deprecation when it is not deprecated, its message
+* included.
+*/
+function withoutIdleDeprecation(it) {
+	if (it.deprecated) return it;
+	const kept = { ...it };
+	delete kept.deprecated;
+	delete kept.deprecatedDescription;
+	return kept;
+}
 var SchemaFieldKind = /* @__PURE__ */ function(SchemaFieldKind) {
 	SchemaFieldKind["TEXT"] = "text";
 	SchemaFieldKind["TEXTAREA"] = "textarea";
@@ -349,6 +360,7 @@ var zSchemaChangeLoss = z.discriminatedUnion("reason", [
 			"kind-changed",
 			"kind-mismatch",
 			"untranslated",
+			"translations-restored",
 			"source-changed"
 		]),
 		field: z.string()
@@ -543,6 +555,10 @@ function servedValue(field, value, schemas) {
 	return isEmptyPointer(field, value) ? void 0 : listedOptionValue(field, value, schemas);
 }
 // packages/shared/src/schema-loss.ts
+function schemaLossEffect({ reason }) {
+	if (reason === "kind-mismatch") return "stays";
+	return reason === "translations-restored" ? "returns" : "goes";
+}
 /** Kinds that hold plain text, or what reads as it: any of them becomes any of `TEXT_KINDS` without harm. */
 var TEXT_LIKE_KINDS = /* @__PURE__ */ new Set([
 	SchemaFieldKind.TEXT,
@@ -642,6 +658,10 @@ function possibleFieldLosses(fields, next, before, after) {
 			reason: "untranslated",
 			field: field.name
 		});
+		if (!isFieldTranslatable(field) && isFieldTranslatable(to)) losses.push({
+			reason: "translations-restored",
+			field: field.name
+		});
 		return losses;
 	});
 }
@@ -660,13 +680,13 @@ function servedBlocks(holder, field, schemas) {
 	const value = holder[field.name];
 	return (field.kind === SchemaFieldKind.SCHEMAS ? Array.isArray(value) ? value : [] : [value]).filter((it) => isListedBlock(field, it, schemas));
 }
-/** What `holder` loses of a value `field` once it is `to`. A value of a locale the space no longer has is not served. */
+/** What `holder` loses of a value `field` once it is `to`, or gets back of an old translation. A value of a locale the space no longer has is not served. */
 function valueLosses(holder, field, to, before, after, locales) {
 	const own = (loss) => ({
 		schema: contentSchemaId(holder),
 		loss
 	});
-	return [field.name, ...isFieldTranslatable(field) ? locales.map((it) => `${field.name}_i18n_${it}`) : []].flatMap((key) => {
+	const lost = [field.name, ...isFieldTranslatable(field) ? locales.map((it) => `${field.name}_i18n_${it}`) : []].flatMap((key) => {
 		const value = servedValue(field, holder[key], before);
 		if (!hasValue(field, value)) return [];
 		if (!to) return [own({
@@ -714,6 +734,18 @@ function valueLosses(holder, field, to, before, after, locales) {
 		}
 		return losses;
 	});
+	if (to && !isFieldTranslatable(field) && isFieldTranslatable(to) && locales.some((it) => isTranslationRestored(holder, to, after, it))) lost.push(own({
+		reason: "translations-restored",
+		field: field.name
+	}));
+	return lost;
+}
+/** Whether `holder` has a translation left of `field`, translatable from now on, that is served in place of the shared value. */
+function isTranslationRestored(holder, field, schemas, locale) {
+	const translation = servedValue(field, holder[`${field.name}_i18n_${locale}`], schemas);
+	if (translation === void 0) return false;
+	const shared = servedValue(field, holder[field.name], schemas);
+	return (hasValue(field, translation) || hasValue(field, shared)) && JSON.stringify(translation) !== JSON.stringify(shared);
 }
 /** What `holder` loses of its blocks in `field` once it is `to`: the blocks themselves, not what is in them. */
 function blockLosses(field, blocks, to) {
@@ -1037,32 +1069,6 @@ zPageable(["name"], "name").extend({
 	...zTranslationFilter,
 	parent: z.string().min(1).max(150).optional()
 });
-// apps/server/src/modules/schemas/utils/schema-conflicts.ts
-/**
-* The 409 messages of schema writes, shared by the service (its checks) and the repository (the same checks again
-* under the row lock, for what changed between the service's read and the write).
-*/
-/** "Home (home), News (news) and 1 more". */
-function listed({ count, first }) {
-	const more = count > first.length ? ` and ${count - first.length} more` : "";
-	return `${first.map((it) => `${it.name} (${it.fullSlug})`).join(", ")}${more}`;
-}
-function lossMessage(loss) {
-	const where = `${loss.documents.count} ${loss.documents.count === 1 ? "document" : "documents"}: ${listed(loss.documents)}`;
-	switch (loss.reason) {
-		case "field-removed": return `field '${loss.field}' goes, with content in ${where}`;
-		case "kind-changed": return `the new kind of field '${loss.field}' can not take the content of ${where}`;
-		case "kind-mismatch": return `field '${loss.field}' changes its kind, with values of the old one in ${where}`;
-		case "untranslated": return `field '${loss.field}' is no longer translatable, with translations in ${where}`;
-		case "source-changed": return `field '${loss.field}' takes its options from another enum, which does not have those chosen in ${where}`;
-		case "schema-unlisted": return `field '${loss.field}' no longer allows '${loss.schema}', with blocks in ${where}`;
-		case "value-removed": return `value '${loss.value}' goes, chosen in ${where}`;
-	}
-}
-/** One line per loss a write was not told to accept: "Schema 'page': field 'title' goes, with content in 1 document: Home (home)". */
-function lossMessages(losses) {
-	return losses.flatMap(({ id, losses: of }) => of.map((it) => `Schema '${id}': ${lossMessage(it)}`));
-}
 // packages/shared/src/locales.ts
 /**
 * Locales Google Cloud Translation accepts.
@@ -1332,6 +1338,39 @@ AssetFileType.AUDIO, AssetFileType.TEXT, AssetFileType.IMAGE, AssetFileType.VIDE
 		}]
 	}
 ].map((it) => it.id);
+// apps/server/src/modules/schemas/utils/schema-conflicts.ts
+/**
+* The 409 messages of schema writes, shared by the service (its checks) and the repository (the same checks again
+* under the row lock, for what changed between the service's read and the write).
+*/
+/** "Home (home), News (news) and 1 more". */
+function listed({ count, first }) {
+	const more = count > first.length ? ` and ${count - first.length} more` : "";
+	return `${first.map((it) => `${it.name} (${it.fullSlug})`).join(", ")}${more}`;
+}
+function lossMessage(loss) {
+	const where = `${loss.documents.count} ${loss.documents.count === 1 ? "document" : "documents"}: ${listed(loss.documents)}`;
+	switch (loss.reason) {
+		case "field-removed": return `field '${loss.field}' goes, with content in ${where}`;
+		case "kind-changed": return `the new kind of field '${loss.field}' can not take the content of ${where}`;
+		case "kind-mismatch": return `field '${loss.field}' changes its kind, with values of the old one in ${where}`;
+		case "untranslated": return `field '${loss.field}' is no longer translatable, with translations in ${where}`;
+		case "translations-restored": return `field '${loss.field}' is translatable again, and old translations replace what the website shows in ${where}`;
+		case "source-changed": return `field '${loss.field}' takes its options from another enum, which does not have those chosen in ${where}`;
+		case "schema-unlisted": return `field '${loss.field}' no longer allows '${loss.schema}', with blocks in ${where}`;
+		case "value-removed": return `value '${loss.value}' goes, chosen in ${where}`;
+	}
+}
+/** One line per loss a write was not told to accept: "Schema 'page': field 'title' goes, with content in 1 document: Home (home)". */
+function lossMessages(losses) {
+	return losses.flatMap(({ id, losses: of }) => of.map((it) => `Schema '${id}': ${lossMessage(it)}`));
+}
+/** Whether any of `losses` takes content off the website, rather than only changing what it shows. */
+var takesContent = (losses) => losses.some((it) => it.losses.some((loss) => schemaLossEffect(loss) === "goes"));
+/** Why a push that was not told to accept `losses` is refused. A CLI before 5.4.0 shows it as it is. */
+function pushRefusedMessage(losses) {
+	return takesContent(losses) ? "The push takes content off the website: deprecate what goes instead, or accept it with @localess/cli 5.4.0 or later" : "The push leaves values that no longer fit, or brings old translations back: accept it with @localess/cli 5.4.0 or later";
+}
 // apps/server/src/shared/utils/labels.utils.ts
 /**
 * Returns true if two optional string arrays contain the same elements (order-insensitive).
@@ -1474,13 +1513,25 @@ function typeNameClashMessage(name, other) {
 	const [typeName, otherTypeName] = [schemaTypeName(name), schemaTypeName(other)];
 	return typeName === otherTypeName ? `Schema '${name}' takes the type name ${typeName}, as the schema '${other}' does: use another name` : `Schema '${name}' takes the type name ${typeName}, which differs only in case from ${otherTypeName} of the schema '${other}': use another name`;
 }
+/** `schema`, its fields and its values as the app stores them: a message of what is not deprecated is not kept. */
+function withoutIdleDeprecations(schema) {
+	const own = withoutIdleDeprecation(schema);
+	return own.type === SchemaType.ENUM ? {
+		...own,
+		...own.values && { values: own.values.map(withoutIdleDeprecation) }
+	} : {
+		...own,
+		...own.fields && { fields: own.fields.map(withoutIdleDeprecation) }
+	};
+}
 /**
 * The changes a schema push would apply: creates and updates only (schemas left out of the push are kept).
 * @param {Map<string, Schema>} existing current schemas keyed by name
-* @param {SchemaExport[]} incoming pushed schema definitions
+* @param {SchemaExport[]} pushed the pushed schema definitions
 * @return {SchemaPushPlan} classified plan with the errors that block it
 */
-function planSchemaPush(existing, incoming) {
+function planSchemaPush(existing, pushed) {
+	const incoming = pushed.map(withoutIdleDeprecations);
 	const creates = [];
 	const updates = [];
 	const unchanged = [];
@@ -1535,4 +1586,4 @@ function buildTranslationMap(rows, locale, defaultLocale) {
 	for (const row of rows) values[row.key] = row.locales[locale] || row.locales[defaultLocale];
 	return values;
 }
-export { buildTranslationMap, collectDeprecations, collectLosses, docSchemaToExport, isTranslationKey, lossMessages, planSchemaPush, storedLocaleValues, unacceptedLosses, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };
+export { buildTranslationMap, collectDeprecations, collectLosses, docSchemaToExport, isTranslationKey, lossMessages, planSchemaPush, pushRefusedMessage, storedLocaleValues, unacceptedLosses, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };

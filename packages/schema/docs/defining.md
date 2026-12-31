@@ -216,7 +216,7 @@ defineEnum({
   deprecated schemas or values could fill.
 - The schema's page in the app and `localess schema diff` say what is left. Once nothing uses it, remove it from the code and push. The push
   never deletes a schema: delete that one in the app.
-- `deprecated: false` is the same as leaving it out.
+- `deprecated: false` is the same as leaving it out, and `deprecatedDescription` without `deprecated: true` is not sent.
 
 ### Other changes
 

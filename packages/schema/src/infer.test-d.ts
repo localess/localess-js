@@ -291,4 +291,20 @@ describe('recursive nodes', () => {
       body: (BannerContent | CardContent)[];
     }>();
   });
+
+  it('keeps a field that allows a schema deprecated only by a flag as it says: nobody knows its value here', () => {
+    const flag = false as boolean;
+    const Sale = defineSchema({ id: 'Sale', type: 'node', deprecated: flag });
+    const Tones = defineEnum({ id: 'Tones', values: [{ name: 'Red', value: 'red' }], deprecated: flag });
+    expectTypeOf(Sale.deprecated).toEqualTypeOf<boolean | undefined>();
+    expectTypeOf(Tones.deprecated).toEqualTypeOf<boolean | undefined>();
+    const Post = defineSchema({ id: 'Post', type: 'root', fields: [{ name: 'hero', kind: 'schema', schemas: [Sale], required: true }] });
+    const posts = defineConfig({ schemas: [Post, Sale, Tones] });
+    void posts;
+    expectTypeOf<InferContent<typeof Post, typeof posts>>().toEqualTypeOf<{
+      _id: string;
+      _schema: 'Post';
+      hero: { _id: string; _schema: 'Sale' };
+    }>();
+  });
 });

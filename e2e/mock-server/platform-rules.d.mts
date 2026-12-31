@@ -53,5 +53,6 @@ export function collectDeprecations(
 ): { names: string[]; add(content: ContentData): void; result(documentsOf: Map<string, number>): SchemaDeprecation[] };
 export function unacceptedLosses(losses: PushLosses[], accepted: AcceptedLosses[]): PushLosses[];
 export function lossMessages(losses: PushLosses[]): string[];
+export function pushRefusedMessage(losses: PushLosses[]): string;
 export function storedLocaleValues(translations: Map<string, StoredTranslation>, locale: string): Translations;
 export function buildTranslationMap(rows: StoredTranslation[], locale: string, defaultLocale: string): Translations;

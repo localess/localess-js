@@ -23,16 +23,18 @@ let cwd: string;
 
 type Result = { code: number; stdout: string; stderr: string };
 
-function node(args: string[], env: Record<string, string> = {}): Promise<Result> {
+/** Runs `args`, with `input` in a pipe that stays open, as some pipelines leave it, or without any. */
+function node(args: string[], env: Record<string, string> = {}, input?: string): Promise<Result> {
   const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('LOCALESS_') && name !== 'FORCE_COLOR');
   return new Promise(done => {
     const child = execFile(
       process.execPath,
       args,
-      { cwd, env: { ...Object.fromEntries(inherited), CI: '1', NO_COLOR: '1', ...env } },
+      { cwd, env: { ...Object.fromEntries(inherited), CI: '1', NO_COLOR: '1', ...env }, timeout: 30_000 },
       (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, stdout, stderr })
     );
-    child.stdin?.end();
+    if (input === undefined) child.stdin?.end();
+    else child.stdin?.write(input);
   });
 }
 
@@ -307,6 +309,17 @@ export const Quote = defineSchema({
     assert.match(sent.stderr, warning);
   });
 
+  it('stops at once with an open pipe for its input, and takes nothing in it for a yes', async () => {
+    const remote = (await (await management('/schemas')).json()) as SchemaExport[];
+    writeConfig(remote.map(it => (it.type === 'enum' ? { ...it, values: [] } : it)));
+    for (const input of ['', 'y\n']) {
+      const { code, stderr } = await node([CLI, 'schema', 'push', 'config.ts'], credentials(), input);
+      assert.equal(code, 1, stderr);
+      assert.match(stderr, /The push takes content off your website: run it in a terminal to confirm, or with --accept-data-loss\./);
+    }
+    assert.deepEqual(writes(), []);
+  });
+
   it('says which option of an enum documents have chosen, and that Localess refuses a push nobody accepted', async () => {
     await pull();
     const before = (await (await management('/schemas')).json()) as SchemaExport[];
@@ -554,7 +567,7 @@ describe('localess translation', () => {
 
     const asked = await push('de', '--type', 'update-existing');
     assert.equal(asked.code, 1);
-    assert.match(asked.stderr, /the prompt got no answer/);
+    assert.match(asked.stderr, /Nothing was sent: run it in a terminal to confirm, or with --yes/);
     assert.deepEqual(writes(), []);
 
     const { code, stdout } = await push('de', '--type', 'update-existing', '--yes');

@@ -120,7 +120,7 @@ in, a file that cannot be read, an API or network error): run it on a schedule t
 change schemas ([ci.md](ci.md#which-check-runs-when)). Equality follows the server's own change detection: type, `displayName`,
 `description`, `deprecated` with its message, `previewField`, labels in any order, and fields / enum values as key-sorted JSON (array order
 preserved); other properties are ignored — so `unchanged` here means a push would be a no-op there. Unlike `push`, `diff` does not stop at
-`validate()` errors.
+`validate()` errors: it lists them, when a push would send something.
 
 Under each schema that differs it lists what does: settings, and fields or enum values that come, go, change or move. `push` prints the same
 before it asks.
@@ -136,7 +136,8 @@ Different (1)
 
 A field "in Localess, not in your code" is one you removed, or one a colleague added in the app: the CLI can't tell which. If you did not
 remove it, add it to your code before you push. The `⚠` marks need Localess 5.4.0; the documents are listed below the report, as `push`
-does.
+does. Where that could not be checked, a line says so and why: an older Localess, or a push that would be refused, whose problems come
+first. An older Localess also drops `deprecated`, so it stays `Different` there.
 
 When the space has something `deprecated`, the report ends with what still uses it (Localess 5.4.0 and later), so you know when to remove it
 from the code. It doesn't change the exit code:
@@ -177,23 +178,32 @@ have, the push lists it, with how many documents hold it and the first five by p
   Page.size changes its kind: 2 documents (home, about)
 ```
 
-| The push                                                                                               | It lists documents that                                                                            |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Deletes or renames a field                                                                             | have a value or a block in it, in any locale                                                       |
-| Takes a `node` off a `schema`/`schemas` field                                                          | hold such a block in that field                                                                    |
-| Changes a field's kind to one that can't take the value (to or from blocks, `option` → `options`, …)   | have a value                                                                                       |
-| Turns `translatable` off                                                                               | have a translation of their own                                                                    |
-| Points an `option`/`options` field at another enum                                                     | have chosen a value that enum lacks                                                                |
-| Deletes an enum value, or changes its `value`                                                          | have chosen it                                                                                     |
-| Changes a field's kind to one that reads the value differently (`text` → `number`, `asset` → `assets`) | have a value. The website still gets the old one: check that your app can handle it until refilled |
+Values that stay, and old translations that come back, are listed apart: nothing goes there, but the website may show something else than
+you expect.
 
-`--accept-data-loss` pushes without asking. Without a terminal to answer in, as in CI, it stops and exits `1`, and so does `--dry-run`,
-which asks nothing; `--dry-run --accept-data-loss` exits `0`. A push that loses nothing never asks. To move the content first,
-[deprecate it](#renaming-or-removing-a-field).
+| The push                                                                                               | It lists documents that                                                                                              |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Deletes or renames a field                                                                             | have a value or a block in it, in any locale                                                                         |
+| Takes a `node` off a `schema`/`schemas` field                                                          | hold such a block in that field                                                                                      |
+| Changes a field's kind to one that can't take the value (to or from blocks, `option` → `options`, …)   | have a value                                                                                                         |
+| Turns `translatable` off                                                                               | have a translation of their own. The next save of a document in the app deletes its translations, from the draft too |
+| Turns `translatable` on again                                                                          | still have a translation from before, unlike what the website shows now. It comes back in its place                  |
+| Points an `option`/`options` field at another enum                                                     | have chosen a value that enum lacks                                                                                  |
+| Deletes an enum value, or changes its `value`                                                          | have chosen it                                                                                                       |
+| Changes a field's kind to one that reads the value differently (`text` → `number`, `asset` → `assets`) | have a value. The website still gets the old one: check that your app can handle it until refilled                   |
+
+`--accept-data-loss` pushes without asking. Without a terminal to answer in, as in CI or with its input in a pipe (`yes | localess …`), it
+stops at once and exits `1`, and so does `--dry-run`, which asks nothing; `--dry-run --accept-data-loss` exits `0`. A push that loses
+nothing never asks. To move the content first, [deprecate it](#renaming-or-removing-a-field).
 
 Localess counts again when it writes, and refuses the push if documents lose anything that was not in the list, such as a field filled in
-meanwhile. Run it again to see what it is now. An older Localess can't tell what a push loses: the push says so and goes on. A CLI before
-5.4.0 can't confirm a loss to Localess 5.4.0: Localess refuses the push and the error box lists why.
+meanwhile. Run it again to see what it is now.
+
+**It warns when it takes `deprecated` off something**, a field that a colleague marked in the app, say, while your code does not have it. It
+pushes all the same: add it to your code first to keep it.
+
+An older Localess can't tell what a push loses: the push says so and goes on. A CLI before 5.4.0 can't confirm a loss to Localess 5.4.0:
+Localess refuses the push and the error box lists why.
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.

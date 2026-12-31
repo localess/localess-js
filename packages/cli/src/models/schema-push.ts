@@ -26,11 +26,12 @@ export interface SchemaLossDocuments {
 }
 
 /**
- * What a push does to a field's content. All but `kind-mismatch` take it off the website: there the old value is still
- * served, but as the field's new kind does not have it.
+ * What a push does to a field's content. All but two take it off the website: with `kind-mismatch` the old value is still
+ * served, but as the field's new kind does not have it; with `translations-restored` old translations are served again,
+ * instead of what is now.
  */
 interface SchemaFieldLoss {
-  reason: 'field-removed' | 'kind-changed' | 'kind-mismatch' | 'untranslated' | 'source-changed';
+  reason: 'field-removed' | 'kind-changed' | 'kind-mismatch' | 'untranslated' | 'translations-restored' | 'source-changed';
   field: string;
 }
 

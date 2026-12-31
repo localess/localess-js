@@ -22,7 +22,7 @@ export const RULES = {
   'packages/shared/src/schema-deprecation.ts': ['collectDeprecations'],
   'packages/shared/src/models/translation.zod.ts': ['zTranslationKeysDelete', 'zTranslationValuesCreate', 'zTranslationValuesUpdate'],
   'packages/shared/src/models/translation.model.ts': ['isTranslationKey'],
-  'apps/server/src/modules/schemas/utils/schema-conflicts.ts': ['lossMessages'],
+  'apps/server/src/modules/schemas/utils/schema-conflicts.ts': ['lossMessages', 'pushRefusedMessage'],
   'apps/server/src/shared/utils/schema.utils.ts': ['docSchemaToExport', 'planSchemaPush'],
   'apps/server/src/modules/translations/utils/translation.utils.ts': ['buildTranslationMap', 'storedLocaleValues'],
 };

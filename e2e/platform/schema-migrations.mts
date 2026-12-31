@@ -8,12 +8,12 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import type { SchemaExport, SchemaField } from '@localess/model';
 import { type APIRequestContext, request } from '@playwright/test';
 
-import { AppApi, CONTAINER, IMAGE, ORIGIN, RUN_COMMAND } from '../localess.mts';
+import { AppApi, IMAGE, LOCALESS, type LocalessServer, localessServer } from '../localess.mts';
 
 /*
  * Schema changes from code on a space with content, start to end: the built `localess` command against a real Localess. The
  * mock answers what one request loses; here documents are written, published and read as a website does, so a step that
- * would take content off the website fails. Localess 5.4.0 and later.
+ * would take content off the website fails. Localess 5.4.0 and later, and what this CLI does with an older one.
  */
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -22,6 +22,9 @@ const WORK = join(ROOT, 'e2e/.platform');
 
 /** A CLI from before Localess could refuse a push, as a project that has not updated it runs. */
 const OLD_CLI = '5.1.0';
+
+/** The last Localess that can't say what a push loses, and doesn't know `deprecated`. */
+const OLD_LOCALESS = localessServer('ghcr.io/localess/localess:5.3.0', 'localess-e2e-old', 4710);
 
 type Space = Awaited<ReturnType<AppApi['createEmptySpace']>>;
 type Result = { code: number; output: string };
@@ -32,9 +35,9 @@ let space: Space;
 let cwd: string;
 
 /** Runs a CLI in the test's directory, without a terminal to answer a question in. */
-function localessOf(cli: string, { id, managementToken }: Space, ...args: string[]): Promise<Result> {
+function localessOf(cli: string, { origin, id, managementToken }: Space, ...args: string[]): Promise<Result> {
   const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('LOCALESS_') && name !== 'FORCE_COLOR');
-  const credentials = { LOCALESS_ORIGIN: ORIGIN, LOCALESS_SPACE: id, LOCALESS_TOKEN: managementToken };
+  const credentials = { LOCALESS_ORIGIN: origin, LOCALESS_SPACE: id, LOCALESS_TOKEN: managementToken };
   return new Promise(done => {
     const child = execFile(
       process.execPath,
@@ -85,20 +88,21 @@ async function serves(documentId: string, expected: Record<string, unknown>, loc
   assert.deepEqual(Object.fromEntries(Object.keys(expected).map(it => [it, served[it]])), expected);
 }
 
-describe(`schema migrations on ${IMAGE}`, () => {
+/** Starts `server` for the tests of a suite, each with an empty space and an empty directory of its own. */
+function runsOn({ command, container, origin }: LocalessServer): void {
   before(
     async () => {
-      const [command, ...args] = RUN_COMMAND.split(' ');
-      const server = spawn(command, args, { stdio: ['ignore', 'ignore', 'inherit'] });
+      const [program, ...args] = command.split(' ');
+      const server = spawn(program, args, { stdio: ['ignore', 'ignore', 'inherit'] });
       let exited = false;
       server.on('exit', () => (exited = true));
-      const healthy = () => fetch(`${ORIGIN}/api/health`).then(({ ok }) => ok, () => false); // prettier-ignore
+      const healthy = () => fetch(`${origin}/api/health`).then(({ ok }) => ok, () => false); // prettier-ignore
       while (!(await healthy())) {
-        assert.ok(!exited, `\`${RUN_COMMAND}\` stopped`);
+        assert.ok(!exited, `\`${command}\` stopped`);
         await new Promise(done => setTimeout(done, 250));
       }
       context = await request.newContext();
-      api = new AppApi(context);
+      api = new AppApi(context, origin);
       console.log(`Localess ${await api.version()}`);
       await api.activateAdmin();
       await api.signIn();
@@ -110,7 +114,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
   after(async () => {
     rmSync(WORK, { recursive: true, force: true });
     await context?.dispose();
-    execFileSync('docker', ['rm', '-f', CONTAINER], { stdio: 'ignore' });
+    execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
   });
 
   beforeEach(async () => {
@@ -119,6 +123,10 @@ describe(`schema migrations on ${IMAGE}`, () => {
   });
 
   afterEach(() => rmSync(cwd, { recursive: true, force: true }));
+}
+
+describe(`schema migrations on ${IMAGE}`, () => {
+  runsOn(LOCALESS);
 
   it('renames a field in code: refused while documents hold the old one, then through `deprecated` without a loss', async () => {
     code(page(text('title'), text('teaser', { translatable: true })));
@@ -311,6 +319,28 @@ describe(`schema migrations on ${IMAGE}`, () => {
     await serves(home, { title: 'Home', size: undefined });
   });
 
+  it('turns translations off and on again: says that they go, then that old ones would come back', async () => {
+    code(page(text('title', { translatable: true })));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+    const home = await api.createDocument(space.id, 'page', 'home');
+    await api.publish(space.id, home, data('page', { title: 'Price: 10', title_i18n_de: 'Preis: 10' }));
+
+    code(page(text('title')));
+    const refused = await localess(1, 'schema', 'push', 'schemas.ts');
+    assert.match(refused, /page\.title is no longer translatable, its translations go .*: 1 document \(home\)/);
+    await localess(0, 'schema', 'push', 'schemas.ts', '--accept-data-loss');
+    // Written by another client than the app's editor, which would drop the translation.
+    await api.publish(space.id, home, data('page', { title: 'Price: 20', title_i18n_de: 'Preis: 10' }));
+    await serves(home, { title: 'Price: 20' }, 'de');
+
+    code(page(text('title', { translatable: true })));
+    const asked = await localess(1, 'schema', 'push', 'schemas.ts');
+    assert.match(asked, /Old translations will come back to your website/);
+    assert.match(asked, /page\.title is translatable again: 1 document \(home\)/);
+    assert.match(asked, /The push brings old translations back to your website: run it in a terminal/);
+    await serves(home, { title: 'Price: 20' }, 'de');
+  });
+
   it(`a CLI of ${OLD_CLI} still pushes what loses nothing, and Localess refuses the rest`, { timeout: 120_000 }, async () => {
     // Outside the repository, whose workspaces npm would take the package from.
     const installed = mkdtempSync(join(tmpdir(), 'localess-old-cli-'));
@@ -336,5 +366,33 @@ describe(`schema migrations on ${IMAGE}`, () => {
     } finally {
       rmSync(installed, { recursive: true, force: true });
     }
+  });
+});
+
+describe(`schema push and diff on ${OLD_LOCALESS.image}`, () => {
+  runsOn(OLD_LOCALESS);
+
+  it('pushes and pulls as before, and says that nobody checked what the website loses', async () => {
+    code(page(text('title'), text('teaser')));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+    await localess(0, 'schema', 'pull', '--path', 'schemas');
+    assert.match(await localess(0, 'schema', 'diff', 'schemas/index.ts'), /In sync/);
+
+    code(page(text('title')));
+    const unknown = /This Localess can not say whether the push takes content off your website: 5\.4\.0 and later can\./;
+    assert.match(await localess(1, 'schema', 'diff', 'schemas.ts'), unknown);
+    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), unknown);
+    assert.deepEqual(await stored('page'), ['title']);
+  });
+
+  it('refuses to push anything deprecated, which it would drop, and the diff says why it stays different', async () => {
+    code(page(text('title'), text('teaser')));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+
+    code(page(text('title'), text('teaser', gone('Use Title')), text('lead')));
+    const dropped = /`deprecated` needs Localess 5\.4\.0 or later: this Localess would drop it from page\.teaser\./;
+    assert.match(await localess(1, 'schema', 'push', 'schemas.ts'), dropped);
+    assert.match(await localess(1, 'schema', 'diff', 'schemas.ts'), dropped);
+    assert.deepEqual(await stored('page'), ['title', 'teaser']);
   });
 });

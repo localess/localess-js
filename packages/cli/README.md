@@ -444,9 +444,10 @@ npx @localess/cli schema push ./schemas/index.ts             # create and update
   and writes all or nothing.
 - **Asks before content leaves the website** (Localess 5.4.0 and later): when documents hold content the push takes away (a field deleted,
   renamed or changed to a kind that can't take the value, a block or an enum value no longer allowed, translations turned off), it lists
-  them and asks `Push anyway?`. `--accept-data-loss` pushes without asking. In CI, where nobody can answer, it stops and exits `1`, and so
-  does `--dry-run`. Localess refuses a push that takes more than was listed. To move the content first, mark the field, enum value or schema
-  `deprecated: true` ([renaming or removing a field](docs/schemas.md#renaming-or-removing-a-field)).
+  them and asks `Push anyway?`. `--accept-data-loss` pushes without asking. It also asks before old translations come back, or values stay
+  that no longer fit their field. In CI, where nobody can answer, it stops and exits `1`, and so does `--dry-run`. Localess refuses a push
+  that takes more than was listed. To move the content first, mark the field, enum value or schema `deprecated: true`
+  ([renaming or removing a field](docs/schemas.md#renaming-or-removing-a-field)).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`
 - Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the

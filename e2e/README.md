@@ -483,6 +483,11 @@ and what the website gets:
 | A colleague adds a field in the app    | A push of older code does not take its content away                                                                                                                                             |
 | Staging, then production               | Each space is judged by its own content: the same code passes one and is refused by the other                                                                                                   |
 | `--accept-data-loss`                   | Accepts the loss, which the website sees at the document's next publish                                                                                                                         |
+| `translatable` goes off and on again   | Both are refused unasked: the first takes the translations off the website, the second brings old ones back                                                                                     |
 | `@localess/cli` 5.1.0                  | Pushes what loses nothing; Localess refuses the rest and names the content and the CLI to update to                                                                                             |
 
-CI runs it in `platform.yml`, beside the editor's suite.
+It then starts Localess 5.3.0 (`localess-e2e-old`, port 4710): this CLI pushes and pulls there as before, says that nobody checked what the
+website loses, and refuses to push anything `deprecated`, which that Localess would drop.
+
+CI runs it in `platform.yml`, beside the editor's suite, on `main`, `dev` and every night. Not on pull requests: the platform's `dev` image
+may not have the feature yet that a pull request here goes with, so merge the platform's first.

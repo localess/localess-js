@@ -9,6 +9,7 @@ import {
   lossMessages,
   planSchemaPush,
   type PushLosses,
+  pushRefusedMessage,
   type SchemaDeprecation,
   type SchemaPushPlan,
   storedLocaleValues,
@@ -135,8 +136,7 @@ export class MockManagement {
     }
     const losses = unacceptedLosses(this.#lossesOf(plan), parsed.data.acceptedLosses ?? []);
     if (losses.length > 0) {
-      const message = 'The push takes content off the website: deprecate what goes instead, or accept it with @localess/cli 5.4.0 or later';
-      return apiError(400, 'FAILED_PRECONDITION', message, { errors: lossMessages(losses), losses }, NO_STORE);
+      return apiError(400, 'FAILED_PRECONDITION', pushRefusedMessage(losses), { errors: lossMessages(losses), losses }, NO_STORE);
     }
     for (const schema of [...creates, ...updates]) this.#schemas.set(schema.id, schema);
     const counts = { created: creates.length, updated: updates.length, unchanged: unchanged.length };

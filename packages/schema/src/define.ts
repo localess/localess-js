@@ -83,7 +83,8 @@ type NormalizeField<F> = Prettify<
 >;
 
 // `deprecated: true` is kept as a literal: a field that allows only deprecated nodes is never required (see `infer.ts`).
-type Deprecation<TDeprecated> = { deprecatedDescription?: string } & (TDeprecated extends true
+// Not for a `boolean`, which is true or false: the brackets keep it from being taken apart into both.
+type Deprecation<TDeprecated> = { deprecatedDescription?: string } & ([TDeprecated] extends [true]
   ? { deprecated: true }
   : { deprecated?: boolean });
 

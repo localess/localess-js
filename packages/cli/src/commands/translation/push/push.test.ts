@@ -79,6 +79,7 @@ describe('translationPushCommand', () => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
     confirmMock.mockResolvedValue(true);
+    process.stdin.isTTY = true;
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -276,6 +277,21 @@ describe('translationPushCommand', () => {
 
       expect(logs()).toContain('Aborted.');
       expect(exitSpy).toHaveBeenCalledWith(1);
+      expectNoWrite(client);
+    });
+
+    it('stops at once without a terminal, as in a pipeline', async () => {
+      loggedIn();
+      file({ 'a.two': 'Zwei' });
+      const client = mockClient();
+      process.stdin.isTTY = false;
+      exits();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      await expect(push(['de', '-p', 'de.json', '-t', 'update-existing'])).rejects.toThrow('exit');
+
+      expect(error).toHaveBeenCalledWith('Nothing was sent: run it in a terminal to confirm, or with --yes.');
+      expect(confirmMock).not.toHaveBeenCalled();
       expectNoWrite(client);
     });
 

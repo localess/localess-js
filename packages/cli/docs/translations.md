@@ -15,7 +15,8 @@ changed since the read (a key created meanwhile, a value already equal). Output:
 use `translation diff` for that.
 
 `update-existing` and `delete-missing-key` list the keys and prompt for confirmation (skip with `-y, --yes`); declining prints `Aborted.`
-and exits `1`. `add-missing` never prompts. `--dry-run` prints what would change and sends nothing — there is no server-side dry run.
+and exits `1`. Without a terminal to answer in, as in CI or with the input in a pipe, they stop at once and exit `1`. `add-missing` never
+prompts. `--dry-run` prints what would change and sends nothing — there is no server-side dry run.
 
 Before any request the CLI refuses, naming what it found: a file that is not a JSON object; an empty or non-string value (Localess stores
 neither, and no strategy clears a value; in a `nested` file too, where a number or `null` is not turned into text); a value over 10,000

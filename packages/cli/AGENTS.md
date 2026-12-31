@@ -35,7 +35,8 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
 - **Run a push with `--dry-run` first.** `schema push` lists content that would leave the website and asks;
   in CI it stops. Never add `--accept-data-loss` unless the user agreed to lose what it lists; to move content first, set
   `deprecated: true` on the field, enum value or schema (Localess 5.4.0+); `schema diff` says when nothing
-  uses it any more (`docs/schemas.md`). For translations,
+  uses it any more (`docs/schemas.md`). A push of older code also takes `deprecated` marks set in the app off again: it warns, so pull
+  or add them first. For translations,
   `update-existing` overwrites edits made in Localess since the
   last pull; `delete-missing-key` deletes keys from every locale and runs only with the default locale.
   Both prompt unless `--yes`. `add-missing` (the default) is safe unattended, but it only creates keys

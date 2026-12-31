@@ -13,7 +13,7 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { describeSchemaChange, diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from '../push/check';
-import { lossWarning, printPushLosses } from '../push/losses';
+import { deprecatedNotKept, LOSSES_UNKNOWN, lossWarning, printPushLosses } from '../push/losses';
 import { hasDeprecations, printDeprecations } from './deprecations';
 
 type DiffOptions = {
@@ -48,9 +48,13 @@ export const schemaDiffCommand = new Command('diff')
       // The same checks as `schema push`: a push Localess would refuse is shown here too.
       const problems = findPushProblems(local, remote);
       verbose(`checked whether Localess would accept a push: ${pluralize(problems.length, 'problem')}`);
+      const sends = entries.some(item => item.status === 'create' || item.status === 'update');
+      const invalid = sends ? validate(config).issues.filter(it => it.severity === 'error') : [];
       // What it would take off the website; Localess answers only for schemas it could take.
-      const asks = problems.length === 0 && entries.some(item => item.status === 'update') && validate(config).ok;
-      const losses = (asks ? await client.getPushLosses(local) : undefined) ?? [];
+      const updates = entries.some(item => item.status === 'update');
+      const refused = problems.length > 0 || invalid.length > 0;
+      const answer = updates && !refused ? await client.getPushLosses(local) : undefined;
+      const losses = answer ?? [];
       const { drift } = printDiffReport(
         entries.map(item => ({
           label: item.id,
@@ -67,6 +71,16 @@ export const schemaDiffCommand = new Command('diff')
       if (problems.length > 0) {
         console.error('Localess would refuse a push:');
         for (const problem of problems) console.error(`  ${problem}`);
+      }
+      if (invalid.length > 0) {
+        console.error('A push would stop at these validation errors:');
+        for (const issue of invalid) console.error(`  ${issue.code} ${issue.path} — ${issue.message}`);
+      }
+      if (updates && refused) console.warn('Not checked whether the push takes content off your website: fix these first.');
+      else if (updates && !answer) {
+        const dropped = deprecatedNotKept(local);
+        if (dropped) console.warn(dropped);
+        console.warn(LOSSES_UNKNOWN);
       }
       if (drift > 0 || problems.length > 0) {
         process.exit(1);

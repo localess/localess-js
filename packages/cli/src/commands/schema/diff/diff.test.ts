@@ -14,12 +14,13 @@ vi.mock('../../../session', () => ({
 
 import { schemaCommand } from '../index';
 
-function writeEntry(): string {
+/** The code's schemas; `more`: what else its field says. */
+function writeEntry(more = ''): string {
   const dir = mkdtempSync(join(tmpdir(), 'localess-diff-'));
   const entry = join(dir, 'schemas.ts');
   writeFileSync(
     entry,
-    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
+    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const, ${more} }] }] };`
   );
   return entry;
 }
@@ -112,11 +113,43 @@ describe('schema diff', () => {
       expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
     });
 
-    it('prints the changes without marks for a Localess that can not say what is lost', async () => {
+    const warnings = () => vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
+    const unknown = 'This Localess can not say whether the push takes content off your website: 5.4.0 and later can.';
+
+    it('prints the changes without marks for a Localess that can not say what is lost, and says so', async () => {
       getPushLosses.mockResolvedValue(undefined);
       await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
       expect(lines().some(it => it.includes('- field old (text)'))).toBe(true);
       expect(lines().some(it => it.includes('⚠'))).toBe(false);
+      expect(warnings()).toEqual([unknown]);
+    });
+
+    it('says why a `deprecated` stays different on such a Localess', async () => {
+      getPushLosses.mockResolvedValue(undefined);
+      await schemaCommand.parseAsync(['diff', writeEntry('deprecated: true')], { from: 'user' });
+      expect(warnings()).toEqual(['`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button.label.', unknown]);
+    });
+
+    it('says that it did not check for lost content, and why, when a push would be refused', async () => {
+      const notChecked = 'Not checked whether the push takes content off your website: fix these first.';
+      const errors = () => vi.mocked(console.error).mock.calls.map(call => call.join(' '));
+      await schemaCommand.parseAsync(['diff', writeEntry("displayName: 'x'.repeat(31)")], { from: 'user' });
+      expect(errors()[0]).toBe('A push would stop at these validation errors:');
+      expect(errors()[1]).toMatch(/^ {2}field\/\S+ Button\.label — /);
+      expect(warnings()).toEqual([notChecked]);
+
+      vi.mocked(console.warn).mockClear();
+      await schemaCommand.parseAsync(['diff', writeEntry("name: 'label', kind: 'text' as const }, { name: 'label'")], { from: 'user' });
+      expect(errors()).toContain('Localess would refuse a push:');
+      expect(warnings()).toEqual([notChecked]);
+      expect(getPushLosses).not.toHaveBeenCalled();
+      expect(process.exit).toHaveBeenCalledWith(1);
+    });
+
+    it('marks old translations that come back', async () => {
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: [{ reason: 'translations-restored', field: 'label', documents: home }] }]);
+      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+      expect(lines().some(it => it.includes('field label') && it.includes('⚠ brings old translations back'))).toBe(true);
     });
   });
 
