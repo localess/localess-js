@@ -47,6 +47,9 @@ works with Localess 5.0.0 and later.
   app. The diff also lists `validate()` errors, and says when it could not check for lost content.
 - **`@localess/schema`: a field's name and its `displayName` can have 50 characters**, 30 before. A Localess before 5.4.0 still refuses a
   push with one longer than 30.
+- **`@localess/schema`: `validate()` refuses spaces around the `displayName` of a schema or a field** (`schema/display-name-spaces`,
+  `field/display-name-spaces`), and so does a push to Localess 5.4.0. The Localess editor always refused them, so such a schema could not be
+  saved there. Remove the spaces from the code; `schema diff` then shows the display name as changed, once.
 - **`@localess/cli`: text from Localess is printed without control characters**, such as a document's name in a refused push: an escape
   sequence in it could hide or change what the terminal shows.
 - **`@localess/cli`: `translation push --type update-existing` and `delete-missing-key` take no answer from a pipe any more**, as
@@ -57,6 +60,8 @@ works with Localess 5.0.0 and later.
 
 ### Documentation
 
+- **Visual Editor:** the environment URL takes `{locale}` and `{slug}`, which is the full slug since Localess 5.4.0. Before, the full slug
+  was `{fullSlug}`; Localess rewrites that one when it is upgraded.
 - **Caching:** since Localess 5.3.0 a page shows a change to a linked or referenced document or an asset about a minute later, no longer
   after up to 7 days.
 - **Webhooks:** they are in Settings → Webhooks since Localess 5.2.0, and only a Space Admin or an Admin can create them. **Send Again**

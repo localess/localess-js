@@ -160,6 +160,9 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
     if (schema.displayName && schema.displayName.length > 50) {
       error('schema/display-name-too-long', path, 'displayName exceeds 50 characters');
     }
+    if (schema.displayName && schema.displayName.trim() !== schema.displayName) {
+      error('schema/display-name-spaces', path, `displayName '${schema.displayName}' has spaces around it`);
+    }
     if (schema.description && schema.description.length > 250) {
       error('schema/description-too-long', path, 'description exceeds 250 characters');
     }
@@ -231,6 +234,9 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
       }
       if (field.displayName && field.displayName.length > 50) {
         error('field/display-name-too-long', fieldPath, 'Field displayName exceeds 50 characters');
+      }
+      if (field.displayName && field.displayName.trim() !== field.displayName) {
+        error('field/display-name-spaces', fieldPath, `Field displayName '${field.displayName}' has spaces around it`);
       }
       if (field.description && field.description.length > 250) {
         error('field/description-too-long', fieldPath, 'Field description exceeds 250 characters');

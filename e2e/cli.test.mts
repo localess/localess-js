@@ -448,6 +448,7 @@ export const Quote = defineSchema({
       { id: 'myquote', type: 'node' },
     ],
     'a display name too long': [{ id: 'quote', type: 'node', displayName: 'x'.repeat(51) }],
+    'a display name with a space after it': [{ id: 'quote', type: 'node', displayName: 'Quote ' }],
     'a label with a space': [{ id: 'quote', type: 'node', labels: ['two words'] }],
     'a field name with a capital first': [{ id: 'quote', type: 'node', fields: [{ ...text, name: 'Text' }] }],
     'a reserved field name': [{ id: 'quote', type: 'node', fields: [{ ...text, name: '_id' }] }],

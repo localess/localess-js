@@ -1,8 +1,35 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// a9d96579f082639b740a59f40fb3862b2778531471516ea4e971e0f2347d4905
+// 03de882f6b6e1af904384f101a927bf6ec0ad121ac34a3613a2d12c224aa171a
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
+// packages/shared/src/models/space.model.ts
+/** The longest URL of a Visual Editor environment, its placeholders not filled in. */
+var PREVIEW_URL_MAX_LENGTH = 2048;
+// packages/shared/src/models/common.zod.ts
+/**
+* A boolean sent as text (a query parameter, an environment variable): exactly `true` or `false`, lowercase; anything
+* else is refused. Not `z.coerce.boolean()`, which reads `"false"` as `true` (any non-empty string is).
+*/
+var zBoolean = z.stringbool({
+	truthy: ["true"],
+	falsy: ["false"],
+	case: "sensitive"
+});
+z.string().trim().min(2).max(50);
+z.string().trim().min(1).max(250);
+/** A label of a schema or a translation; the schema imports alone also take one with spaces (`schemaBaseSchema`). */
+var zLabel = z.string().min(2).max(50).regex(/^\S+$/, "Labels have no spaces");
+/** The description of a schema, a schema's field or a translation. */
+var zDescription = z.string().max(250);
+z.string().trim().max(PREVIEW_URL_MAX_LENGTH).refine((value) => {
+	try {
+		const url = new URL(value.replace(/\{[^{}]*\}/g, "x"));
+		return url.protocol === "https:" || url.protocol === "http:";
+	} catch {
+		return false;
+	}
+}, "Preview URLs must be absolute http(s) URLs");
 // packages/shared/src/models/schema.model.ts
 var SchemaType = /* @__PURE__ */ function(SchemaType) {
 	SchemaType["ROOT"] = "root";
@@ -177,22 +204,23 @@ var RESERVED_FIELD_NAMES = ["_id", "_schema"];
 */
 var zSchemaName = z.string().min(2).max(50).regex(SCHEMA_NAME_PATTERN, "Schema names start with a letter, then letters, digits, -, _ and ., and end with a letter or digit").refine((name) => !isReservedSchemaName(name), { message: `Schema names starting with ${RESERVED_SCHEMA_PREFIX} are reserved` });
 var schemaTypeSchema = z.enum(SchemaType);
-/** A schema's display name: the push, the imports, the App API, the editor and `validate()` take the same. */
-var zSchemaDisplayName = z.string().max(50);
-/** A schema's description, as `zSchemaDisplayName`. */
-var zSchemaDescription = z.string().max(250);
-/** A schema label, as `zSchemaDisplayName`; the imports alone also take one with spaces (see `schemaBaseSchema`). */
-var zSchemaLabel = z.string().min(2).max(50).regex(/^\S+$/, "Labels have no spaces");
+/**
+* A display name without spaces around it, which nobody sees and the editor refuses. Refused, not trimmed: a push whose
+* code has them would differ from what is stored, and `schema diff` would show it for ever.
+*/
+var zDisplayName = (max) => z.string().max(max).refine((it) => it.trim() === it, "Display names have no spaces around");
+/** A schema's display name: the push, the App API, the editor and `validate()` take the same. */
+var zSchemaDisplayName = zDisplayName(50);
 /** `Deprecatable`: of a schema, a field and an enum's value. */
 var deprecatableShape = {
 	deprecated: z.boolean().optional(),
-	deprecatedDescription: z.string().max(250).optional()
+	deprecatedDescription: zDescription.optional()
 };
 var schemaBaseSchema = z.object({
 	id: zSchemaName,
 	type: schemaTypeSchema,
 	displayName: zSchemaDisplayName.optional(),
-	description: zSchemaDescription.optional(),
+	description: zDescription.optional(),
 	labels: z.array(z.string().min(2).max(50)).optional(),
 	...deprecatableShape
 });
@@ -239,9 +267,9 @@ var schemaFieldKindSchema = z.enum(SchemaFieldKind);
 var schemaFieldBaseSchema = z.object({
 	name: z.string().min(2).max(50).regex(FIELD_NAME_PATTERN).refine((name) => !name.includes("_i18n_"), { message: "Field name must not contain _i18n_" }).refine((name) => !RESERVED_FIELD_NAMES.some((it) => it.toLowerCase() === name.toLowerCase()), { message: "Reserved field name" }),
 	kind: schemaFieldKindSchema,
-	displayName: z.string().max(50).optional(),
+	displayName: zDisplayName(50).optional(),
 	required: z.boolean().optional(),
-	description: z.string().max(250).optional(),
+	description: zDescription.optional(),
 	...deprecatableShape
 });
 var schemaFieldTranslatableBaseSchema = schemaFieldBaseSchema.extend({ translatable: z.boolean().optional() });
@@ -380,7 +408,7 @@ var zSchemaChangeLoss = z.discriminatedUnion("reason", [
 * `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). Strict, so
 * the pre-5.0.0 `type` and `dryRun` keys are refused rather than ignored: an older CLI's dry run must never write.
 * Push only: a SCHEMA/SCHEMAS field must allow at least one schema, or the editor can add no block; and a field's
-* range must be one a value can satisfy (`schemaFieldRangeProblems`); a label has no spaces (`zSchemaLabel`); and an
+* range must be one a value can satisfy (`schemaFieldRangeProblems`); a label has no spaces (`zLabel`); and an
 * enum's values are valid (`zSchemaEnumValue`), none twice. Imports keep accepting such fields, labels and values, since
 * existing spaces and their exports may already hold them.
 */
@@ -394,7 +422,7 @@ var zSchemaPush = z.strictObject({
 }).superRefine((push, ctx) => {
 	push.schemas.forEach((schema, schemaIndex) => {
 		schema.labels?.forEach((label, labelIndex) => {
-			if (!zSchemaLabel.safeParse(label).success) ctx.addIssue({
+			if (!zLabel.safeParse(label).success) ctx.addIssue({
 				code: "custom",
 				path: [
 					"schemas",
@@ -440,8 +468,8 @@ z.strictObject({
 });
 z.strictObject({
 	displayName: zSchemaDisplayName.optional(),
-	description: zSchemaDescription.optional(),
-	labels: z.array(zSchemaLabel).optional(),
+	description: zDescription.optional(),
+	labels: z.array(zLabel).optional(),
 	previewField: z.string().max(200).optional(),
 	...deprecatableShape,
 	fields: z.array(schemaFieldSchema).optional(),
@@ -943,26 +971,6 @@ function collectDeprecations(schemas, locales) {
 		}
 	};
 }
-// packages/shared/src/models/common.zod.ts
-/**
-* A boolean sent as text (a query parameter, an environment variable): exactly `true` or `false`, lowercase; anything
-* else is refused. Not `z.coerce.boolean()`, which reads `"false"` as `true` (any non-empty string is).
-*/
-var zBoolean = z.stringbool({
-	truthy: ["true"],
-	falsy: ["false"],
-	case: "sensitive"
-});
-/** A schema's or translation's labels. */
-var zLabels = z.array(z.string().max(200)).max(100);
-z.string().trim().max(2048).refine((value) => {
-	try {
-		const url = new URL(value.replace(/\{[^{}]*\}/g, "x"));
-		return url.protocol === "https:" || url.protocol === "http:";
-	} catch {
-		return false;
-	}
-}, "Preview URLs must be absolute http(s) URLs");
 // packages/shared/src/models/page.zod.ts
 /**
 * The query of a paginated endpoint: `page` (0-based), `size` (1 … 100), `sort` (one of `fields`, `defaultSort` when
@@ -1029,7 +1037,8 @@ var zTranslationValuesCreate = z.object({ values: zTranslationActionValues });
 var zTranslationValuesUpdate = z.object({ values: zTranslationActionValues });
 /** `POST /api/management/v1/spaces/:spaceId/translations/delete`: whole keys, in every locale, whatever their form. */
 var zTranslationKeysDelete = z.object({ keys: z.array(z.string().min(1)).min(1) });
-var zDescription = z.string().max(2e3);
+/** A translation's labels. */
+var zLabels = z.array(zLabel).max(100);
 z.strictObject({
 	key: zTranslationKey,
 	locales: z.record(z.string(), zTranslationValue),

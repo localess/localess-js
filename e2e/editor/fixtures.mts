@@ -102,7 +102,7 @@ export const test = base.extend<{ api: AppApi; editor: Editor }>({
     const playground = currentPlayground();
     const space = await api.createSpace(playground.name);
     const { url, stop } = await startSite(playground, space, testInfo.outputPath('site'), FIRST_PORT + testInfo.parallelIndex);
-    await api.addEnvironment(space, playground.name, `${url}/{locale}/{fullSlug}`);
+    await api.addEnvironment(space, playground.name, `${url}/{locale}/{slug}`);
     await context.route(
       requested => ![ORIGIN, url].includes(requested.origin),
       route => route.abort()

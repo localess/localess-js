@@ -140,6 +140,17 @@ describe('validate', () => {
     ).toContain('field/display-name-too-long');
   });
 
+  it('refuses spaces around a display name, as Localess does', () => {
+    for (const displayName of [' Card', 'Card ', 'Card\u00a0', ' ']) {
+      expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', displayName, values: [{ name: 'A', value: 'a' }] }] })).toEqual([
+        'schema/display-name-spaces',
+      ]);
+      expect(
+        issuesOf({ schemas: [{ id: 'Page', type: 'root', displayName: 'Blog Post', fields: [{ name: 'ok', kind: 'text', displayName }] }] })
+      ).toEqual(['field/display-name-spaces']);
+    }
+  });
+
   it('limits a deprecated field message, and warns about one nobody would see', () => {
     const page = (field: object) => ({
       schemas: [{ id: 'Page', type: 'root' as const, fields: [{ name: 'old', kind: 'text' as const, ...field }] }],
