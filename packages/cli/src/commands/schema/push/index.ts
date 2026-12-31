@@ -14,19 +14,35 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { describeSchemaChange, diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from './check';
+import {
+  chooseDeletions,
+  DELETE_OPTION,
+  DELETE_UNKNOWN,
+  deletedUnasked,
+  notInCode,
+  printDeletions,
+  printKept,
+  printKeptUnknown,
+  printStillThere,
+} from './left-out';
 import { deprecatedNotKept, LOSSES_UNKNOWN, notAccepted, printPushLosses, warnUndeprecated } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
   acceptDataLoss?: boolean;
+  deleteSchemasNotInCode?: boolean;
   all?: boolean;
 };
 
 export const schemaPushCommand = new Command('push')
-  .description('Create and update code-defined schemas in your Localess space (schemas only in Localess are kept)')
+  .description('Create and update code-defined schemas in your Localess space (used schemas only in Localess are always kept)')
   .argument('<entry>', 'Path to the entry file exporting defineConfig()')
   .option('--dry-run', 'Print what would change and send nothing (exit 1 when documents would lose content)')
   .option('--accept-data-loss', 'Push without asking although documents lose content, which leaves the website')
+  .option(
+    DELETE_OPTION,
+    'Then delete the schemas that are not in your code and that nothing uses (asks first for one that is not deprecated)'
+  )
   .option('-a, --all', 'Also print unchanged schemas in the preview')
   .option(...VERBOSE_OPTION)
   .action(async (entry: string, options: PushOptions) => {
@@ -64,14 +80,6 @@ export const schemaPushCommand = new Command('push')
         entries.map(item => ({ label: item.id, status: item.status, details: item.changes?.map(describeSchemaChange) })),
         { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
-      const stale = entries.filter(item => item.status === 'stale').length;
-      if (stale > 0) {
-        console.warn(
-          stale === 1
-            ? '1 schema only in Localess is kept. Delete it in the app if you no longer need it.'
-            : `${stale} schemas only in Localess are kept. Delete them in the app if you no longer need them.`
-        );
-      }
       // The server's checks, run here first: a refused push is found before it is sent.
       const problems = findPushProblems(local, remote);
       verbose(`checked whether Localess would accept the push: ${pluralize(problems.length, 'problem')}`);
@@ -83,11 +91,25 @@ export const schemaPushCommand = new Command('push')
       }
       const count = (status: string) => entries.filter(item => item.status === status).length;
       const [created, updated, unchanged] = [count('create'), count('update'), count('unchanged')];
-      if (created + updated === 0) {
-        console.log(`No schemas to create or update (${unchanged} unchanged).`);
+      const deletes = Boolean(options.deleteSchemasNotInCode);
+      const stale = count('stale');
+      const found = stale > 0 ? await client.getLeftOut(local) : [];
+      if (!found && deletes) {
+        console.error(DELETE_UNKNOWN);
+        console.error('Aborting: update Localess first, or push without it.');
+        process.exit(1);
         return;
       }
-      const losses = await client.getPushLosses(local);
+      const leftOut = notInCode(found ?? [], remote);
+      if (!found) printKeptUnknown(stale);
+      else if (deletes) printDeletions(leftOut);
+      else printKept(leftOut);
+      const deletable = deletes && leftOut.some(it => !it.used);
+      if (created + updated === 0 && !deletable) {
+        console.log(`No schemas to create${deletes ? ', update or delete' : ' or update'} (${unchanged} unchanged).`);
+        return;
+      }
+      const losses = created + updated > 0 ? await client.getPushLosses(local) : [];
       if (!losses) {
         const dropped = deprecatedNotKept(local);
         if (dropped) {
@@ -98,11 +120,13 @@ export const schemaPushCommand = new Command('push')
         }
         if (updated > 0) console.warn(LOSSES_UNKNOWN);
       } else if (losses.length > 0) {
-        printPushLosses(losses, remote);
+        printPushLosses(losses, remote, local);
       }
       warnUndeprecated(local, remote);
       if (options.dryRun) {
-        console.log(`Dry run: would create ${created}, update ${updated} schemas (${unchanged} unchanged). Nothing was sent.`);
+        // One that is not deprecated is deleted only after a yes, which nobody gave.
+        const deleted = deletes ? `, delete ${deletedUnasked(leftOut).length}` : '';
+        console.log(`Dry run: would create ${created}, update ${updated}${deleted} schemas (${unchanged} unchanged). Nothing was sent.`);
         // As the push itself in a pipeline, which has nobody to ask.
         if (losses?.length && !options.acceptDataLoss) {
           console.error(notAccepted(losses));
@@ -120,8 +144,15 @@ export const schemaPushCommand = new Command('push')
           return;
         }
       }
-      const response = await client.pushSchemas(local, losses);
+      const deleting = deletes ? await chooseDeletions(leftOut) : [];
+      if (created + updated + deleting.length === 0) {
+        console.log(`No schemas to create, update or delete (${unchanged} unchanged).`);
+        printStillThere(leftOut);
+        return;
+      }
+      const response = await client.pushSchemas(local, losses, deleting);
       console.log(response.message);
+      if (deletes) printStillThere(leftOut, deleting, response);
       printSchemaDiffMismatches(reconcileSchemaDiff(entries, response));
     } catch (error) {
       reportError('Failed to push schemas', error);

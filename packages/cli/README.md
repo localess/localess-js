@@ -424,10 +424,10 @@ npx @localess/cli schema diff ./schemas/index.ts
 npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `localess schema push <entry> [--dry-run] [--accept-data-loss] [-a|--all]`
+### `localess schema push <entry> [--dry-run] [--accept-data-loss] [--delete-schemas-not-in-code] [-a|--all]`
 
-Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only**. The pre-push diff uses the
-same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
+Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates**, and deletes only what you ask it
+to. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
 npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
@@ -435,8 +435,9 @@ npx @localess/cli schema push ./schemas/index.ts             # create and update
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
-- Schemas in Localess but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many. Delete
-  schemas in the app.
+- Schemas in Localess but absent from code are kept, and a warning says what uses each. `--delete-schemas-not-in-code` (Localess 5.4.0 and
+  later) deletes those that nothing uses: a `deprecated` one at once, any other after asking, or not at all in CI. **A schema in use is
+  never deleted**, whatever the options ([schemas that are not in your code](docs/schemas.md#schemas-that-are-not-in-your-code)).
 - Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change
   (`Schema 'card': its type is node and can't change to root. …`); in a created or updated schema, a field name used twice, a `previewField`
   that isn't one of its fields or can't be a preview (e.g. a `schemas` field), a block field naming a schema that isn't a `node`, or an

@@ -76,8 +76,8 @@ const management = (path: string, init: RequestInit = {}) =>
     headers: { authorization: `Bearer ${server.space.managementToken}`, 'content-type': 'application/json' },
   });
 
-/** The writes the mock was asked for: `schemas/losses` is a POST that only reads. */
-const writes = () => server.requests.filter(request => request.method === 'POST' && !request.path.endsWith('/schemas/losses'));
+/** The writes the mock was asked for: `schemas/losses` and `schemas/left-out` are POSTs that only read. */
+const writes = () => server.requests.filter(request => request.method === 'POST' && !/\/schemas\/(losses|left-out)$/.test(request.path));
 
 /** The translations the CDN serves for `locale`. */
 async function served(locale: string, version: 'published' | 'draft'): Promise<Record<string, string>> {
@@ -386,8 +386,43 @@ export const Quote = defineSchema({
     writeConfig([{ id: 'quote', type: 'node', fields: [{ name: 'text', kind: 'text' }] }]);
     const { stdout, stderr } = await localess('schema', 'push', 'config.ts');
     assert.match(stdout, /Created 1, updated 0 schemas \(0 unchanged\)/);
-    assert.match(stderr, /24 schemas only in Localess are kept/);
+    assert.match(stderr, /Not in your code, kept in Localess:/);
+    // Its documents, and the blocks they hold.
+    assert.match(stderr, /\n {2}Page +\d+ documents? \(/);
+    assert.match(stderr, /\n {2}Button +\d+ documents? \(.*used by /);
     assert.equal(((await (await management('/schemas')).json()) as unknown[]).length, 25);
+  });
+
+  it('deletes with --delete-schemas-not-in-code what is deprecated and unused, also with nothing else to push', async () => {
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const node = (id: string, more: object = {}) =>
+      ({ id, type: 'node', fields: [{ name: 'text', kind: 'text' }], ...more }) as SchemaExport;
+    const nested: Partial<SchemaExport> = { deprecated: true, fields: [{ name: 'inner', kind: 'schema', schemas: ['old-inner'] }] };
+    writeConfig([node('old-inner', { deprecated: true }), node('old-outer', nested), node('press-kit'), ...before]);
+    await succeeds('schema', 'push', 'config.ts');
+    server.requests.length = 0;
+
+    // All but `Page`, which documents need; no button on it any more that the code would miss.
+    writeConfig(before.filter(it => it.id !== 'Page'));
+    const names = async () => ((await (await management('/schemas')).json()) as SchemaExport[]).map(it => it.id);
+    const preview = await localess('schema', 'push', 'config.ts', '--delete-schemas-not-in-code', '--dry-run');
+    assert.equal(preview.code, 0, preview.stderr);
+    assert.match(preview.stdout, /would create 0, update 0, delete 2 schemas \(23 unchanged\)/);
+    assert.deepEqual(writes(), []);
+
+    const { code, stdout, stderr } = await localess('schema', 'push', 'config.ts', '--delete-schemas-not-in-code', '--accept-data-loss');
+    assert.equal(code, 0, stderr);
+    // Used by each other alone.
+    assert.match(stderr, /old-inner +deprecated, used only by old-outer: will be deleted/);
+    assert.match(stderr, /old-outer +deprecated, not used any more: will be deleted/);
+    assert.match(stderr, /press-kit +not used, but not deprecated: kept/);
+    assert.match(stderr, /Page +\d+ documents? \(.*: kept/);
+    assert.match(stdout, /Created 0, updated 0, deleted 2 schemas \(23 unchanged\)/);
+    assert.match(stdout, /Kept: Page \(in use\), press-kit \(not deprecated\)/);
+    assert.deepEqual((await names()).sort(), [...before.map(it => it.id), 'press-kit'].sort());
+
+    const again = await succeeds('schema', 'push', 'config.ts', '--delete-schemas-not-in-code');
+    assert.match(again, /No schemas to create, update or delete \(23 unchanged\)/);
   });
 
   it('pushes the schema playground, a field of every kind and its constraints, into an empty space', async () => {

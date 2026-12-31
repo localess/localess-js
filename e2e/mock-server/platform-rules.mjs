@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 03de882f6b6e1af904384f101a927bf6ec0ad121ac34a3613a2d12c224aa171a
+// f0f55caa618a2d5008124c59121c77ef3f19bd0d393a65c740c0e8b4f110ed43
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/space.model.ts
@@ -126,6 +126,10 @@ var AssetFileType = /* @__PURE__ */ function(AssetFileType) {
 	AssetFileType["APPLICATION"] = "application";
 	return AssetFileType;
 }({});
+/** Whether anything uses the schema. */
+function isSchemaInUse(usage) {
+	return usage.fields.length > 0 || usage.contents.count > 0 || usage.blocks.count > 0;
+}
 var SCHEMA_FIELD_RANGES = [
 	[
 		"minLength",
@@ -405,8 +409,9 @@ var zSchemaChangeLoss = z.discriminatedUnion("reason", [
 	})
 ]);
 /**
-* `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). Strict, so
-* the pre-5.0.0 `type` and `dryRun` keys are refused rather than ignored: an older CLI's dry run must never write.
+* `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates; schemas left out are kept, but for those of
+* `deleteUnused`. Strict, so the pre-5.0.0 `type` and `dryRun` keys are refused rather than ignored: an older CLI's dry
+* run must never write.
 * Push only: a SCHEMA/SCHEMAS field must allow at least one schema, or the editor can add no block; and a field's
 * range must be one a value can satisfy (`schemaFieldRangeProblems`); a label has no spaces (`zLabel`); and an
 * enum's values are valid (`zSchemaEnumValue`), none twice. Imports keep accepting such fields, labels and values, since
@@ -418,8 +423,18 @@ var zSchemaPush = z.strictObject({
 	acceptedLosses: z.array(z.object({
 		id: z.string(),
 		losses: z.array(zSchemaChangeLoss)
-	})).optional()
+	})).optional(),
+	/** Names of schemas the push leaves out, to delete with it. One in use is kept, whatever `acceptedLosses` says. */
+	deleteUnused: z.array(z.string()).max(1e3).optional()
 }).superRefine((push, ctx) => {
+	const pushed = new Set(push.schemas.map((it) => it.id));
+	push.deleteUnused?.forEach((name, index) => {
+		if (pushed.has(name)) ctx.addIssue({
+			code: "custom",
+			path: ["deleteUnused", index],
+			message: `Schema '${name}' is in the push`
+		});
+	});
 	push.schemas.forEach((schema, schemaIndex) => {
 		schema.labels?.forEach((label, labelIndex) => {
 			if (!zLabel.safeParse(label).success) ctx.addIssue({
@@ -1429,6 +1444,12 @@ function sortKeysDeep(value) {
 	return value;
 }
 // apps/server/src/shared/utils/schema.utils.ts
+/** Whether `field` refers to schema `name`: allows it as a block (`schemas`) or takes its options from it (`source`). */
+function fieldRefersTo(field, name) {
+	if (field.kind === SchemaFieldKind.SCHEMA || field.kind === SchemaFieldKind.SCHEMAS) return field.schemas?.includes(name) ?? false;
+	if (field.kind === SchemaFieldKind.OPTION || field.kind === SchemaFieldKind.OPTIONS) return field.source === name;
+	return false;
+}
 /** One problem of a reference: the schema it names is missing, or of another type than the field needs. */
 function referenceProblem(target, types, wanted) {
 	return types.has(target) ? `'${target}', which is not ${wanted === SchemaType.ENUM ? "an" : "a"} ${wanted} schema` : `'${target}', which does not exist`;
@@ -1578,6 +1599,42 @@ function planSchemaPush(existing, pushed) {
 		errors
 	};
 }
+// apps/server/src/modules/schemas/utils/schema-usage.ts
+/**
+* The fields of the other schemas that refer to schema `name` (one that refers to itself goes with it), in byte order of
+* the schema's name.
+*/
+function usedByFields(name, schemas) {
+	return [...schemas.values()].filter((it) => it.name !== name).sort((a, b) => a.name < b.name ? -1 : 1).flatMap((it) => it.type === SchemaType.ENUM ? [] : (it.fields ?? []).filter((field) => fieldRefersTo(field, name)).map((field) => ({
+		schema: it.name,
+		field: field.name
+	})));
+}
+/**
+* What uses each of these schemas when the unused ones go together: a field of one that goes is no use. Those only used
+* by each other are therefore not in use (`onlyWith` says which go together); one that a document needs keeps every
+* schema its fields name.
+*/
+function leftOutUsages(usages) {
+	const going = new Set([...usages].filter(([, it]) => !isSchemaInUse({
+		...it,
+		fields: []
+	})).map(([name]) => name));
+	const staying = (it) => it.fields.filter((field) => !going.has(field.schema));
+	let count;
+	do {
+		count = going.size;
+		for (const name of going) if (staying(usages.get(name)).length) going.delete(name);
+	} while (going.size < count);
+	return [...usages].map(([id, usage]) => ({
+		id,
+		usage: {
+			...usage,
+			fields: staying(usage)
+		},
+		onlyWith: going.has(id) ? [...new Set(usage.fields.map((it) => it.schema))] : []
+	}));
+}
 // apps/server/src/modules/translations/utils/translation.utils.ts
 /**
 * The values actually stored for one locale: keys with no value, or an empty one, are left out
@@ -1603,4 +1660,4 @@ function buildTranslationMap(rows, locale, defaultLocale) {
 	for (const row of rows) values[row.key] = row.locales[locale] || row.locales[defaultLocale];
 	return values;
 }
-export { buildTranslationMap, collectDeprecations, collectLosses, docSchemaToExport, isTranslationKey, lossMessages, planSchemaPush, pushRefusedMessage, storedLocaleValues, unacceptedLosses, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };
+export { buildTranslationMap, collectDeprecations, collectLosses, docSchemaToExport, holdsBlockOf, isSchemaInUse, isTranslationKey, leftOutUsages, lossMessages, planSchemaPush, pushRefusedMessage, storedLocaleValues, unacceptedLosses, usedByFields, zSchemaPush, zTranslationKeysDelete, zTranslationValuesCreate, zTranslationValuesUpdate };

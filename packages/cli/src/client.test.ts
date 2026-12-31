@@ -328,6 +328,20 @@ describe('localessCliClient', () => {
     await expect(localessCliClient(baseOptions).getPushLosses([])).rejects.toThrow(LocalessApiError);
   });
 
+  it('getLeftOut asks what uses the schemas the push leaves out, undefined for a Localess that lacks the route', async () => {
+    const none = { count: 0, first: [] };
+    const found = [{ id: 'Old', usage: { fields: [], contents: none, blocks: none } }];
+    vi.mocked(fetch).mockImplementationOnce(() => Promise.resolve(jsonResponse(found)));
+    expect(await localessCliClient(baseOptions).getLeftOut([{ id: 'Button', type: 'node' }])).toEqual(found);
+    expect(fetch).toHaveBeenCalledWith(
+      `${base}/schemas/left-out`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ schemas: [{ id: 'Button', type: 'node' }] }) })
+    );
+
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+    expect(await localessCliClient(baseOptions).getLeftOut([])).toBeUndefined();
+  });
+
   it('getDeprecations reads what still uses what is deprecated, undefined for a Localess that lacks the route', async () => {
     const found = [{ schema: 'Page', usage: { documents: 3, fields: 0 }, fields: [], values: [] }];
     vi.mocked(fetch).mockImplementationOnce(() => Promise.resolve(jsonResponse(found)));
@@ -340,17 +354,19 @@ describe('localessCliClient', () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
-  it('pushSchemas sends the accepted losses only when there are any: a Localess before 5.4.0 refuses the key', async () => {
+  it('pushSchemas sends the accepted losses and the schemas to delete only when there are any: a Localess before 5.4.0 refuses the keys', async () => {
     const answer = { message: 'ok', counts: { created: 0, updated: 0, unchanged: 0 }, ids: { created: [], updated: [] } };
     vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse(answer)));
     const accepted = [{ id: 'Button', losses: [{ reason: 'value-removed' as const, value: 'red', documents: { count: 1, first: [] } }] }];
 
     await localessCliClient(baseOptions).pushSchemas([], []);
     await localessCliClient(baseOptions).pushSchemas([], accepted);
+    await localessCliClient(baseOptions).pushSchemas([], [], ['Old']);
 
     expect(vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(init?.body as string) as unknown)).toEqual([
       { schemas: [] },
       { schemas: [], acceptedLosses: accepted },
+      { schemas: [], deleteUnused: ['Old'] },
     ]);
   });
 

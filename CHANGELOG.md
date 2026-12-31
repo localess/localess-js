@@ -28,6 +28,9 @@ works with Localess 5.0.0 and later.
   - `validate()` reports a message over 250 characters (`schema/`, `enum/` and `field/deprecated-description-too-long`), and warns about one
     without `deprecated: true` (`…/not-deprecated`) and about a field only deprecated ones could fill (`field/only-deprecated`).
   - `schema push` stops with an older Localess, which would drop them.
+- **`@localess/cli`: `schema push --delete-schemas-not-in-code`** (Localess 5.4.0 and later) deletes the schemas that are in the space, not
+  in the code, and that nothing uses. A `deprecated` one goes without a question; for any other it asks, and keeps it in a pipeline. A
+  schema in use is never deleted, whatever the options; what is kept is listed and does not fail the push. `--dry-run` shows what would go.
 - **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
   document (Localess 5.2.0 and later). The framework packages export the same type.
 
@@ -39,6 +42,10 @@ works with Localess 5.0.0 and later.
   their field's new kind, and old translations that come back when a field is translatable again. `--accept-data-loss` pushes without
   asking. **A pipeline without it now stops on such a push**, with exit code `1`, **and so does `--dry-run`**; a push that loses nothing
   runs as before.
+- **`@localess/cli`: `schema push` and `schema diff` say what still uses each schema that is not in the code**, and what to do about it
+  (Localess 5.4.0 and later). Before, only their number was printed.
+- **`@localess/cli`: a field that changes its kind is listed with both kinds** ("changes from text to number"), with the advice to keep it
+  as `deprecated` and to add a new field.
 - **Localess 5.4.0 refuses a schema push that takes content off the website and was not confirmed by this CLI.** An older CLI can't confirm
   it: update `@localess/cli` with Localess.
 - **`@localess/cli`: `schema diff` lists what differs in each schema**: settings, fields and enum values that come, go, change or move. A

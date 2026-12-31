@@ -63,22 +63,30 @@ export function notAccepted(found: SchemaPushLosses[]): string {
   return `The push ${does}: run it in a terminal to confirm, or with --accept-data-loss.`;
 }
 
-function describeDocuments({ count, first }: SchemaLossDocuments): string {
+/** `7 documents (a, b, c, d, e, and 2 more)`; `suffix` after the number: `7 documents left (…)`. */
+export function describeDocuments({ count, first }: SchemaLossDocuments, suffix = ''): string {
   const paths = first.map(it => it.fullSlug);
   if (count > paths.length) paths.push(`and ${count - paths.length} more`);
-  return `${pluralize(count, 'document')} (${paths.join(', ')})`;
+  return `${pluralize(count, 'document')}${suffix && ` ${suffix}`} (${paths.join(', ')})`;
 }
 
-function describeChange(schemaId: string, loss: SchemaLoss): string {
+/** The kind of a field before and after a push; `undefined` when it does not change, or on a side without the field. */
+function kindChange(before: SchemaExport[], after: SchemaExport[], id: string, name: string): { from: string; to: string } | undefined {
+  const kindIn = (schemas: SchemaExport[]) => fieldsOf(schemas.find(it => it.id === id)).find(it => it.name === name)?.kind;
+  const [from, to] = [kindIn(before), kindIn(after)];
+  return from && to && from !== to ? { from, to } : undefined;
+}
+
+function describeChange(schemaId: string, loss: SchemaLoss, kinds: { from: string; to: string } | undefined): string {
   if (loss.reason === 'value-removed') return `${schemaId} no longer has the value "${loss.value}"`;
   const field = `${schemaId}.${loss.field}`;
   switch (loss.reason) {
     case 'field-removed':
       return `${field} is deleted or renamed`;
     case 'kind-changed':
-      return `${field} changes its kind, which can not take the content`;
+      return `${field} changes ${kinds ? `from ${kinds.from} to ${kinds.to}` : 'its kind'}, which can not take the content`;
     case 'kind-mismatch':
-      return `${field} changes its kind`;
+      return `${field} changes ${kinds ? `from ${kinds.from} to ${kinds.to}` : 'its kind'}`;
     case 'untranslated':
       return `${field} is no longer translatable, its translations go (from a draft too, at its next save)`;
     case 'translations-restored':
@@ -106,16 +114,18 @@ export function lossWarning(found: SchemaPushLosses[], schemaId: string, item: {
 /**
  * Warns which documents a push takes content of, and apart from them where an old translation comes back, or a value stays
  * but no longer fits its field.
- * Points at `deprecated` when a field, an enum value or a block goes that `remote`, the space's schemas, does not have as
- * deprecated yet.
+ * Points at `deprecated` when a field, an enum value or a block goes, or a field changes its kind, that `remote`, the
+ * space's schemas, does not have as deprecated yet.
  */
-export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[]): void {
-  const all = found.flatMap(({ id, losses }) => losses.map(loss => ({ id, loss })));
+export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[], local: SchemaExport[]): void {
+  const all = found.flatMap(({ id, losses }) =>
+    losses.map(loss => ({ id, loss, kinds: 'field' in loss ? kindChange(remote, local, id, loss.field) : undefined }))
+  );
   const print = (title: string, items: typeof all) => {
     if (items.length === 0) return;
     console.warn(chalk.yellow.bold(`\n⚠ ${title}`));
-    for (const { id, loss } of items)
-      console.warn(chalk.yellow(printable(`  ${describeChange(id, loss)}: ${describeDocuments(loss.documents)}`)));
+    for (const { id, loss, kinds } of items)
+      console.warn(chalk.yellow(printable(`  ${describeChange(id, loss, kinds)}: ${describeDocuments(loss.documents)}`)));
   };
   print(
     'Content will disappear from your website, at the next publish of each document:',
@@ -145,4 +155,14 @@ export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[
       .replace(/, (?=\w+$)/, ' or ');
     console.warn(`Still moving the content? Keep the ${what} in code with \`deprecated: true\` until no document uses it.`);
   }
+  const changed = new Set(
+    all.flatMap(({ id, loss, kinds }) => {
+      if (!kinds || (loss.reason !== 'kind-changed' && loss.reason !== 'kind-mismatch')) return [];
+      if (fieldsOf(remote.find(it => it.id === id)).some(it => it.name === loss.field && it.deprecated)) return [];
+      return [
+        `Better: keep ${id}.${loss.field} as ${kinds.from} with \`deprecated: true\`, and add a new ${kinds.to} field for the values.`,
+      ];
+    })
+  );
+  for (const advice of changed) console.warn(printable(advice));
 }

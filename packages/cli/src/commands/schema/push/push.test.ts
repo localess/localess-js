@@ -8,13 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const getSchemas = vi.fn();
 const pushSchemas = vi.fn();
 const getPushLosses = vi.fn();
+const getLeftOut = vi.fn();
 const confirm = vi.fn();
 vi.mock('@inquirer/prompts', () => ({ confirm: (options: unknown) => confirm(options) }));
-vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, pushSchemas }) }));
+vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, getLeftOut, pushSchemas }) }));
 vi.mock('../../../session', () => ({
   getSession: async () => ({ isLoggedIn: true, token: 't'.repeat(20), space: 'space1', origin: 'http://localhost' }),
 }));
 import { schemaCommand } from '../index';
+
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[\d+m/g;
 
 function writeEntry(): string {
   const dir = mkdtempSync(join(tmpdir(), 'localess-push-'));
@@ -42,6 +46,7 @@ describe('schema push', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     getSchemas.mockReset().mockResolvedValue([]);
     getPushLosses.mockReset().mockResolvedValue([]);
+    getLeftOut.mockReset().mockResolvedValue([]);
     confirm.mockReset().mockResolvedValue(false);
     pushSchemas.mockReset().mockResolvedValue(okResponse);
   });
@@ -55,7 +60,7 @@ describe('schema push', () => {
 
   it("sends the code's schemas", async () => {
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
-    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })], []);
+    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })], [], []);
     expect(logs()).toContain('ok');
   });
 
@@ -98,12 +103,193 @@ describe('schema push', () => {
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
-  it('keeps schemas only in Localess, with a warning', async () => {
-    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
-    await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
-    const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
-    expect(warnings).toContain('1 schema only in Localess is kept. Delete it in the app if you no longer need it.');
-    expect(pushSchemas).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })], []);
+  describe('of a space with schemas that are not in the code', () => {
+    const none = { count: 0, first: [] };
+    const documents = (count: number) => ({
+      count,
+      first: ['a', 'b', 'c', 'd', 'e'].slice(0, count).map(it => ({ name: it, fullSlug: it })),
+    });
+    const leftOut = (id: string, usage: object = {}, onlyWith: string[] = []) => ({
+      id,
+      usage: { fields: [], contents: none, blocks: none, ...usage },
+      onlyWith,
+    });
+    const banner = { blocks: documents(2), fields: [{ schema: 'Page', field: 'body' }] };
+    // Without what `validate` says about the code itself.
+    const warnings = () =>
+      vi
+        .mocked(console.warn)
+        .mock.calls.map(call => call.join(' '))
+        .filter(it => !it.startsWith('WARNING'));
+    const run = (...options: string[]) => schemaCommand.parseAsync(['push', writeEntry(), ...options], { from: 'user' });
+    const withOption = (...options: string[]) => run('--delete-schemas-not-in-code', ...options);
+    const deleting = (...deleted: string[]) => ({
+      ...okResponse,
+      message: `Created 1, updated 0, deleted ${deleted.length} schemas (0 unchanged)`,
+      ids: { created: ['Button'], updated: [], deleted },
+    });
+
+    beforeEach(() => {
+      getSchemas.mockResolvedValue([
+        { id: 'LandingPage', type: 'root' },
+        { id: 'Banner', type: 'node', deprecated: true },
+        { id: 'OldFooter', type: 'node', deprecated: true },
+        { id: 'PressKit', type: 'root' },
+      ]);
+      getLeftOut.mockResolvedValue([
+        leftOut('LandingPage', { contents: documents(7) }),
+        leftOut('Banner', banner),
+        leftOut('OldFooter'),
+        leftOut('PressKit'),
+      ]);
+      pushSchemas.mockResolvedValue(deleting('OldFooter'));
+    });
+
+    it('keeps them, says what uses each, and what to do about it', async () => {
+      await run();
+      expect(getLeftOut).toHaveBeenCalledWith([expect.objectContaining({ id: 'Button' })]);
+      expect(warnings().map(it => it.replace(ANSI, ''))).toEqual([
+        '\n⚠ Not in your code, kept in Localess:',
+        '  LandingPage   7 documents (a, b, c, d, e, and 2 more)',
+        '  Banner        deprecated, 2 documents left (a, b), used by Page.body',
+        '  OldFooter     deprecated, not used any more',
+        '  PressKit      not used',
+        'Still used? Keep it in your code with `deprecated: true` until nothing uses it.',
+        'Delete the unused ones with `schema push` and --delete-schemas-not-in-code.',
+      ]);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(pushSchemas).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'Button' })], [], []);
+      expect(process.exit).not.toHaveBeenCalled();
+    });
+
+    it('asks nothing about them when there are none', async () => {
+      getSchemas.mockResolvedValue([]);
+      await withOption();
+      expect(getLeftOut).not.toHaveBeenCalled();
+      expect(pushSchemas).toHaveBeenCalledTimes(1);
+      expect(warnings()).toEqual([]);
+    });
+
+    it('deletes the unused ones when asked to: a deprecated one at once, another after a yes, a used one never', async () => {
+      await withOption('--accept-data-loss');
+      const text = warnings().join('\n');
+      expect(text).toContain('LandingPage   7 documents (a, b, c, d, e, and 2 more): kept');
+      expect(text).toContain('Banner        deprecated, 2 documents left (a, b), used by Page.body: kept');
+      expect(text).toContain('OldFooter     deprecated, not used any more: will be deleted');
+      expect(text).toContain('PressKit      not used, but not deprecated: asks first');
+      expect(confirm).toHaveBeenCalledExactlyOnceWith({
+        message: 'PressKit is not deprecated. A colleague may have just made it in the app. Delete it?',
+        default: false,
+      });
+      expect(pushSchemas.mock.calls[0][2]).toEqual(['OldFooter']);
+      expect(logs()).toContain('Kept: LandingPage, Banner (in use), PressKit (not deprecated)');
+      expect(process.exit).not.toHaveBeenCalled();
+
+      confirm.mockResolvedValue(true);
+      pushSchemas.mockResolvedValue(deleting('OldFooter', 'PressKit'));
+      await withOption();
+      expect(pushSchemas.mock.calls[1][2]).toEqual(['OldFooter', 'PressKit']);
+      expect(logs().at(-1)).toBe('Kept: LandingPage, Banner (in use)');
+    });
+
+    it('asks nothing in a pipeline, and keeps what is not deprecated whatever the options', async () => {
+      process.stdin.isTTY = false;
+      await withOption('--accept-data-loss');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(pushSchemas.mock.calls[0][2]).toEqual(['OldFooter']);
+      expect(warnings().join('\n')).toContain('PressKit      not used, but not deprecated: kept');
+      expect(warnings().join('\n')).toContain('mark the others in the app first');
+      expect(process.exit).not.toHaveBeenCalled();
+    });
+
+    it('names one that Localess kept because it is used by now, not one that was gone already', async () => {
+      pushSchemas.mockResolvedValue({ ...deleting(), kept: [leftOut('OldFooter', { contents: documents(1) })] });
+      await withOption();
+      expect(logs()).toContain('Kept: LandingPage, Banner, OldFooter (in use), PressKit (not deprecated)');
+
+      pushSchemas.mockResolvedValue(deleting());
+      await withOption();
+      expect(logs().at(-1)).toBe('Kept: LandingPage, Banner (in use), PressKit (not deprecated)');
+    });
+
+    describe('one of which another one names, that is not deprecated', () => {
+      beforeEach(() => {
+        getSchemas.mockResolvedValue([
+          { id: 'Icon', type: 'node', deprecated: true },
+          { id: 'OldFooter', type: 'node', deprecated: true },
+          { id: 'PressKit', type: 'root' },
+        ]);
+        // PressKit lists OldFooter, which lists Icon.
+        getLeftOut.mockResolvedValue([leftOut('Icon', {}, ['OldFooter']), leftOut('OldFooter', {}, ['PressKit']), leftOut('PressKit')]);
+      });
+
+      it('keeps both in a pipeline, as its preview and dry run say', async () => {
+        process.stdin.isTTY = false;
+        await withOption('--dry-run');
+        expect(warnings().join('\n')).toContain('Icon        deprecated, used only by OldFooter: kept');
+        expect(warnings().join('\n')).toContain('OldFooter   deprecated, used only by PressKit: kept');
+        expect(logs()).toContain('Dry run: would create 1, update 0, delete 0 schemas (0 unchanged). Nothing was sent.');
+
+        pushSchemas.mockResolvedValue(deleting());
+        await withOption();
+        expect(pushSchemas.mock.calls[0][2]).toEqual([]);
+        expect(logs().at(-1)).toBe('Kept: Icon (used by OldFooter), OldFooter (used by PressKit), PressKit (not deprecated)');
+      });
+
+      it('deletes them with it after a yes, and none of them after a no', async () => {
+        await withOption();
+        expect(warnings().join('\n')).toContain('OldFooter   deprecated, used only by PressKit: deleted only with it');
+        expect(pushSchemas.mock.calls[0][2]).toEqual([]);
+
+        confirm.mockResolvedValue(true);
+        await withOption();
+        expect(pushSchemas.mock.calls[1][2]).toEqual(['Icon', 'OldFooter', 'PressKit']);
+      });
+    });
+
+    it('deletes also when there is nothing to create or update, and sends nothing when nothing goes', async () => {
+      const button = { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] };
+      getSchemas.mockResolvedValue([button, { id: 'OldFooter', type: 'node', deprecated: true }]);
+      getLeftOut.mockResolvedValue([leftOut('OldFooter')]);
+      await withOption();
+      expect(getPushLosses).not.toHaveBeenCalled();
+      expect(pushSchemas.mock.calls[0].slice(1)).toEqual([[], ['OldFooter']]);
+
+      getSchemas.mockResolvedValue([button, { id: 'PressKit', type: 'root' }]);
+      getLeftOut.mockResolvedValue([leftOut('PressKit')]);
+      await withOption();
+      getLeftOut.mockResolvedValue([leftOut('PressKit', { contents: documents(1) })]);
+      await withOption();
+      expect(pushSchemas).toHaveBeenCalledTimes(1);
+      expect(logs().filter(it => it === 'No schemas to create, update or delete (1 unchanged).')).toHaveLength(2);
+      expect(logs()).toContain('Kept: PressKit (not deprecated)');
+    });
+
+    it('counts only those that need no yes in a dry run, which asks and deletes nothing', async () => {
+      await withOption('--dry-run');
+      expect(logs()).toContain('Dry run: would create 1, update 0, delete 1 schemas (0 unchanged). Nothing was sent.');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(pushSchemas).not.toHaveBeenCalled();
+    });
+
+    it('deletes nothing when the push is refused for what it takes off the website', async () => {
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: [{ reason: 'field-removed', field: 'old', documents: documents(1) }] }]);
+      await withOption();
+      expect(confirm).toHaveBeenCalledExactlyOnceWith({ message: 'Push anyway?', default: false });
+      expect(pushSchemas).not.toHaveBeenCalled();
+    });
+
+    it('keeps them on a Localess before 5.4.0, and stops with the option', async () => {
+      getLeftOut.mockResolvedValue(undefined);
+      await run();
+      expect(warnings()).toContain('4 schemas only in Localess are kept. Delete them in the app if you no longer need them.');
+      expect(pushSchemas).toHaveBeenCalledTimes(1);
+
+      await withOption();
+      expect(errors()[0]).toContain('--delete-schemas-not-in-code needs Localess 5.4.0 or later');
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
+      expect(pushSchemas).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('that takes content off the website', () => {
@@ -169,7 +355,7 @@ describe('schema push', () => {
     it('sends on yes, with what was accepted, and with --accept-data-loss without asking', async () => {
       confirm.mockResolvedValue(true);
       await run();
-      expect(pushSchemas).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'Button' })], found);
+      expect(pushSchemas).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'Button' })], found, []);
       confirm.mockClear();
       await run('--accept-data-loss');
       expect(confirm).not.toHaveBeenCalled();
@@ -222,6 +408,21 @@ describe('schema push', () => {
       getPushLosses.mockResolvedValue([{ id: 'Button', losses: reasons.map(reason => ({ reason, field: 'old', documents: home })) }]);
       await run('--dry-run');
       expect(errors()).toEqual([`The push ${does}: run it in a terminal to confirm, or with --accept-data-loss.`]);
+    });
+
+    it('says from which kind to which, and to add a new field instead, unless the old one is deprecated', async () => {
+      const size = (more: object = {}) => [{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'number', ...more }] }];
+      getSchemas.mockResolvedValue(size());
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: [{ reason: 'kind-mismatch', field: 'label', documents: home }] }]);
+      const advice = 'Better: keep Button.label as number with `deprecated: true`, and add a new text field for the values.';
+      await run();
+      expect(warnings().join('\n')).toContain('Button.label changes from number to text: 1 document (home)');
+      expect(warnings()).toContain(advice);
+
+      vi.mocked(console.warn).mockClear();
+      getSchemas.mockResolvedValue(size({ deprecated: true }));
+      await run();
+      expect(warnings()).not.toContain(advice);
     });
 
     it('says apart that old translations come back', async () => {

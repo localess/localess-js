@@ -166,7 +166,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
     assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /No schemas to create or update/);
   });
 
-  it('replaces an enum value and a block the same way, and the app deletes the block once nothing uses it', async () => {
+  it('replaces an enum value and a block the same way, and the push deletes the block once nothing uses it', async () => {
     const tint: SchemaField = { name: 'tint', kind: 'option', source: 'colors' };
     code(page(tint, blocks('banner')), node('banner'), colors(value('red')));
     await localess(0, 'schema', 'push', 'schemas.ts');
@@ -200,10 +200,15 @@ describe(`schema migrations on ${IMAGE}`, () => {
     assert.match(moved, /colors "red": not used any more, can be deleted/);
     await assert.rejects(api.deleteSchema(space.id, 'banner'), /409/);
 
-    // The push takes it off the field; the schema itself is the app's to delete.
+    // The push takes it off the field; the schema itself goes only when asked for.
     code(...target);
-    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /1 schema only in Localess is kept/);
-    await api.deleteSchema(space.id, 'banner');
+    const push = await localess(0, 'schema', 'push', 'schemas.ts');
+    assert.match(push, /Not in your code, kept in Localess:\n {2}banner +deprecated, not used any more\n/);
+    assert.match(push, /--delete-schemas-not-in-code/);
+    assert.deepEqual(await stored('banner'), ['text']);
+    const deleted = await localess(0, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code');
+    assert.match(deleted, /Created 0, updated 0, deleted 1 schemas \(3 unchanged\)/);
+    assert.equal(await stored('banner'), undefined);
     await localess(0, 'schema', 'diff', 'schemas.ts');
     const served = await api.published(space, home);
     assert.equal(served['tint'], 'crimson');
@@ -224,8 +229,56 @@ describe(`schema migrations on ${IMAGE}`, () => {
 
     // Left out of the code, the schema and its document stay.
     code(page(text('title')));
-    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /1 schema only in Localess is kept/);
-    await serves(old, { title: 'Still here' });
+    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /post +deprecated, 1 document left \(old\)/);
+    // No option deletes it while the document is there: it could no longer be edited.
+    const all = ['--delete-schemas-not-in-code', '--accept-data-loss'];
+    assert.match(await localess(0, 'schema', 'push', 'schemas.ts', ...all), /Kept: post \(in use\)|post .*: kept/);
+    assert.deepEqual(await stored('post'), ['title']);
+    await api.publish(space.id, old, data('post', { title: 'Edited' }));
+    await serves(old, { title: 'Edited' });
+  });
+
+  it('--delete-schemas-not-in-code keeps in a pipeline what is not deprecated, and deletes schemas that only use each other', async () => {
+    const outer = (more: object = {}): SchemaExport => ({ id: 'outer', type: 'node', fields: [blocks('inner')], ...more });
+    code(page(text('title')), outer(), node('inner'), node('press-kit'));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+
+    // `outer` is not deprecated yet: nobody can say yes, so `inner`, which it names, stays with it. The dry run says so.
+    code(page(text('title')), outer(), node('inner', gone('Use Hero')), node('press-kit'));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+    code(page(text('title')));
+    const kept = await localess(0, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code', '--dry-run');
+    assert.match(kept, /inner +deprecated, used only by outer: kept/);
+    assert.match(kept, /delete 0 schemas/);
+    const nothing = await localess(0, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code');
+    assert.match(nothing, /Kept: inner \(used by outer\), outer \(not deprecated\), press-kit \(not deprecated\)/);
+    assert.equal((await api.schemas(space.id)).length, 4);
+
+    code(page(text('title')), outer(gone('Use Hero')), node('inner', gone('Use Hero')), node('press-kit'));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+
+    // Together with a new schema, in the one push.
+    code(page(text('title')), node('hero'));
+    const dry = await localess(0, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code', '--dry-run');
+    assert.match(dry, /would create 1, update 0, delete 2 schemas \(1 unchanged\)/);
+    assert.deepEqual(await stored('inner'), ['text']);
+    const push = await localess(0, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code');
+    assert.match(push, /press-kit +not used, but not deprecated: kept/);
+    assert.match(push, /Created 1, updated 0, deleted 2 schemas \(1 unchanged\)/);
+    assert.match(push, /Kept: press-kit \(not deprecated\)/);
+    assert.deepEqual((await api.schemas(space.id)).map(it => it.name).sort(), ['hero', 'page', 'press-kit']);
+  });
+
+  it('says of a field that changes its kind what to do instead', async () => {
+    code(page(text('size')));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+    const home = await api.createDocument(space.id, 'page', 'home');
+    await api.publish(space.id, home, data('page', { size: 'large' }));
+
+    code(page({ name: 'size', kind: 'number' }));
+    const refused = await localess(1, 'schema', 'push', 'schemas.ts');
+    assert.match(refused, /page\.size changes from text to number.*: 1 document \(home\)/);
+    assert.match(refused, /Better: keep page\.size as text with `deprecated: true`, and add a new number field for the values\./);
   });
 
   it('schemas made in the app: types and pulled files name what is deprecated, and a push of them changes nothing', async () => {
@@ -394,5 +447,16 @@ describe(`schema push and diff on ${OLD_LOCALESS.image}`, () => {
     assert.match(await localess(1, 'schema', 'push', 'schemas.ts'), dropped);
     assert.match(await localess(1, 'schema', 'diff', 'schemas.ts'), dropped);
     assert.deepEqual(await stored('page'), ['title', 'teaser']);
+  });
+
+  it('deletes no schema, and keeps those that are not in the code without saying what uses them', async () => {
+    code(page(text('title')), node('banner'));
+    await localess(0, 'schema', 'push', 'schemas.ts');
+
+    code(page(text('title')));
+    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /1 schema only in Localess is kept/);
+    const refused = await localess(1, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code');
+    assert.match(refused, /--delete-schemas-not-in-code needs Localess 5\.4\.0 or later/);
+    assert.deepEqual(await stored('banner'), ['text']);
   });
 });

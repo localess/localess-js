@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getSchemas = vi.fn();
 const getPushLosses = vi.fn();
+const getLeftOut = vi.fn();
 const getDeprecations = vi.fn();
-vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, getDeprecations }) }));
+vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, getLeftOut, getDeprecations }) }));
 vi.mock('../../../session', () => ({
   getSession: async () => ({ isLoggedIn: true, token: 't'.repeat(20), space: 'space1', origin: 'http://localhost' }),
 }));
@@ -32,6 +33,7 @@ describe('schema diff', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     getSchemas.mockReset();
     getPushLosses.mockReset().mockResolvedValue([]);
+    getLeftOut.mockReset().mockResolvedValue([]);
     getDeprecations.mockReset().mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
@@ -55,6 +57,22 @@ describe('schema diff', () => {
     ]);
     await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
     expect(process.exit).toHaveBeenCalledWith(1);
+  });
+
+  it('says what uses a schema that is not in the code, unless the Localess is too old to', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
+    const none = { count: 0, first: [] };
+    getLeftOut.mockResolvedValueOnce([{ id: 'Stale', usage: { fields: [], contents: none, blocks: none }, onlyWith: [] }]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    const text = warn.mock.calls.join('\n');
+    expect(text).toContain('Stale   not used');
+    expect(text).toContain('--delete-schemas-not-in-code');
+
+    warn.mockClear();
+    getLeftOut.mockResolvedValueOnce(undefined);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('groups output by status and omits unchanged schemas by default', async () => {

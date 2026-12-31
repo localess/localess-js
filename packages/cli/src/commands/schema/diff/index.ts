@@ -13,6 +13,7 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { describeSchemaChange, diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from '../push/check';
+import { notInCode, printKept } from '../push/left-out';
 import { deprecatedNotKept, LOSSES_UNKNOWN, lossWarning, printPushLosses } from '../push/losses';
 import { hasDeprecations, printDeprecations } from './deprecations';
 
@@ -67,7 +68,10 @@ export const schemaDiffCommand = new Command('diff')
         })),
         { all: options.all, noun: 'schema', labels: SCHEMA_DIFF_LABELS }
       );
-      if (losses.length > 0) printPushLosses(losses, remote);
+      if (losses.length > 0) printPushLosses(losses, remote, local);
+      // Localess answers only for schemas it could take, as above.
+      const stale = entries.some(item => item.status === 'stale') && problems.length === 0 && validate(config).ok;
+      if (stale) printKept(notInCode((await client.getLeftOut(local)) ?? [], remote));
       if (hasDeprecations(remote)) printDeprecations((await client.getDeprecations()) ?? []);
       if (problems.length > 0) {
         console.error('Localess would refuse a push:');

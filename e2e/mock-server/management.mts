@@ -5,16 +5,21 @@ import {
   collectDeprecations,
   collectLosses,
   docSchemaToExport,
+  holdsBlockOf,
+  isSchemaInUse,
   isTranslationKey,
+  leftOutUsages,
   lossMessages,
   planSchemaPush,
   type PushLosses,
   pushRefusedMessage,
   type SchemaDeprecation,
   type SchemaPushPlan,
+  type SchemaUsage,
   storedLocaleValues,
   type StoredTranslation,
   unacceptedLosses,
+  usedByFields,
   zSchemaPush,
   zTranslationKeysDelete,
   zTranslationValuesCreate,
@@ -33,6 +38,15 @@ const BEARER = /^Bearer (\S+)$/i;
 const localeName = new Intl.DisplayNames(['en'], { type: 'language' });
 
 const byteOrder = (a: string, b: string) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+
+/** How many documents, and the first five by path. */
+function describeDocuments(documents: { name: string; fullSlug: string }[]): {
+  count: number;
+  first: { name: string; fullSlug: string }[];
+} {
+  const sorted = [...documents].sort((a, b) => byteOrder(a.fullSlug, b.fullSlug));
+  return { count: sorted.length, first: sorted.slice(0, 5).map(({ name, fullSlug }) => ({ name, fullSlug })) };
+}
 
 const plural = (count: number) => (count === 1 ? '1 key' : `${count} keys`);
 
@@ -103,6 +117,7 @@ export class MockManagement {
       case 'POST schemas 1':
         return this.#pushSchemas(body);
       case 'POST schemas 2':
+        if (path[1] === 'left-out') return this.#leftOut(body);
         return path[1] === 'losses' ? this.#pushLosses(body) : notFound();
       case 'GET translations 2':
         return path[1] === 'keys' ? json(200, this.#keys(), NO_STORE) : this.#storedValues(path[1]);
@@ -138,14 +153,22 @@ export class MockManagement {
     if (losses.length > 0) {
       return apiError(400, 'FAILED_PRECONDITION', pushRefusedMessage(losses), { errors: lossMessages(losses), losses }, NO_STORE);
     }
-    for (const schema of [...creates, ...updates]) this.#schemas.set(schema.id, schema);
-    const counts = { created: creates.length, updated: updates.length, unchanged: unchanged.length };
+    const { deleteUnused } = parsed.data;
+    const changed = [...creates, ...updates];
+    const asked = this.#usagesOf(changed, [...this.#schemas.keys()].filter(it => deleteUnused?.includes(it)).sort(byteOrder)); // prettier-ignore
+    for (const schema of changed) this.#schemas.set(schema.id, schema);
+    const kept = asked.filter(it => isSchemaInUse(it.usage));
+    const deleted = asked.filter(it => !isSchemaInUse(it.usage)).map(it => it.id);
+    for (const id of deleted) this.#schemas.delete(id);
+    const counts = { created: creates.length, updated: updates.length, unchanged: unchanged.length, deleted: deleted.length };
+    const alsoDeleted = deleteUnused ? `, deleted ${counts.deleted}` : '';
     return json(
       200,
       {
-        message: `Created ${counts.created}, updated ${counts.updated} schemas (${counts.unchanged} unchanged)`,
+        message: `Created ${counts.created}, updated ${counts.updated}${alsoDeleted} schemas (${counts.unchanged} unchanged)`,
         counts,
-        ids: { created: creates.map(it => it.id), updated: updates.map(it => it.id) },
+        ids: { created: creates.map(it => it.id), updated: updates.map(it => it.id), deleted },
+        kept,
       },
       NO_STORE
     );
@@ -156,6 +179,37 @@ export class MockManagement {
     const parsed = zSchemaPush.safeParse(body);
     if (!parsed.success) return badBody(parsed.error);
     return json(200, this.#lossesOf(planSchemaPush(this.#schemas, parsed.data.schemas)), NO_STORE);
+  }
+
+  /** The schemas a push leaves out, and what uses each once it is applied. */
+  #leftOut(body: unknown): Reply {
+    const parsed = zSchemaPush.safeParse(body);
+    if (!parsed.success) return badBody(parsed.error);
+    const { creates, updates } = planSchemaPush(this.#schemas, parsed.data.schemas);
+    const pushed = new Set(parsed.data.schemas.map(it => it.id));
+    const names = [...this.#schemas.keys()].filter(it => !pushed.has(it)).sort(byteOrder);
+    return json(200, this.#usagesOf([...creates, ...updates], names), NO_STORE);
+  }
+
+  /**
+   * What uses the schemas `names` once `changed` are written, in the drafts as {@link MockManagement.#pushLosses} reads
+   * them. A block that the change hides counts as well.
+   */
+  #usagesOf(changed: SchemaExport[], names: string[]): { id: string; usage: SchemaUsage; onlyWith: string[] }[] {
+    const before = new Map([...this.#schemas].map(([name, schema]) => [name, { ...schema, name }]));
+    const named = new Map([...before, ...changed.map(it => [it.id, { ...it, name: it.id }] as const)]);
+    const shown = (data: Parameters<typeof holdsBlockOf>[0], name: string) =>
+      holdsBlockOf(data, name, named) || holdsBlockOf(data, name, before);
+    const documents = this.#space.documents.map(it => ({ ...it, data: it.draft[this.#space.defaultLocale] }));
+    const usages = names.map((name): [string, SchemaUsage] => [
+      name,
+      {
+        fields: usedByFields(name, named),
+        contents: describeDocuments(documents.filter(it => it.data._schema === name)),
+        blocks: describeDocuments(named.get(name)?.type === 'node' ? documents.filter(it => shown(it.data, name)) : []),
+      },
+    ]);
+    return leftOutUsages(new Map(usages));
   }
 
   /** What still uses what is deprecated, counted in the drafts as {@link MockManagement.#pushLosses} reads them. */
@@ -175,10 +229,7 @@ export class MockManagement {
     const after = new Map([...this.#schemas, ...[...creates, ...updates].map(({ id, ...schema }) => [id, schema] as const)]);
     const losses = collectLosses<FixtureSpace['documents'][number]>(this.#schemas, after, []);
     for (const document of this.#space.documents) losses.add(document, document.draft[this.#space.defaultLocale]);
-    return losses.result(documents => {
-      const sorted = [...documents].sort((a, b) => byteOrder(a.fullSlug, b.fullSlug));
-      return { count: sorted.length, first: sorted.slice(0, 5).map(({ name, fullSlug }) => ({ name, fullSlug })) };
-    });
+    return losses.result(describeDocuments);
   }
 
   #translation(key: string): StoredTranslation {

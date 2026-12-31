@@ -25,7 +25,7 @@ export type AcceptedLosses = { id: string; losses: SchemaChangeLoss[] };
 /** Schemas by name, as stored. */
 export type StoredSchemas = Map<string, Omit<SchemaExport, 'id'>>;
 
-export const zSchemaPush: BodySchema<{ schemas: SchemaExport[]; acceptedLosses?: AcceptedLosses[] }>;
+export const zSchemaPush: BodySchema<{ schemas: SchemaExport[]; acceptedLosses?: AcceptedLosses[]; deleteUnused?: string[] }>;
 export const zTranslationValuesCreate: BodySchema<{ values: Translations }>;
 export const zTranslationValuesUpdate: BodySchema<{ values: Translations }>;
 export const zTranslationKeysDelete: BodySchema<{ keys: string[] }>;
@@ -51,6 +51,14 @@ export function collectDeprecations(
   schemas: Map<string, Omit<SchemaExport, 'id'> & { name: string }>,
   locales: string[]
 ): { names: string[]; add(content: ContentData): void; result(documentsOf: Map<string, number>): SchemaDeprecation[] };
+/** What uses a schema: fields of other schemas, its documents, and the documents holding its blocks. */
+export type SchemaUsage = { fields: { schema: string; field: string }[]; contents: LossDocuments; blocks: LossDocuments };
+type NamedSchemas = Map<string, Omit<SchemaExport, 'id'> & { name: string }>;
+export function isSchemaInUse(usage: SchemaUsage): boolean;
+export function holdsBlockOf(content: ContentData, name: string, schemas: NamedSchemas): boolean;
+export function usedByFields(name: string, schemas: NamedSchemas): SchemaUsage['fields'];
+/** The usages without the fields of schemas that go together, since nothing else uses them; `onlyWith` names those. */
+export function leftOutUsages(usages: Map<string, SchemaUsage>): { id: string; usage: SchemaUsage; onlyWith: string[] }[];
 export function unacceptedLosses(losses: PushLosses[], accepted: AcceptedLosses[]): PushLosses[];
 export function lossMessages(losses: PushLosses[]): string[];
 export function pushRefusedMessage(losses: PushLosses[]): string;

@@ -3,7 +3,14 @@ import type { SchemaExport, Space, Translations } from '@localess/model';
 import { version } from '../package.json';
 import { chalkStderr } from './color';
 import { networkReason, request } from './http';
-import type { SchemaDeprecation, SchemaPushLosses, SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
+import type {
+  SchemaDeprecation,
+  SchemaLeftOut,
+  SchemaPushLosses,
+  SchemaPushRequest,
+  SchemaPushResponse,
+  TranslationActionResponse,
+} from './models';
 import { LocalessApiError } from './models';
 import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize, printable } from './utils';
@@ -396,10 +403,20 @@ export function localessCliClient(options: LocalessCliClientOptions) {
   /**
    * Creates and updates `schemas`; all or nothing.
    * @param acceptedLosses what the push may take off the website (`getPushLosses`), for a Localess that asks: it refuses
-   * the push for anything else. Left out when there is nothing: a Localess before 5.4.0 refuses the key.
+   * the push for anything else.
+   * @param deleteUnused names of schemas not in `schemas` to delete (`getLeftOut`), unless something uses them by then.
+   * Both are left out when there is nothing: a Localess before 5.4.0 refuses the keys.
    */
-  function pushSchemas(schemas: SchemaExport[], acceptedLosses: SchemaPushLosses[] = []): Promise<SchemaPushResponse> {
-    const body: SchemaPushRequest = { schemas, ...(acceptedLosses.length > 0 ? { acceptedLosses } : {}) };
+  function pushSchemas(
+    schemas: SchemaExport[],
+    acceptedLosses: SchemaPushLosses[] = [],
+    deleteUnused: string[] = []
+  ): Promise<SchemaPushResponse> {
+    const body: SchemaPushRequest = {
+      schemas,
+      ...(acceptedLosses.length > 0 ? { acceptedLosses } : {}),
+      ...(deleteUnused.length > 0 ? { deleteUnused } : {}),
+    };
     return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
   }
 
@@ -412,6 +429,17 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     const { response, url } = await send('/schemas/losses', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
     if (response.status === 404) return undefined;
     return parseJsonOrThrow<SchemaPushLosses[]>(response, url, 'getPushLosses', tokensUrl);
+  }
+
+  /**
+   * The space's schemas that are not in `schemas`, and what uses each once those are pushed; writes nothing. `undefined`
+   * from a Localess before 5.4.0.
+   */
+  async function getLeftOut(schemas: SchemaExport[]): Promise<SchemaLeftOut[] | undefined> {
+    const body: SchemaPushRequest = { schemas };
+    const { response, url } = await send('/schemas/left-out', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+    if (response.status === 404) return undefined;
+    return parseJsonOrThrow<SchemaLeftOut[]>(response, url, 'getLeftOut', tokensUrl);
   }
 
   /** What still uses the deprecated schemas, fields and enum values of the space; `undefined` from a Localess before 5.4.0. */
@@ -430,6 +458,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     updateTranslationValues,
     deleteTranslationKeys,
     getPushLosses,
+    getLeftOut,
     getDeprecations,
     pushSchemas,
   };

@@ -1,22 +1,27 @@
 import type { SchemaExport } from '@localess/model';
 
-/** Body of `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates only (schemas left out are kept). */
+/** Body of `POST /api/management/v1/spaces/:spaceId/schemas`: creates and updates; schemas left out are kept. */
 export interface SchemaPushRequest {
   schemas: SchemaExport[];
   /** The losses the user accepted, as `…/schemas/losses` answered them: Localess refuses the push for any other. */
   acceptedLosses?: SchemaPushLosses[];
+  /** Names of schemas left out, to delete with the push. Localess keeps one that is in use. */
+  deleteUnused?: string[];
 }
 
 export interface SchemaPushCounts {
   created: number;
   updated: number;
   unchanged: number;
+  /** Absent in the answer of a Localess before 5.4.0, as the other two below. */
+  deleted?: number;
 }
 
 /** Schema names, in the order of the push. */
 export interface SchemaPushIds {
   created: string[];
   updated: string[];
+  deleted?: string[];
 }
 
 /** How many documents, and the first five by path. */
@@ -75,4 +80,23 @@ export interface SchemaPushResponse {
   message: string;
   counts: SchemaPushCounts;
   ids: SchemaPushIds;
+  /** The ones of `deleteUnused` that something uses, not deleted. */
+  kept?: SchemaLeftOut[];
+}
+
+/**
+ * One schema of `POST /api/management/v1/spaces/:spaceId/schemas/left-out`: in the space, not in the push, and what uses it
+ * once the push is applied. Fields are only those of schemas that something needs.
+ */
+export interface SchemaLeftOut {
+  id: string;
+  usage: {
+    fields: { schema: string; field: string }[];
+    /** Its documents. */
+    contents: SchemaLossDocuments;
+    /** The documents holding a block of it. */
+    blocks: SchemaLossDocuments;
+  };
+  /** The names of other schemas left out, unused too, that name this one: it is deleted only together with them. */
+  onlyWith: string[];
 }
