@@ -109,6 +109,8 @@ describe('validate', () => {
     expect(issuesOf(bad('_id'))).toContain('field/reserved-name');
     expect(issuesOf(bad('title_i18n_x'))).toContain('field/invalid-name');
     expect(issuesOf(bad('ok'))).toEqual([]);
+    expect(issuesOf(bad('a'.repeat(50)))).toEqual([]);
+    expect(issuesOf(bad('a'.repeat(51)))).toEqual(['field/invalid-name']);
   });
 
   it('refuses a field name defined more than once (case-sensitive), once per name', () => {
@@ -134,7 +136,7 @@ describe('validate', () => {
       issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', description: 'x'.repeat(251) }] }] })
     ).toContain('field/description-too-long');
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', displayName: 'x'.repeat(31) }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', displayName: 'x'.repeat(51) }] }] })
     ).toContain('field/display-name-too-long');
   });
 

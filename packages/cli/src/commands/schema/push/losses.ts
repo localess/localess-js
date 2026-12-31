@@ -2,7 +2,7 @@ import type { SchemaDeprecatable, SchemaEnumValue, SchemaExport, SchemaField } f
 
 import { chalk } from '../../../color';
 import type { SchemaLoss, SchemaLossDocuments, SchemaPushLosses } from '../../../models';
-import { pluralize } from '../../../utils';
+import { pluralize, printable } from '../../../utils';
 
 /** Of a push to a Localess before 5.4.0. */
 export const LOSSES_UNKNOWN = 'This Localess can not say whether the push takes content off your website: 5.4.0 and later can.';
@@ -40,7 +40,7 @@ export function warnUndeprecated(local: SchemaExport[], remote: SchemaExport[]):
   const kept = new Set(partsWhere(local, it => !it.deprecated));
   const undone = deprecatedParts(remote).filter(it => kept.has(it));
   if (undone.length === 0) return;
-  console.warn(`The push takes \`deprecated\` off ${undone.join(', ')}. Marked in the app? Then add it to your code first.`);
+  console.warn(`The push takes \`deprecated\` off ${printable(undone.join(', '))}. Marked in the app? Then add it to your code first.`);
 }
 
 type LossEffect = 'goes' | 'returns' | 'stays';
@@ -114,7 +114,8 @@ export function printPushLosses(found: SchemaPushLosses[], remote: SchemaExport[
   const print = (title: string, items: typeof all) => {
     if (items.length === 0) return;
     console.warn(chalk.yellow.bold(`\n⚠ ${title}`));
-    for (const { id, loss } of items) console.warn(chalk.yellow(`  ${describeChange(id, loss)}: ${describeDocuments(loss.documents)}`));
+    for (const { id, loss } of items)
+      console.warn(chalk.yellow(printable(`  ${describeChange(id, loss)}: ${describeDocuments(loss.documents)}`)));
   };
   print(
     'Content will disappear from your website, at the next publish of each document:',

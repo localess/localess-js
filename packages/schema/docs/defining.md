@@ -105,12 +105,12 @@ editors could not tell them apart. Localess applies the same rules.
 
 ## `defineField(field)`
 
-Defines one field. Every field has `name` and `kind`, and optionally `displayName` (at most 30 characters), `description`, `required`,
-`deprecated` with `deprecatedDescription` ([below](#deprecating)) and, on most kinds, `translatable`. The other properties depend on the
-kind: [field-kinds.md](field-kinds.md).
+Defines one field. Every field has `name` and `kind`, and optionally `displayName` (at most 50 characters, 30 before Localess 5.4.0),
+`description`, `required`, `deprecated` with `deprecatedDescription` ([below](#deprecating)) and, on most kinds, `translatable`. The other
+properties depend on the kind: [field-kinds.md](field-kinds.md).
 
-A field name starts with a lowercase letter, then letters, digits or `_`, ending in a letter or digit, 2-30 characters (`heroImage`), and
-does not contain `_i18n_`.
+A field name starts with a lowercase letter, then letters, digits or `_`, ending in a letter or digit, 2-50 characters (at most 30 before
+Localess 5.4.0) (`heroImage`), and does not contain `_i18n_`.
 
 `defineField` returns its argument unchanged; a bare object literal in `fields` gets the same checks. A property the field's kind does not
 have, `translatable` on the four kinds that refuse it, and a missing required property (such as `source` on `option`) are compile errors

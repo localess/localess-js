@@ -28,7 +28,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `hero-banner` and `HeroBanner` both take `HeroBanner`, so only one can exist (`herobanner` neither: case is ignored). An id whose type
   name starts with `Localess` (`localess-hero`) is reserved: `docs/validation.md`.
 - **Field names:** a lowercase letter first, then letters, digits or `_`, a letter or digit
-  last, 2-30 characters, no `_i18n_` (`heroImage`); case-sensitive.
+  last, 2-50 characters, no `_i18n_` (`heroImage`); case-sensitive.
 - **Run `tsc --noEmit` on the schema files**, which must be in the `include` of `tsconfig.json`. A property of the wrong kind (`maxLength` on a `number`)
   is a compile error, but the CLI loads the files without checking types, and `validate()` misses it.
 - **Reference schemas by value**, `source: ButtonType` and `schemas: [Button]`, so a typo or a renamed

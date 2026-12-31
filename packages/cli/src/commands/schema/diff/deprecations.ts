@@ -2,7 +2,7 @@ import type { SchemaExport } from '@localess/model';
 
 import { chalk } from '../../../color';
 import type { SchemaDeprecation } from '../../../models';
-import { pluralize } from '../../../utils';
+import { pluralize, printable } from '../../../utils';
 import { deprecatedParts } from '../push/losses';
 
 const UNUSED = 'not used any more, can be deleted';
@@ -28,5 +28,5 @@ export function printDeprecations(found: SchemaDeprecation[]): void {
   ]);
   if (lines.length === 0) return;
   console.log(chalk.bold('\nDeprecated in Localess'));
-  for (const line of lines) console.log(`  ${line}`);
+  for (const line of lines) console.log(`  ${printable(line)}`);
 }

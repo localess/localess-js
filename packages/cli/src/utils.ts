@@ -6,6 +6,17 @@ export function pluralize(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+// Control characters, and those that turn the reading direction around.
+const UNPRINTABLE = /[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu;
+
+/**
+ * `text` from Localess (a document's name, an enum value) for the terminal, on one line: someone in the space wrote it,
+ * and an escape sequence in it could hide or change what the CLI prints.
+ */
+export function printable(text: string): string {
+  return text.replace(UNPRINTABLE, ' ');
+}
+
 const STRING_LITERAL_ESCAPES: Record<string, string> = {
   '\\': '\\\\',
   "'": "\\'",

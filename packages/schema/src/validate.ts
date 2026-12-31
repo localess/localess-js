@@ -223,14 +223,14 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
     }
     for (const field of schema.fields ?? []) {
       const fieldPath = `${path}.${field.name}`;
-      if (field.name.length < 2 || field.name.length > 30 || !FIELD_NAME_PATTERN.test(field.name) || field.name.includes('_i18n_')) {
-        error('field/invalid-name', fieldPath, `Field name '${field.name}' must be camelCase, 2-30 characters, without '_i18n_'`);
+      if (field.name.length < 2 || field.name.length > 50 || !FIELD_NAME_PATTERN.test(field.name) || field.name.includes('_i18n_')) {
+        error('field/invalid-name', fieldPath, `Field name '${field.name}' must be camelCase, 2-50 characters, without '_i18n_'`);
       }
       if (RESERVED_FIELD_NAMES.some(it => it.toLowerCase() === field.name.toLowerCase())) {
         error('field/reserved-name', fieldPath, `Field name '${field.name}' is reserved`);
       }
-      if (field.displayName && field.displayName.length > 30) {
-        error('field/display-name-too-long', fieldPath, 'Field displayName exceeds 30 characters');
+      if (field.displayName && field.displayName.length > 50) {
+        error('field/display-name-too-long', fieldPath, 'Field displayName exceeds 50 characters');
       }
       if (field.description && field.description.length > 250) {
         error('field/description-too-long', fieldPath, 'Field description exceeds 250 characters');

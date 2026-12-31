@@ -37,8 +37,8 @@ npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead
 ```
 
 - **Ids.** A schema id starts with a letter, then letters, digits, `-`, `_` or `.`, and ends with a letter or digit, 2-50 characters
-  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_`, and ends with a letter or digit, 2-30
-  characters, without `_i18n_` (`heroImage`). `schema validate` reports both.
+  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_`, and ends with a letter or digit, 2-50 characters
+  (at most 30 before Localess 5.4.0), without `_i18n_` (`heroImage`). `schema validate` reports both.
 - **File naming.** One file per schema, named by kebab-casing the schema id (`HeroBlock` → `hero-block.ts`; ids that would share a file,
   such as `Button` and `button`, or `Index` and the config's `index.ts`, get `-2`, `-3`, … in id order), each exporting a const named by the
   schema's type name, as `type generate` names its type: the id's PascalCase, `-`, `_` and `.` separating words (`HeroBanner`, `hero-banner`

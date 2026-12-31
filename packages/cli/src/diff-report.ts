@@ -1,7 +1,7 @@
 import process from 'node:process';
 
 import { chalk } from './color';
-import { pluralize } from './utils';
+import { pluralize, printable } from './utils';
 
 export type DiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
 
@@ -75,9 +75,9 @@ export function printDiffReport(entries: DiffEntry[], options: { all?: boolean; 
     const label = status === 'unchanged' ? style.label : (options.labels?.[status] ?? style.label);
     console.log(style.color.bold(`\n${label} (${group.length})`));
     for (const item of group) {
-      console.log(style.color(`  ${style.symbol} ${item.label}`));
+      console.log(style.color(`  ${style.symbol} ${printable(item.label)}`));
       for (const { symbol, text, warning } of item.details ?? []) {
-        console.log(`${DETAIL_COLOR[symbol](`      ${symbol} ${text}`)}${warning ? chalk.yellow.bold(` ⚠ ${warning}`) : ''}`);
+        console.log(`${DETAIL_COLOR[symbol](`      ${symbol} ${printable(text)}`)}${warning ? chalk.yellow.bold(` ⚠ ${warning}`) : ''}`);
       }
     }
   }

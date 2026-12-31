@@ -45,6 +45,10 @@ works with Localess 5.0.0 and later.
   field in the space that the code does not have reads "in Localess, not in your code; a push deletes it", and changes that take content off
   the website are marked. `schema push` prints the same list before it sends, and warns when it takes a `deprecated` off that was set in the
   app. The diff also lists `validate()` errors, and says when it could not check for lost content.
+- **`@localess/schema`: a field's name and its `displayName` can have 50 characters**, 30 before. A Localess before 5.4.0 still refuses a
+  push with one longer than 30.
+- **`@localess/cli`: text from Localess is printed without control characters**, such as a document's name in a refused push: an escape
+  sequence in it could hide or change what the terminal shows.
 - **`@localess/cli`: `translation push --type update-existing` and `delete-missing-key` take no answer from a pipe any more**, as
   `yes | localess …` gave one: without a terminal they stop at once and exit `1`. Use `--yes`. With an open pipe for its input, as some
   pipelines have, the question waited for ever.

@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 7f2cbfe0b4b4ba49e923fe2036c8dec94724a14b853eac96b577bb6d06c4871c
+// a9d96579f082639b740a59f40fb3862b2778531471516ea4e971e0f2347d4905
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/schema.model.ts
@@ -168,7 +168,8 @@ var SCHEMA_PREVIEW_FIELD_KINDS = [
 	"options"
 ];
 // packages/shared/src/models/schema.zod.ts
-var FIELD_NAME_PATTERN = /^[a-z]+[a-zA-Z0-9_]*[a-zA-Z0-9]+$/;
+/** Matches a name in one way only: with a `+` at the ends, a long name that breaks it takes minutes to refuse. */
+var FIELD_NAME_PATTERN = /^[a-z][a-zA-Z0-9_]*[a-zA-Z0-9]$/;
 var RESERVED_FIELD_NAMES = ["_id", "_schema"];
 /**
 * A schema's name, one rule for every way one is made (App API create and rename, the push): what a pull reads
@@ -236,9 +237,9 @@ function addEnumValueIssues(ctx, values, path) {
 }
 var schemaFieldKindSchema = z.enum(SchemaFieldKind);
 var schemaFieldBaseSchema = z.object({
-	name: z.string().min(2).max(30).regex(FIELD_NAME_PATTERN).refine((name) => !name.includes("_i18n_"), { message: "Field name must not contain _i18n_" }).refine((name) => !RESERVED_FIELD_NAMES.some((it) => it.toLowerCase() === name.toLowerCase()), { message: "Reserved field name" }),
+	name: z.string().min(2).max(50).regex(FIELD_NAME_PATTERN).refine((name) => !name.includes("_i18n_"), { message: "Field name must not contain _i18n_" }).refine((name) => !RESERVED_FIELD_NAMES.some((it) => it.toLowerCase() === name.toLowerCase()), { message: "Reserved field name" }),
 	kind: schemaFieldKindSchema,
-	displayName: z.string().max(30).optional(),
+	displayName: z.string().max(50).optional(),
 	required: z.boolean().optional(),
 	description: z.string().max(250).optional(),
 	...deprecatableShape
@@ -472,6 +473,13 @@ function contentSchemaId(content) {
 	return content._schema || content["schema"];
 }
 /**
+* What `content` itself holds under `key`: not what every object inherits, so that a field may be named `constructor` or
+* `toString`.
+*/
+function ownValue(content, key) {
+	return Object.hasOwn(content, key) ? content[key] : void 0;
+}
+/**
 * Whether `value` is a block `field` holds: its schema is one the field lists (`schemas`) and a NODE of the space.
 * Any other block, one of a schema taken off the list or deleted since, is not served; the editor keeps it, flagged, until removed.
 */
@@ -501,7 +509,7 @@ function blockValues(holder, schemas) {
 	if (!schema) return Object.values(holder).flat();
 	if (schema.type === SchemaType.ENUM) return [];
 	return (schema.fields ?? []).flatMap((field) => {
-		const value = holder[field.name];
+		const value = ownValue(holder, field.name);
 		if (field.kind === SchemaFieldKind.SCHEMA) return [value];
 		return field.kind === SchemaFieldKind.SCHEMAS && Array.isArray(value) ? value : [];
 	});
@@ -677,7 +685,7 @@ function hasValue(field, value) {
 var asList = (value) => Array.isArray(value) ? value : value === void 0 ? [] : [value];
 /** The blocks of `holder` in `field` that are served. */
 function servedBlocks(holder, field, schemas) {
-	const value = holder[field.name];
+	const value = ownValue(holder, field.name);
 	return (field.kind === SchemaFieldKind.SCHEMAS ? Array.isArray(value) ? value : [] : [value]).filter((it) => isListedBlock(field, it, schemas));
 }
 /** What `holder` loses of a value `field` once it is `to`, or gets back of an old translation. A value of a locale the space no longer has is not served. */
@@ -687,7 +695,7 @@ function valueLosses(holder, field, to, before, after, locales) {
 		loss
 	});
 	const lost = [field.name, ...isFieldTranslatable(field) ? locales.map((it) => `${field.name}_i18n_${it}`) : []].flatMap((key) => {
-		const value = servedValue(field, holder[key], before);
+		const value = servedValue(field, ownValue(holder, key), before);
 		if (!hasValue(field, value)) return [];
 		if (!to) return [own({
 			reason: "field-removed",
@@ -697,7 +705,7 @@ function valueLosses(holder, field, to, before, after, locales) {
 			reason: "kind-changed",
 			field: field.name
 		})];
-		const next = servedValue(to, holder[key], after);
+		const next = servedValue(to, ownValue(holder, key), after);
 		const losses = [];
 		if (isOptionKind(to.kind)) {
 			const kept = asList(next);
@@ -726,7 +734,7 @@ function valueLosses(holder, field, to, before, after, locales) {
 			field: field.name
 		}));
 		if (key !== field.name && !isFieldTranslatable(to) && hasValue(to, next)) {
-			const shared = servedValue(to, holder[field.name], after);
+			const shared = servedValue(to, ownValue(holder, field.name), after);
 			if (JSON.stringify(shared) !== JSON.stringify(next)) losses.push(own({
 				reason: "untranslated",
 				field: field.name
@@ -742,9 +750,9 @@ function valueLosses(holder, field, to, before, after, locales) {
 }
 /** Whether `holder` has a translation left of `field`, translatable from now on, that is served in place of the shared value. */
 function isTranslationRestored(holder, field, schemas, locale) {
-	const translation = servedValue(field, holder[`${field.name}_i18n_${locale}`], schemas);
+	const translation = servedValue(field, ownValue(holder, `${field.name}_i18n_${locale}`), schemas);
 	if (translation === void 0) return false;
-	const shared = servedValue(field, holder[field.name], schemas);
+	const shared = servedValue(field, ownValue(holder, field.name), schemas);
 	return (hasValue(field, translation) || hasValue(field, shared)) && JSON.stringify(translation) !== JSON.stringify(shared);
 }
 /** What `holder` loses of its blocks in `field` once it is `to`: the blocks themselves, not what is in them. */

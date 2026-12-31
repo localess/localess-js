@@ -6,7 +6,7 @@ import { networkReason, request } from './http';
 import type { SchemaDeprecation, SchemaPushLosses, SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
 import { LocalessApiError } from './models';
 import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
-import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
+import { MANAGEMENT_TOKEN_PREFIX, pluralize, printable } from './utils';
 import { verbose } from './verbose';
 
 export type LocalessCliClientOptions = {
@@ -235,7 +235,7 @@ function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
   for (const [label, value] of rows) {
     const prefix = `${label.padEnd(labelWidth)} : `;
     const indent = ' '.repeat(prefix.length);
-    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(item, prefix.length));
+    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(printable(item), prefix.length));
     contentLines.push(`${prefix}${wrapped[0]}`);
     for (const line of wrapped.slice(1)) {
       contentLines.push(indent + line);

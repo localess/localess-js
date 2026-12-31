@@ -370,6 +370,17 @@ describe('localessCliClient', () => {
     expect(box).toContain('Documents changed since they were checked');
   });
 
+  it('keeps control characters of a document name out of the error box', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const details = { errors: ['with content in 1 document: Home\u001b[2K\u001b[1A\u0007\nfake line (home)'] };
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'No', details }, { ok: false, status: 400 })));
+
+    await expect(localessCliClient(baseOptions).pushSchemas([])).rejects.toThrow(LocalessApiError);
+    const box = errorSpy.mock.calls.join('\n');
+    expect(box).toContain('Home [2K [1A fake line (home)');
+    for (const sequence of ['\u001b[2K', '\u001b[1A', '\u0007']) expect(box).not.toContain(sequence);
+  });
+
   it('pushSchemas throws when the request ultimately fails', async () => {
     vi.mocked(fetch).mockImplementation(() => Promise.reject(new Error('network down')));
     const client = localessCliClient({ ...baseOptions, retryCount: 0 });
