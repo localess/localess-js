@@ -214,16 +214,14 @@ describe('localessCliClient', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('getSchemas throws a LocalessApiError with the tokens settings URL on a 403 response', async () => {
-    vi.mocked(fetch).mockImplementation(() =>
-      Promise.resolve(jsonResponse({ message: 'Forbidden', status: 'PERMISSION_DENIED' }, { ok: false, status: 403 }))
-    );
+  it('explains a 403 as a proxy or a firewall: Localess itself never answers one', async () => {
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Forbidden' }, { ok: false, status: 403 })));
     const client = localessCliClient(baseOptions);
 
     await expect(client.getSchemas()).rejects.toThrow(LocalessApiError);
     await expect(client.getSchemas()).rejects.toMatchObject({
       status: 403,
-      hint: expect.stringContaining('https://cms.example.com/features/spaces/space-1/settings/tokens'),
+      hint: expect.stringContaining('a proxy or a firewall, refused the request'),
     });
   });
 

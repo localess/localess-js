@@ -166,7 +166,8 @@ function hintForResponse(response: Response, body: unknown, tokensUrl: string): 
     case 401:
       return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Settings → Access Tokens and shown only once; Public and Preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
     case 403:
-      return `The token doesn't have access to this resource. Check the token in your Localess Space settings: ${tokensUrl}`;
+      // Localess itself never answers a management request with it.
+      return 'Something in front of Localess, such as a proxy or a firewall, refused the request. Let the machine that runs the CLI through.';
     case 404:
       if (!platformVersion(response))
         return `There is no Management API (${MANAGEMENT_API_PATH}) at this origin: it needs Localess 5.0.0 or later. Check the origin. ${LOCALESS_4_HINT}`;
