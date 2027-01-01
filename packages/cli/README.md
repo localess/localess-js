@@ -570,10 +570,11 @@ lockfile, and a network without npm access would wait for the timeout on every c
 
 The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token
 never appears in a URL, the verbose output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`,
-and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a
-Management token is needed. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the
-CLI version to install. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx`
-responses are retried 3 times with a 500 ms delay before failing.
+and a `Hint`) and the command exits `1`. A `401` hint explains that a Management token is needed and links to your space's token settings
+page; a `403` hint names a proxy or a firewall in front of Localess. A `404` from an origin without the Management API says so, and names
+the CLI for Localess 4; one from a schema command that got an answer before says that Localess 5.4.0 is needed. A `426` names the CLI
+version to install. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx` responses
+are retried 3 times with a 500 ms delay before failing.
 
 ---
 

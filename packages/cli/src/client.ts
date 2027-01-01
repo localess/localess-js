@@ -12,7 +12,14 @@ import type {
   TranslationActionResponse,
 } from './models';
 import { LocalessApiError } from './models';
-import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
+import {
+  COMMAND_REQUIREMENTS,
+  LOCALESS_4_HINT,
+  platformProblem,
+  platformVersion,
+  requiredCliVersion,
+  updateCliHint,
+} from './platform-version';
 import { MANAGEMENT_TOKEN_PREFIX, pluralize, printable } from './utils';
 import { verbose } from './verbose';
 
@@ -156,7 +163,10 @@ function isUnacceptedLoss(body: unknown): boolean {
   return Array.isArray(details?.losses);
 }
 
-function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
+/** The endpoints of the schema commands that Localess has since 5.4.0. An older one answers `404`, as an origin without Localess does. */
+const SCHEMA_CHECKS = /\/schemas\/(?:losses|left-out|deprecated)$/;
+
+function hintForResponse(response: Response, url: string, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
   const requiredCli = requiredCliVersion(response.status, body);
   if (requiredCli) return updateCliHint(requiredCli, version);
@@ -169,6 +179,9 @@ function hintForResponse(response: Response, body: unknown, tokensUrl: string): 
       // Localess itself never answers a management request with it.
       return 'Something in front of Localess, such as a proxy or a firewall, refused the request. Let the machine that runs the CLI through.';
     case 404:
+      // Behind a proxy that takes the version header off: with it, the command would have stopped before.
+      if (!platformVersion(response) && SCHEMA_CHECKS.test(url))
+        return `This needs Localess ${COMMAND_REQUIREMENTS['schema push']} or later, and the one at this origin seems to be older. Update Localess, or use an older @localess/cli.`;
       if (!platformVersion(response))
         return `There is no Management API (${MANAGEMENT_API_PATH}) at this origin: it needs Localess 5.0.0 or later. Check the origin. ${LOCALESS_4_HINT}`;
       return message && message !== 'Not Found' ? `API responded with: "${message}".` : 'Not found. Check the space ID.';
@@ -273,7 +286,7 @@ function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
 async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel: string, tokensUrl: string, silent = false): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);
-    const hint = hintForResponse(response, body, tokensUrl);
+    const hint = hintForResponse(response, url, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
     const details = requiredCliVersion(response.status, body) ? [] : detailLines(body);
     if (!silent) {

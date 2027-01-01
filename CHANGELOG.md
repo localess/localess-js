@@ -88,6 +88,8 @@ still work with Localess 5.0.0 and later.
 - **`@localess/schema`: `validate()` refuses a label with any kind of space**, such as a tab or a non-breaking one, as Localess always did.
 - **`@localess/cli`: a `403` is explained as what it is**: a proxy or a firewall in front of Localess refused the request. It blamed the
   token, for which Localess answers `401`.
+- **`@localess/cli`: a Localess before 5.4.0 whose version a proxy takes off the answers** is named as too old by `schema push` and
+  `schema diff`. They said that there is no Management API.
 - **`@localess/cli`: says when a push was sent again**, because an earlier try got a server error or no answer: Localess may have written it
   all the same, and the counts are then those of the last try.
 - **`@localess/cli`: text from Localess is printed without control characters**, such as a document's name in a refused push: an escape

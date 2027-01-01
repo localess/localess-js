@@ -164,9 +164,9 @@ it). `--verbose` says which.
   except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
 - Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL`
   (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed,
-  point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there
-  too. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the `@localess/cli`
-  version to install.
+  point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; a `403` hint names a
+  proxy or a firewall in front of Localess. A `404` from an origin without the Management API says so, and names the CLI for Localess 4; one
+  from a schema command that got an answer before says that Localess 5.4.0 is needed. A `426` names the `@localess/cli` version to install.
 - No connection after the retries: one line, `Can't reach <origin>: <reason>. Tried 4 times; check the origin and your network.`
 - Colors follow the stream they are printed to (stdout or stderr): off when it isn't a TTY, or when `NO_COLOR` is set.
 

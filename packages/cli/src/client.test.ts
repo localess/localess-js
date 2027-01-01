@@ -140,6 +140,19 @@ describe('localessCliClient', () => {
     });
   });
 
+  it.each(['getPushLosses', 'getLeftOut', 'getDeprecations'] as const)(
+    'explains a 404 of %s without a version as a Localess before 5.4.0, whose version a proxy took off',
+    async method => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(fetch).mockImplementation(() => Promise.resolve(jsonResponse({ message: 'Not Found' }, { ok: false, status: 404 })));
+
+      await expect(localessCliClient(baseOptions)[method]([])).rejects.toMatchObject({
+        status: 404,
+        hint: expect.stringMatching(/^This needs Localess 5\.4\.0 or later.*Update Localess/),
+      });
+    }
+  );
+
   it("repeats the reason of a Localess's own 404", async () => {
     const headers = { 'x-localess-version': '5.0.0' };
     const answers = [{ message: 'Not Found' }, { message: 'Space is gone' }];
