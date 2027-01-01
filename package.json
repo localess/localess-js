@@ -1,6 +1,6 @@
 {
   "name": "localess-js",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "",
   "main": "index.js",
   "workspaces": [
@@ -33,6 +33,7 @@
     "test:playgrounds": "node e2e/build-playgrounds.mts",
     "test:browser": "playwright test -c e2e/browser/playwright.config.mts",
     "test:installed": "node e2e/installed-apps.mts",
+    "test:platform": "tsc -p e2e && node --test e2e/platform/schema-migrations.mts",
     "test:editor": "playwright test -c e2e/editor/playwright.config.mts",
     "playgrounds:types": "node e2e/playground-types.mts",
     "e2e:mock": "node e2e/mock-server/start.mts",
@@ -112,6 +113,13 @@
     },
     "eslint-plugin-react": {
       "eslint": "$eslint"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.2.1"
+    },
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
     }
   }
 }

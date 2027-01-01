@@ -82,6 +82,8 @@ const FIELD_PROPERTY_ORDER = [
   'required',
   'translatable',
   'description',
+  'deprecated',
+  'deprecatedDescription',
   'minValue',
   'maxValue',
   'minLength',

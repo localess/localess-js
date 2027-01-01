@@ -240,6 +240,63 @@ describe('generateTypes – field optionality', () => {
     expect(result).not.toContain('  title?: string;');
   });
 
+  it('emits a deprecated field as optional, with its message', () => {
+    const fields = [
+      { name: 'teaser', kind: 'text', required: true, description: 'The intro', deprecated: true, deprecatedDescription: 'Use lead' },
+      { name: 'wide', kind: 'boolean', deprecated: true },
+      { name: 'zoom', kind: 'number', required: true, deprecated: false },
+    ] as const;
+    const result = generateTypes([{ id: 'card', type: 'node', fields: [...fields] }]);
+    expect(result).toContain('  /**\n   * The intro\n   * @deprecated Use lead\n   */\n  teaser?: string;');
+    expect(result).toContain('  /** @deprecated */\n  wide?: boolean;');
+    expect(result).toContain('  zoom: number;');
+  });
+
+  it('says on a type which schema, enum and enum value is deprecated', () => {
+    const result = generateTypes([
+      { id: 'banner', type: 'node', description: 'A sale', deprecated: true, deprecatedDescription: 'Use card' },
+      { id: 'old', type: 'enum', deprecated: true, values: [{ name: 'Red', value: 'red' }] },
+      {
+        id: 'colors',
+        type: 'enum',
+        values: [
+          { name: 'Red', value: 'red', deprecated: true, deprecatedDescription: 'Use navy' },
+          { name: 'Pink', value: 'pink', deprecated: true },
+          { name: 'Navy', value: 'navy' },
+        ],
+      },
+    ]);
+    expect(result).toContain('/**\n * A sale\n * @deprecated Use card\n */\nexport type Banner = {');
+    expect(result).toContain('/**\n * @deprecated\n */\nexport type Old = ');
+    expect(result).toContain('/**\n * Deprecated value `red`: Use navy\n * Deprecated value `pink`\n */\nexport type Colors = ');
+  });
+
+  it('emits a field as optional while all it could be filled with is deprecated', () => {
+    const generate = (deprecated: boolean) =>
+      generateTypes([
+        {
+          id: 'page',
+          type: 'root',
+          fields: [
+            { name: 'color', kind: 'option', source: 'colors', required: true },
+            { name: 'body', kind: 'schemas', schemas: ['banner', 'card'], required: true },
+          ],
+        },
+        {
+          id: 'colors',
+          type: 'enum',
+          values: [
+            { name: 'Red', value: 'red', deprecated: true },
+            { name: 'Blue', value: 'blue', deprecated },
+          ],
+        },
+        { id: 'banner', type: 'node', deprecated: true },
+        { id: 'card', type: 'node', deprecated },
+      ]);
+    expect(generate(false)).toContain('  body: (Banner | Card)[];\n  color: Colors;');
+    expect(generate(true)).toContain('  body?: (Banner | Card)[];\n  color?: Colors;');
+  });
+
   it('emits optional field with ?', () => {
     const schemas: SchemaExport[] = [{ id: 'card', type: 'node', fields: [{ name: 'subtitle', kind: 'text', required: false }] }];
     const result = generateTypes(schemas);

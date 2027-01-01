@@ -5,19 +5,23 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getSchemas = vi.fn();
-vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas }) }));
+const getPushLosses = vi.fn();
+const getLeftOut = vi.fn();
+const getDeprecations = vi.fn();
+vi.mock('../../../client', () => ({ localessCliClient: () => ({ getSchemas, getPushLosses, getLeftOut, getDeprecations }) }));
 vi.mock('../../../session', () => ({
   getSession: async () => ({ isLoggedIn: true, token: 't'.repeat(20), space: 'space1', origin: 'http://localhost' }),
 }));
 
 import { schemaCommand } from '../index';
 
-function writeEntry(): string {
+/** The code's schemas; `more`: what else its field says. */
+function writeEntry(more = ''): string {
   const dir = mkdtempSync(join(tmpdir(), 'localess-diff-'));
   const entry = join(dir, 'schemas.ts');
   writeFileSync(
     entry,
-    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const }] }] };`
+    `export const config = { schemas: [{ id: 'Button', type: 'node' as const, fields: [{ name: 'label', kind: 'text' as const, ${more} }] }] };`
   );
   return entry;
 }
@@ -28,6 +32,9 @@ describe('schema diff', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     getSchemas.mockReset();
+    getPushLosses.mockReset().mockResolvedValue([]);
+    getLeftOut.mockReset().mockResolvedValue([]);
+    getDeprecations.mockReset().mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -52,6 +59,17 @@ describe('schema diff', () => {
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
+  it('says what uses a schema that is not in the code', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
+    const none = { count: 0, first: [] };
+    getLeftOut.mockResolvedValueOnce([{ id: 'Stale', usage: { fields: [], contents: none, blocks: none }, onlyWith: [] }]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    const text = warn.mock.calls.join('\n');
+    expect(text).toContain('Stale   not used');
+    expect(text).toContain('--delete-schemas-not-in-code');
+  });
+
   it('groups output by status and omits unchanged schemas by default', async () => {
     getSchemas.mockResolvedValue([
       { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text', required: true }] },
@@ -64,6 +82,114 @@ describe('schema diff', () => {
     expect(logs.some(line => line.includes('Button'))).toBe(true);
     expect(logs.some(line => line.includes('Only in Localess (1)'))).toBe(true);
     expect(logs.some(line => line.includes('Unchanged'))).toBe(false);
+  });
+
+  describe('of a schema that differs', () => {
+    const home = { count: 1, first: [{ name: 'Home', fullSlug: 'home' }] };
+    const lines = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      getSchemas.mockResolvedValue([
+        {
+          id: 'Button',
+          type: 'node',
+          fields: [
+            { name: 'label', kind: 'number' },
+            { name: 'old', kind: 'text' },
+            { name: 'unused', kind: 'text' },
+          ],
+        },
+      ]);
+    });
+
+    it('prints each change, and marks those that take content off the website', async () => {
+      getPushLosses.mockResolvedValue([
+        {
+          id: 'Button',
+          losses: [
+            { reason: 'kind-mismatch', field: 'label', documents: home },
+            { reason: 'field-removed', field: 'old', documents: home },
+          ],
+        },
+      ]);
+      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+
+      const index = lines().findIndex(it => it.includes('~ Button'));
+      expect(lines().slice(index + 1, index + 4)).toEqual([
+        '      ~ field label: kind "number" → "text" ⚠ values no longer fit',
+        '      - field old (text): in Localess, not in your code; a push deletes it ⚠ takes content off your website',
+        '      - field unused (text): in Localess, not in your code; a push deletes it',
+      ]);
+      const warnings = vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
+      expect(warnings.some(it => it.includes('Button.old is deleted or renamed: 1 document (home)'))).toBe(true);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    const warnings = () => vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
+
+    it('says that it did not check for lost content, and why, when a push would be refused', async () => {
+      const notChecked = 'Not checked whether the push takes content off your website: fix these first.';
+      const errors = () => vi.mocked(console.error).mock.calls.map(call => call.join(' '));
+      await schemaCommand.parseAsync(['diff', writeEntry("displayName: 'x'.repeat(51)")], { from: 'user' });
+      expect(errors()[0]).toBe('A push would stop at these validation errors:');
+      expect(errors()[1]).toMatch(/^ {2}field\/\S+ Button\.label — /);
+      expect(warnings()).toEqual([notChecked]);
+
+      vi.mocked(console.warn).mockClear();
+      await schemaCommand.parseAsync(['diff', writeEntry("name: 'label', kind: 'text' as const }, { name: 'label'")], { from: 'user' });
+      expect(errors()).toContain('Localess would refuse a push:');
+      expect(warnings()).toEqual([notChecked]);
+      expect(getPushLosses).not.toHaveBeenCalled();
+      expect(process.exit).toHaveBeenCalledWith(1);
+    });
+
+    it('marks old translations that come back', async () => {
+      getPushLosses.mockResolvedValue([{ id: 'Button', losses: [{ reason: 'translations-restored', field: 'label', documents: home }] }]);
+      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+      expect(lines().some(it => it.includes('field label') && it.includes('⚠ brings old translations back'))).toBe(true);
+    });
+  });
+
+  describe('of a space with something deprecated', () => {
+    const output = () => vi.mocked(console.log).mock.calls.map(call => call.join(' '));
+    const run = (value: object = { name: 'Red', value: 'red', deprecated: true }) => {
+      getSchemas.mockResolvedValue([
+        { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] },
+        { id: 'Colors', type: 'enum', values: [value] },
+      ]);
+      return schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    };
+
+    it('says what still uses each', async () => {
+      getDeprecations.mockResolvedValue([
+        { schema: 'Banner', usage: { documents: 3, fields: 1 }, fields: [], values: [] },
+        { schema: 'Colors', usage: { documents: 0, fields: 2 }, fields: [], values: [{ value: 'red', documents: 0 }] },
+        { schema: 'Old', usage: { documents: 0, fields: 0 }, fields: [], values: [] },
+        { schema: 'Page', fields: [{ name: 'teaser', documents: 1 }], values: [] },
+      ]);
+      await run();
+      const all = output();
+      expect(all.slice(all.findIndex(it => it.includes('Deprecated in Localess')) + 1)).toEqual([
+        '  Banner: 3 documents left, used by 1 field',
+        '  Colors: used by 2 fields',
+        '  Colors "red": not used any more, can be deleted',
+        '  Old: not used any more, can be deleted',
+        '  Page.teaser: 1 document left',
+      ]);
+    });
+
+    it('does not ask without any', async () => {
+      await run({ name: 'Red', value: 'red' });
+      expect(getDeprecations).not.toHaveBeenCalled();
+      expect(output().join('\n')).not.toContain('Deprecated in Localess');
+    });
+  });
+
+  it('does not ask what is lost when a push would send nothing', async () => {
+    getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
+    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
+    expect(getPushLosses).not.toHaveBeenCalled();
   });
 
   it('also prints unchanged schemas with --all', async () => {

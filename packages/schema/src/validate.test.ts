@@ -109,6 +109,8 @@ describe('validate', () => {
     expect(issuesOf(bad('_id'))).toContain('field/reserved-name');
     expect(issuesOf(bad('title_i18n_x'))).toContain('field/invalid-name');
     expect(issuesOf(bad('ok'))).toEqual([]);
+    expect(issuesOf(bad('a'.repeat(50)))).toEqual([]);
+    expect(issuesOf(bad('a'.repeat(51)))).toEqual(['field/invalid-name']);
   });
 
   it('refuses a field name defined more than once (case-sensitive), once per name', () => {
@@ -134,8 +136,86 @@ describe('validate', () => {
       issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', description: 'x'.repeat(251) }] }] })
     ).toContain('field/description-too-long');
     expect(
-      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', displayName: 'x'.repeat(31) }] }] })
+      issuesOf({ schemas: [{ id: 'Comp', type: 'node', fields: [{ name: 'ok', kind: 'text', displayName: 'x'.repeat(51) }] }] })
     ).toContain('field/display-name-too-long');
+  });
+
+  it('refuses spaces around a display name, as Localess does', () => {
+    for (const displayName of [' Card', 'Card ', 'Card\u00a0', ' ']) {
+      expect(issuesOf({ schemas: [{ id: 'Kind', type: 'enum', displayName, values: [{ name: 'A', value: 'a' }] }] })).toEqual([
+        'schema/display-name-spaces',
+      ]);
+      expect(
+        issuesOf({ schemas: [{ id: 'Page', type: 'root', displayName: 'Blog Post', fields: [{ name: 'ok', kind: 'text', displayName }] }] })
+      ).toEqual(['field/display-name-spaces']);
+    }
+  });
+
+  it('limits a deprecated field message, and warns about one nobody would see', () => {
+    const page = (field: object) => ({
+      schemas: [{ id: 'Page', type: 'root' as const, fields: [{ name: 'old', kind: 'text' as const, ...field }] }],
+    });
+    expect(validate(page({ deprecated: true, deprecatedDescription: 'Use title' }))).toEqual({ ok: true, issues: [] });
+    expect(issuesOf(page({ deprecated: true, deprecatedDescription: 'x'.repeat(251) }))).toContain('field/deprecated-description-too-long');
+    expect(warningsOf(page({ deprecatedDescription: 'Use title' }))).toEqual(['field/not-deprecated Page.old']);
+    // Never sent, so no reason to stop a push.
+    const idle = page({ deprecatedDescription: 'x'.repeat(251) });
+    expect(validate(idle).ok).toBe(true);
+    expect(warningsOf(idle)).toEqual(['field/not-deprecated Page.old']);
+  });
+
+  it('checks the message of a deprecated schema, enum and enum value as that of a field', () => {
+    const long = { deprecated: true, deprecatedDescription: 'x'.repeat(251) };
+    const idle = { deprecatedDescription: 'Use blue' };
+    const config = (it: object) => ({
+      schemas: [
+        { id: 'Page', type: 'root' as const, ...it },
+        { id: 'Colors', type: 'enum' as const, values: [{ name: 'Red', value: 'red', ...it }], ...it },
+      ],
+    });
+    expect(validate(config({ deprecated: true, deprecatedDescription: 'Use blue' }))).toEqual({ ok: true, issues: [] });
+    expect(issuesOf(config(long))).toEqual([
+      'schema/deprecated-description-too-long',
+      'schema/deprecated-description-too-long',
+      'enum/deprecated-description-too-long',
+    ]);
+    expect(warningsOf(config(idle))).toEqual([
+      'schema/not-deprecated Page',
+      'schema/not-deprecated Colors',
+      'enum/not-deprecated Colors.Red',
+    ]);
+  });
+
+  it('warns about a field that only deprecated ones could fill', () => {
+    const config = (it: object, field: object = {}) => ({
+      schemas: [
+        {
+          id: 'Page',
+          type: 'root' as const,
+          fields: [
+            { name: 'color', kind: 'option' as const, source: 'Colors', required: true, ...field },
+            { name: 'body', kind: 'schemas' as const, schemas: ['Banner', 'Card'], ...field },
+          ],
+        },
+        {
+          id: 'Colors',
+          type: 'enum' as const,
+          values: [
+            { name: 'Red', value: 'red', deprecated: true },
+            { name: 'Blue', value: 'blue', ...it },
+          ],
+        },
+        { id: 'Banner', type: 'node' as const, deprecated: true },
+        { id: 'Card', type: 'node' as const, ...it },
+      ],
+    });
+    expect(warningsOf(config({}))).toEqual([]);
+    expect(warningsOf(config({ deprecated: true }))).toEqual(['field/only-deprecated Page.color', 'field/only-deprecated Page.body']);
+    expect(validate(config({ deprecated: true })).issues[0].message).toBe(
+      "every value of 'Colors' is deprecated: editors can't fill the field, so it is not required"
+    );
+    // The field goes too: nothing to say.
+    expect(warningsOf(config({ deprecated: true }, { deprecated: true }))).toEqual([]);
   });
 
   it('warns about a node no other schema lists, without failing', () => {
@@ -164,6 +244,11 @@ describe('validate', () => {
 
   it('rejects invalid labels on schemas', () => {
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['a b'] }] })).toContain('schema/invalid-label');
+    for (const space of ['\t', '\n', '\u00a0', '\u3000']) {
+      expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: [`a${space}b`] }] }), JSON.stringify(space)).toEqual([
+        'schema/invalid-label',
+      ]);
+    }
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['x'] }] })).toContain('schema/invalid-label');
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['ok'] }] })).toEqual([]);
   });

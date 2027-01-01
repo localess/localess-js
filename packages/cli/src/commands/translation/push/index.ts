@@ -1,7 +1,7 @@
-import { confirm } from '@inquirer/prompts';
 import type { Translations } from '@localess/model';
 import { Command, Option } from 'commander';
 
+import { ask } from '../../../ask';
 import { CLI_COMMAND } from '../../../cli-command';
 import { localessCliClient } from '../../../client';
 import { chalk } from '../../../color';
@@ -226,10 +226,10 @@ export const translationPushCommand = new Command('push')
           [TranslationUpdateType.UPDATE_EXISTING]: `Overwrite ${pluralize(plan.length, 'translation')} in Localess? Edits made in Localess since your last pull will be lost.`,
           [TranslationUpdateType.DELETE_MISSING_KEY]: `Delete ${pluralize(plan.length, 'translation key')} from Localess, in every locale? This can't be undone.`,
         }[options.type as Exclude<TranslationUpdateType, TranslationUpdateType.ADD_MISSING>];
-        const proceed = await confirm({ message, default: false });
-        verbose(`confirmation: ${proceed ? 'yes' : 'no'}`);
+        const proceed = await ask(message);
         if (!proceed) {
-          console.log('Aborted.');
+          if (proceed === undefined) console.error('Nothing was sent: run it in a terminal to confirm, or with --yes.');
+          else console.log('Aborted.');
           process.exit(1);
           return;
         }

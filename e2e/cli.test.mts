@@ -23,16 +23,18 @@ let cwd: string;
 
 type Result = { code: number; stdout: string; stderr: string };
 
-function node(args: string[], env: Record<string, string> = {}): Promise<Result> {
+/** Runs `args`, with `input` in a pipe that stays open, as some pipelines leave it, or without any. */
+function node(args: string[], env: Record<string, string> = {}, input?: string): Promise<Result> {
   const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('LOCALESS_') && name !== 'FORCE_COLOR');
   return new Promise(done => {
     const child = execFile(
       process.execPath,
       args,
-      { cwd, env: { ...Object.fromEntries(inherited), CI: '1', NO_COLOR: '1', ...env } },
+      { cwd, env: { ...Object.fromEntries(inherited), CI: '1', NO_COLOR: '1', ...env }, timeout: 30_000 },
       (error, stdout, stderr) => done({ code: error ? Number(error.code ?? 1) : 0, stdout, stderr })
     );
-    child.stdin?.end();
+    if (input === undefined) child.stdin?.end();
+    else child.stdin?.write(input);
   });
 }
 
@@ -74,8 +76,8 @@ const management = (path: string, init: RequestInit = {}) =>
     headers: { authorization: `Bearer ${server.space.managementToken}`, 'content-type': 'application/json' },
   });
 
-/** The writes the mock was asked for. */
-const writes = () => server.requests.filter(request => request.method === 'POST');
+/** The writes the mock was asked for: `schemas/losses` and `schemas/left-out` are POSTs that only read. */
+const writes = () => server.requests.filter(request => request.method === 'POST' && !/\/schemas\/(losses|left-out)$/.test(request.path));
 
 /** The translations the CDN serves for `locale`. */
 async function served(locale: string, version: 'published' | 'draft'): Promise<Record<string, string>> {
@@ -160,9 +162,7 @@ describe('localess and the platform version', () => {
     writeConfig([{ id: 'Card', type: 'node', fields: [] } as SchemaExport]);
     write('de.json', { 'brand.new': 'Neu' });
     const requests = await against({ platformVersion: '4.9.0' }, async env => {
-      const push = await node([CLI, 'schema', 'push', 'config.ts'], env);
-      assert.equal(push.code, 1);
-      assert.match(push.stderr, /"npx @localess\/cli schema push" needs Localess 5\.0\.0 or later, and this one is 4\.9\.0/);
+      assert.equal((await node([CLI, 'schema', 'push', 'config.ts'], env)).code, 1);
       assert.equal((await node([CLI, 'translation', 'push', 'de', '--path', 'de.json', '--yes'], env)).code, 1);
       assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], env)).code, 2);
     });
@@ -171,6 +171,29 @@ describe('localess and the platform version', () => {
       requests.filter(request => !request.startsWith('GET ')),
       []
     );
+  });
+
+  it('reads and writes schemas with Localess 5.4.0 and later only, and translations with an older one too', async () => {
+    writeConfig([{ id: 'Card', type: 'node', fields: [] } as SchemaExport]);
+    const commands: [code: number, ...args: string[]][] = [
+      [1, 'schema', 'push', 'config.ts'],
+      [1, 'schema', 'push', 'config.ts', '--dry-run'],
+      [2, 'schema', 'diff', 'config.ts'],
+      [1, 'schema', 'pull', '--path', 'pulled'],
+      [1, 'type', 'generate'],
+    ];
+    const requests = await against({ platformVersion: '5.3.0' }, async env => {
+      for (const [code, ...args] of commands) {
+        const result = await node([CLI, ...args], env);
+        assert.equal(result.code, code, result.stderr);
+        const needs = `"npx @localess/cli ${args[0]} ${args[1]}" needs Localess 5.4.0 or later, and this one is 5.3.0`;
+        assert.ok(result.stderr.includes(needs), result.stderr);
+      }
+      assert.ok(!existsSync(join(cwd, 'pulled')));
+      const { code, stderr } = await node([CLI, 'translation', 'pull', 'en', '--path', 'en.json'], env);
+      assert.equal(code, 0, stderr);
+    });
+    assert.deepEqual(requests.slice(0, commands.length), commands.map(() => 'GET /api/management/v1/spaces/e2e-space/schemas')); // prettier-ignore
   });
 
   it('works with a newer major version, and with a server that names none', async () => {
@@ -275,12 +298,152 @@ export const Quote = defineSchema({
     assert.match(read('again/target.ts'), /displayName: 'Link target'/);
   });
 
+  it('says what a push takes off the website, and sends it only with --accept-data-loss', async () => {
+    await pull();
+    const page = read('schemas/page.ts');
+    const without = page.replace(/ {4}defineField\(\{(?:(?!defineField)[^])*?name: 'description'[^]*?\}\),\n/, '');
+    assert.notEqual(without, page);
+    write('schemas/page.ts', without);
+
+    const warning = /Page\.description is deleted or renamed: 5 documents \(blog\/archive\/first-post, .*, home\)/;
+    const preview = await localess('schema', 'push', 'schemas/index.ts', '--dry-run');
+    assert.equal(preview.code, 1, preview.stderr);
+    assert.match(preview.stderr, warning);
+    assert.match(preview.stderr, /or with --accept-data-loss/);
+    assert.equal((await localess('schema', 'push', 'schemas/index.ts', '--dry-run', '--accept-data-loss')).code, 0);
+
+    const diff = await localess('schema', 'diff', 'schemas/index.ts');
+    assert.equal(diff.code, 1);
+    assert.match(
+      diff.stdout,
+      /- field description \(\w+\): in Localess, not in your code; a push deletes it ⚠ takes content off your website/
+    );
+
+    const asked = await localess('schema', 'push', 'schemas/index.ts');
+    assert.equal(asked.code, 1);
+    assert.match(asked.stderr, warning);
+    assert.match(asked.stderr, /or with --accept-data-loss/);
+    assert.deepEqual(writes(), []);
+
+    const sent = await localess('schema', 'push', 'schemas/index.ts', '--accept-data-loss');
+    assert.match(sent.stdout, /Created 0, updated 1 schemas/);
+    assert.match(sent.stderr, warning);
+  });
+
+  it('stops at once with an open pipe for its input, and takes nothing in it for a yes', async () => {
+    const remote = (await (await management('/schemas')).json()) as SchemaExport[];
+    writeConfig(remote.map(it => (it.type === 'enum' ? { ...it, values: [] } : it)));
+    for (const input of ['', 'y\n']) {
+      const { code, stderr } = await node([CLI, 'schema', 'push', 'config.ts'], credentials(), input);
+      assert.equal(code, 1, stderr);
+      assert.match(stderr, /The push takes content off your website: run it in a terminal to confirm, or with --accept-data-loss\./);
+    }
+    assert.deepEqual(writes(), []);
+  });
+
+  it('says which option of an enum documents have chosen, and that Localess refuses a push nobody accepted', async () => {
+    await pull();
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const schemas = before.map(it => (it.type === 'enum' ? { ...it, values: [] } : it));
+    const body = JSON.stringify({ schemas });
+    const refused = await management('/schemas', { method: 'POST', body });
+    assert.equal(refused.status, 400);
+    const { message, details } = (await refused.json()) as { message: string; details: { errors: string[] } };
+    assert.match(message, /accept it with @localess\/cli 5\.4\.0 or later/);
+    assert.match(details.errors.join('\n'), /Schema '\w+': value '\w+' goes, chosen in \d+ documents?: /);
+    assert.deepEqual(await (await management('/schemas')).json(), before);
+
+    writeConfig(schemas);
+    const sent = await localess('schema', 'push', 'config.ts', '--accept-data-loss');
+    assert.equal(sent.code, 0, sent.stderr);
+    assert.match(sent.stderr, /\w+ no longer has the value "\w+": \d+ documents? \(/);
+  });
+
+  it('deprecates a field without a question, and a pull reads it back', async () => {
+    await pull();
+    const page = read('schemas/page.ts');
+    const deprecated = page.replace(/name: 'description',/, "name: 'description', deprecated: true, deprecatedDescription: 'Use content',");
+    assert.notEqual(deprecated, page);
+    write('schemas/page.ts', deprecated);
+    await typeChecks('schemas/index.ts');
+
+    assert.match(await succeeds('schema', 'push', 'schemas/index.ts'), /Created 0, updated 1 schemas/);
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    await pull('again');
+    assert.match(read('again/page.ts'), /deprecated: true,\s+deprecatedDescription: 'Use content'/);
+    await succeeds('type', 'generate');
+    assert.match(read('.localess/localess.d.ts'), /@deprecated Use content/);
+  });
+
+  it('deprecates a schema and an enum value, says what is left of them, and a pull reads both back', async () => {
+    const gone = { deprecated: true, deprecatedDescription: 'Use another' };
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const root = before.find(it => it.type === 'root')!;
+    const colors = before.find(it => it.type === 'enum' && it.values?.length)!;
+    const value = colors.type === 'enum' ? colors.values![0] : undefined;
+    const schemas = before.map(it => {
+      if (it.id === root.id) return { ...it, ...gone };
+      return it.type === 'enum' && it.id === colors.id
+        ? { ...it, values: it.values!.map((v, i) => (i === 0 ? { ...v, ...gone } : v)) }
+        : it;
+    });
+    writeConfig(schemas);
+
+    assert.match(await succeeds('schema', 'push', 'config.ts'), /Created 0, updated 2 schemas/);
+    const diff = await succeeds('schema', 'diff', 'config.ts');
+    assert.match(diff, /In sync/);
+    assert.match(diff, new RegExp(`Deprecated in Localess\\n(?:.*\\n)*  ${root.id}: \\d+ documents? left`));
+    assert.match(diff, new RegExp(`${colors.id} "${value!.value}": (\\d+ documents? left|not used any more, can be deleted)`));
+
+    await pull();
+    await typeChecks('schemas/index.ts');
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    await succeeds('type', 'generate');
+    assert.match(read('.localess/localess.d.ts'), /@deprecated Use another/);
+    assert.match(read('.localess/localess.d.ts'), new RegExp(`Deprecated value \`${value!.value}\`: Use another`));
+  });
+
   it('keeps the schemas the code leaves out', async () => {
     writeConfig([{ id: 'quote', type: 'node', fields: [{ name: 'text', kind: 'text' }] }]);
     const { stdout, stderr } = await localess('schema', 'push', 'config.ts');
     assert.match(stdout, /Created 1, updated 0 schemas \(0 unchanged\)/);
-    assert.match(stderr, /24 schemas only in Localess are kept/);
+    assert.match(stderr, /Not in your code, kept in Localess:/);
+    // Its documents, and the blocks they hold.
+    assert.match(stderr, /\n {2}Page +\d+ documents? \(/);
+    assert.match(stderr, /\n {2}Button +\d+ documents? \(.*used by /);
     assert.equal(((await (await management('/schemas')).json()) as unknown[]).length, 25);
+  });
+
+  it('deletes with --delete-schemas-not-in-code what is deprecated and unused, also with nothing else to push', async () => {
+    const before = (await (await management('/schemas')).json()) as SchemaExport[];
+    const node = (id: string, more: object = {}) =>
+      ({ id, type: 'node', fields: [{ name: 'text', kind: 'text' }], ...more }) as SchemaExport;
+    const nested: Partial<SchemaExport> = { deprecated: true, fields: [{ name: 'inner', kind: 'schema', schemas: ['old-inner'] }] };
+    writeConfig([node('old-inner', { deprecated: true }), node('old-outer', nested), node('press-kit'), ...before]);
+    await succeeds('schema', 'push', 'config.ts');
+    server.requests.length = 0;
+
+    // All but `Page`, which documents need; no button on it any more that the code would miss.
+    writeConfig(before.filter(it => it.id !== 'Page'));
+    const names = async () => ((await (await management('/schemas')).json()) as SchemaExport[]).map(it => it.id);
+    const preview = await localess('schema', 'push', 'config.ts', '--delete-schemas-not-in-code', '--dry-run');
+    assert.equal(preview.code, 0, preview.stderr);
+    assert.match(preview.stdout, /would create 0, update 0, delete 2 schemas \(23 unchanged\)/);
+    assert.deepEqual(writes(), []);
+
+    const { code, stdout, stderr } = await localess('schema', 'push', 'config.ts', '--delete-schemas-not-in-code', '--accept-data-loss');
+    assert.equal(code, 0, stderr);
+    // Used by each other alone.
+    assert.match(stderr, /old-inner +deprecated, used only by old-outer: will be deleted/);
+    assert.match(stderr, /old-outer +deprecated, not used any more: will be deleted/);
+    assert.match(stderr, /press-kit +not used, but not deprecated: kept/);
+    assert.match(stderr, /Page +\d+ documents? \(.*: kept/);
+    assert.match(stdout, /Created 0, updated 0, deleted 2 schemas \(23 unchanged\)/);
+    assert.match(stdout, /Kept: Page \(in use\), press-kit \(not deprecated\)/);
+    assert.deepEqual((await names()).sort(), [...before.map(it => it.id), 'press-kit'].sort());
+
+    const again = await succeeds('schema', 'push', 'config.ts', '--delete-schemas-not-in-code');
+    assert.match(again, /No schemas to create, update or delete \(23 unchanged\)/);
   });
 
   it('pushes the schema playground, a field of every kind and its constraints, into an empty space', async () => {
@@ -341,6 +504,7 @@ export const Quote = defineSchema({
       { id: 'myquote', type: 'node' },
     ],
     'a display name too long': [{ id: 'quote', type: 'node', displayName: 'x'.repeat(51) }],
+    'a display name with a space after it': [{ id: 'quote', type: 'node', displayName: 'Quote ' }],
     'a label with a space': [{ id: 'quote', type: 'node', labels: ['two words'] }],
     'a field name with a capital first': [{ id: 'quote', type: 'node', fields: [{ ...text, name: 'Text' }] }],
     'a reserved field name': [{ id: 'quote', type: 'node', fields: [{ ...text, name: '_id' }] }],
@@ -460,7 +624,7 @@ describe('localess translation', () => {
 
     const asked = await push('de', '--type', 'update-existing');
     assert.equal(asked.code, 1);
-    assert.match(asked.stderr, /the prompt got no answer/);
+    assert.match(asked.stderr, /Nothing was sent: run it in a terminal to confirm, or with --yes/);
     assert.deepEqual(writes(), []);
 
     const { code, stdout } = await push('de', '--type', 'update-existing', '--yes');

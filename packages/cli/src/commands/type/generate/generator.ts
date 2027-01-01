@@ -1,4 +1,11 @@
-import type { SchemaComponentExport, SchemaEnumExport, SchemaExport, SchemaField } from '@localess/model';
+import type {
+  SchemaComponentExport,
+  SchemaDeprecatable,
+  SchemaEnumExport,
+  SchemaEnumValue,
+  SchemaExport,
+  SchemaField,
+} from '@localess/model';
 
 import { toPascalCase, typeNamesOf } from '../../../type-names';
 import { toJsDocLines, toStringLiteral } from '../../../utils';
@@ -139,7 +146,33 @@ function toFieldJsDoc(description: string): string {
   return lines.length === 1 ? `  /** ${lines[0]} */` : toJsDoc(description, '  ');
 }
 
+/** `@deprecated` with its message, for editors to strike through what they mark. */
+const deprecationTag = (it: SchemaDeprecatable): string | undefined =>
+  it.deprecated ? `@deprecated ${it.deprecatedDescription ?? ''}`.trimEnd() : undefined;
+
+/** A type has one comment for all its values: it says which of them are deprecated. */
+const deprecatedValues = (values: readonly SchemaEnumValue[]): string[] =>
+  values
+    .filter(it => it.deprecated)
+    .map(it => `Deprecated value \`${it.value}\`${it.deprecatedDescription ? `: ${it.deprecatedDescription}` : ''}`);
+
+const joinLines = (...lines: (string | undefined)[]): string => lines.filter(Boolean).join('\n');
+
+/** Whether a document must have the field, as Localess decides: not while it, or all it could be filled with, is deprecated. */
+function isRequired(field: SchemaField, byId: ReadonlyMap<string, SchemaExport>): boolean {
+  if (!field.required || field.deprecated) return false;
+  let choices: (SchemaDeprecatable | undefined)[] = [];
+  if (field.kind === 'option' || field.kind === 'options') {
+    const source = byId.get(field.source);
+    if (source?.type === 'enum') choices = source.values ?? [];
+  } else if (field.kind === 'schema' || field.kind === 'schemas') {
+    choices = (field.schemas ?? []).map(id => byId.get(id));
+  }
+  return choices.length === 0 || choices.some(it => !it?.deprecated);
+}
+
 export function generateTypes(schemas: SchemaExport[]): string {
+  const byId = new Map(schemas.map(schema => [schema.id, schema]));
   const parts: string[] = [PREAMBLE];
   const rootTypeNames: string[] = [];
   const typeNames = typeNamesOf(
@@ -150,7 +183,9 @@ export function generateTypes(schemas: SchemaExport[]): string {
 
   for (const schema of schemas) {
     const typeName = nameOf(schema.id);
-    const typeDoc = schema.description ? `${toJsDoc(schema.description)}\n` : '';
+    const values = schema.type === 'enum' ? deprecatedValues(schema.values ?? []) : [];
+    const typeComment = joinLines(schema.description, ...values, deprecationTag(schema));
+    const typeDoc = typeComment ? `${toJsDoc(typeComment)}\n` : '';
 
     if (schema.type === 'enum') {
       const enumSchema = schema as SchemaEnumExport;
@@ -177,10 +212,11 @@ export function generateTypes(schemas: SchemaExport[]): string {
           .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
           .flatMap(field => {
             const tsType = fieldToTsType(field, nameOf);
-            const opt = field.required ? '' : '?';
+            const opt = isRequired(field, byId) ? '' : '?';
             const lines: string[] = [];
-            if (field.description) {
-              lines.push(toFieldJsDoc(field.description));
+            const doc = joinLines(field.description, deprecationTag(field));
+            if (doc) {
+              lines.push(toFieldJsDoc(doc));
             }
             lines.push(`  ${field.name}${opt}: ${tsType};`);
             return lines;

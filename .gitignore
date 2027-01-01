@@ -179,3 +179,5 @@ playwright-report/
 
 # Where the CLI e2e tests run the built CLI
 e2e/.cli/
+# Where the schema migration tests run it
+e2e/.platform/

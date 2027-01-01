@@ -58,6 +58,8 @@ const EVERY_KIND: SchemaExport[] = [
         required: true,
         translatable: true,
         description: 'A text',
+        deprecated: true,
+        deprecatedDescription: 'Use textareaValue',
         minLength: 1,
         maxLength: 80,
       },

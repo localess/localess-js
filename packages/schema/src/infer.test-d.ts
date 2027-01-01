@@ -234,4 +234,77 @@ describe('recursive nodes', () => {
       children: [{ _id: '2', _schema: 'Tree' as const, label: 'child', leaf: { _id: '3', _schema: 'Leaf' as const } }],
     }).toExtend<TreeContent>();
   });
+
+  it('makes a deprecated field optional, required or not, as the editor lets it be emptied', () => {
+    const Post = defineSchema({
+      id: 'Post',
+      type: 'root',
+      fields: [
+        { name: 'title', kind: 'text', required: true, deprecated: false },
+        { name: 'teaser', kind: 'text', required: true, deprecated: true, deprecatedDescription: 'Use lead' },
+        { name: 'note', kind: 'number', deprecated: true },
+      ],
+    });
+    const posts = defineConfig({ schemas: [Post] });
+    void posts;
+    expectTypeOf<InferContent<typeof Post, typeof posts>>().toEqualTypeOf<{
+      _id: string;
+      _schema: 'Post';
+      title: string;
+      teaser?: string;
+      note?: number;
+    }>();
+  });
+
+  it('makes a field optional while all it could be filled with is deprecated', () => {
+    const Old = defineEnum({ id: 'Old', values: [{ name: 'Red', value: 'red', deprecated: true }] });
+    const Mixed = defineEnum({
+      id: 'Mixed',
+      values: [
+        { name: 'Red', value: 'red', deprecated: true, deprecatedDescription: 'Use blue' },
+        { name: 'Blue', value: 'blue' },
+      ],
+    });
+    const Banner = defineSchema({ id: 'Banner', type: 'node', deprecated: true, deprecatedDescription: 'Use Card' });
+    const Card = defineSchema({ id: 'Card', type: 'node', deprecated: false });
+    const Post = defineSchema({
+      id: 'Post',
+      type: 'root',
+      fields: [
+        { name: 'old', kind: 'option', source: Old, required: true },
+        { name: 'mixed', kind: 'options', source: Mixed, required: true },
+        { name: 'hero', kind: 'schema', schemas: [Banner], required: true },
+        { name: 'body', kind: 'schemas', schemas: [Banner, Card], required: true },
+      ],
+    });
+    const posts = defineConfig({ schemas: [Post, Old, Mixed, Banner, Card] });
+    void posts;
+    type BannerContent = { _id: string; _schema: 'Banner' };
+    type CardContent = { _id: string; _schema: 'Card' };
+    // The deprecated ones stay in the types: content still has them.
+    expectTypeOf<InferContent<typeof Post, typeof posts>>().toEqualTypeOf<{
+      _id: string;
+      _schema: 'Post';
+      old?: 'red';
+      mixed: ('red' | 'blue')[];
+      hero?: BannerContent;
+      body: (BannerContent | CardContent)[];
+    }>();
+  });
+
+  it('keeps a field that allows a schema deprecated only by a flag as it says: nobody knows its value here', () => {
+    const flag = false as boolean;
+    const Sale = defineSchema({ id: 'Sale', type: 'node', deprecated: flag });
+    const Tones = defineEnum({ id: 'Tones', values: [{ name: 'Red', value: 'red' }], deprecated: flag });
+    expectTypeOf(Sale.deprecated).toEqualTypeOf<boolean | undefined>();
+    expectTypeOf(Tones.deprecated).toEqualTypeOf<boolean | undefined>();
+    const Post = defineSchema({ id: 'Post', type: 'root', fields: [{ name: 'hero', kind: 'schema', schemas: [Sale], required: true }] });
+    const posts = defineConfig({ schemas: [Post, Sale, Tones] });
+    void posts;
+    expectTypeOf<InferContent<typeof Post, typeof posts>>().toEqualTypeOf<{
+      _id: string;
+      _schema: 'Post';
+      hero: { _id: string; _schema: 'Sale' };
+    }>();
+  });
 });

@@ -25,6 +25,31 @@ describe('toSchemaExport', () => {
     expect('fields' in exported).toBe(false);
   });
 
+  it('leaves out a message of what is not deprecated, and `deprecated: false`, as Localess does', () => {
+    const idle = { deprecated: false, deprecatedDescription: 'Use lead' };
+    const gone = { deprecated: true, deprecatedDescription: 'Use blue' };
+    const Colors = defineEnum({
+      id: 'Colors',
+      ...idle,
+      values: [
+        { name: 'Red', value: 'red', ...idle },
+        { name: 'Tan', value: 'tan', ...gone },
+      ],
+    });
+    const Page = defineSchema({ id: 'Page', type: 'root', ...idle, fields: [{ name: 'title', kind: 'text', ...idle }] });
+    expect(toSchemaExport(defineConfig({ schemas: [Page, Colors] }))).toEqual([
+      { id: 'Page', type: 'root', fields: [{ name: 'title', kind: 'text' }] },
+      {
+        id: 'Colors',
+        type: 'enum',
+        values: [
+          { name: 'Red', value: 'red' },
+          { name: 'Tan', value: 'tan', ...gone },
+        ],
+      },
+    ]);
+  });
+
   it('round-trips through JSON unchanged', () => {
     const Page = defineSchema({
       id: 'Page',

@@ -35,11 +35,12 @@ export type { ValidationResult }; // { ok: boolean; issues: ValidationIssue[] }
 export type { SchemaExport }; // SchemaComponentExport | SchemaEnumExport
 export type { SchemaComponentExport }; // a root or node schema as Localess stores it
 export type { SchemaEnumExport }; // an enum schema as Localess stores it
-export type { SchemaEnumValue }; // { name, value }
+export type { SchemaEnumValue }; // { name, value, deprecated?, deprecatedDescription? }
 export type { SchemaType }; // 'root' | 'node' | 'enum'
+export type { SchemaDeprecatable }; // { deprecated?, deprecatedDescription? }: schemas, fields and enum values have it
 export type { SchemaField }; // the union of every field kind below
 export type { SchemaFieldKind }; // 'text' | 'textarea' | ... | 'schemas'
-export type { SchemaFieldBase }; // name, kind, displayName, required, description
+export type { SchemaFieldBase }; // name, kind, displayName, required, description, deprecated, deprecatedDescription
 export type { AssetFileType }; // 'any' | 'image' | 'video' | 'text' | 'audio' | 'application'
 export type { SchemaFieldText, SchemaFieldTextarea, SchemaFieldMarkdown, SchemaFieldRichText };
 export type { SchemaFieldNumber, SchemaFieldColor, SchemaFieldDate, SchemaFieldDateTime, SchemaFieldBoolean };

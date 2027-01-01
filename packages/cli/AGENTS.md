@@ -31,9 +31,13 @@ commands read and write flat JSON (`{ "nav.about": "…" }`); add `-f nested` fo
   never in app code. A website's Public or Preview token gets `401` here.
 - **In CI, set all three of `LOCALESS_ORIGIN`, `LOCALESS_SPACE`, `LOCALESS_TOKEN`**, or the CLI falls
   back to the credentials file. The variable is `LOCALESS_SPACE`, not `LOCALESS_SPACE_ID`.
-- **It needs Localess 5.0.0+ and Node.js 24.15.0+.** For Localess 4.x use `@localess/cli@4`.
-- **Run a push with `--dry-run` first.** For schemas it names schemas, not the fields that change, and
-  `schema push` never asks: read `git diff` for removed and renamed fields. For translations,
+- **It needs Node.js 24.15.0+ and Localess 5.0.0+, 5.4.0+ for `schema` and `type generate`.** For Localess 4.x use `@localess/cli@4`.
+- **Run a push with `--dry-run` first.** `schema push` lists content that would leave the website and asks;
+  in CI it stops. Never add `--accept-data-loss` unless the user agreed to lose what it lists; to move content first, set
+  `deprecated: true` on the field, enum value or schema; `schema diff` says when nothing
+  uses it any more (`docs/schemas.md`). A schema in use is never deleted; `--delete-schemas-not-in-code` deletes unused ones
+  the code lacks. A push of older code also takes `deprecated` marks set in the app off again: it warns, so pull
+  or add them first. For translations,
   `update-existing` overwrites edits made in Localess since the
   last pull; `delete-missing-key` deletes keys from every locale and runs only with the default locale.
   Both prompt unless `--yes`. `add-missing` (the default) is safe unattended, but it only creates keys

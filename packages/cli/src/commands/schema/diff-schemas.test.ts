@@ -2,7 +2,14 @@ import type { SchemaExport } from '@localess/model';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { SchemaPushResponse } from '../../models';
-import { diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, type SchemaDiffEntry, stableStringify } from './diff-schemas';
+import {
+  diffSchemas,
+  printSchemaDiffMismatches,
+  reconcileSchemaDiff,
+  schemaChanges,
+  type SchemaDiffEntry,
+  stableStringify,
+} from './diff-schemas';
 
 describe('stableStringify', () => {
   it('sorts keys recursively, preserves array order', () => {
@@ -13,6 +20,86 @@ describe('stableStringify', () => {
   it('handles primitives and null', () => {
     expect(stableStringify(null)).toBe('null');
     expect(stableStringify(5)).toBe('5');
+  });
+});
+
+describe('schemaChanges', () => {
+  const lines = (remote: object, local: object) =>
+    schemaChanges(remote as SchemaExport, local as SchemaExport).map(({ symbol, text }) => `${symbol} ${text}`);
+  const card = (...fields: object[]) => ({ id: 'Card', type: 'node', fields });
+  const text = { name: 'title', kind: 'text' };
+
+  it("says which settings differ, by both sides' values", () => {
+    expect(
+      lines(
+        { ...card(), displayName: 'Card', labels: ['a', 'b'] },
+        { ...card(), displayName: 'Tile', previewField: 'title', labels: ['c', 'b'] }
+      )
+    ).toEqual(['~ displayName "Card" → "Tile", labels -a +c, previewField none → "title"']);
+    // Localess compares labels in any order.
+    expect(lines({ ...card(), labels: ['a', 'b'] }, { ...card(), labels: ['b', 'a'] })).toEqual([]);
+  });
+
+  it('says which fields come, go and differ', () => {
+    const body = { name: 'body', kind: 'schemas', schemas: ['Card', 'Banner'] };
+    expect(
+      lines(
+        card(text, body, { name: 'old', kind: 'text' }),
+        card({ ...text, kind: 'number', deprecated: true }, { ...body, schemas: ['Card', 'Quote'] }, { name: 'lead', kind: 'text' })
+      )
+    ).toEqual([
+      '~ field title: kind "text" → "number", deprecated none → true',
+      '~ field body: schemas -Banner +Quote',
+      '+ field lead (text): only in your code',
+      '- field old (text): in Localess, not in your code; a push deletes it',
+    ]);
+  });
+
+  it('says when only the order differs, and shortens a long value', () => {
+    expect(lines(card(text, { name: 'lead', kind: 'text' }), card({ name: 'lead', kind: 'text' }, text))).toEqual([
+      '~ fields in another order',
+    ]);
+    const [line] = lines(card(text), card({ ...text, description: 'x'.repeat(200) }));
+    expect(line).toMatch(/^~ field title: description none → "x{58}…$/);
+  });
+
+  it("says which of an enum's values come, go and are renamed", () => {
+    const colors = (...values: object[]) => ({ id: 'Colors', type: 'enum', values });
+    expect(
+      lines(
+        colors({ name: 'Red', value: 'red' }, { name: 'green', value: 'green' }),
+        colors({ name: 'Dark red', value: 'red' }, { name: 'Blue', value: 'blue' })
+      )
+    ).toEqual([
+      '~ value red: name "Red" → "Dark red"',
+      '+ value blue ("Blue"): only in your code',
+      '- value green: in Localess, not in your code; a push deletes it',
+    ]);
+  });
+
+  it('says what is deprecated: `false` is as none', () => {
+    const colors = (it: object, own: object = {}) => ({
+      id: 'Colors',
+      type: 'enum',
+      ...own,
+      values: [{ name: 'Red', value: 'red', ...it }],
+    });
+    const message = { deprecated: true, deprecatedDescription: 'Use blue' };
+    expect(lines(colors({}), colors(message, message))).toEqual([
+      '~ deprecated none → true, deprecatedDescription none → "Use blue"',
+      '~ value red: deprecated none → true, deprecatedDescription none → "Use blue"',
+    ]);
+    const status = (remote: object, local: object) => diffSchemas([local as SchemaExport], [remote as SchemaExport])[0].status;
+    expect(status(colors({}), colors({}, message))).toBe('update');
+    expect(status(colors({}, message), colors({}, { deprecated: true }))).toBe('update');
+    expect(status(colors({}), colors({}, { deprecated: false }))).toBe('unchanged');
+    expect(lines({ ...card(), displayName: 'A' }, { ...card(), displayName: 'B', deprecated: false })).toEqual(['~ displayName "A" → "B"']);
+  });
+
+  it('has a line for whatever Localess calls a change', () => {
+    const base = { ...card(text), displayName: 'Card', description: 'A card', labels: ['a'], previewField: 'title' };
+    for (const other of [{ displayName: 'x' }, { description: 'x' }, { labels: undefined }, { previewField: undefined }, { fields: [] }])
+      expect(lines(base, { ...base, ...other }), JSON.stringify(other)).toHaveLength(1);
   });
 });
 
@@ -88,8 +175,9 @@ describe('diffSchemas', () => {
 describe('reconcileSchemaDiff', () => {
   const response = (ids: Partial<SchemaPushResponse['ids']> = {}): SchemaPushResponse => ({
     message: 'ok',
-    counts: { created: 0, updated: 0, unchanged: 0 },
-    ids: { created: [], updated: [], ...ids },
+    counts: { created: 0, updated: 0, unchanged: 0, deleted: 0 },
+    ids: { created: [], updated: [], deleted: [], ...ids },
+    kept: [],
   });
 
   it('reports no mismatches when the server result matches the prediction', () => {

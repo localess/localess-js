@@ -286,6 +286,21 @@ describe('mock server', () => {
     }
   });
 
+  it('refuses a CLI below 5.4.0 on the schema routes alone, as the platform', async () => {
+    const ask = async (path: string) => {
+      const response = await fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {
+        headers: {
+          authorization: `Bearer ${server.space.managementToken}`,
+          'x-localess-agent': 'Localess-CLI-Client',
+          'x-localess-agent-version': '5.1.0',
+        },
+      });
+      return response.status;
+    };
+    assert.deepEqual([await ask('/schemas'), await ask('/schemas/deprecated')], [426, 426]);
+    assert.deepEqual([await ask(''), await ask('/translations/keys')], [200, 200]);
+  });
+
   describe('Management API', () => {
     const management = (path = '', init: RequestInit = {}) =>
       fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {

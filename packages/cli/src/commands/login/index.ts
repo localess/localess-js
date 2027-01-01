@@ -6,6 +6,7 @@ import { localessCliClient } from '../../client';
 import { reportError } from '../../errors';
 import { LocalessApiError } from '../../models';
 import { CREDENTIALS_FILE, getSession, managementTokenWarning, persistSession } from '../../session';
+import { printable } from '../../utils';
 import { VERBOSE_OPTION } from '../../verbose';
 
 type LoginOptions = {
@@ -78,7 +79,7 @@ export const loginCommand = new Command('login')
 
     try {
       const spaceData = await client.getSpace();
-      console.log(`Successfully logged in to space: ${spaceData.name} (${spaceData.id})`);
+      console.log(`Successfully logged in to space: ${printable(spaceData.name)} (${spaceData.id})`);
       await persistSession({ origin, space, token });
     } catch (error) {
       // The client's box explains an API error, but doesn't say that the login is what failed.
