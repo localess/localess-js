@@ -33,6 +33,7 @@ still work with Localess 5.0.0 and later.
 - **`deprecated: true` and `deprecatedDescription`** on fields, `root` and `node` schemas, enums and enum values, in `@localess/schema` and
   `@localess/model` (Localess 5.4.0 and later), for what is on its way out while its content is moved. It works as before where it is used,
   and editors are not offered it for new use.
+  - `deprecatedDescription` without `deprecated: true` beside it is a type error of `defineField`, `defineSchema` and `defineEnum`.
   - A deprecated field can't be `required`: both together are a type error, an error of `validate()` (`field/deprecated-required`), and
     refused by Localess. Its inferred type is optional, and so is that of a field only deprecated schemas or values could fill.
   - `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both properties.

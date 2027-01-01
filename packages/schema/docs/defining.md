@@ -220,8 +220,9 @@ defineEnum({
   or values could fill.
 - The schema's page in the app and `localess schema diff` say what is left. Once nothing uses it, remove it from the code and push. A schema
   goes with `schema push --delete-schemas-not-in-code`, or in the app. One in use can't be deleted.
-- `deprecated: false` is the same as leaving it out, as is `false` for `required` and `translatable`: none is sent. And
-  `deprecatedDescription` without `deprecated: true` is not sent.
+- `deprecated: false` is the same as leaving it out, as is `false` for `required` and `translatable`: none is sent.
+- `deprecatedDescription` needs `deprecated: true` beside it: without it, it is a type error, a warning of `validate()`, and not sent. With
+  a condition, write both together: `...(isOld && { deprecated: true as const, deprecatedDescription: 'Use Lead' })`.
 
 ### Other changes
 

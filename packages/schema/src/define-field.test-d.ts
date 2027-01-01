@@ -72,12 +72,57 @@ describe('defineField type-level behavior', () => {
     const off = defineField({ name: 'teaser', kind: 'text', deprecated: true, required: false });
     expectTypeOf(off.required).toEqualTypeOf<false>();
     defineField({ name: 'lead', kind: 'text', deprecated: false, required: true });
-    // Nobody knows the value here: `validate()` checks it.
+    defineField({ name: 'intro', kind: 'text', deprecated: flag });
+    defineField({ name: 'outro', kind: 'text', required: flag });
+    // @ts-expect-error it can be both
     defineField({ name: 'intro', kind: 'text', deprecated: flag, required: true });
+    // @ts-expect-error it can be both
+    defineField({ name: 'intro', kind: 'text', deprecated: true, required: flag });
     defineSchema({
       id: 'Page',
       type: 'root',
       fields: [off, { name: 'note', kind: 'text', deprecated: true }, { name: 'title', kind: 'text', required: true }],
+    });
+  });
+
+  it('takes a deprecatedDescription only with deprecated: true, on a field, a schema, an enum and its values', () => {
+    const flag = false as boolean;
+    const gone = { deprecated: true, deprecatedDescription: 'Use lead' } as const;
+    defineField({ name: 'teaser', kind: 'text', maxLength: 50, ...gone });
+    defineSchema({ id: 'Banner', type: 'node', ...gone, fields: [{ name: 'teaser', kind: 'text', ...gone }] });
+    defineEnum({
+      id: 'Size',
+      ...gone,
+      values: [
+        { name: 'S', value: 's', ...gone },
+        { name: 'L', value: 'l' },
+      ],
+    });
+
+    // @ts-expect-error the message needs deprecated: true
+    defineField({ name: 'teaser', kind: 'text', maxLength: 50, deprecatedDescription: 'Use lead' });
+    // @ts-expect-error the message needs deprecated: true
+    defineField({ name: 'teaser', kind: 'text', deprecated: flag, deprecatedDescription: 'Use lead' });
+    // @ts-expect-error the message needs deprecated: true
+    defineSchema({ id: 'Banner', type: 'node', fields: [{ name: 'teaser', kind: 'text', deprecatedDescription: 'Use lead' }] });
+    // @ts-expect-error the message needs deprecated: true
+    defineSchema({ id: 'Banner', type: 'node', deprecatedDescription: 'Use Hero' });
+    // @ts-expect-error the message needs deprecated: true
+    defineEnum({ id: 'Size', deprecatedDescription: 'Use Sizes' });
+    // @ts-expect-error the message needs deprecated: true
+    defineEnum({ id: 'Size', values: [{ name: 'S', value: 's', deprecatedDescription: 'Use xs' }] });
+  });
+
+  it('takes a field whose kind is one of two, in defineSchema too', () => {
+    const kind = (false as boolean) ? 'text' : 'textarea';
+    defineSchema({
+      id: 'Page',
+      type: 'root',
+      fields: [
+        { name: 'intro', kind },
+        defineField({ name: 'lead', kind, maxLength: 50 }),
+        defineField({ name: 'note', kind, deprecated: true, deprecatedDescription: 'Use lead' }),
+      ],
     });
   });
 

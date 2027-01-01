@@ -26,8 +26,9 @@ describe('toSchemaExport', () => {
   });
 
   it('leaves out a message of what is not deprecated, and `deprecated: false`, as Localess does', () => {
-    const idle = { deprecated: false, deprecatedDescription: 'Use lead' };
-    const gone = { deprecated: true, deprecatedDescription: 'Use blue' };
+    // A message without the mark is a type error: plain JavaScript can still have one.
+    const idle = { deprecated: false, deprecatedDescription: 'Use lead' } as object;
+    const gone = { deprecated: true, deprecatedDescription: 'Use blue' } as const;
     const Colors = defineEnum({
       id: 'Colors',
       ...idle,

@@ -145,8 +145,8 @@ export function defineEnum<
   description?: string;
   labels?: readonly string[];
   deprecated?: TDeprecated;
-  deprecatedDescription?: string;
-  values?: TValues;
+  deprecatedDescription?: [TDeprecated] extends [true] ? string : MessageNeedsDeprecatedTrue;
+  values?: TValues & StrictValues<TValues>;
 }): DefinedEnum<TId, TValues, TDeprecated> {
   return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues, TDeprecated>;
 }
@@ -197,20 +197,38 @@ export function defineField<
     'name' | 'kind'
   >,
 >(
-  field: { kind: TKind; name: TName } & TField & OnlyKeysOf<TField, TKind> & NotRequiredWhenDeprecated<TField>
+  field: { kind: TKind; name: TName } & TField & OnlyKeysOf<TField, TKind> & DeprecationRules<TField>
 ): Prettify<{ name: TName; kind: TKind } & TField> {
   return field as Prettify<{ name: TName; kind: TKind } & TField>;
 }
 
-/** Named for the compiler's message, "'boolean' is not assignable to 'true & DeprecatedFieldCannotBeRequired'". */
+// The rules of `deprecated`, as the helpers check them. Not a union of the two states in @localess/model: a field literal
+// whose `kind` is one of two (`kind: isLong ? 'textarea' : 'text'`) would fit neither. Each is `unknown` unless it is
+// broken: an optional property here would refuse every literal that has none. A `deprecated` whose value nobody knows here
+// (a `boolean`) breaks both. A field that is one of two (`flag ? a : b`) is left to `validate()`.
+
+/** Named for the compiler's message, "'true' is not assignable to 'true & DeprecatedFieldCannotBeRequired'". */
 interface DeprecatedFieldCannotBeRequired {
   readonly removeRequired: never;
 }
-// Localess refuses both together. A `boolean`, or a field that is one of two (`flag ? a : b`), is left to `validate()`:
-// nobody knows which here.
-type NotRequiredWhenDeprecated<F> = F extends { readonly deprecated: true; readonly required: true }
-  ? { readonly required: DeprecatedFieldCannotBeRequired }
+/** As above: "'string' is not assignable to 'string & MessageNeedsDeprecatedTrue'". */
+interface MessageNeedsDeprecatedTrue {
+  readonly addDeprecated: never;
+}
+// Localess refuses both together.
+type NotRequiredWhenDeprecated<F> = F extends { readonly deprecated: infer D; readonly required: infer R }
+  ? [true, true] extends [D, R]
+    ? { readonly required: DeprecatedFieldCannotBeRequired }
+    : unknown
   : unknown;
+// Nobody would see it.
+type MessageOnlyWhenDeprecated<T> = T extends { readonly deprecatedDescription: string }
+  ? T extends { readonly deprecated: true }
+    ? unknown
+    : { readonly deprecatedDescription: MessageNeedsDeprecatedTrue }
+  : unknown;
+type DeprecationRules<F> = NotRequiredWhenDeprecated<F> & MessageOnlyWhenDeprecated<F>;
+type StrictValues<TValues> = { [I in keyof TValues]: MessageOnlyWhenDeprecated<TValues[I]> };
 
 // Excess-property checks don't reach what is inferred: a literal inside a const-inferred array, or a `defineField`
 // argument once one property of its kind is there (`fileType` with `maxValues` on an `asset`). So the keys a field's
@@ -221,7 +239,7 @@ type OnlyKeysOf<F, K> = [Exclude<keyof F, FieldKeysOf<K>>] extends [never]
   ? unknown
   : { readonly [P in Exclude<keyof F, FieldKeysOf<K>>]: never };
 type StrictFields<TFields> = {
-  [I in keyof TFields]: TFields[I] extends { kind: infer K } ? OnlyKeysOf<TFields[I], K> & NotRequiredWhenDeprecated<TFields[I]> : unknown;
+  [I in keyof TFields]: TFields[I] extends { kind: infer K } ? OnlyKeysOf<TFields[I], K> & DeprecationRules<TFields[I]> : unknown;
 };
 
 /** Union of a schema's own field names; falls back to plain `string` when `fields` is omitted. */
@@ -270,7 +288,7 @@ export function defineSchema<
   labels?: readonly string[];
   previewField?: FieldNameOf<TFields>;
   deprecated?: TDeprecated;
-  deprecatedDescription?: string;
+  deprecatedDescription?: [TDeprecated] extends [true] ? string : MessageNeedsDeprecatedTrue;
   fields?: TFields & StrictFields<TFields>;
 }): DefinedComponent<TId, TType, TFields, TDeprecated> {
   const seen = new Set<string>();
