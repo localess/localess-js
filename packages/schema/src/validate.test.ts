@@ -1,3 +1,4 @@
+import type { SchemaField } from '@localess/model';
 import { describe, expect, it } from 'vitest';
 
 import { defineConfig, defineEnum, defineSchema } from './define.js';
@@ -164,6 +165,26 @@ describe('validate', () => {
     expect(warningsOf(idle)).toEqual(['field/not-deprecated Page.old']);
   });
 
+  it('refuses a deprecated field that is required', () => {
+    const page = (field: object) => ({
+      schemas: [{ id: 'Page', type: 'root' as const, fields: [{ name: 'old', kind: 'text' as const, ...field }] }],
+    });
+    expect(validate(page({ deprecated: true, required: true })).issues).toEqual([
+      {
+        severity: 'error',
+        code: 'field/deprecated-required',
+        path: 'Page.old',
+        message: "Field 'old' is deprecated and can't be required: remove `required`",
+      },
+    ]);
+    for (const field of [
+      { deprecated: true, required: false },
+      { deprecated: false, required: true },
+    ]) {
+      expect(validate(page(field)).issues).toEqual([]);
+    }
+  });
+
   it('checks the message of a deprecated schema, enum and enum value as that of a field', () => {
     const long = { deprecated: true, deprecatedDescription: 'x'.repeat(251) };
     const idle = { deprecatedDescription: 'Use blue' };
@@ -294,6 +315,23 @@ describe('validate', () => {
     ).toBe(true);
   });
 
+  it.each([
+    [{ kind: 'date', minDate: '2026-02-30' }, 'Field minDate (2026-02-30) is not a date (YYYY-MM-DD)'],
+    [{ kind: 'date', maxDate: 'today' }, 'Field maxDate (today) is not a date (YYYY-MM-DD)'],
+    [{ kind: 'date', minDate: '' }, 'Field minDate () is not a date (YYYY-MM-DD)'],
+    [{ kind: 'date', minDate: 20260101 }, 'Field minDate (20260101) is not a date (YYYY-MM-DD)'],
+    [{ kind: 'datetime', minDate: '2026-02-01' }, 'Field minDate (2026-02-01) is not a datetime (YYYY-MM-DDTHH:mm)'],
+    [{ kind: 'datetime', maxDate: '2026-02-01T10:30Z' }, 'Field maxDate (2026-02-01T10:30Z) is not a datetime (YYYY-MM-DDTHH:mm)'],
+    [
+      { kind: 'date', minDate: '2026-02-01', maxDate: '2026-01-31' },
+      'Field minDate (2026-02-01) is after maxDate (2026-01-31): no value can satisfy both',
+    ],
+  ])('refuses the date limits of %o', (limits, message) => {
+    const field = { name: 'day', ...limits } as unknown as SchemaField;
+    const { issues } = validate({ schemas: [{ id: 'Comp', type: 'root', fields: [field] }] });
+    expect(issues.map(it => [it.code, it.message])).toEqual([['field/invalid-range', message]]);
+  });
+
   it('warns about an options field whose minValues its enum cannot reach', () => {
     const size = {
       id: 'Size',
@@ -320,6 +358,39 @@ describe('validate', () => {
     expect(fieldIssues({ name: 'tags', kind: 'options', source: 'Tag', minValues: 1.5 })).toContain('field/invalid-range');
     expect(fieldIssues({ name: 'title', kind: 'text', maxLength: 2.5 })).toEqual(['field/invalid-range']);
     expect(fieldIssues({ name: 'price', kind: 'number', minValue: 0.5 })).toEqual([]);
+  });
+
+  it('refuses a limit that is not a number', () => {
+    const problems = (field: object) =>
+      validate({ schemas: [{ id: 'Comp', type: 'root', fields: [field as never] }] }).issues.map(it => [it.code, it.message]);
+    expect(problems({ name: 'files', kind: 'assets', minValues: '2' })).toEqual([
+      ['field/invalid-range', 'Field minValues (2) is not a number'],
+    ]);
+    expect(problems({ name: 'title', kind: 'text', maxLength: null })).toEqual([
+      ['field/invalid-range', 'Field maxLength (null) is not a number'],
+    ]);
+    expect(problems({ name: 'price', kind: 'number', minValue: NaN })).toEqual([
+      ['field/invalid-range', 'Field minValue (NaN) is not a number'],
+    ]);
+    expect(problems({ name: 'files', kind: 'assets', maxValues: undefined })).toEqual([]);
+  });
+
+  it.each([
+    [{ kind: 'asset', fileType: 'image', maxValues: 3 }, 'maxValues'],
+    [{ kind: 'text', minDate: 20260101 }, 'minDate'],
+    [{ kind: 'boolean', source: 'Size' }, 'source'],
+    [{ kind: 'assets', fileTypes: ['image'] }, 'fileTypes'],
+  ])('refuses a property the kind does not have: %o', (settings, property) => {
+    const field = { name: 'item', ...settings } as unknown as SchemaField;
+    const { issues } = validate({ schemas: [{ id: 'Comp', type: 'root', fields: [field] }] });
+    expect(issues).toEqual([
+      {
+        severity: 'error',
+        code: 'field/unsupported-property',
+        path: 'Comp.item',
+        message: `${settings.kind} fields have no '${property}': Localess drops it`,
+      },
+    ]);
   });
 
   it('warns about an enum without values', () => {

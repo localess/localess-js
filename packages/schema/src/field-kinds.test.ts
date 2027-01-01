@@ -8,7 +8,7 @@ import { validate } from './validate.js';
 interface KindRow {
   translatable: boolean;
   preview: boolean;
-  range: 'length' | 'value' | 'values' | null;
+  range: 'length' | 'value' | 'values' | 'date' | null;
   own: readonly ('source' | 'schemas' | 'path' | 'fileType')[];
 }
 
@@ -24,18 +24,18 @@ export const FIELD_KINDS = {
   markdown: { translatable: true, preview: false, range: 'length', own: [] },
   number: { translatable: true, preview: true, range: 'value', own: [] },
   color: { translatable: true, preview: true, range: null, own: [] },
-  date: { translatable: true, preview: true, range: null, own: [] },
-  datetime: { translatable: true, preview: true, range: null, own: [] },
+  date: { translatable: true, preview: true, range: 'date', own: [] },
+  datetime: { translatable: true, preview: true, range: 'date', own: [] },
   boolean: { translatable: true, preview: true, range: null, own: [] },
   option: { translatable: true, preview: true, range: null, own: ['source'] },
   options: { translatable: true, preview: true, range: 'values', own: ['source'] },
   link: { translatable: true, preview: false, range: null, own: [] },
   reference: { translatable: false, preview: false, range: null, own: ['path'] },
-  references: { translatable: false, preview: false, range: null, own: ['path'] },
+  references: { translatable: false, preview: false, range: 'values', own: ['path'] },
   asset: { translatable: true, preview: false, range: null, own: ['fileType'] },
-  assets: { translatable: true, preview: false, range: null, own: ['fileType'] },
+  assets: { translatable: true, preview: false, range: 'values', own: ['fileType'] },
   schema: { translatable: false, preview: false, range: null, own: ['schemas'] },
-  schemas: { translatable: false, preview: false, range: null, own: ['schemas'] },
+  schemas: { translatable: false, preview: false, range: 'values', own: ['schemas'] },
 } as const satisfies Record<SchemaFieldKind, KindRow>;
 
 const KINDS = Object.entries(FIELD_KINDS) as [SchemaFieldKind, KindRow][];
@@ -44,6 +44,7 @@ const RANGE_KEYS = {
   length: ['minLength', 'maxLength'],
   value: ['minValue', 'maxValue'],
   values: ['minValues', 'maxValues'],
+  date: ['minDate', 'maxDate'],
 } as const;
 
 const Size = {
@@ -88,9 +89,11 @@ describe('every field kind', () => {
 
   it.each(KINDS.filter(([, row]) => row.range !== null))('%s: its range must leave room for a value', (kind, row) => {
     const [min, max] = RANGE_KEYS[row.range!];
-    expect(codesOf(configOf(kind, { [min]: 1, [max]: 2 }))).toEqual([]);
-    expect(codesOf(configOf(kind, { [min]: 2, [max]: 2 }))).toEqual([]);
-    expect(codesOf(configOf(kind, { [min]: 2, [max]: 1 }))).toEqual(['error field/invalid-range']);
+    const day = kind === 'datetime' ? ['2026-01-01T09:00', '2026-01-01T09:01'] : ['2026-01-01', '2026-01-02'];
+    const [low, high] = row.range === 'date' ? day : [1, 2];
+    expect(codesOf(configOf(kind, { [min]: low, [max]: high }))).toEqual([]);
+    expect(codesOf(configOf(kind, { [min]: high, [max]: high }))).toEqual([]);
+    expect(codesOf(configOf(kind, { [min]: high, [max]: low }))).toEqual(['error field/invalid-range']);
   });
 
   it.each(KINDS)('%s: is exported to Localess as written', kind => {

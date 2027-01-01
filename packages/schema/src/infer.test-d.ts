@@ -235,13 +235,13 @@ describe('recursive nodes', () => {
     }).toExtend<TreeContent>();
   });
 
-  it('makes a deprecated field optional, required or not, as the editor lets it be emptied', () => {
+  it('makes a deprecated field optional, as the editor lets it be emptied', () => {
     const Post = defineSchema({
       id: 'Post',
       type: 'root',
       fields: [
         { name: 'title', kind: 'text', required: true, deprecated: false },
-        { name: 'teaser', kind: 'text', required: true, deprecated: true, deprecatedDescription: 'Use lead' },
+        { name: 'teaser', kind: 'text', deprecated: true, deprecatedDescription: 'Use lead' },
         { name: 'note', kind: 'number', deprecated: true },
       ],
     });

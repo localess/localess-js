@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 60bfc69601fda1f109e551fd5e24353126b6aa66924afa46a616764cadf3cd6a
+// af82158dd6be8b5aa8689590a3671ad8b3477b5eb70843f184a04045a8138f8e
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/space.model.ts
@@ -101,6 +101,18 @@ var SchemaFieldKind = /* @__PURE__ */ function(SchemaFieldKind) {
 	SchemaFieldKind["SCHEMAS"] = "schemas";
 	return SchemaFieldKind;
 }({});
+/**
+* A field as it is stored: of its switches (`required`, `translatable`, `deprecated`) only `true`, as off is the same as
+* left out, and no `required` of a deprecated one (`DEPRECATED_REQUIRED`).
+*/
+function storedField(field) {
+	const kept = { ...withoutIdleDeprecation(field) };
+	if (kept.required !== true || kept.deprecated) delete kept.required;
+	if (kept.translatable !== true) delete kept.translatable;
+	return kept;
+}
+/** Why the push and the App API refuse a field that is both: nobody has to fill what is on its way out. */
+var DEPRECATED_REQUIRED = "A deprecated field can't be required: remove required";
 /** Field kinds that can never be translatable. */
 var UNTRANSLATABLE_FIELD_KINDS = /* @__PURE__ */ new Set([
 	"reference",
@@ -147,10 +159,28 @@ var SCHEMA_FIELD_RANGES = [
 		true
 	]
 ];
+/** The format of a DATE's and a DATETIME's value and of its limits: what the browser's inputs give. No time zone. */
+var SCHEMA_DATE_FORMATS = {
+	["date"]: {
+		label: "YYYY-MM-DD",
+		pattern: /^\d{4}-\d{2}-\d{2}$/
+	},
+	["datetime"]: {
+		label: "YYYY-MM-DDTHH:mm",
+		pattern: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+	}
+};
+/** Whether `value` is a limit of a `kind` field: in its format, and a day and time that exist (no 30 February). */
+function isDateLimit(kind, value) {
+	if (!SCHEMA_DATE_FORMATS[kind].pattern.test(value)) return false;
+	const date = /* @__PURE__ */ new Date(kind === "date" ? `${value}T00:00Z` : `${value}Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
 /**
 * A field's impossible ranges, one rule for the push, the App API and the schema editor (and @localess/schema's
 * `validate()`, `field/invalid-range`): a minimum is at most its maximum, and `minLength`, `maxLength`,
-* `minValues` and `maxValues` are whole numbers, not negative. Takes any object, as the editor's form values are untyped.
+* `minValues` and `maxValues` are whole numbers, not negative; `minDate` and `maxDate` are dates in the field's own format
+* (`SCHEMA_DATE_FORMATS`). Takes any object, as the editor's form values are untyped; an emptied date (`''`) is no limit.
 */
 function schemaFieldRangeProblems(field) {
 	const problems = [];
@@ -184,6 +214,30 @@ function schemaFieldRangeProblems(field) {
 			message: `Field ${minKey} (${min}) is greater than ${maxKey} (${max}): no value can satisfy both`
 		});
 	}
+	problems.push(...dateLimitProblems(field));
+	return problems;
+}
+function dateLimitProblems(field) {
+	const { kind } = field;
+	if (kind !== "date" && kind !== "datetime") return [];
+	const problems = [];
+	const limitOf = (key) => {
+		const value = field[key];
+		if (typeof value !== "string" || value === "") return void 0;
+		if (isDateLimit(kind, value)) return value;
+		problems.push({
+			kind: "format",
+			key,
+			message: `Field ${key} (${value}) is not a ${kind} (${SCHEMA_DATE_FORMATS[kind].label})`
+		});
+	};
+	const min = limitOf("minDate");
+	const max = limitOf("maxDate");
+	if (min !== void 0 && max !== void 0 && min > max) problems.push({
+		kind: "order",
+		key: "minDate",
+		message: `Field minDate (${min}) is after maxDate (${max}): no value can satisfy both`
+	});
 	return problems;
 }
 /** Field kinds whose value can be a schema's preview (`previewField`): one short value. */
@@ -277,25 +331,33 @@ var schemaFieldBaseSchema = z.object({
 	...deprecatableShape
 });
 var schemaFieldTranslatableBaseSchema = schemaFieldBaseSchema.extend({ translatable: z.boolean().optional() });
-var schemaFieldTextSchema = schemaFieldTranslatableBaseSchema.extend({
-	kind: z.literal(SchemaFieldKind.TEXT),
+var lengthLimitsShape = {
 	minLength: z.number().optional(),
 	maxLength: z.number().optional()
+};
+var entryLimitsShape = {
+	minValues: z.number().optional(),
+	maxValues: z.number().optional()
+};
+var dateLimitsShape = {
+	minDate: z.string().min(1).optional(),
+	maxDate: z.string().min(1).optional()
+};
+var schemaFieldTextSchema = schemaFieldTranslatableBaseSchema.extend({
+	kind: z.literal(SchemaFieldKind.TEXT),
+	...lengthLimitsShape
 });
 var schemaFieldTextareaSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.TEXTAREA),
-	minLength: z.number().optional(),
-	maxLength: z.number().optional()
+	...lengthLimitsShape
 });
 var schemaFieldRichTextSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.RICH_TEXT),
-	minLength: z.number().optional(),
-	maxLength: z.number().optional()
+	...lengthLimitsShape
 });
 var schemaFieldMarkdownSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.MARKDOWN),
-	minLength: z.number().optional(),
-	maxLength: z.number().optional()
+	...lengthLimitsShape
 });
 var schemaFieldNumberSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.NUMBER),
@@ -303,12 +365,19 @@ var schemaFieldNumberSchema = schemaFieldTranslatableBaseSchema.extend({
 	maxValue: z.number().optional()
 });
 var schemaFieldColorSchema = schemaFieldTranslatableBaseSchema.extend({ kind: z.literal(SchemaFieldKind.COLOR) });
-var schemaFieldDateSchema = schemaFieldTranslatableBaseSchema.extend({ kind: z.literal(SchemaFieldKind.DATE) });
-var schemaFieldDateTimeSchema = schemaFieldTranslatableBaseSchema.extend({ kind: z.literal(SchemaFieldKind.DATETIME) });
+var schemaFieldDateSchema = schemaFieldTranslatableBaseSchema.extend({
+	kind: z.literal(SchemaFieldKind.DATE),
+	...dateLimitsShape
+});
+var schemaFieldDateTimeSchema = schemaFieldTranslatableBaseSchema.extend({
+	kind: z.literal(SchemaFieldKind.DATETIME),
+	...dateLimitsShape
+});
 var schemaFieldBooleanSchema = schemaFieldTranslatableBaseSchema.extend({ kind: z.literal(SchemaFieldKind.BOOLEAN) });
 var schemaFieldSchemasSchema = schemaFieldBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.SCHEMAS),
-	schemas: z.array(z.string()).optional()
+	schemas: z.array(z.string()).optional(),
+	...entryLimitsShape
 });
 var schemaFieldSchemaSchema = schemaFieldBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.SCHEMA),
@@ -321,8 +390,7 @@ var schemaFieldOptionSchema = schemaFieldTranslatableBaseSchema.extend({
 var schemaFieldOptionsSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.OPTIONS),
 	source: z.string(),
-	minValues: z.number().optional(),
-	maxValues: z.number().optional()
+	...entryLimitsShape
 });
 var schemaFieldLinkSchema = schemaFieldTranslatableBaseSchema.extend({ kind: z.literal(SchemaFieldKind.LINK) });
 var schemaFieldReferenceSchema = schemaFieldBaseSchema.extend({
@@ -331,7 +399,8 @@ var schemaFieldReferenceSchema = schemaFieldBaseSchema.extend({
 });
 var schemaFieldReferencesSchema = schemaFieldBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.REFERENCES),
-	path: z.string().optional()
+	path: z.string().optional(),
+	...entryLimitsShape
 });
 var assetFileTypeSchema = z.enum(AssetFileType);
 var schemaEnumSchema = schemaBaseSchema.extend({
@@ -344,7 +413,8 @@ var schemaFieldAssetSchema = schemaFieldTranslatableBaseSchema.extend({
 });
 var schemaFieldAssetsSchema = schemaFieldTranslatableBaseSchema.extend({
 	kind: z.literal(SchemaFieldKind.ASSETS),
-	fileType: assetFileTypeSchema.optional()
+	fileType: assetFileTypeSchema.optional(),
+	...entryLimitsShape
 });
 /** Told apart by `kind`, so that a refused field answers the rule of its kind it breaks, not that no kind fits. */
 var schemaFieldSchema = z.discriminatedUnion("kind", [
@@ -375,7 +445,13 @@ var schemaComponentSchema = schemaBaseSchema.extend({
 /** Told apart by `type`, as {@link schemaFieldSchema} by `kind`. */
 var schemaSchema = z.discriminatedUnion("type", [schemaComponentSchema, schemaEnumSchema], { error: `Schema type must be one of: ${Object.values(SchemaType).join(", ")}` });
 var zSchemaExportArraySchema = z.array(schemaSchema);
-function addRangeIssues(ctx, field, path) {
+/** The rules within one field that the push and the App API refuse, and imports take: see zSchemaPush. */
+function addFieldIssues(ctx, field, path) {
+	if (field.deprecated && field.required) ctx.addIssue({
+		code: "custom",
+		path: [...path, "required"],
+		message: DEPRECATED_REQUIRED
+	});
 	for (const problem of schemaFieldRangeProblems(field)) ctx.addIssue({
 		code: "custom",
 		path: [...path, problem.key],
@@ -413,7 +489,7 @@ var zSchemaChangeLoss = z.discriminatedUnion("reason", [
 * `deleteUnused`. Strict, so the pre-5.0.0 `type` and `dryRun` keys are refused rather than ignored: an older CLI's dry
 * run must never write.
 * Push only: a SCHEMA/SCHEMAS field must allow at least one schema, or the editor can add no block; and a field's
-* range must be one a value can satisfy (`schemaFieldRangeProblems`); a label has no spaces (`zLabel`); and an
+* range must be one a value can satisfy (`schemaFieldRangeProblems`), and a deprecated one is not required; a label has no spaces (`zLabel`); and an
 * enum's values are valid (`zSchemaEnumValue`), none twice. Imports keep accepting such fields, labels and values, since
 * existing spaces and their exports may already hold them.
 */
@@ -466,7 +542,7 @@ var zSchemaPush = z.strictObject({
 				],
 				message: `${field.kind} field '${field.name}' must allow at least one schema`
 			});
-			addRangeIssues(ctx, field, [
+			addFieldIssues(ctx, field, [
 				"schemas",
 				schemaIndex,
 				"fields",
@@ -492,7 +568,7 @@ z.strictObject({
 	/** What the change may take off the website, as `POST …/losses` answered it: anything else refuses it (409). */
 	acceptedLosses: z.array(zSchemaChangeLoss).optional()
 }).superRefine((update, ctx) => {
-	update.fields?.forEach((field, index) => addRangeIssues(ctx, field, ["fields", index]));
+	update.fields?.forEach((field, index) => addFieldIssues(ctx, field, ["fields", index]));
 	addEnumValueIssues(ctx, update.values, ["values"]);
 });
 z.strictObject({
@@ -1505,7 +1581,7 @@ function docSchemaToExport(id, schema) {
 		if (schema.labels) out.labels = schema.labels;
 		if (schema.deprecated) out.deprecated = true;
 		if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
-		if (schema.values) out.values = schema.values;
+		if (schema.values) out.values = schema.values.map(withoutIdleDeprecation);
 		return out;
 	}
 	const out = {
@@ -1518,13 +1594,16 @@ function docSchemaToExport(id, schema) {
 	if (schema.deprecated) out.deprecated = true;
 	if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
 	if (schema.previewField) out.previewField = schema.previewField;
-	if (schema.fields) out.fields = schema.fields;
+	if (schema.fields) out.fields = schema.fields.map(storedField);
 	return out;
 }
+/** Fields as compared: a space may hold a `required: false` stored before only `true` was. */
+var fieldsKey = (fields) => stableStringify((fields ?? []).map(storedField));
 /**
 * Returns true if any imported field differs from the existing Firestore schema document.
 * Compares type, displayName, description, labels, deprecated and its description for all schema types.
-* For ROOT/NODE schemas, also compares previewField and fields array (deep, key-order-insensitive).
+* For ROOT/NODE schemas, also compares previewField and fields array (deep, key-order-insensitive, a switch that is off
+* as one left out).
 * For ENUM schemas, also compares the values array (deep, key-order-insensitive).
 * @param {Schema} existing - the current Firestore schema document
 * @param {SchemaExport} imported - the schema data parsed from the import file
@@ -1539,7 +1618,7 @@ function isSchemaChanged(existing, imported) {
 	if ((existing.deprecatedDescription || void 0) !== (imported.deprecatedDescription || void 0)) return true;
 	if ((existing.type === SchemaType.ROOT || existing.type === SchemaType.NODE) && (imported.type === SchemaType.ROOT || imported.type === SchemaType.NODE)) {
 		if ((existing.previewField ?? void 0) !== (imported.previewField ?? void 0)) return true;
-		if (stableStringify(existing.fields ?? []) !== stableStringify(imported.fields ?? [])) return true;
+		if (fieldsKey(existing.fields) !== fieldsKey(imported.fields)) return true;
 	}
 	if (existing.type === SchemaType.ENUM && imported.type === SchemaType.ENUM) {
 		if (stableStringify(existing.values ?? []) !== stableStringify(imported.values ?? [])) return true;
@@ -1551,15 +1630,15 @@ function typeNameClashMessage(name, other) {
 	const [typeName, otherTypeName] = [schemaTypeName(name), schemaTypeName(other)];
 	return typeName === otherTypeName ? `Schema '${name}' takes the type name ${typeName}, as the schema '${other}' does: use another name` : `Schema '${name}' takes the type name ${typeName}, which differs only in case from ${otherTypeName} of the schema '${other}': use another name`;
 }
-/** `schema`, its fields and its values as the app stores them: a message of what is not deprecated is not kept. */
-function withoutIdleDeprecations(schema) {
+/** `schema`, its fields and its values as they are stored: nothing that is off (`storedField`). */
+function storedSchema(schema) {
 	const own = withoutIdleDeprecation(schema);
 	return own.type === SchemaType.ENUM ? {
 		...own,
 		...own.values && { values: own.values.map(withoutIdleDeprecation) }
 	} : {
 		...own,
-		...own.fields && { fields: own.fields.map(withoutIdleDeprecation) }
+		...own.fields && { fields: own.fields.map(storedField) }
 	};
 }
 /**
@@ -1569,7 +1648,7 @@ function withoutIdleDeprecations(schema) {
 * @return {SchemaPushPlan} classified plan with the errors that block it
 */
 function planSchemaPush(existing, pushed) {
-	const incoming = pushed.map(withoutIdleDeprecations);
+	const incoming = pushed.map(storedSchema);
 	const creates = [];
 	const updates = [];
 	const unchanged = [];

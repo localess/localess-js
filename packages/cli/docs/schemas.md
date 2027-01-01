@@ -119,8 +119,9 @@ if anything differs, `Only in Localess` schemas included, `0` when everything is
 in, a file that cannot be read, an API or network error): run it on a schedule to catch changes made in the app, not on pull requests that
 change schemas ([ci.md](ci.md#which-check-runs-when)). Equality follows the server's own change detection: type, `displayName`,
 `description`, `deprecated` with its message, `previewField`, labels in any order, and fields / enum values as key-sorted JSON (array order
-preserved); other properties are ignored — so `unchanged` here means a push would be a no-op there. Unlike `push`, `diff` does not stop at
-`validate()` errors: it lists them, when a push would send something.
+preserved, a `required`, `translatable` or `deprecated` that is `false` the same as left out); other properties are ignored — so `unchanged`
+here means a push would be a no-op there. Unlike `push`, `diff` does not stop at `validate()` errors: it lists them, when a push would send
+something.
 
 Under each schema that differs it lists what does: settings, and fields or enum values that come, go, change or move. `push` prints the same
 before it asks.

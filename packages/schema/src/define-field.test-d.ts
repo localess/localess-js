@@ -21,11 +21,64 @@ describe('defineField type-level behavior', () => {
     defineField({ name: 'label', kind: 'text', minValue: 0 });
   });
 
+  it('refuses a setting of another kind also beside one of its own', () => {
+    // @ts-expect-error only a list has maxValues
+    defineField({ name: 'image', kind: 'asset', fileType: 'image', maxValues: 3 });
+    // @ts-expect-error only a list has maxValues
+    defineField({ name: 'size', kind: 'option', source: 'Size', maxValues: 3 });
+    // @ts-expect-error only a list has maxValues
+    defineField({ name: 'hero', kind: 'schema', schemas: ['Leaf'], maxValues: 3 });
+    // @ts-expect-error only dates have minDate
+    defineField({ name: 'title', kind: 'text', maxLength: 50, minDate: '2026-01-01' });
+  });
+
+  it('takes the limits of each kind, and keeps them as written', () => {
+    const images = defineField({ name: 'images', kind: 'assets', fileType: 'image', minValues: 1, maxValues: 3 });
+    expectTypeOf(images.maxValues).toEqualTypeOf<3>();
+    const starts = defineField({ name: 'starts', kind: 'datetime', required: true, minDate: '2026-01-01T09:00' });
+    defineSchema({
+      id: 'Page',
+      type: 'root',
+      fields: [
+        images,
+        starts,
+        defineField({ name: 'sizes', kind: 'options', source: 'Size', maxValues: 2 }),
+        defineField({ name: 'related', kind: 'references', path: 'blog', maxValues: 2 }),
+        defineField({ name: 'blocks', kind: 'schemas', schemas: ['Leaf'], maxValues: 2 }),
+      ],
+    });
+  });
+
   it('takes one fileType on asset/assets, and refuses the removed fileTypes', () => {
     defineField({ name: 'image', kind: 'asset', fileType: 'image' });
     defineField({ name: 'gallery', kind: 'assets', fileType: 'image' });
     // @ts-expect-error fileTypes was removed: an asset field takes one fileType
     defineField({ name: 'image', kind: 'asset', fileTypes: ['image'] });
+  });
+
+  it('refuses a deprecated field that is required, in a field literal of defineSchema too', () => {
+    // @ts-expect-error a deprecated field can't be required
+    defineField({ name: 'teaser', kind: 'text', deprecated: true, required: true });
+    defineSchema({
+      id: 'Page',
+      type: 'root',
+      // @ts-expect-error a deprecated field can't be required
+      fields: [{ name: 'size', kind: 'option', source: 'Size', deprecated: true, required: true }],
+    });
+  });
+
+  it('takes each of the two alone, or the other one off', () => {
+    const flag = false as boolean;
+    const off = defineField({ name: 'teaser', kind: 'text', deprecated: true, required: false });
+    expectTypeOf(off.required).toEqualTypeOf<false>();
+    defineField({ name: 'lead', kind: 'text', deprecated: false, required: true });
+    // Nobody knows the value here: `validate()` checks it.
+    defineField({ name: 'intro', kind: 'text', deprecated: flag, required: true });
+    defineSchema({
+      id: 'Page',
+      type: 'root',
+      fields: [off, { name: 'note', kind: 'text', deprecated: true }, { name: 'title', kind: 'text', required: true }],
+    });
   });
 
   it('still requires option.source', () => {

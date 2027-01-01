@@ -50,6 +50,29 @@ describe('toSchemaExport', () => {
     ]);
   });
 
+  it('leaves out a switch that is off, as Localess does, and keeps one that is on', () => {
+    const Page = defineSchema({
+      id: 'Page',
+      type: 'root',
+      fields: [
+        { name: 'title', kind: 'text', required: false, translatable: false },
+        { name: 'lead', kind: 'text', required: true, translatable: true },
+        { name: 'body', kind: 'schemas', schemas: ['Card'], required: false },
+      ],
+    });
+    expect(toSchemaExport(defineConfig({ schemas: [Page] }))).toEqual([
+      {
+        id: 'Page',
+        type: 'root',
+        fields: [
+          { name: 'title', kind: 'text' },
+          { name: 'lead', kind: 'text', required: true, translatable: true },
+          { name: 'body', kind: 'schemas', schemas: ['Card'] },
+        ],
+      },
+    ]);
+  });
+
   it('round-trips through JSON unchanged', () => {
     const Page = defineSchema({
       id: 'Page',

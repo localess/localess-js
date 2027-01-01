@@ -284,11 +284,7 @@ describe(`schema migrations on ${IMAGE}`, () => {
   it('schemas made in the app: types and pulled files name what is deprecated, and a push of them changes nothing', async () => {
     await api.createSchema(space.id, 'colors', 'enum', { values: [value('red', gone('Use blue')), value('blue')] });
     await api.createSchema(space.id, 'banner', 'node', { fields: [text('text')], ...gone('Use Hero') });
-    const fields = [
-      text('teaser', { required: true, ...gone('Use Lead') }),
-      { name: 'tint', kind: 'option', source: 'colors' },
-      blocks('banner'),
-    ];
+    const fields = [text('teaser', gone('Use Lead')), { name: 'tint', kind: 'option', source: 'colors' }, blocks('banner')];
     await api.createSchema(space.id, 'page', 'root', { fields });
 
     await localess(0, 'type', 'generate');

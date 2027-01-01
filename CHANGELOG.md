@@ -25,14 +25,16 @@ still work with Localess 5.0.0 and later.
   the app off without a word. **Update `@localess/cli` and Localess together**, in every project and pipeline.
 - **`@localess/cli`: a `schema push` that takes content off the website stops in a pipeline** (below); `--accept-data-loss` pushes it.
 - **`@localess/schema`: `validate()` refuses spaces around a `displayName`** (below).
+- **`@localess/schema`: a field takes only the properties of its kind** (below): code with another one, such as `maxValues` on an `asset`,
+  no longer compiles. Remove it: Localess always ignored it.
 
 ### Added
 
 - **`deprecated: true` and `deprecatedDescription`** on fields, `root` and `node` schemas, enums and enum values, in `@localess/schema` and
   `@localess/model` (Localess 5.4.0 and later), for what is on its way out while its content is moved. It works as before where it is used,
   and editors are not offered it for new use.
-  - The inferred type of a deprecated field is optional, `required` or not, and so is that of a field only deprecated schemas or values
-    could fill.
+  - A deprecated field can't be `required`: both together are a type error, an error of `validate()` (`field/deprecated-required`), and
+    refused by Localess. Its inferred type is optional, and so is that of a field only deprecated schemas or values could fill.
   - `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both properties.
   - `schema diff` lists what still uses each deprecated schema, field and value, and says when it can be deleted.
   - `validate()` reports a message over 250 characters (`schema/`, `enum/` and `field/deprecated-description-too-long`), and warns about one
@@ -40,6 +42,13 @@ still work with Localess 5.0.0 and later.
 - **`@localess/cli`: `schema push --delete-schemas-not-in-code`** deletes the schemas that are in the space, not in the code, and that
   nothing uses. A `deprecated` one goes without a question; for any other it asks, and keeps it in a pipeline. A schema in use is never
   deleted, whatever the options; what is kept is listed and does not fail the push. `--dry-run` shows what would go.
+- **Limits for lists and dates**, in `@localess/schema` and `@localess/model` (Localess 5.4.0 and later): `minValues` and `maxValues` on
+  `references`, `assets` and `schemas`, as `options` has them, and `minDate` and `maxDate` on `date` and `datetime`, in the field's own
+  format (`2026-01-31`, `2026-01-31T09:00`). The editor checks them when a document is saved; no stored document changes. `schema pull`,
+  `diff` and `push` carry them, and `validate()` refuses a limit that is no date, or an earliest date after the latest
+  (`field/invalid-range`).
+- **`@localess/model`: a type for each pair of limits**, part of the field kinds that have them: `SchemaFieldLengthLimits`,
+  `SchemaFieldNumberLimits`, `SchemaFieldDateLimits` and `SchemaFieldEntryLimits`.
 - **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
   document (Localess 5.2.0 and later). The framework packages export the same type.
 
@@ -58,6 +67,13 @@ still work with Localess 5.0.0 and later.
   field in the space that the code does not have reads "in Localess, not in your code; a push deletes it", and changes that take content off
   the website are marked. `schema push` prints the same list before it sends, and warns when it takes a `deprecated` off that was set in the
   app. The diff also lists `validate()` errors, and says when it did not check for lost content.
+- **`false` is the same as left out** for a field's `required` and `translatable`, as for `deprecated`: neither is sent, and `schema diff`
+  no longer reports a change where one side says `false` and the other nothing.
+- **`@localess/schema`: `defineField` refuses every property its kind does not have**, as `defineSchema` does. Before, it took one beside a
+  property of the kind: `maxValues` on an `asset` with a `fileType`. `validate()` reports it too (`field/unsupported-property`), for plain
+  JavaScript: Localess drops such a property, so `schema diff` showed it after every push.
+- **`@localess/schema`: `validate()` refuses a limit that is not a number**, or for `minDate` and `maxDate` not a text
+  (`field/invalid-range`).
 - **`@localess/schema`: a field's name and its `displayName` can have 50 characters**, 30 before.
 - **`@localess/schema`: `validate()` refuses spaces around the `displayName` of a schema or a field** (`schema/display-name-spaces`,
   `field/display-name-spaces`), and so does a push to Localess 5.4.0. The Localess editor always refused them, so such a schema could not be

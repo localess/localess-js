@@ -373,6 +373,15 @@ export const Quote = defineSchema({
     assert.match(read('again/page.ts'), /deprecated: true,\s+deprecatedDescription: 'Use content'/);
     await succeeds('type', 'generate');
     assert.match(read('.localess/localess.d.ts'), /@deprecated Use content/);
+
+    // Off is the same as left out; required as well is refused before anything is sent.
+    const settings = (text: string) => write('schemas/page.ts', deprecated.replace('deprecated: true,', text));
+    settings('deprecated: true, required: false,');
+    assert.match(await succeeds('schema', 'diff', 'schemas/index.ts'), /In sync/);
+    settings('deprecated: true, required: true,');
+    const refused = await localess('schema', 'push', 'schemas/index.ts');
+    assert.equal(refused.code, 1);
+    assert.match(refused.stdout + refused.stderr, /Field 'description' is deprecated and can't be required: remove `required`/);
   });
 
   it('deprecates a schema and an enum value, says what is left of them, and a pull reads both back', async () => {
@@ -510,6 +519,14 @@ export const Quote = defineSchema({
     'a reserved field name': [{ id: 'quote', type: 'node', fields: [{ ...text, name: '_id' }] }],
     'a field name twice': [{ id: 'quote', type: 'node', fields: [text, text] }],
     'a range no value fits': [{ id: 'quote', type: 'node', fields: [{ ...text, minLength: 5, maxLength: 2 }] }],
+    'a list that takes fewer than it needs': [
+      { id: 'quote', type: 'node', fields: [{ name: 'images', kind: 'assets', minValues: 3, maxValues: 1 }] },
+    ],
+    'a limit that is no date': [{ id: 'quote', type: 'node', fields: [{ name: 'day', kind: 'date', minDate: '2026-02-30' }] }],
+    'an earliest date after the latest': [
+      { id: 'quote', type: 'node', fields: [{ name: 'day', kind: 'date', minDate: '2026-02-01', maxDate: '2026-01-31' }] },
+    ],
+    'an empty date limit': [{ id: 'quote', type: 'node', fields: [{ name: 'day', kind: 'date', minDate: '' }] }],
     'a preview field that is not there': [{ id: 'quote', type: 'node', previewField: 'title', fields: [text] }],
     'a preview field of a kind without a preview': [
       { id: 'quote', type: 'node', previewField: 'image', fields: [{ name: 'image', kind: 'asset' }] },
