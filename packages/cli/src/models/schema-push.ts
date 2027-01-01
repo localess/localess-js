@@ -13,15 +13,14 @@ export interface SchemaPushCounts {
   created: number;
   updated: number;
   unchanged: number;
-  /** Absent in the answer of a Localess before 5.4.0, as the other two below. */
-  deleted?: number;
+  deleted: number;
 }
 
 /** Schema names, in the order of the push. */
 export interface SchemaPushIds {
   created: string[];
   updated: string[];
-  deleted?: string[];
+  deleted: string[];
 }
 
 /** How many documents, and the first five by path. */
@@ -81,7 +80,7 @@ export interface SchemaPushResponse {
   counts: SchemaPushCounts;
   ids: SchemaPushIds;
   /** The ones of `deleteUnused` that something uses, not deleted. */
-  kept?: SchemaLeftOut[];
+  kept: SchemaLeftOut[];
 }
 
 /**

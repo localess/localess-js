@@ -123,11 +123,11 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
   const error = (code: string, path: string, message: string) => issues.push({ severity: 'error', code, path, message });
   const warning = (code: string, path: string, message: string) => issues.push({ severity: 'warning', code, path, message });
   const deprecation = (it: SchemaDeprecatable, prefix: 'schema' | 'field' | 'enum', path: string) => {
-    if (it.deprecatedDescription && it.deprecatedDescription.length > 250) {
+    if (!it.deprecatedDescription) return;
+    // Not sent, so of any length (`toSchemaExport`).
+    if (!it.deprecated) warning(`${prefix}/not-deprecated`, path, 'deprecatedDescription is shown only with deprecated: true');
+    else if (it.deprecatedDescription.length > 250) {
       error(`${prefix}/deprecated-description-too-long`, path, 'deprecatedDescription exceeds 250 characters');
-    }
-    if (it.deprecatedDescription && !it.deprecated) {
-      warning(`${prefix}/not-deprecated`, path, 'deprecatedDescription is shown only with deprecated: true');
     }
   };
   const byId = new Map<string, SchemaDefinition>();
@@ -168,7 +168,7 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
     }
     deprecation(schema, 'schema', path);
     for (const label of schema.labels ?? []) {
-      if (label.length < 2 || label.length > 50 || label.includes(' ')) {
+      if (label.length < 2 || label.length > 50 || /\s/.test(label)) {
         error('schema/invalid-label', path, `Label '${label}' must be 2-50 characters without spaces`);
       }
     }

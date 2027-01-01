@@ -14,7 +14,7 @@ import { describeSchemaChange, diffSchemas, SCHEMA_DIFF_LABELS } from '../diff-s
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from '../push/check';
 import { notInCode, printKept } from '../push/left-out';
-import { deprecatedNotKept, LOSSES_UNKNOWN, lossWarning, printPushLosses } from '../push/losses';
+import { lossWarning, printPushLosses } from '../push/losses';
 import { hasDeprecations, printDeprecations } from './deprecations';
 
 type DiffOptions = {
@@ -51,12 +51,10 @@ export const schemaDiffCommand = new Command('diff')
       verbose(`checked whether Localess would accept a push: ${pluralize(problems.length, 'problem')}`);
       const sends = entries.some(item => item.status === 'create' || item.status === 'update');
       const invalid = sends ? validate(config).issues.filter(it => it.severity === 'error') : [];
-      // What it would take off the website; Localess answers only for schemas it could take. The push asks for new schemas
-      // too: an older Localess, which can't answer, would drop their `deprecated`.
+      // What it would take off the website; Localess answers only for schemas it could take.
       const updates = entries.some(item => item.status === 'update');
       const refused = problems.length > 0 || invalid.length > 0;
-      const answer = sends && !refused ? await client.getPushLosses(local) : undefined;
-      const losses = answer ?? [];
+      const losses = sends && !refused ? await client.getPushLosses(local) : [];
       const { drift } = printDiffReport(
         entries.map(item => ({
           label: item.id,
@@ -71,8 +69,8 @@ export const schemaDiffCommand = new Command('diff')
       if (losses.length > 0) printPushLosses(losses, remote, local);
       // Localess answers only for schemas it could take, as above.
       const stale = entries.some(item => item.status === 'stale') && problems.length === 0 && validate(config).ok;
-      if (stale) printKept(notInCode((await client.getLeftOut(local)) ?? [], remote));
-      if (hasDeprecations(remote)) printDeprecations((await client.getDeprecations()) ?? []);
+      if (stale) printKept(notInCode(await client.getLeftOut(local), remote));
+      if (hasDeprecations(remote)) printDeprecations(await client.getDeprecations());
       if (problems.length > 0) {
         console.error('Localess would refuse a push:');
         for (const problem of problems) console.error(`  ${problem}`);
@@ -82,11 +80,6 @@ export const schemaDiffCommand = new Command('diff')
         for (const issue of invalid) console.error(`  ${issue.code} ${issue.path} — ${issue.message}`);
       }
       if (updates && refused) console.warn('Not checked whether the push takes content off your website: fix these first.');
-      else if (sends && !refused && !answer) {
-        const dropped = deprecatedNotKept(local);
-        if (dropped) console.warn(dropped);
-        if (updates) console.warn(LOSSES_UNKNOWN);
-      }
       if (drift > 0 || problems.length > 0) {
         process.exit(1);
       }

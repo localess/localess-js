@@ -4,9 +4,6 @@ import { chalk } from '../../../color';
 import type { SchemaLoss, SchemaLossDocuments, SchemaPushLosses } from '../../../models';
 import { pluralize, printable } from '../../../utils';
 
-/** Of a push to a Localess before 5.4.0. */
-export const LOSSES_UNKNOWN = 'This Localess can not say whether the push takes content off your website: 5.4.0 and later can.';
-
 const fieldsOf = (schema: SchemaExport | undefined): readonly SchemaField[] =>
   !schema || schema.type === 'enum' ? [] : (schema.fields ?? []);
 
@@ -27,13 +24,6 @@ function partsWhere(schemas: SchemaExport[], is: (it: SchemaDeprecatable) => boo
 
 /** Everything that is deprecated. */
 export const deprecatedParts = (schemas: SchemaExport[]): string[] => partsWhere(schemas, it => Boolean(it.deprecated));
-
-/** Why `local` can't be pushed to a Localess that doesn't know `deprecated`, when it uses it. */
-export function deprecatedNotKept(local: SchemaExport[]): string | undefined {
-  const parts = deprecatedParts(local);
-  if (parts.length === 0) return undefined;
-  return `\`deprecated\` needs Localess 5.4.0 or later: this Localess would drop it from ${parts.join(', ')}.`;
-}
 
 /** Warns when a push takes `deprecated` off something that `remote`, the space, has it on: set in the app, most likely. */
 export function warnUndeprecated(local: SchemaExport[], remote: SchemaExport[]): void {

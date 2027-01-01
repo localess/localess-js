@@ -32,8 +32,9 @@ function writeEntry(): string {
 
 const okResponse = {
   message: 'ok',
-  counts: { created: 1, updated: 0, unchanged: 0 },
-  ids: { created: ['Button'], updated: [] },
+  counts: { created: 1, updated: 0, unchanged: 0, deleted: 0 },
+  ids: { created: ['Button'], updated: [], deleted: [] },
+  kept: [],
 };
 
 describe('schema push', () => {
@@ -247,6 +248,48 @@ describe('schema push', () => {
       });
     });
 
+    describe('some of which name others, none deprecated', () => {
+      const asked = () => confirm.mock.calls.map(([{ message }]) => (message as string).split(' ')[0]);
+      /** Answers yes for all but `kept`. */
+      const keep = (...kept: string[]) =>
+        confirm.mockImplementation(({ message }: { message: string }) => Promise.resolve(!kept.includes(message.split(' ')[0])));
+      const space = (named: Record<string, string[]>) => {
+        getSchemas.mockResolvedValue(Object.keys(named).map(id => ({ id, type: 'node' })));
+        getLeftOut.mockResolvedValue(Object.entries(named).map(([id, onlyWith]) => leftOut(id, {}, onlyWith)));
+      };
+
+      it('asks about the ones that name another first, and not about one that has to stay with them', async () => {
+        space({ Icon: ['Teaser'], Other: [], Teaser: ['Wide'], Wide: [] });
+        keep('Wide');
+        await withOption();
+        expect(asked()).toEqual(['Other', 'Wide']);
+        expect(pushSchemas.mock.calls[0][2]).toEqual(['Other']);
+
+        confirm.mockClear();
+        keep();
+        await withOption();
+        expect(asked()).toEqual(['Other', 'Wide', 'Teaser', 'Icon']);
+        expect(pushSchemas.mock.calls[1][2]).toEqual(['Icon', 'Other', 'Teaser', 'Wide']);
+      });
+
+      it('deletes two that name each other together, after a yes to both', async () => {
+        space({ A: ['B'], B: ['A'], Icon: ['B'] });
+        await withOption();
+        expect(asked()).toEqual(['A']);
+        expect(pushSchemas.mock.calls[0][2]).toEqual([]);
+
+        confirm.mockClear();
+        keep('B');
+        await withOption();
+        expect(asked()).toEqual(['A', 'B']);
+        expect(pushSchemas.mock.calls[1][2]).toEqual([]);
+
+        keep();
+        await withOption();
+        expect(pushSchemas.mock.calls[2][2]).toEqual(['A', 'B', 'Icon']);
+      });
+    });
+
     it('deletes also when there is nothing to create or update, and sends nothing when nothing goes', async () => {
       const button = { id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] };
       getSchemas.mockResolvedValue([button, { id: 'OldFooter', type: 'node', deprecated: true }]);
@@ -277,18 +320,6 @@ describe('schema push', () => {
       await withOption();
       expect(confirm).toHaveBeenCalledExactlyOnceWith({ message: 'Push anyway?', default: false });
       expect(pushSchemas).not.toHaveBeenCalled();
-    });
-
-    it('keeps them on a Localess before 5.4.0, and stops with the option', async () => {
-      getLeftOut.mockResolvedValue(undefined);
-      await run();
-      expect(warnings()).toContain('4 schemas only in Localess are kept. Delete them in the app if you no longer need them.');
-      expect(pushSchemas).toHaveBeenCalledTimes(1);
-
-      await withOption();
-      expect(errors()[0]).toContain('--delete-schemas-not-in-code needs Localess 5.4.0 or later');
-      expect(process.exit).toHaveBeenCalledExactlyOnceWith(1);
-      expect(pushSchemas).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -463,33 +494,6 @@ describe('schema push', () => {
       expect(errors()).toEqual(['Aborted.']);
       expect(pushSchemas).not.toHaveBeenCalled();
     });
-
-    it('says that a Localess before 5.4.0 can not tell, and pushes', async () => {
-      getPushLosses.mockResolvedValue(undefined);
-      await run();
-      expect(warnings().join('\n')).toContain('can not say whether the push takes content off your website');
-      expect(pushSchemas).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('refuses anything deprecated for a Localess that would drop it', async () => {
-    getPushLosses.mockResolvedValue(undefined);
-    const entry = join(mkdtempSync(join(tmpdir(), 'localess-push-')), 'schemas.ts');
-    writeFileSync(
-      entry,
-      `export const config = { schemas: [
-        { id: 'Button', type: 'node', deprecated: true, fields: [{ name: 'label', kind: 'text', deprecated: true }] },
-        { id: 'Colors', type: 'enum', values: [{ name: 'Red', value: 'red', deprecated: true }, { name: 'Blue', value: 'blue' }] },
-      ] };`
-    );
-    for (const options of [[], ['--dry-run'], ['--accept-data-loss']]) {
-      await schemaCommand.parseAsync(['push', entry, ...options], { from: 'user' });
-      expect(errors().join('\n')).toContain(
-        '`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button, Button.label, Colors "red".'
-      );
-    }
-    expect(pushSchemas).not.toHaveBeenCalled();
-    expect(process.exit).toHaveBeenCalledTimes(3);
   });
 
   it.each(['--delete', '--yes', '-y'])('refuses %s as an unknown option', async option => {
@@ -512,9 +516,9 @@ describe('schema push', () => {
 
   it('warns when the server result does not match the local prediction', async () => {
     pushSchemas.mockResolvedValue({
-      message: 'ok',
-      counts: { created: 0, updated: 0, unchanged: 1 },
-      ids: { created: [], updated: [] },
+      ...okResponse,
+      counts: { created: 0, updated: 0, unchanged: 1, deleted: 0 },
+      ids: { created: [], updated: [], deleted: [] },
     });
     await schemaCommand.parseAsync(['push', writeEntry()], { from: 'user' });
 

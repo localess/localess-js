@@ -11,9 +11,6 @@ import { describeDocuments } from './losses';
 /** The option of `schema push`, as the messages name it. */
 export const DELETE_OPTION = '--delete-schemas-not-in-code';
 
-/** Of a push with the option to a Localess before 5.4.0. */
-export const DELETE_UNKNOWN = `${DELETE_OPTION} needs Localess 5.4.0 or later: this Localess can not say what still uses a schema.`;
-
 /** A schema that is in the space and not in the code. */
 export interface NotInCode {
   id: string;
@@ -98,23 +95,33 @@ export function printDeletions(schemas: NotInCode[]): void {
 
 /**
  * The unused schemas to delete: the deprecated ones without a question, any other after a yes. Without a terminal it is
- * kept, whatever the options say: a colleague may have just made it in the app.
+ * kept, whatever the options say: a colleague may have just made it in the app. One that others name comes after them, and
+ * is not asked about when one of those stays.
  */
 export async function chooseDeletions(schemas: NotInCode[]): Promise<string[]> {
-  const chosen: NotInCode[] = [];
-  for (const it of schemas) {
-    if (it.used) continue;
+  const chosen = new Set<string>();
+  const open = schemas.filter(it => !it.used);
+  while (open.length > 0) {
+    const undecided = new Set(open.map(it => it.id));
+    // None when the rest name each other: then the first, and `together` settles it.
+    const next = open.findIndex(it => !it.onlyWith.some(name => undecided.has(name)));
+    const [it] = open.splice(Math.max(next, 0), 1);
+    if (it.onlyWith.some(name => !undecided.has(name) && !chosen.has(name))) continue;
     if (it.deprecated || (await ask(`${printable(it.id)} is not deprecated. A colleague may have just made it in the app. Delete it?`)))
-      chosen.push(it);
+      chosen.add(it.id);
   }
-  return together(chosen).map(it => it.id);
+  return together(schemas.filter(it => chosen.has(it.id))).map(it => it.id);
 }
 
 /**
  * After a push with the option that sent `sent` to be deleted: what it left in the space, and why. Localess `kept` what
  * something uses since it was checked; one it neither deleted nor kept was gone already.
  */
-export function printStillThere(schemas: NotInCode[], sent: string[] = [], { kept = [] }: Pick<SchemaPushResponse, 'kept'> = {}): void {
+export function printStillThere(
+  schemas: NotInCode[],
+  sent: string[] = [],
+  { kept }: Pick<SchemaPushResponse, 'kept'> = { kept: [] }
+): void {
   const inUse = schemas.filter(it => it.used || kept.some(({ id }) => id === it.id)).map(it => it.id);
   const parts = inUse.length > 0 ? [`${inUse.join(', ')} (in use)`] : [];
   for (const { id, onlyWith } of schemas) {
@@ -123,13 +130,4 @@ export function printStillThere(schemas: NotInCode[], sent: string[] = [], { kep
     parts.push(`${id} (${users.length > 0 ? `used by ${users.join(', ')}` : 'not deprecated'})`);
   }
   if (parts.length > 0) console.log(printable(`Kept: ${parts.join(', ')}`));
-}
-
-/** Of a Localess before 5.4.0, which can't say what uses them. */
-export function printKeptUnknown(count: number): void {
-  console.warn(
-    count === 1
-      ? '1 schema only in Localess is kept. Delete it in the app if you no longer need it.'
-      : `${pluralize(count, 'schema')} only in Localess are kept. Delete them in the app if you no longer need them.`
-  );
 }

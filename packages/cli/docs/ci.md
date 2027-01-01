@@ -101,10 +101,10 @@ jobs:
       - run: npx @localess/cli translation push en --path src/locales/en.json
 ```
 
-**`schema push` stops this job when content would leave the website** (Localess 5.4.0 and later): a field deleted or renamed, a block taken
-off a field, an enum value gone, while documents still use it. The pull request's `--dry-run` lists the same documents and fails too, before
-the merge. Move their content first and [deprecate what goes](schemas.md#renaming-or-removing-a-field) meanwhile, or, when the loss is on
-purpose, run the push by hand with `--accept-data-loss` before you merge. Adding that here would turn the check off for every push.
+**`schema push` stops this job when content would leave the website:** a field deleted or renamed, a block taken off a field, an enum value
+gone, while documents still use it. The pull request's `--dry-run` lists the same documents and fails too, before the merge. Move their
+content first and [deprecate what goes](schemas.md#renaming-or-removing-a-field) meanwhile, or, when the loss is on purpose, run the push by
+hand with `--accept-data-loss` before you merge. Adding that here would turn the check off for every push.
 
 **A schema you took out of the code stays in Localess.** Add `--delete-schemas-not-in-code` to this job to delete it once it is `deprecated`
 in Localess and nothing uses it. Without a terminal nothing else is deleted, and what is kept does not fail the job

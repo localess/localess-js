@@ -158,6 +158,10 @@ describe('validate', () => {
     expect(validate(page({ deprecated: true, deprecatedDescription: 'Use title' }))).toEqual({ ok: true, issues: [] });
     expect(issuesOf(page({ deprecated: true, deprecatedDescription: 'x'.repeat(251) }))).toContain('field/deprecated-description-too-long');
     expect(warningsOf(page({ deprecatedDescription: 'Use title' }))).toEqual(['field/not-deprecated Page.old']);
+    // Never sent, so no reason to stop a push.
+    const idle = page({ deprecatedDescription: 'x'.repeat(251) });
+    expect(validate(idle).ok).toBe(true);
+    expect(warningsOf(idle)).toEqual(['field/not-deprecated Page.old']);
   });
 
   it('checks the message of a deprecated schema, enum and enum value as that of a field', () => {
@@ -240,6 +244,11 @@ describe('validate', () => {
 
   it('rejects invalid labels on schemas', () => {
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['a b'] }] })).toContain('schema/invalid-label');
+    for (const space of ['\t', '\n', '\u00a0', '\u3000']) {
+      expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: [`a${space}b`] }] }), JSON.stringify(space)).toEqual([
+        'schema/invalid-label',
+      ]);
+    }
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['x'] }] })).toContain('schema/invalid-label');
     expect(issuesOf({ schemas: [{ id: 'Comp', type: 'node', labels: ['ok'] }] })).toEqual([]);
   });

@@ -7,7 +7,8 @@ npm install --save-dev @localess/cli   # then: npx @localess/cli <command>
 npx @localess/cli <command>            # or without installing
 ```
 
-Needs Node.js 24.15.0 or later and Localess 5.0.0 or later. For Localess 4.x use `@localess/cli@4`. The binary is `localess`.
+Needs Node.js 24.15.0 or later and Localess 5.0.0 or later; `schema pull`, `diff`, `push` and `type generate` need Localess 5.4.0. For
+Localess 4.x use `@localess/cli@4`. The binary is `localess`.
 
 Command groups are singular: `localess translation …`, `localess type …`, `localess schema …`. The old plural names (`translations`,
 `types`) still work as aliases.
@@ -128,12 +129,12 @@ origin.
 Localess names its version on every Management API answer (`X-Localess-Version`). The CLI compares it in the first answer a command gets,
 with no request of its own:
 
-| Localess                                                          | What happens                                                                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Older than the command needs (`5.0.0` for every command today)    | The command stops with `needs Localess … or later`, before it writes anything. Update Localess, or use an older CLI |
-| The same or newer, a newer major included; or it names no version | The command runs                                                                                                    |
-| It can no longer serve this CLI                                   | It answers `426`, and the hint says which `@localess/cli` to install                                                |
-| Localess 4.x                                                      | It has no Management API, so the first request fails, with the advice to install `@localess/cli@4`                  |
+| Localess                                                                                                          | What happens                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Older than the command needs: `5.4.0` for `schema pull`, `diff`, `push` and `type generate`, `5.0.0` for the rest | The command stops with `needs Localess … or later`, before it writes anything. Update Localess, or use an older CLI |
+| The same or newer, a newer major included; or it names no version                                                 | The command runs                                                                                                    |
+| It can no longer serve this CLI: Localess 5.4.0 and later refuse one before 5.4.0 on the same four commands       | It answers `426`, and the hint says which `@localess/cli` to install                                                |
+| Localess 4.x                                                                                                      | It has no Management API, so the first request fails, with the advice to install `@localess/cli@4`                  |
 
 There is no switch to turn the check off. `logout`, `schema validate` and `agents-md` never call Localess.
 

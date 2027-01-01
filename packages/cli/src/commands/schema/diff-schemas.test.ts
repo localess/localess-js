@@ -175,8 +175,9 @@ describe('diffSchemas', () => {
 describe('reconcileSchemaDiff', () => {
   const response = (ids: Partial<SchemaPushResponse['ids']> = {}): SchemaPushResponse => ({
     message: 'ok',
-    counts: { created: 0, updated: 0, unchanged: 0 },
-    ids: { created: [], updated: [], ...ids },
+    counts: { created: 0, updated: 0, unchanged: 0, deleted: 0 },
+    ids: { created: [], updated: [], deleted: [], ...ids },
+    kept: [],
   });
 
   it('reports no mismatches when the server result matches the prediction', () => {

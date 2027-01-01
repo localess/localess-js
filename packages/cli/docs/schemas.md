@@ -37,8 +37,8 @@ npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead
 ```
 
 - **Ids.** A schema id starts with a letter, then letters, digits, `-`, `_` or `.`, and ends with a letter or digit, 2-50 characters
-  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_`, and ends with a letter or digit, 2-50 characters
-  (at most 30 before Localess 5.4.0), without `_i18n_` (`heroImage`). `schema validate` reports both.
+  (`HeroBanner`). A field name starts with a lowercase letter, then letters, digits or `_`, and ends with a letter or digit, 2-50
+  characters, without `_i18n_` (`heroImage`). `schema validate` reports both.
 - **File naming.** One file per schema, named by kebab-casing the schema id (`HeroBlock` → `hero-block.ts`; ids that would share a file,
   such as `Button` and `button`, or `Index` and the config's `index.ts`, get `-2`, `-3`, … in id order), each exporting a const named by the
   schema's type name, as `type generate` names its type: the id's PascalCase, `-`, `_` and `.` separating words (`HeroBanner`, `hero-banner`
@@ -137,12 +137,11 @@ Different (1)
 Schemas that are not in your code are named below the report, with what still uses each ([below](#schemas-that-are-not-in-your-code)).
 
 A field "in Localess, not in your code" is one you removed, or one a colleague added in the app: the CLI can't tell which. If you did not
-remove it, add it to your code before you push. The `⚠` marks need Localess 5.4.0; the documents are listed below the report, as `push`
-does. Where that could not be checked, a line says so and why: an older Localess, or a push that would be refused, whose problems come
-first. An older Localess also drops `deprecated`, so it stays `Different` there.
+remove it, add it to your code before you push. The documents behind the `⚠` marks are listed below the report, as `push` does. When a push
+would be refused, they are not looked up: a line says so, after the problems.
 
-When the space has something `deprecated`, the report ends with what still uses it (Localess 5.4.0 and later), so you know when to remove it
-from the code. It doesn't change the exit code:
+When the space has something `deprecated`, the report ends with what still uses it, so you know when to remove it from the code. It doesn't
+change the exit code:
 
 ```text
 Deprecated in Localess
@@ -169,8 +168,8 @@ npx @localess/cli schema push ./schemas/index.ts --accept-data-loss   # also whe
 npx @localess/cli schema push ./schemas/index.ts --delete-schemas-not-in-code   # then delete the unused ones your code does not have
 ```
 
-**It asks before content leaves the website** (Localess 5.4.0 and later). When documents hold content that the pushed schemas no longer
-have, the push lists it, with how many documents hold it and the first five by path, and asks `Push anyway?`:
+**It asks before content leaves the website.** When documents hold content that the pushed schemas no longer have, the push lists it, with
+how many documents hold it and the first five by path, and asks `Push anyway?`:
 
 ```text
 ⚠ Content will disappear from your website, at the next publish of each document:
@@ -208,8 +207,8 @@ meanwhile. Run it again to see what it is now.
 **It warns when it takes `deprecated` off something**, a field that a colleague marked in the app, say, while your code does not have it. It
 pushes all the same: add it to your code first to keep it.
 
-An older Localess can't tell what a push loses: the push says so and goes on. A CLI before 5.4.0 can't confirm a loss to Localess 5.4.0:
-Localess refuses the push and the error box lists why.
+**The schema commands and `type generate` need 5.4.0 on both sides** ([version check](setup.md#version-check)). An older Localess would drop
+`deprecated` and can't tell what a push loses; an older CLI would take `deprecated` off without a word.
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error. All issues (errors and warnings) are printed first as
   `ERROR|WARNING <code> <path> — <message>`; warnings alone don't block.
@@ -228,13 +227,17 @@ Localess refuses the push and the error box lists why.
 - Nothing to create or update (or, with the option, to delete): prints `No schemas to create or update (N unchanged).`, or
   `No schemas to create, update or delete (N unchanged).`, sends nothing, exits `0`.
 - Content would leave the website: lists it and asks (above). On no, prints `Aborted.` and exits `1`.
-- `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, sends nothing, exits `0`, or `1` when the
-  push would have to ask.
-- Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the
-  server's returned `ids` (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without
-  failing) for any schema id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the
-  preview and the push. `Only in Localess` schemas are never sent, so never reconciled. Each line reads
+- `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, or
+  `would create N, update N, delete N schemas` with `--delete-schemas-not-in-code`, sends nothing, exits `0`, or `1` when the push would
+  have to ask.
+- Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`; with the option
+  `Created N, updated N, deleted N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned `ids`
+  (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without failing) for any schema
+  id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the preview and the push.
+  `Only in Localess` schemas are never sent, so never reconciled. Each line reads
   `<id>: predicted "<create|update|unchanged>", server reported "<created|updated|unchanged>"`.
+- `Sent again: …`: an earlier try got a server error or no answer, and was repeated. Localess may have written it all the same, and the
+  counts are those of the last try. `schema diff` says whether everything is there.
 
 ### Schemas that are not in your code
 
@@ -242,7 +245,7 @@ Localess refuses the push and the error box lists why.
 moved to another one. The app refuses it too. In use means that a document is made from it, holds one of its blocks, or that a field of a
 schema that stays lists it.
 
-A push without the option deletes none, and says what keeps each (Localess 5.4.0 and later):
+A push without the option deletes none, and says what keeps each:
 
 ```text
 ⚠ Not in your code, kept in Localess:
@@ -264,10 +267,10 @@ Delete the unused ones with `schema push` and --delete-schemas-not-in-code.
 - `--dry-run` says what it would do with each, and deletes nothing.
 - It also runs when your code has nothing to create or update.
 - Localess checks again when it deletes: one that somebody used meanwhile is kept (`Kept: Banner (in use)`).
-- One that only other schemas outside your code name (`used only by LegacyPage`) goes together with them, or stays with them.
+- One that only other schemas outside your code name (`used only by LegacyPage`) goes together with them, or stays with them: you are asked
+  about those first.
 - A block that your code no longer allows is kept while documents hold it, also when the same push removes its field and you accepted that
   loss: undoing the change then brings the blocks back. A later push with the option deletes it.
-- With Localess before 5.4.0 it stops before anything is sent, since that one can't say what uses a schema.
 - **Your code has to have every schema you want to keep.** With several repositories pushing to one space, each sees the others' schemas as
   not in its code: don't use the option there.
 
@@ -305,9 +308,6 @@ a page: mark the `node` or `root` schema `deprecated`, so that editors add no mo
 that no document uses it. Then take it out of the code, a `node` off the fields that list it too, and push with
 `--delete-schemas-not-in-code`, or delete it in the app. What each does in the editor: `node_modules/@localess/schema/docs/defining.md`,
 "Deprecating".
-
-`deprecated` needs Localess 5.4.0: `schema push` stops with an older one, which would drop it. Leave it out there, and check the documents
-yourself in step 3.
 
 A removed field's values stay in each document's stored data: the API stops serving them only when the document is next saved (draft) or
 published, and a field added back under the same name gets them again. A schema change rebuilds no document, so a new field reaches

@@ -59,7 +59,7 @@ describe('schema diff', () => {
     expect(process.exit).toHaveBeenCalledWith(1);
   });
 
-  it('says what uses a schema that is not in the code, unless the Localess is too old to', async () => {
+  it('says what uses a schema that is not in the code', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     getSchemas.mockResolvedValue([{ id: 'Stale', type: 'node' }]);
     const none = { count: 0, first: [] };
@@ -68,11 +68,6 @@ describe('schema diff', () => {
     const text = warn.mock.calls.join('\n');
     expect(text).toContain('Stale   not used');
     expect(text).toContain('--delete-schemas-not-in-code');
-
-    warn.mockClear();
-    getLeftOut.mockResolvedValueOnce(undefined);
-    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
-    expect(warn).not.toHaveBeenCalled();
   });
 
   it('groups output by status and omits unchanged schemas by default', async () => {
@@ -132,21 +127,6 @@ describe('schema diff', () => {
     });
 
     const warnings = () => vi.mocked(console.warn).mock.calls.map(call => call.join(' '));
-    const unknown = 'This Localess can not say whether the push takes content off your website: 5.4.0 and later can.';
-
-    it('prints the changes without marks for a Localess that can not say what is lost, and says so', async () => {
-      getPushLosses.mockResolvedValue(undefined);
-      await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
-      expect(lines().some(it => it.includes('- field old (text)'))).toBe(true);
-      expect(lines().some(it => it.includes('⚠'))).toBe(false);
-      expect(warnings()).toEqual([unknown]);
-    });
-
-    it('says why a `deprecated` stays different on such a Localess', async () => {
-      getPushLosses.mockResolvedValue(undefined);
-      await schemaCommand.parseAsync(['diff', writeEntry('deprecated: true')], { from: 'user' });
-      expect(warnings()).toEqual(['`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button.label.', unknown]);
-    });
 
     it('says that it did not check for lost content, and why, when a push would be refused', async () => {
       const notChecked = 'Not checked whether the push takes content off your website: fix these first.';
@@ -199,12 +179,9 @@ describe('schema diff', () => {
       ]);
     });
 
-    it('says nothing of it for a Localess that can not, and does not ask without any', async () => {
-      getDeprecations.mockResolvedValue(undefined);
-      await run();
-      expect(getDeprecations).toHaveBeenCalledTimes(1);
+    it('does not ask without any', async () => {
       await run({ name: 'Red', value: 'red' });
-      expect(getDeprecations).toHaveBeenCalledTimes(1);
+      expect(getDeprecations).not.toHaveBeenCalled();
       expect(output().join('\n')).not.toContain('Deprecated in Localess');
     });
   });
@@ -213,18 +190,6 @@ describe('schema diff', () => {
     getSchemas.mockResolvedValue([{ id: 'Button', type: 'node', fields: [{ name: 'label', kind: 'text' }] }]);
     await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
     expect(getPushLosses).not.toHaveBeenCalled();
-  });
-
-  it('says of new schemas alone that an older Localess would drop `deprecated`, where the push stops', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    getSchemas.mockResolvedValue([]);
-    getPushLosses.mockResolvedValue(undefined);
-    await schemaCommand.parseAsync(['diff', writeEntry('deprecated: true')], { from: 'user' });
-    expect(warn.mock.calls).toEqual([['`deprecated` needs Localess 5.4.0 or later: this Localess would drop it from Button.label.']]);
-
-    warn.mockClear();
-    await schemaCommand.parseAsync(['diff', writeEntry()], { from: 'user' });
-    expect(warn).not.toHaveBeenCalled();
   });
 
   it('also prints unchanged schemas with --all', async () => {

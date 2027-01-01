@@ -20,7 +20,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const CLI = join(ROOT, 'packages/cli/dist/index.mjs');
 const WORK = join(ROOT, 'e2e/.platform');
 
-/** A CLI from before Localess could refuse a push, as a project that has not updated it runs. */
+/** A CLI that doesn't know `deprecated`, as a project that has not updated it runs. */
 const OLD_CLI = '5.1.0';
 
 /** The last Localess that can't say what a push loses, and doesn't know `deprecated`. */
@@ -394,69 +394,64 @@ describe(`schema migrations on ${IMAGE}`, () => {
     await serves(home, { title: 'Price: 20' }, 'de');
   });
 
-  it(`a CLI of ${OLD_CLI} still pushes what loses nothing, and Localess refuses the rest`, { timeout: 120_000 }, async () => {
-    // Outside the repository, whose workspaces npm would take the package from.
-    const installed = mkdtempSync(join(tmpdir(), 'localess-old-cli-'));
-    try {
-      writeFileSync(join(installed, 'package.json'), '{}');
-      execFileSync('npm', ['install', '--no-audit', '--no-fund', `@localess/cli@${OLD_CLI}`], { cwd: installed, stdio: 'ignore' });
-      const old = (...args: string[]) => localessOf(join(installed, 'node_modules/@localess/cli/dist/index.mjs'), space, ...args);
+  it(
+    `refuses a CLI of ${OLD_CLI} where schemas are read or written, which would take \`deprecated\` off`,
+    { timeout: 120_000 },
+    async () => {
+      // Outside the repository, whose workspaces npm would take the package from.
+      const installed = mkdtempSync(join(tmpdir(), 'localess-old-cli-'));
+      try {
+        writeFileSync(join(installed, 'package.json'), '{}');
+        execFileSync('npm', ['install', '--no-audit', '--no-fund', `@localess/cli@${OLD_CLI}`], { cwd: installed, stdio: 'ignore' });
+        const old = (...args: string[]) => localessOf(join(installed, 'node_modules/@localess/cli/dist/index.mjs'), space, ...args);
 
-      code(page(text('title'), text('teaser')));
-      const created = await old('schema', 'push', 'schemas.ts');
-      assert.equal(created.code, 0, created.output);
-      const home = await api.createDocument(space.id, 'page', 'home');
-      await api.publish(space.id, home, data('page', { title: 'Home', teaser: 'Hello' }));
+        code(page(text('title'), text('teaser', gone('Use Lead'))));
+        await localess(0, 'schema', 'push', 'schemas.ts');
+        const before = await api.schemas(space.id);
 
-      code(page(text('title'), text('lead')));
-      const refused = await old('schema', 'push', 'schemas.ts');
-      assert.equal(refused.code, 1, refused.output);
-      // All its user sees: what is lost and where, and the way out.
-      assert.match(refused.output, /Schema 'page': field 'teaser' goes, with content in 1 document: home/);
-      assert.match(refused.output, /@localess\/cli 5\.4\.0/);
-      assert.deepEqual(await stored('page'), ['title', 'teaser']);
-      await serves(home, { teaser: 'Hello' });
-    } finally {
-      rmSync(installed, { recursive: true, force: true });
+        code(page(text('title'), text('teaser'), text('lead')));
+        const commands = [
+          ['schema', 'push', 'schemas.ts'],
+          ['schema', 'diff', 'schemas.ts'],
+          ['schema', 'pull', '--path', 'pulled'],
+          ['type', 'generate'],
+        ];
+        for (const args of commands) {
+          const refused = await old(...args);
+          assert.notEqual(refused.code, 0, refused.output);
+          // All its user sees: what is too old, and the way out.
+          const said = refused.output.replace(/[\s│]+/g, ' ');
+          assert.match(
+            said,
+            /This Localess needs @localess\/cli 5\.4\.0 or later\. You have 5\.1\.0\. Run: npm install --save-dev @localess\/cli@5/
+          );
+        }
+        assert.deepEqual(await api.schemas(space.id), before);
+        const translations = await old('translation', 'pull', 'en', '--path', 'en.json');
+        assert.equal(translations.code, 0, translations.output);
+      } finally {
+        rmSync(installed, { recursive: true, force: true });
+      }
     }
-  });
+  );
 });
 
-describe(`schema push and diff on ${OLD_LOCALESS.image}`, () => {
+describe(`this CLI on ${OLD_LOCALESS.image}`, () => {
   runsOn(OLD_LOCALESS);
 
-  it('pushes and pulls as before, and says that nobody checked what the website loses', async () => {
-    code(page(text('title'), text('teaser')));
-    await localess(0, 'schema', 'push', 'schemas.ts');
-    await localess(0, 'schema', 'pull', '--path', 'schemas');
-    assert.match(await localess(0, 'schema', 'diff', 'schemas/index.ts'), /In sync/);
-
+  it('stops where schemas are read or written, and changes nothing; translations work', async () => {
     code(page(text('title')));
-    const unknown = /This Localess can not say whether the push takes content off your website: 5\.4\.0 and later can\./;
-    assert.match(await localess(1, 'schema', 'diff', 'schemas.ts'), unknown);
-    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), unknown);
-    assert.deepEqual(await stored('page'), ['title']);
-  });
-
-  it('refuses to push anything deprecated, which it would drop, and the diff says why it stays different', async () => {
-    code(page(text('title'), text('teaser')));
-    await localess(0, 'schema', 'push', 'schemas.ts');
-
-    code(page(text('title'), text('teaser', gone('Use Title')), text('lead')));
-    const dropped = /`deprecated` needs Localess 5\.4\.0 or later: this Localess would drop it from page\.teaser\./;
-    assert.match(await localess(1, 'schema', 'push', 'schemas.ts'), dropped);
-    assert.match(await localess(1, 'schema', 'diff', 'schemas.ts'), dropped);
-    assert.deepEqual(await stored('page'), ['title', 'teaser']);
-  });
-
-  it('deletes no schema, and keeps those that are not in the code without saying what uses them', async () => {
-    code(page(text('title')), node('banner'));
-    await localess(0, 'schema', 'push', 'schemas.ts');
-
-    code(page(text('title')));
-    assert.match(await localess(0, 'schema', 'push', 'schemas.ts'), /1 schema only in Localess is kept/);
-    const refused = await localess(1, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code');
-    assert.match(refused, /--delete-schemas-not-in-code needs Localess 5\.4\.0 or later/);
-    assert.deepEqual(await stored('banner'), ['text']);
+    const commands: [code: number, ...args: string[]][] = [
+      [1, 'schema', 'push', 'schemas.ts'],
+      [1, 'schema', 'push', 'schemas.ts', '--delete-schemas-not-in-code', '--accept-data-loss'],
+      [2, 'schema', 'diff', 'schemas.ts'],
+      [1, 'schema', 'pull', '--path', 'pulled'],
+      [1, 'type', 'generate'],
+    ];
+    for (const [exitCode, ...args] of commands) {
+      assert.match(await localess(exitCode, ...args), /needs Localess 5\.4\.0 or later, and this one is 5\.3\.0\. Update Localess/);
+    }
+    assert.deepEqual(await api.schemas(space.id), []);
+    await localess(0, 'translation', 'pull', 'en', '--path', 'en.json');
   });
 });

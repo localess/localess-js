@@ -14,18 +14,8 @@ import { verbose, VERBOSE_OPTION } from '../../../verbose';
 import { describeSchemaChange, diffSchemas, printSchemaDiffMismatches, reconcileSchemaDiff, SCHEMA_DIFF_LABELS } from '../diff-schemas';
 import { loadSchemaConfig } from '../loader';
 import { findPushProblems } from './check';
-import {
-  chooseDeletions,
-  DELETE_OPTION,
-  DELETE_UNKNOWN,
-  deletedUnasked,
-  notInCode,
-  printDeletions,
-  printKept,
-  printKeptUnknown,
-  printStillThere,
-} from './left-out';
-import { deprecatedNotKept, LOSSES_UNKNOWN, notAccepted, printPushLosses, warnUndeprecated } from './losses';
+import { chooseDeletions, DELETE_OPTION, deletedUnasked, notInCode, printDeletions, printKept, printStillThere } from './left-out';
+import { notAccepted, printPushLosses, warnUndeprecated } from './losses';
 
 type PushOptions = {
   dryRun?: boolean;
@@ -92,17 +82,8 @@ export const schemaPushCommand = new Command('push')
       const count = (status: string) => entries.filter(item => item.status === status).length;
       const [created, updated, unchanged] = [count('create'), count('update'), count('unchanged')];
       const deletes = Boolean(options.deleteSchemasNotInCode);
-      const stale = count('stale');
-      const found = stale > 0 ? await client.getLeftOut(local) : [];
-      if (!found && deletes) {
-        console.error(DELETE_UNKNOWN);
-        console.error('Aborting: update Localess first, or push without it.');
-        process.exit(1);
-        return;
-      }
-      const leftOut = notInCode(found ?? [], remote);
-      if (!found) printKeptUnknown(stale);
-      else if (deletes) printDeletions(leftOut);
+      const leftOut = notInCode(count('stale') > 0 ? await client.getLeftOut(local) : [], remote);
+      if (deletes) printDeletions(leftOut);
       else printKept(leftOut);
       const deletable = deletes && leftOut.some(it => !it.used);
       if (created + updated === 0 && !deletable) {
@@ -110,32 +91,21 @@ export const schemaPushCommand = new Command('push')
         return;
       }
       const losses = created + updated > 0 ? await client.getPushLosses(local) : [];
-      if (!losses) {
-        const dropped = deprecatedNotKept(local);
-        if (dropped) {
-          console.error(dropped);
-          console.error('Aborting: update Localess first.');
-          process.exit(1);
-          return;
-        }
-        if (updated > 0) console.warn(LOSSES_UNKNOWN);
-      } else if (losses.length > 0) {
-        printPushLosses(losses, remote, local);
-      }
+      if (losses.length > 0) printPushLosses(losses, remote, local);
       warnUndeprecated(local, remote);
       if (options.dryRun) {
         // One that is not deprecated is deleted only after a yes, which nobody gave.
         const deleted = deletes ? `, delete ${deletedUnasked(leftOut).length}` : '';
         console.log(`Dry run: would create ${created}, update ${updated}${deleted} schemas (${unchanged} unchanged). Nothing was sent.`);
         // As the push itself in a pipeline, which has nobody to ask.
-        if (losses?.length && !options.acceptDataLoss) {
+        if (losses.length > 0 && !options.acceptDataLoss) {
           console.error(notAccepted(losses));
           process.exit(1);
         }
         return;
       }
-      if (losses?.length && options.acceptDataLoss) verbose('confirmation: skipped by --accept-data-loss');
-      else if (losses?.length) {
+      if (losses.length > 0 && options.acceptDataLoss) verbose('confirmation: skipped by --accept-data-loss');
+      else if (losses.length > 0) {
         const proceed = await ask('Push anyway?');
         if (!proceed) {
           if (proceed === undefined) console.error(notAccepted(losses));

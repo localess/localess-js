@@ -42,6 +42,10 @@ export type LocalessCliClientOptions = {
 /** Path of the Management API on a Localess instance (platform 5.0.0 and later). */
 export const MANAGEMENT_API_PATH = '/api/management/v1';
 
+/** Of a write that was sent again. */
+const WRITTEN_BEFORE =
+  'Sent again: an earlier try failed. If Localess had written it all the same, what it changed is missing in the counts below.';
+
 /**
  * Whether a failed response is worth retrying: any 5xx, except a 503 that says when to come back (`Retry-After`), such as a
  * space being imported, which lasts minutes rather than the retry delay.
@@ -51,19 +55,19 @@ function isRetryable(response: Response): boolean {
   return !isImporting(response);
 }
 
-/** The answer to a request, retried when it fails. A server error that stays is returned, as any other answer is. */
+/** The answer to a request, `retried` when it failed first. A server error that stays is returned, as any other answer is. */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
   sends: string | undefined,
   retryCount: number = 3,
   retryDelay: number = 500
-): Promise<Response> {
+): Promise<{ response: Response; retried: boolean }> {
   for (let attempt = 0; ; attempt++) {
     const last = attempt >= retryCount;
     try {
       const response = await request(url, options, sends);
-      if (last || !isRetryable(response)) return response;
+      if (last || !isRetryable(response)) return { response, retried: attempt > 0 };
     } catch (error) {
       if (last) {
         throw new Error(
@@ -318,18 +322,21 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     checkedVersion = found;
   }
 
-  type CallInit = { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean };
+  type CallInit = { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean; writes?: boolean };
 
   async function call<T>(methodLabel: string, path: string, init: CallInit = {}): Promise<T> {
-    const { response, url } = await send(path, init);
-    return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+    const { response, url, retried } = await send(path, init);
+    const answer = await parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+    // A proxy can fail after Localess has written: the second time there is less to do, or nothing.
+    if (retried && init.writes) console.warn(WRITTEN_BEFORE);
+    return answer;
   }
 
-  async function send(path: string, init: CallInit): Promise<{ response: Response; url: string }> {
+  async function send(path: string, init: CallInit): Promise<{ response: Response; url: string; retried: boolean }> {
     const problem = originProblem(options.origin);
     if (problem) throw new Error(problem);
     const url = `${baseUrl}${path}`;
-    const response = await fetchWithRetry(
+    const { response, retried } = await fetchWithRetry(
       url,
       {
         method: init.method ?? 'GET',
@@ -342,7 +349,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
       options.retryDelay
     );
     checkPlatform(response);
-    return { response, url };
+    return { response, url, retried };
   }
 
   /**
@@ -397,15 +404,14 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     body: { values: Translations } | { keys: string[] }
   ): Promise<TranslationActionResponse> {
     const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
-    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key') });
+    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key'), writes: true });
   }
 
   /**
    * Creates and updates `schemas`; all or nothing.
-   * @param acceptedLosses what the push may take off the website (`getPushLosses`), for a Localess that asks: it refuses
-   * the push for anything else.
+   * @param acceptedLosses what the push may take off the website (`getPushLosses`): Localess refuses it for anything else.
    * @param deleteUnused names of schemas not in `schemas` to delete (`getLeftOut`), unless something uses them by then.
-   * Both are left out when there is nothing: a Localess before 5.4.0 refuses the keys.
+   * Both are left out when there is nothing.
    */
   function pushSchemas(
     schemas: SchemaExport[],
@@ -417,36 +423,33 @@ export function localessCliClient(options: LocalessCliClientOptions) {
       ...(acceptedLosses.length > 0 ? { acceptedLosses } : {}),
       ...(deleteUnused.length > 0 ? { deleteUnused } : {}),
     };
-    return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+    return call<SchemaPushResponse>('pushSchemas', '/schemas', {
+      method: 'POST',
+      body,
+      sends: pluralize(schemas.length, 'schema'),
+      writes: true,
+    });
   }
 
-  /**
-   * What pushing `schemas` takes out of the content Localess serves, per schema; writes nothing. `undefined` from a
-   * Localess before 5.4.0, which can't say, and doesn't know `deprecated` fields either.
-   */
-  async function getPushLosses(schemas: SchemaExport[]): Promise<SchemaPushLosses[] | undefined> {
+  /** What pushing `schemas` takes out of the content Localess serves, per schema; writes nothing. */
+  function getPushLosses(schemas: SchemaExport[]): Promise<SchemaPushLosses[]> {
     const body: SchemaPushRequest = { schemas };
-    const { response, url } = await send('/schemas/losses', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
-    if (response.status === 404) return undefined;
-    return parseJsonOrThrow<SchemaPushLosses[]>(response, url, 'getPushLosses', tokensUrl);
+    return call<SchemaPushLosses[]>('getPushLosses', '/schemas/losses', {
+      method: 'POST',
+      body,
+      sends: pluralize(schemas.length, 'schema'),
+    });
   }
 
-  /**
-   * The space's schemas that are not in `schemas`, and what uses each once those are pushed; writes nothing. `undefined`
-   * from a Localess before 5.4.0.
-   */
-  async function getLeftOut(schemas: SchemaExport[]): Promise<SchemaLeftOut[] | undefined> {
+  /** The space's schemas that are not in `schemas`, and what uses each once those are pushed; writes nothing. */
+  function getLeftOut(schemas: SchemaExport[]): Promise<SchemaLeftOut[]> {
     const body: SchemaPushRequest = { schemas };
-    const { response, url } = await send('/schemas/left-out', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
-    if (response.status === 404) return undefined;
-    return parseJsonOrThrow<SchemaLeftOut[]>(response, url, 'getLeftOut', tokensUrl);
+    return call<SchemaLeftOut[]>('getLeftOut', '/schemas/left-out', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
   }
 
-  /** What still uses the deprecated schemas, fields and enum values of the space; `undefined` from a Localess before 5.4.0. */
-  async function getDeprecations(): Promise<SchemaDeprecation[] | undefined> {
-    const { response, url } = await send('/schemas/deprecated', {});
-    if (response.status === 404) return undefined;
-    return parseJsonOrThrow<SchemaDeprecation[]>(response, url, 'getDeprecations', tokensUrl);
+  /** What still uses the deprecated schemas, fields and enum values of the space. */
+  function getDeprecations(): Promise<SchemaDeprecation[]> {
+    return call<SchemaDeprecation[]>('getDeprecations', '/schemas/deprecated');
   }
 
   return {

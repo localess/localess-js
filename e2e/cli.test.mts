@@ -162,9 +162,7 @@ describe('localess and the platform version', () => {
     writeConfig([{ id: 'Card', type: 'node', fields: [] } as SchemaExport]);
     write('de.json', { 'brand.new': 'Neu' });
     const requests = await against({ platformVersion: '4.9.0' }, async env => {
-      const push = await node([CLI, 'schema', 'push', 'config.ts'], env);
-      assert.equal(push.code, 1);
-      assert.match(push.stderr, /"npx @localess\/cli schema push" needs Localess 5\.0\.0 or later, and this one is 4\.9\.0/);
+      assert.equal((await node([CLI, 'schema', 'push', 'config.ts'], env)).code, 1);
       assert.equal((await node([CLI, 'translation', 'push', 'de', '--path', 'de.json', '--yes'], env)).code, 1);
       assert.equal((await node([CLI, 'translation', 'diff', 'de', '--path', 'de.json'], env)).code, 2);
     });
@@ -173,6 +171,29 @@ describe('localess and the platform version', () => {
       requests.filter(request => !request.startsWith('GET ')),
       []
     );
+  });
+
+  it('reads and writes schemas with Localess 5.4.0 and later only, and translations with an older one too', async () => {
+    writeConfig([{ id: 'Card', type: 'node', fields: [] } as SchemaExport]);
+    const commands: [code: number, ...args: string[]][] = [
+      [1, 'schema', 'push', 'config.ts'],
+      [1, 'schema', 'push', 'config.ts', '--dry-run'],
+      [2, 'schema', 'diff', 'config.ts'],
+      [1, 'schema', 'pull', '--path', 'pulled'],
+      [1, 'type', 'generate'],
+    ];
+    const requests = await against({ platformVersion: '5.3.0' }, async env => {
+      for (const [code, ...args] of commands) {
+        const result = await node([CLI, ...args], env);
+        assert.equal(result.code, code, result.stderr);
+        const needs = `"npx @localess/cli ${args[0]} ${args[1]}" needs Localess 5.4.0 or later, and this one is 5.3.0`;
+        assert.ok(result.stderr.includes(needs), result.stderr);
+      }
+      assert.ok(!existsSync(join(cwd, 'pulled')));
+      const { code, stderr } = await node([CLI, 'translation', 'pull', 'en', '--path', 'en.json'], env);
+      assert.equal(code, 0, stderr);
+    });
+    assert.deepEqual(requests.slice(0, commands.length), commands.map(() => 'GET /api/management/v1/spaces/e2e-space/schemas')); // prettier-ignore
   });
 
   it('works with a newer major version, and with a server that names none', async () => {

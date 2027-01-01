@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// f0f55caa618a2d5008124c59121c77ef3f19bd0d393a65c740c0e8b4f110ed43
+// 60bfc69601fda1f109e551fd5e24353126b6aa66924afa46a616764cadf3cd6a
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/space.model.ts
@@ -1399,7 +1399,7 @@ function lossMessages(losses) {
 }
 /** Whether any of `losses` takes content off the website, rather than only changing what it shows. */
 var takesContent = (losses) => losses.some((it) => it.losses.some((loss) => schemaLossEffect(loss) === "goes"));
-/** Why a push that was not told to accept `losses` is refused. A CLI before 5.4.0 shows it as it is. */
+/** Why a push that was not told to accept `losses` is refused, as a client other than the CLI reads it. */
 function pushRefusedMessage(losses) {
 	return takesContent(losses) ? "The push takes content off the website: deprecate what goes instead, or accept it with @localess/cli 5.4.0 or later" : "The push leaves values that no longer fit, or brings old translations back: accept it with @localess/cli 5.4.0 or later";
 }

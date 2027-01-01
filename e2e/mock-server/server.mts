@@ -50,7 +50,10 @@ export type MockServerOptions = {
   faults?: Fault[];
   /** The version `X-Localess-Version` names on every Management API answer. Defaults to this repository's; `null` sends none. */
   platformVersion?: string | null;
-  /** Makes every Management API route refuse an older `@localess/cli` with the platform's `426` (its `docs/v1-api.md`). None by default. */
+  /**
+   * Makes every Management API route refuse an older `@localess/cli` with the platform's `426` (its `docs/v1-api.md`). By default
+   * the schema routes alone do, below {@link SCHEMAS_MINIMUM_CLI}.
+   */
   minimumCliVersion?: string;
 };
 
@@ -77,6 +80,9 @@ type BytesReply = { status: number; bytes: Uint8Array; headers: Record<string, s
 
 const CDN_PREFIX = '/api/cdn/v1/spaces/';
 const CLI_AGENT = 'Localess-CLI-Client';
+
+/** The oldest CLI the platform's schema routes answer, since 5.4.0. */
+const SCHEMAS_MINIMUM_CLI = '5.4.0';
 const RECORDED_HEADERS = ['x-localess-agent', 'x-localess-agent-version', 'origin', 'accept'];
 
 /**
@@ -681,7 +687,8 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     if (management) {
       const body = await readJson(request);
       if (countValues(body) > REQUEST_MAX_VALUES) return sendReply(tooManyValues());
-      if (isCliOlderThan(minimumCliVersion, request)) return sendReply(upgradeCli(minimumCliVersion));
+      const minimum = minimumCliVersion ?? (segments[1] === 'schemas' ? SCHEMAS_MINIMUM_CLI : undefined);
+      if (isCliOlderThan(minimum, request)) return sendReply(upgradeCli(minimum));
       return sendReply(mock.management.handle(method, segments, request.headers.authorization, body));
     }
     const reply = mock.handle(`http://${request.headers.host ?? 'localhost'}`, segments, url.searchParams);
