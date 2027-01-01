@@ -50,7 +50,8 @@ a user of this package needs no import from `@localess/model`.
 - **The excess-property limitation.** TypeScript does not excess-property-check object literals inside an array passed through a
   `const`-inferred generic parameter. `defineSchema` types `fields` as `TFields & StrictFields<TFields>`, which makes each key a field's
   kind does not declare `never`; `defineField` infers `kind` first, narrows `SchemaFieldInput` to one member with `Extract`, and checks the
-  remaining properties against it as a separate `const` generic. See ADR 008.
+  remaining properties against it as a separate `const` generic, with the same `never` keys (`OnlyKeysOf`). `DeprecationRules` adds the
+  rules of `deprecated` to both. See ADR 008.
 - **Type-level tests.** `vitest.config.mts` enables `typecheck` for `src/**/*.test-d.ts`; they use `expectTypeOf` and `// @ts-expect-error`.
 
 The step-by-step for adding a field kind (model, define, infer, validate, tests, the CLI's generator and pull emitter) is in

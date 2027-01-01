@@ -372,6 +372,9 @@ describe('validate', () => {
     expect(problems({ name: 'price', kind: 'number', minValue: NaN })).toEqual([
       ['field/invalid-range', 'Field minValue (NaN) is not a number'],
     ]);
+    expect(problems({ name: 'price', kind: 'number', maxValue: Infinity })).toEqual([
+      ['field/invalid-range', 'Field maxValue (Infinity) is not a number'],
+    ]);
     expect(problems({ name: 'files', kind: 'assets', maxValues: undefined })).toEqual([]);
   });
 
@@ -391,6 +394,21 @@ describe('validate', () => {
         message: `${settings.kind} fields have no '${property}': Localess drops it`,
       },
     ]);
+  });
+
+  it('says nothing else of a property the kind does not have, nor of one that is undefined', () => {
+    const issues = (settings: object) =>
+      issuesOf({ schemas: [{ id: 'Comp', type: 'root', fields: [{ name: 'item', kind: 'asset', ...settings } as never] }] });
+    expect(issues({ maxValues: -1 })).toEqual(['field/unsupported-property']);
+    expect(issues({ maxValues: undefined })).toEqual([]);
+  });
+
+  it.each(['img', 'TEXT', 'constructor', undefined])('refuses a kind there is none of: %s', kind => {
+    const field = { name: 'item', kind, translatable: true, maxValues: -1 } as unknown as SchemaField;
+    const { ok, issues } = validate({ schemas: [{ id: 'Comp', type: 'root', fields: [field] }] });
+    expect(ok).toBe(false);
+    expect(issues.map(it => [it.code, it.path])).toEqual([['field/invalid-kind', 'Comp.item']]);
+    expect(issues[0].message).toMatch(new RegExp(`^Field kind '${kind}' must be one of: text, textarea, .*, schemas$`));
   });
 
   it('warns about an enum without values', () => {

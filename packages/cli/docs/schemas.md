@@ -19,10 +19,10 @@ npx @localess/cli schema validate ./schemas/index.ts --format json   # machine-r
 
 Exit code `1` when any error-severity issue is present; `0` otherwise (warnings alone don't fail). Also exits `1` when the entry file can't
 be loaded or exports no `defineConfig()` result. `--format json` prints the full `ValidationResult` (`{ ok, issues[] }`) instead of one line
-per issue. The entry file is loaded with `jiti`, which does not type-check: compile errors, such as a property of the wrong kind, pass; run
-`tsc --noEmit` for them. It checks only the files your `tsconfig.json` includes, and passes without a word about the others: add `schemas`
-to its `include`. The default export is checked first, then every named export, and the first value shaped like a schema config
-(`schemas: [{ id, type: 'root'|'node'|'enum', ... }]`) is used.
+per issue. The entry file is loaded with `jiti`, which does not type-check: compile errors, such as a misspelled field name in your own
+code, pass; run `tsc --noEmit` for them. (A property of the wrong kind is an error of both.) It checks only the files your `tsconfig.json`
+includes, and passes without a word about the others: add `schemas` to its `include`. The default export is checked first, then every named
+export, and the first value shaped like a schema config (`schemas: [{ id, type: 'root'|'node'|'enum', ... }]`) is used.
 
 ## `schema pull [--path <dir>] [--print-width <n>] [--ts-extensions]`
 

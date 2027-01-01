@@ -26,7 +26,7 @@ still work with Localess 5.0.0 and later.
 - **`@localess/cli`: a `schema push` that takes content off the website stops in a pipeline** (below); `--accept-data-loss` pushes it.
 - **`@localess/schema`: `validate()` refuses spaces around a `displayName`** (below).
 - **`@localess/schema`: a field takes only the properties of its kind** (below): code with another one, such as `maxValues` on an `asset`,
-  no longer compiles. Remove it: Localess always ignored it.
+  no longer compiles, and `schema validate` and `schema push` stop on it, also without a type check. Remove it: Localess always ignored it.
 
 ### Added
 
@@ -70,6 +70,10 @@ still work with Localess 5.0.0 and later.
   app. The diff also lists `validate()` errors, and says when it did not check for lost content.
 - **`false` is the same as left out** for a field's `required` and `translatable`, as for `deprecated`: neither is sent, and `schema diff`
   no longer reports a change where one side says `false` and the other nothing.
+- **What says nothing is not sent:** an empty `displayName`, `description`, `deprecatedDescription`, `previewField` or `path`, empty
+  `labels`, and `fileType: 'any'`. Localess 5.4.0 stores none of it either, so a schema saved in its editor no longer shows in `schema diff`
+  with changes nobody made.
+- **`@localess/schema`: `validate()` refuses a field whose `kind` Localess does not have** (`field/invalid-kind`), for plain JavaScript.
 - **`@localess/schema`: `defineField` refuses every property its kind does not have**, as `defineSchema` does. Before, it took one beside a
   property of the kind: `maxValues` on an `asset` with a `fileType`. `validate()` reports it too (`field/unsupported-property`), for plain
   JavaScript: Localess drops such a property, so `schema diff` showed it after every push.

@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { SchemaFieldInput } from './define.js';
+import type { ComponentDefinitionInput, EnumDefinitionInput, SchemaFieldInput } from './define.js';
 import { defineEnum, defineField, defineSchema } from './define.js';
 
 describe('defineField type-level behavior', () => {
@@ -83,6 +83,22 @@ describe('defineField type-level behavior', () => {
       type: 'root',
       fields: [off, { name: 'note', kind: 'text', deprecated: true }, { name: 'title', kind: 'text', required: true }],
     });
+  });
+
+  it('takes a schema or an enum typed as a whole, and a spread of a defined one', () => {
+    const Size = defineEnum({ id: 'Size', values: [{ name: 'S', value: 's' }] });
+    const Old = defineEnum({ id: 'Old', deprecated: true, deprecatedDescription: 'Use Size' });
+    const Card = defineSchema({ id: 'Card', type: 'node', displayName: 'Card' });
+    defineEnum({ ...Size, id: 'Size2' });
+    defineEnum({ ...Old, id: 'Old2' });
+    defineSchema({ ...Card, id: 'Card2' });
+    const enumOf = (definition: EnumDefinitionInput) => defineEnum(definition);
+    const schemaOf = (definition: ComponentDefinitionInput) => defineSchema(definition);
+    void [enumOf, schemaOf];
+    // @ts-expect-error off is known here
+    defineEnum({ id: 'Size', deprecated: false, deprecatedDescription: 'Use Sizes' });
+    // @ts-expect-error off is known here
+    defineSchema({ id: 'Card', type: 'node', deprecated: false, deprecatedDescription: 'Use Tile' });
   });
 
   it('takes a deprecatedDescription only with deprecated: true, on a field, a schema, an enum and its values', () => {

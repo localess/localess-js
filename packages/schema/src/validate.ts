@@ -95,8 +95,7 @@ const KIND_SETTINGS: {
 
 /** The settings `field` has and its kind does not. */
 function unsupportedSettings(field: FieldDefinition): string[] {
-  const own = KIND_SETTINGS[field.kind] as Record<string, true> | undefined;
-  if (!own) return [];
+  const own = KIND_SETTINGS[field.kind];
   return Object.entries(field)
     .filter(([key, value]) => value !== undefined && !Object.hasOwn(own, key) && !Object.hasOwn(COMMON_SETTINGS, key))
     .map(([key]) => key);
@@ -133,10 +132,10 @@ const RANGES = [
 
 function rangeProblems(field: FieldDefinition): string[] {
   const problems: string[] = [];
-  const settings = KIND_SETTINGS[field.kind] as Record<string, true> | undefined;
+  const settings: Record<string, true> = KIND_SETTINGS[field.kind];
   // A limit the kind does not have is `field/unsupported-property`, whatever it says.
   const valueOf = (key: string): number | undefined => {
-    const value = settings?.[key] ? (field as Record<string, unknown>)[key] : undefined;
+    const value = settings[key] ? (field as Record<string, unknown>)[key] : undefined;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
     if (value !== undefined) problems.push(`Field ${key} (${String(value)}) is not a number`);
     return undefined;
@@ -333,6 +332,15 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
           fieldPath,
           `every ${'source' in field ? `value of '${field.source}'` : 'schema the field allows'} is deprecated: editors can't fill the field, so it is not required`
         );
+      }
+      if (!Object.hasOwn(KIND_SETTINGS, field.kind)) {
+        error(
+          'field/invalid-kind',
+          fieldPath,
+          `Field kind '${String(field.kind)}' must be one of: ${Object.keys(KIND_SETTINGS).join(', ')}`
+        );
+        // What follows is by kind.
+        continue;
       }
       for (const key of unsupportedSettings(field)) {
         error('field/unsupported-property', fieldPath, `${field.kind} fields have no '${key}': Localess drops it`);

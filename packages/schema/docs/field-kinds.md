@@ -95,9 +95,9 @@ images, line breaks and the `<u>` the editor writes for an underline, and the re
 An `options` list holds its values in the enum's order, whatever order an editor picked them in.
 
 `minValues` and `maxValues` limit how many entries a list has (`options`, `references`, `assets`, `schemas`). `required` means at least one;
-`minValues` applies only once there is one, so set `required` too if an empty list is wrong. `0` is no limit. The editor shows "3 of 5" and
-adds no entry past the maximum. An entry whose document, file or schema was deleted does not count, and the minimum does not apply while the
-field, or all it could be filled with, is deprecated. `minDate` and `maxDate` are fixed dates: there is no "today".
+`minValues` applies only once there is one, so set `required` too if an empty list is wrong. Leave a limit out for none. The editor shows "3
+of 5" and adds no entry past the maximum. An entry whose document, file or schema was deleted does not count, and the minimum does not apply
+while the field, or all it could be filled with, is deprecated. `minDate` and `maxDate` are fixed dates: there is no "today".
 
 The editor checks all limits when a document is saved; the API checks nothing, and a document saved before a limit changed keeps what it
 holds until its next save.

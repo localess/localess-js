@@ -30,7 +30,7 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
 - **Field names:** a lowercase letter first, then letters, digits or `_`, a letter or digit
   last, 2-50 characters, no `_i18n_` (`heroImage`); case-sensitive.
 - **Run `tsc --noEmit` on the schema files**, which must be in the `include` of `tsconfig.json`. A property of the wrong kind (`maxLength` on a `number`)
-  is a compile error, but the CLI loads the files without checking types, and `validate()` misses it.
+  is a compile error. The CLI loads the files without checking types: there `validate()` reports it.
 - **Reference schemas by value**, `source: ButtonType` and `schemas: [Button]`, so a typo or a renamed
   schema is a compile error. In a cycle (a block listing itself), use the id string: `schemas: ['MenuItem']`.
 - **`schema`/`schemas` fields list `node` schemas only**, at least one; **`option`/`options` take an

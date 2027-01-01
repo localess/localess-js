@@ -74,6 +74,29 @@ describe('toSchemaExport', () => {
     ]);
   });
 
+  it('leaves out what says nothing, as Localess does: empty texts and labels, and files of any type', () => {
+    const file = { name: 'file', kind: 'asset' } as const;
+    const Page = defineSchema({
+      id: 'Page',
+      type: 'root',
+      displayName: '',
+      description: '',
+      labels: [],
+      fields: [
+        { ...file, fileType: 'any', displayName: '', description: '' },
+        { name: 'photo', kind: 'assets', fileType: 'image', maxValues: 0 },
+        { name: 'post', kind: 'reference', path: '' },
+      ],
+    });
+    expect(toSchemaExport(defineConfig({ schemas: [Page] }))).toEqual([
+      {
+        id: 'Page',
+        type: 'root',
+        fields: [file, { name: 'photo', kind: 'assets', fileType: 'image', maxValues: 0 }, { name: 'post', kind: 'reference' }],
+      },
+    ]);
+  });
+
   it('round-trips through JSON unchanged', () => {
     const Page = defineSchema({
       id: 'Page',

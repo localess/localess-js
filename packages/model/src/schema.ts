@@ -90,7 +90,7 @@ export type SchemaFieldDateLimits = {
   maxDate?: string;
 };
 
-/** Mixed into the kinds that hold a list: `options`, `references`, `assets` and `schemas`. 0 is no limit. */
+/** Mixed into the kinds that hold a list: `options`, `references`, `assets` and `schemas`. Leave one out for no limit. */
 export type SchemaFieldEntryLimits = {
   /** The fewest entries, once there is one: `required` is the rule for an empty list. */
   minValues?: number;

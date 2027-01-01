@@ -126,8 +126,8 @@ defineField({ name: 'amount', kind: 'number', maxLength: 5 });
 defineField({ name: 'amount', kind: 'number', minValue: 0 }); // OK
 ```
 
-`validate()` does not check for these, and the CLI loads schema files without checking types, so type-check them (`tsc --noEmit`, with the
-schema files in the `include` of `tsconfig.json`).
+The CLI loads schema files without checking types, so type-check them too (`tsc --noEmit`, with the schema files in the `include` of
+`tsconfig.json`). `validate()`, which a push runs first, reports them too.
 
 ### Using a field in several schemas
 
@@ -220,9 +220,11 @@ defineEnum({
   or values could fill.
 - The schema's page in the app and `localess schema diff` say what is left. Once nothing uses it, remove it from the code and push. A schema
   goes with `schema push --delete-schemas-not-in-code`, or in the app. One in use can't be deleted.
-- `deprecated: false` is the same as leaving it out, as is `false` for `required` and `translatable`: none is sent.
+- `deprecated: false` is the same as leaving it out, as is `false` for `required` and `translatable`: none is sent. Nor is an empty text, or
+  `fileType: 'any'`. The Localess editor stores the same, so `schema diff` shows only what somebody changed.
 - `deprecatedDescription` needs `deprecated: true` beside it: without it, it is a type error, a warning of `validate()`, and not sent. With
-  a condition, write both together: `...(isOld && { deprecated: true as const, deprecatedDescription: 'Use Lead' })`.
+  a condition on a field, write both together: `...(isOld && { deprecated: true as const, deprecatedDescription: 'Use Lead' })`. On a schema
+  or an enum the inferred type would take it as always deprecated: write `deprecated: isOld` there.
 
 ### Other changes
 

@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// af82158dd6be8b5aa8689590a3671ad8b3477b5eb70843f184a04045a8138f8e
+// 46f95366ece4ca2396082ae78b07d822cfb3c3db2eae363558e1f4ab5aa36701
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/space.model.ts
@@ -69,16 +69,33 @@ var schemaTypeNameClash = (name, names) => {
 * `localess-hero` is reserved, `locales-switcher` (`LocalesSwitcher`) is not.
 */
 var isReservedSchemaName = (name) => schemaTypeName(name).startsWith(RESERVED_SCHEMA_PREFIX);
+var SWITCHES = [
+	"required",
+	"translatable",
+	"deprecated"
+];
+var OPTIONAL_TEXTS = [
+	"displayName",
+	"description",
+	"deprecatedDescription",
+	"previewField",
+	"path"
+];
+/** Whether a setting says the same as none: a switch that is off, an empty text, no labels, or files of any type. */
+function isIdleSetting(key, value) {
+	if (SWITCHES.includes(key)) return value !== true;
+	if (OPTIONAL_TEXTS.includes(key)) return !value;
+	if (key === "labels") return !Array.isArray(value) || value.length === 0;
+	return key === "fileType" && value === "any";
+}
 /**
-* A schema, a field or an enum's value as it is stored: nothing about deprecation when it is not deprecated, its message
-* included.
+* A schema's own settings, or an enum's value, as stored, exported and compared: only the settings that say something,
+* and the deprecation's message only while deprecated. So what the schema editor saves, what code holds and what a pull
+* writes are the same, and `schema diff` shows no change nobody made. `toSchemaExport` of the SDK does the same.
 */
-function withoutIdleDeprecation(it) {
-	if (it.deprecated) return it;
-	const kept = { ...it };
-	delete kept.deprecated;
-	delete kept.deprecatedDescription;
-	return kept;
+function storedSettings(it) {
+	const idle = (key, value) => isIdleSetting(key, value) || key === "deprecatedDescription" && !it.deprecated;
+	return Object.fromEntries(Object.entries(it).filter(([key, value]) => !idle(key, value)));
 }
 var SchemaFieldKind = /* @__PURE__ */ function(SchemaFieldKind) {
 	SchemaFieldKind["TEXT"] = "text";
@@ -101,14 +118,10 @@ var SchemaFieldKind = /* @__PURE__ */ function(SchemaFieldKind) {
 	SchemaFieldKind["SCHEMAS"] = "schemas";
 	return SchemaFieldKind;
 }({});
-/**
-* A field as it is stored: of its switches (`required`, `translatable`, `deprecated`) only `true`, as off is the same as
-* left out, and no `required` of a deprecated one (`DEPRECATED_REQUIRED`).
-*/
+/** A field as stored, exported and compared (`storedSettings`): also no `required` of a deprecated one (`DEPRECATED_REQUIRED`). */
 function storedField(field) {
-	const kept = { ...withoutIdleDeprecation(field) };
-	if (kept.required !== true || kept.deprecated) delete kept.required;
-	if (kept.translatable !== true) delete kept.translatable;
+	const kept = storedSettings(field);
+	if (kept.deprecated) delete kept.required;
 	return kept;
 }
 /** Why the push and the App API refuse a field that is both: nobody has to fill what is on its way out. */
@@ -1483,13 +1496,12 @@ function pushRefusedMessage(losses) {
 /**
 * Returns true if two optional string arrays contain the same elements (order-insensitive).
 * Both undefined and empty-array are treated as equivalent.
-* @param {string[] | undefined} a - first labels array
-* @param {string[] | undefined} b - second labels array
+* @param {string[] | undefined} first - first labels array
+* @param {string[] | undefined} second - second labels array
 * @return {boolean} true if both arrays contain the same elements
 */
-function isLabelsEqual(a, b) {
-	if (!a && !b) return true;
-	if (!a || !b) return false;
+function isLabelsEqual(first, second) {
+	const [a, b] = [first ?? [], second ?? []];
 	if (a.length !== b.length) return false;
 	return [...a].sort().join(",") === [...b].sort().join(",");
 }
@@ -1578,10 +1590,10 @@ function docSchemaToExport(id, schema) {
 		};
 		if (schema.displayName) out.displayName = schema.displayName;
 		if (schema.description) out.description = schema.description;
-		if (schema.labels) out.labels = schema.labels;
+		if (schema.labels?.length) out.labels = schema.labels;
 		if (schema.deprecated) out.deprecated = true;
-		if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
-		if (schema.values) out.values = schema.values.map(withoutIdleDeprecation);
+		if (schema.deprecated && schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
+		if (schema.values) out.values = schema.values.map(storedSettings);
 		return out;
 	}
 	const out = {
@@ -1590,38 +1602,41 @@ function docSchemaToExport(id, schema) {
 	};
 	if (schema.displayName) out.displayName = schema.displayName;
 	if (schema.description) out.description = schema.description;
-	if (schema.labels) out.labels = schema.labels;
+	if (schema.labels?.length) out.labels = schema.labels;
 	if (schema.deprecated) out.deprecated = true;
-	if (schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
+	if (schema.deprecated && schema.deprecatedDescription) out.deprecatedDescription = schema.deprecatedDescription;
 	if (schema.previewField) out.previewField = schema.previewField;
 	if (schema.fields) out.fields = schema.fields.map(storedField);
 	return out;
 }
-/** Fields as compared: a space may hold a `required: false` stored before only `true` was. */
+/** Fields and enum values as compared: a space may hold what was stored before `storedSettings` (`required: false`). */
 var fieldsKey = (fields) => stableStringify((fields ?? []).map(storedField));
+var valuesKey = (values) => stableStringify((values ?? []).map(storedSettings));
 /**
 * Returns true if any imported field differs from the existing Firestore schema document.
 * Compares type, displayName, description, labels, deprecated and its description for all schema types.
 * For ROOT/NODE schemas, also compares previewField and fields array (deep, key-order-insensitive, a switch that is off
 * as one left out).
-* For ENUM schemas, also compares the values array (deep, key-order-insensitive).
+* For ENUM schemas, also compares the values array (the same way).
 * @param {Schema} existing - the current Firestore schema document
 * @param {SchemaExport} imported - the schema data parsed from the import file
 * @return {boolean} true if at least one field has changed
 */
 function isSchemaChanged(existing, imported) {
 	if (existing.type !== imported.type) return true;
-	if ((existing.displayName ?? void 0) !== (imported.displayName ?? void 0)) return true;
-	if ((existing.description ?? void 0) !== (imported.description ?? void 0)) return true;
-	if (!isLabelsEqual(existing.labels, imported.labels)) return true;
-	if ((existing.deprecated ?? false) !== (imported.deprecated ?? false)) return true;
-	if ((existing.deprecatedDescription || void 0) !== (imported.deprecatedDescription || void 0)) return true;
+	const from = storedSettings(existing);
+	const to = storedSettings(imported);
+	if (from.displayName !== to.displayName) return true;
+	if (from.description !== to.description) return true;
+	if (!isLabelsEqual(from.labels, to.labels)) return true;
+	if (from.deprecated !== to.deprecated) return true;
+	if (from.deprecatedDescription !== to.deprecatedDescription) return true;
 	if ((existing.type === SchemaType.ROOT || existing.type === SchemaType.NODE) && (imported.type === SchemaType.ROOT || imported.type === SchemaType.NODE)) {
-		if ((existing.previewField ?? void 0) !== (imported.previewField ?? void 0)) return true;
+		if ((existing.previewField || void 0) !== (imported.previewField || void 0)) return true;
 		if (fieldsKey(existing.fields) !== fieldsKey(imported.fields)) return true;
 	}
 	if (existing.type === SchemaType.ENUM && imported.type === SchemaType.ENUM) {
-		if (stableStringify(existing.values ?? []) !== stableStringify(imported.values ?? [])) return true;
+		if (valuesKey(existing.values) !== valuesKey(imported.values)) return true;
 	}
 	return false;
 }
@@ -1632,10 +1647,10 @@ function typeNameClashMessage(name, other) {
 }
 /** `schema`, its fields and its values as they are stored: nothing that is off (`storedField`). */
 function storedSchema(schema) {
-	const own = withoutIdleDeprecation(schema);
+	const own = storedSettings(schema);
 	return own.type === SchemaType.ENUM ? {
 		...own,
-		...own.values && { values: own.values.map(withoutIdleDeprecation) }
+		...own.values && { values: own.values.map(storedSettings) }
 	} : {
 		...own,
 		...own.fields && { fields: own.fields.map(storedField) }

@@ -145,7 +145,7 @@ export function defineEnum<
   description?: string;
   labels?: readonly string[];
   deprecated?: TDeprecated;
-  deprecatedDescription?: [TDeprecated] extends [true] ? string : MessageNeedsDeprecatedTrue;
+  deprecatedDescription?: MessageOf<TDeprecated>;
   values?: TValues & StrictValues<TValues>;
 }): DefinedEnum<TId, TValues, TDeprecated> {
   return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues, TDeprecated>;
@@ -227,6 +227,9 @@ type MessageOnlyWhenDeprecated<T> = T extends { readonly deprecatedDescription: 
     ? unknown
     : { readonly deprecatedDescription: MessageNeedsDeprecatedTrue }
   : unknown;
+// The message of a schema or an enum. Refused only where `deprecated` is known to be off: in a definition typed as a whole
+// (`ComponentDefinitionInput`, a spread of a defined one) it is a `boolean`, and has to fit.
+type MessageOf<TDeprecated> = [TDeprecated] extends [false | undefined] ? MessageNeedsDeprecatedTrue : string;
 type DeprecationRules<F> = NotRequiredWhenDeprecated<F> & MessageOnlyWhenDeprecated<F>;
 type StrictValues<TValues> = { [I in keyof TValues]: MessageOnlyWhenDeprecated<TValues[I]> };
 
@@ -288,7 +291,7 @@ export function defineSchema<
   labels?: readonly string[];
   previewField?: FieldNameOf<TFields>;
   deprecated?: TDeprecated;
-  deprecatedDescription?: [TDeprecated] extends [true] ? string : MessageNeedsDeprecatedTrue;
+  deprecatedDescription?: MessageOf<TDeprecated>;
   fields?: TFields & StrictFields<TFields>;
 }): DefinedComponent<TId, TType, TFields, TDeprecated> {
   const seen = new Set<string>();

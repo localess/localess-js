@@ -72,18 +72,29 @@ Type correctness of the inference itself is enforced with vitest's `typecheck` m
 scanning `src/**/*.test-d.ts`). Use `expectTypeOf` and `// @ts-expect-error` — these files are TypeScript-as-testrunner, not just
 documentation. Keep them alongside the corresponding runtime `*.test.ts` file for the same module.
 
-## Wrong-kind properties: `StrictFields` and `defineField`
+## Wrong-kind properties and `deprecated`: `OnlyKeysOf` and `DeprecationRules`
 
 TypeScript does not excess-property-check object literals inside a `const`-inferred generic array parameter, so `defineSchema` types its
-`fields` as `TFields & StrictFields<TFields>`: every key of an element that its `kind` does not declare becomes `never`, and a bare
-`maxLength` on a `number` field fails to compile (ADR 008). A field typed as the whole `SchemaFieldInput` union passes, since `keyof` a
-union keeps only the common keys.
+`fields` as `TFields & StrictFields<TFields>`: every key of an element that its `kind` does not declare becomes `never` (`OnlyKeysOf`), and
+a bare `maxLength` on a `number` field fails to compile (ADR 008). A field typed as the whole `SchemaFieldInput` union passes, since `keyof`
+a union keeps only the common keys.
 
 `defineField` (`src/define.ts`) does the same for one field: it infers `kind` first, narrows the 18-member union to one member via
 `Extract<SchemaFieldInput, { kind: TKind }>`, then constrains a _separate_ `const` generic for the remaining properties against that single
-shape — strict excess-property checking against one member, while `name`/`kind`/ `source`/`schemas` keep their literal types (which
-`infer.ts` depends on). Runtime it is an identity function; by-value ref normalization stays in `defineSchema` only, so a field behaves the
-same whether or not it was wrapped. Keep these invariants when touching it:
+shape, with `OnlyKeysOf` once more, since a `const` generic that matches one property of the shape lets any other through — while
+`name`/`kind`/ `source`/`schemas` keep their literal types (which `infer.ts` depends on). Runtime it is an identity function; by-value ref
+normalization stays in `defineSchema` only, so a field behaves the same whether or not it was wrapped.
+
+`DeprecationRules` is added to both, for the two rules of `deprecated` (not together with `required: true`; a `deprecatedDescription` only
+with `deprecated: true`). It is `unknown` unless a rule is broken: an optional property in it would refuse every literal without one. The
+error types are named for the compiler's message (`DeprecatedFieldCannotBeRequired`). A schema and an enum take the message unless
+`deprecated` is known to be off (`MessageOf`), so that a definition typed as a whole, or a spread of one, fits. The rules are not a union in
+`@localess/model`: a field whose `kind` is a variable would fit neither side of it.
+
+What a push sends is `storedSettings` in `src/export.ts`, the same as the platform's, and `KIND_SETTINGS` in `src/validate.ts` is what a
+kind has there: `e2e/mock-server/schema-sync.test.mts` compares both with the platform's code.
+
+Keep these invariants when touching it:
 
 - `defineSchema` must keep accepting raw literals and `defineField(...)` results interchangeably in the same `fields` array — the wrapper is
   optional, never required (`define-field.test.ts`, `define-field.test-d.ts` pin both behaviors).
