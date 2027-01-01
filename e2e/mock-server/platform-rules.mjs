@@ -1,6 +1,6 @@
 // The Localess platform's rules for the Management API, bundled from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH) at commit
-// 46f95366ece4ca2396082ae78b07d822cfb3c3db2eae363558e1f4ab5aa36701
+// dd1ed7817c999e2777a704011778ab9a872144455da38685b9aba22ffbac717d
 // Do not edit it here: run `node scripts/update-platform-rules.mjs [path to the platform checkout]`.
 import { z } from "zod";
 // packages/shared/src/models/space.model.ts
@@ -1459,18 +1459,15 @@ AssetFileType.AUDIO, AssetFileType.TEXT, AssetFileType.IMAGE, AssetFileType.VIDE
 		}]
 	}
 ].map((it) => it.id);
-// apps/server/src/modules/schemas/utils/schema-conflicts.ts
-/**
-* The 409 messages of schema writes, shared by the service (its checks) and the repository (the same checks again
-* under the row lock, for what changed between the service's read and the write).
-*/
-/** "Home (home), News (news) and 1 more". */
-function listed({ count, first }) {
+// apps/server/src/shared/utils/listed-documents.ts
+/** The documents a 409 names: "Home (home), News (news) and 1 more". */
+function listedDocuments({ count, first }) {
 	const more = count > first.length ? ` and ${count - first.length} more` : "";
 	return `${first.map((it) => `${it.name} (${it.fullSlug})`).join(", ")}${more}`;
 }
+// apps/server/src/modules/schemas/utils/schema-conflicts.ts
 function lossMessage(loss) {
-	const where = `${loss.documents.count} ${loss.documents.count === 1 ? "document" : "documents"}: ${listed(loss.documents)}`;
+	const where = `${loss.documents.count} ${loss.documents.count === 1 ? "document" : "documents"}: ${listedDocuments(loss.documents)}`;
 	switch (loss.reason) {
 		case "field-removed": return `field '${loss.field}' goes, with content in ${where}`;
 		case "kind-changed": return `the new kind of field '${loss.field}' can not take the content of ${where}`;
