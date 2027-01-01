@@ -128,7 +128,8 @@ picks "Visual Editor" instead of "Form Mode" above a document, and the editor op
 - **End a URL without a placeholder in `/`.** The locale and the slug are added as they are: `https://preview.example.com` opens
   `https://preview.example.comblog/hello`.
 - **No locale in the paths of your site?** With `https://preview.example.com/{slug}` every locale opens `/blog/hello`: the page loads in
-  your default locale, and then shows the text of the locale being edited (Localess 5.4.0 and later).
+  your default locale, and then shows the document's text in the locale being edited (Localess 5.4.0 and later). Its `locale`, and the
+  translations or other documents the page fetched, stay those of the default locale.
 - `{locale}` and `{slug}` are the only placeholders, and nothing else is added to the URL: no token, no version. **Before Localess 5.4.0**,
   write `{fullSlug}` instead of `{slug}`.
 - **The document `home` opens at `/home`**, so the site has to answer that path too, not only `/`.

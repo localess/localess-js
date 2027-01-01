@@ -79,9 +79,12 @@ npm run test:installed    # installs the packed packages in small apps with pnpm
 npm run test:editor       # opens the SPA and SSR playgrounds in the Visual Editor of a real Localess (needs Docker, after test:playgrounds)
 npm run test:platform     # changes schemas from code on a real Localess with content: nothing may be lost (needs Docker)
 npm run e2e:mock        # the mock alone, on http://127.0.0.1:4400
+
+npm run lint            # ESLint, and Prettier for Markdown (CI); npm run lint:fix writes both
+npm run test:scripts    # the tests of scripts/
 ```
 
-Requirements: Node.js >= 24.0.0, npm >= 10.
+Requirements: Node.js >= 24.15.0 (`@localess/angular` and `@localess/cli` need it; the other packages run on 24.0.0), npm >= 10.
 
 ## Contributor Rules — Never Violate
 

@@ -24,6 +24,8 @@ still work with Localess 5.0.0 and later.
 - **Localess 5.4.0 refuses these four commands of an older CLI**, and says how to update it: its push would take `deprecated` marks set in
   the app off without a word. **Update `@localess/cli` and Localess together**, in every project and pipeline.
 - **`@localess/cli`: a `schema push` that takes content off the website stops in a pipeline** (below); `--accept-data-loss` pushes it.
+- **`@localess/cli`: `translation push --type update-existing` and `delete-missing-key` no longer take their answer from a pipe** (below):
+  use `--yes`.
 - **`@localess/schema`: `validate()` refuses spaces around a `displayName`** (below).
 - **`@localess/schema`: a field takes only the properties of its kind** (below): code with another one, such as `maxValues` on an `asset`,
   no longer compiles, and `schema validate` and `schema push` stop on it, also without a type check. Remove it: Localess always ignored it.
@@ -84,6 +86,8 @@ still work with Localess 5.0.0 and later.
   `field/display-name-spaces`), and so does a push to Localess 5.4.0. The Localess editor always refused them, so such a schema could not be
   saved there. Remove the spaces from the code: the upgrade to Localess 5.4.0 removes the stored ones.
 - **`@localess/schema`: `validate()` refuses a label with any kind of space**, such as a tab or a non-breaking one, as Localess always did.
+- **`@localess/cli`: a `403` is explained as what it is**: a proxy or a firewall in front of Localess refused the request. It blamed the
+  token, for which Localess answers `401`.
 - **`@localess/cli`: says when a push was sent again**, because an earlier try got a server error or no answer: Localess may have written it
   all the same, and the counts are then those of the last try.
 - **`@localess/cli`: text from Localess is printed without control characters**, such as a document's name in a refused push: an escape

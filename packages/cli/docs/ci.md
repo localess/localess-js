@@ -24,7 +24,8 @@ Each check fits one moment, depending on who owns the file:
 
 Do not run `schema diff` or `translation diff` on pull requests for files the code owns. They exit `1` on any difference, so every pull
 request that changes a schema or adds a key fails until it is merged and pushed, and so does a space with schemas or keys made only in the
-app. A `--dry-run` push fails only on what Localess would refuse, and when `schema push` would take content off the website.
+app. A `--dry-run` push fails only on what Localess would refuse, and when `schema push` would have to ask: content leaves the website, old
+translations come back, or values no longer fit their field.
 
 ## Check a pull request
 

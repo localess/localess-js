@@ -109,6 +109,9 @@ npm run test:installed    # installs the packed packages in small apps with pnpm
 npm run test:editor       # opens the SPA and SSR playgrounds in the Visual Editor of a real Localess (needs Docker, after test:playgrounds)
 npm run test:platform     # changes schemas from code on a real Localess with content: nothing may be lost (needs Docker)
 npm run e2e:mock        # the mock alone, on http://127.0.0.1:4400
+
+npm run lint            # ESLint, and Prettier for Markdown (CI); npm run lint:fix writes both
+npm run test:scripts    # the tests of scripts/
 ```
 
 Build tools per package:
@@ -118,7 +121,7 @@ Build tools per package:
   [ADR 015](decisions/015-esm-only-packages.md)). Each of them runs a typecheck (tests included; astro's tests import `.astro` files that
   `tsc` can't resolve, so it checks its source alone) before building, since vitest strips types
 - `@localess/cli`: **Vite library mode** (`vite.config.mts`) → ESM-only `dist/index.mjs`, no types — a CLI executable, not a library: only
-  its `bin` is usable, and `exports` exposes only `./package.json` (ADR 004); typechecked (tests included) before building
+  its `bin` is usable, and `exports` exposes only `./package.json` (ADR 015); typechecked (tests included) before building
 - `@localess/svelte`: **`svelte-package`** (ESM-only) for the library surface, gated by a `svelte-check` typecheck step
 - `@localess/angular`: **ng-packagr via Angular CLI** (`ng-package.json`, single `entryFile: src/public-api.ts`) → `dist/` with a unified
   entry (`fesm2022/`, `types/`) — no `/browser` or `/server` split
@@ -157,13 +160,14 @@ Tests use **vitest** everywhere, including `@localess/angular` (via the Angular 
 | [docs/live-preview.md](live-preview.md) | `@localess/live-preview` — contributor notes; the user-facing reference is `packages/live-preview/docs/` |
 | [docs/schema.md](schema.md)             | `@localess/schema` — contributor notes; the user-facing reference is `packages/schema/docs/`             |
 | [docs/react.md](react.md)               | `@localess/react` — contributor notes; the user-facing reference ships in `packages/react/docs/`         |
-| [docs/angular.md](angular.md)           | `@localess/angular` — providers, components, directives, pipes, services, sync                           |
+| [docs/angular.md](angular.md)           | `@localess/angular` — contributor notes; the user-facing reference is `packages/angular/docs/`           |
 | [docs/vue.md](vue.md)                   | `@localess/vue` — contributor notes; the user-facing reference is `packages/vue/docs/`                   |
 | [docs/nuxt.md](nuxt.md)                 | `@localess/nuxt` — contributor notes; the user-facing reference is `packages/nuxt/docs/`                 |
-| [docs/svelte.md](svelte.md)             | `@localess/svelte` — setup, components, stores, SSR                                                      |
+| [docs/svelte.md](svelte.md)             | `@localess/svelte` — contributor notes; the user-facing reference is `packages/svelte/docs/`             |
 | [docs/astro.md](astro.md)               | `@localess/astro` — contributor notes; the user-facing reference is `packages/astro/docs/`               |
 | [docs/cli.md](cli.md)                   | `@localess/cli` — contributor notes; the user-facing reference ships in `packages/cli/docs/`             |
 | [docs/decisions/](decisions/)           | ADRs — the WHY behind hard constraints                                                                   |
+| [docs/roadmap/](roadmap/)               | What is planned, and the record of what was done                                                         |
 
 ## Contributor Guide
 

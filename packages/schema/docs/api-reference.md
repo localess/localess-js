@@ -59,10 +59,10 @@ exports.
 
 Definitions are plain objects, so code can read them at run time.
 
-- `defineEnum` returns `{ id, type: 'enum', displayName?, description?, labels?, values }`, with `values` kept as written, literal types
-  included.
-- `defineSchema` returns `{ id, type, displayName?, description?, labels?, previewField?, fields? }`. Its `fields` hold references as ids
-  (`source: 'ButtonType'`, `schemas: ['Button']`), the form Localess stores.
+- `defineEnum` returns `{ id, type: 'enum', displayName?, description?, labels?, deprecated?, deprecatedDescription?, values }`, with
+  `values` kept as written, literal types included.
+- `defineSchema` returns `{ id, type, displayName?, description?, labels?, deprecated?, deprecatedDescription?, previewField?, fields? }`.
+  Its `fields` hold references as ids (`source: 'ButtonType'`, `schemas: ['Button']`), the form Localess stores.
 
 ```typescript
 import { defineEnum, type InferEnum } from '@localess/schema';

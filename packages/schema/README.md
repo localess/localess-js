@@ -21,6 +21,7 @@ nested blocks and enum unions.
 ## Requirements
 
 - Node.js >= 24.0.0 (24.15.0 for `@localess/cli`)
+- Localess 5.4.0 or later, to pull, diff or push the definitions with `@localess/cli`
 
 Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
 
@@ -207,6 +208,9 @@ modelled in the UI — useful for adopting schemas-as-code on an existing projec
 Each kind accepts its own options — `minLength`/`maxLength` on text, `minValues`/`maxValues` on lists, `minDate`/`maxDate` on dates,
 `source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on assets — and `defineField` is typed per kind, so an option that doesn't
 belong is a compile error rather than a runtime surprise.
+
+Mark a field, a schema, an enum or one of its values `deprecated: true` while its content is moved: it keeps working where it is used, and
+editors are not offered it for new use ([Deprecating](./docs/defining.md#deprecating)).
 
 ---
 

@@ -15,6 +15,7 @@ code-defined schemas with your space.
 ## Requirements
 
 - Node.js >= 24.15.0
+- Localess 5.0.0 or later; 5.4.0 or later for `schema pull`, `schema diff`, `schema push` and `type generate`
 
 Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
 
@@ -132,17 +133,20 @@ read (a key someone else created meanwhile, a value already equal). Output: the 
 diff; use `translation diff` for that.
 
 `update-existing` and `delete-missing-key` list the keys and prompt for confirmation (skip it with `-y, --yes`); declining prints `Aborted.`
-and exits `1`. `add-missing` never prompts since it only adds. `--dry-run` prints what would change and sends nothing.
+and exits `1`. Without a terminal to answer in, as in CI or with the input in a pipe, they stop at once and exit `1`: use `--yes`.
+`add-missing` never prompts since it only adds. `--dry-run` prints what would change and sends nothing.
 
 Before any request the CLI refuses, naming what it found: a file that is not a JSON object; an empty or non-string value (Localess stores
 neither, and no strategy clears a value; in a `nested` file too, where a number or `null` is not turned into text); a value over 10,000
-characters; for `add-missing`, new keys outside the key rule (a letter first, then letters, digits, `-`, `_` or `.`, ending in a letter or
-digit, at most 150 characters); a change over 5 MB or of more than 99,998 keys, Localess's limits for one request (push the file in parts).
-`delete-missing-key` also refuses a file with no keys, which would delete every key, `--yes` or not, and stops when Localess doesn't send
-the space's default locale.
+characters; and for `delete-missing-key` a file with no keys, which would delete every key, `--yes` or not.
 
 Then it reads the space: a `<locale>` the space doesn't have is refused with exit `1`, naming the space's locales, whatever the `--type`,
-with `--dry-run` too and even when there is nothing to change.
+with `--dry-run` too and even when there is nothing to change. `delete-missing-key` also stops when Localess doesn't send the space's
+default locale.
+
+Once it knows the change, and before it sends any of it, it refuses: for `add-missing`, new keys outside the key rule (a letter first, then
+letters, digits, `-`, `_` or `.`, ending in a letter or digit, at most 150 characters); a change over 5 MB or of more than 99,998 keys,
+Localess's limits for one request (push the file in parts).
 
 ```bash
 npx @localess/cli translation push <locale> --path <file> [options]
@@ -326,7 +330,7 @@ Fetch your space's schema definitions from Localess and generate TypeScript type
 working with Localess content in your TypeScript projects: one object `type` per `root`/`node` schema (with `_id` and a literal `_schema`
 discriminator), a string-literal union per `enum` schema, the
 `LocalessContentAsset`/`LocalessContentLink`/`LocalessContentReference`/`LocalessContentRichText` helper types, and a `LocalessContentData`
-union of all `root` schemas.
+union of all `root` schemas. What is `deprecated` in Localess has a `@deprecated` tag with its message, which code editors show.
 
 ```bash
 npx @localess/cli type generate [--path <output_path>]
@@ -415,9 +419,10 @@ Read-only comparison between the entry's code-defined schemas and the space — 
 the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). Under a
 schema that differs it lists the settings, fields and enum values that do, and marks those that take content off the website. It also runs
 the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`.
-Exits `1` if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2`
-when the comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the
-app. On pull requests, use `schema validate` and `schema push --dry-run`.
+It names what still uses each schema that is not in the code, and ends with what still uses whatever is `deprecated` in the space. Exits `1`
+if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2` when the
+comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the app. On
+pull requests, use `schema validate` and `schema push --dry-run`.
 
 ```bash
 npx @localess/cli schema diff ./schemas/index.ts

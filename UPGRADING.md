@@ -9,15 +9,18 @@ Coming from 3.x? Upgrade to 4.1.0 first, with the changelog's `4.0.0` and `4.0.1
 `astro check` or `ng build`). Then go through [Changes no error tells you about](#changes-no-error-tells-you-about) by hand: a type check
 does not find those. Never put a Preview or Management token where a browser can load it.
 
+**Already on 5.x?** There are no steps for you here: read the **Breaking** list of each release in the [changelog](CHANGELOG.md). For 5.4.0,
+update `@localess/cli` and Localess together, and expect `schema push` to stop in CI when content would leave the website.
+
 ## What you need
 
-|                                 | 4.x              | 5.0                                                                            |
-| ------------------------------- | ---------------- | ------------------------------------------------------------------------------ |
-| Localess                        | 4.x (Firebase)   | **5.0** (self-hosted). The 5.0 packages do not work with 4.x                   |
-| Node.js                         | 24.0             | 24.0; Angular 22 and `@localess/cli` need 24.15                                |
-| Angular                         | 21 or 22         | **22**, with TypeScript 6                                                      |
-| React, Vue, Svelte, Astro, Nuxt | unchanged        | React 17 to 19, Next.js 13 to 16, Vue 3.4+, Svelte 5, Astro 6 or 7, Nuxt 4     |
-| Module format                   | ESM and CommonJS | ESM only. `require()` still works on Node.js 24. [Jest needs a setting](#jest) |
+|                                 | 4.x              | 5.0                                                                                                                          |
+| ------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Localess                        | 4.x (Firebase)   | **5.0** (self-hosted), or **5.4** for the CLI's `type generate` and `schema` commands. The 5.x packages do not work with 4.x |
+| Node.js                         | 24.0             | 24.0; Angular 22 and `@localess/cli` need 24.15                                                                              |
+| Angular                         | 21 or 22         | **22**, with TypeScript 6                                                                                                    |
+| React, Vue, Svelte, Astro, Nuxt | unchanged        | React 17 to 19, Next.js 13 to 16, Vue 3.4+, Svelte 5, Astro 6 or 7, Nuxt 4                                                   |
+| Module format                   | ESM and CommonJS | ESM only. `require()` still works on Node.js 24. [Jest needs a setting](#jest)                                               |
 
 All `@localess/*` packages have one version number: upgrade them together.
 
@@ -72,6 +75,7 @@ npx @localess/cli login          # the new origin and space ID, and a Management
 npx @localess/cli type generate  # with the --path you used before, if any
 ```
 
+- `type generate` needs Localess 5.4.0 or later, and stops on an older one: update Localess first.
 - `--prefix` is gone. The helper types now start with `Localess` (`ContentData` is `LocalessContentData`), so they cannot clash with a
   schema's type.
 - Every schema is a `type`, not an `interface`.
@@ -619,17 +623,18 @@ providers: [provideServerRendering(withRoutes(serverRoutes)), provideLocalessCli
 Create a **Management token** and put it in `LOCALESS_TOKEN`. `login` takes only such a token too. The CLI still reads the origin and the
 space from `LOCALESS_ORIGIN` and `LOCALESS_SPACE`.
 
-| 4.x                                                    | 5.0                                                             |
-| ------------------------------------------------------ | --------------------------------------------------------------- |
-| `schema push --delete`, `--yes`                        | removed: `push` creates and updates. Delete schemas in Localess |
-| `type generate --prefix`                               | removed                                                         |
-| `translation pull --raw`, `diff --raw`                 | drop the option: this is what they do now                       |
-| `translation pull --draft`, `diff --draft`             | removed                                                         |
-| `translation push --type delete-missing-value`         | removed                                                         |
-| `translation push --type delete-missing-key`           | runs with the space's default locale only                       |
-| `LOCALESS_SKIP_VERSION_CHECK`                          | removed: a Localess newer than the CLI no longer stops it       |
-| a failed `schema diff` or `translation diff`: exit `1` | exit `2`. `1` means only that something differs                 |
-| `--verbose` lines on stdout                            | on stderr                                                       |
+| 4.x                                                    | 5.0                                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema push --delete`                                 | `--delete-schemas-not-in-code` (5.4.0): deletes only schemas that nothing uses, one that is not `deprecated` only after a yes in a terminal |
+| `schema push --yes`                                    | `--accept-data-loss` (5.4.0), needed only when the push takes content off the website: a pipeline without it stops with exit `1`            |
+| `type generate --prefix`                               | removed                                                                                                                                     |
+| `translation pull --raw`, `diff --raw`                 | drop the option: this is what they do now                                                                                                   |
+| `translation pull --draft`, `diff --draft`             | removed                                                                                                                                     |
+| `translation push --type delete-missing-value`         | removed                                                                                                                                     |
+| `translation push --type delete-missing-key`           | runs with the space's default locale only                                                                                                   |
+| `LOCALESS_SKIP_VERSION_CHECK`                          | removed: a Localess newer than the CLI no longer stops it                                                                                   |
+| a failed `schema diff` or `translation diff`: exit `1` | exit `2`. `1` means only that something differs                                                                                             |
+| `--verbose` lines on stdout                            | on stderr                                                                                                                                   |
 
 **`translation pull` now writes the values stored for the locale: unpublished ones too**, and without the default locale's text where one is
 missing. In 4.x it wrote the published texts, with the gaps filled. If your site is built from the pulled file, it would show translations

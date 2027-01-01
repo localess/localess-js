@@ -135,7 +135,8 @@ Different (1)
       - field teaser (text): in Localess, not in your code; a push deletes it ⚠ takes content off your website
 ```
 
-Schemas that are not in your code are named below the report, with what still uses each ([below](#schemas-that-are-not-in-your-code)).
+Schemas that are not in your code are named below the report, with what still uses each ([below](#schemas-that-are-not-in-your-code)),
+unless a push would be refused.
 
 A field "in Localess, not in your code" is one you removed, or one a colleague added in the app: the CLI can't tell which. If you did not
 remove it, add it to your code before you push. The documents behind the `⚠` marks are listed below the report, as `push` does. When a push
@@ -231,11 +232,11 @@ pushes all the same: add it to your code first to keep it.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`, or
   `would create N, update N, delete N schemas` with `--delete-schemas-not-in-code`, sends nothing, exits `0`, or `1` when the push would
   have to ask.
-- Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`; with the option
-  `Created N, updated N, deleted N schemas (N unchanged)`), then reconciles the pre-push diff against the server's returned `ids`
-  (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block (without failing) for any schema
-  id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made between the preview and the push.
-  `Only in Localess` schemas are never sent, so never reconciled. Each line reads
+- Otherwise prints the server's `message` (`Created N, updated N schemas (N unchanged)`, or
+  `Created N, updated N, deleted N schemas (N unchanged)` when it asked to delete at least one), then reconciles the pre-push diff against
+  the server's returned `ids` (`created`/`updated` lists) and prints a `⚠ Prediction mismatch (local preview vs server result)` block
+  (without failing) for any schema id whose predicted status didn't match the server's actual outcome — e.g. a concurrent change made
+  between the preview and the push. `Only in Localess` schemas are never sent, so never reconciled. Each line reads
   `<id>: predicted "<create|update|unchanged>", server reported "<created|updated|unchanged>"`.
 - `Sent again: …`: an earlier try got a server error or no answer, and was repeated. Localess may have written it all the same, and the
   counts are those of the last try. `schema diff` says whether everything is there.
@@ -319,7 +320,7 @@ field) do to existing documents is in `node_modules/@localess/schema/docs/defini
 
 ## CI recipe
 
-On pull requests (all three exit `1` only on a real problem, never because the schemas changed):
+On pull requests (a schema change alone fails none of the three, one that takes content off the website does):
 
 ```yaml
 - run: npx tsc --noEmit # compile errors the CLI does not check; needs `schemas` in the `include` of tsconfig.json

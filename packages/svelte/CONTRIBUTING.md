@@ -103,7 +103,8 @@ Rules:
 - Subscribe via `localessSyncOn(event, callback)` / `localessSyncOnChange(callback)` from `../client`, not `window.localess?.on()` directly
   — it wraps the `isSyncEnabled()` check and the sync controller's `ready()` wait (avoiding a race where `window.localess` isn't set yet),
   and narrows the callback's event type.
-- `window.localess` has no `.off()` method — the store's unsubscribe function can be a no-op.
+- `localessSyncOn` and `localessSyncOnChange` return an unsubscribe function: return it from the store's start function, as
+  `localess-sync.ts` does.
 
 **2. Export from `src/lib/index.ts`.**
 

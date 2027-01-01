@@ -105,6 +105,8 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `GET` (the space itself)                                                                                | Its name, locales and default locale                                                  |
 | `GET /schemas`, `POST /schemas`                                                                         | The schemas; a push, which creates and updates, all or nothing                        |
+| `GET /schemas/deprecated`                                                                               | What still uses the deprecated schemas, fields and values                             |
+| `POST /schemas/left-out`                                                                                | The schemas a push does not have, and what uses each; writes nothing                  |
 | `POST /schemas/losses`                                                                                  | What a push would take out of the drafts, per schema; writes nothing                  |
 | `GET /translations/keys`, `GET /translations/{locale}`                                                  | Every key; the values stored for one locale, without the default locale's in the gaps |
 | `POST /translations/{locale}/create`, `POST /translations/{locale}/update`, `POST /translations/delete` | New keys, changed values, deleted keys; what was not written is in `skipped`          |
@@ -370,8 +372,8 @@ took (`messages`), whether the page is `connected` (from a `ping` to an `unload`
 page. The tests check that:
 
 - the document, a block and a field carry `data-ll-id`, `data-ll-schema` and `data-ll-field`;
-- the page pings once, with protocol `1`, its SDK and version as `sdk` (`@localess/react@5.0.0`), and the mock as `scriptOrigin`, and
-  reports its top-level blocks, the document among them;
+- the page pings once, with protocol `1`, its SDK and version as `sdk` (such as `@localess/react@5.4.0`), and the mock as `scriptOrigin`,
+  and reports its top-level blocks, the document among them;
 - once connected, every block and field has the script's dashed outline, and the script's styles are added once;
 - the mouse over a field sends `hoverSchema` for its block, then for the field, and outlines it in full; leaving sends `leaveSchema` for
   both;

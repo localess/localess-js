@@ -27,7 +27,7 @@ come from `@localess/model`, a separate zero-dependency package — importing fr
 ## Wire format fidelity
 
 Every string literal in `@localess/model`'s `src/schema.ts` (`SchemaType`, `SchemaFieldKind`, `AssetFileType`) must match the Localess
-backend's enum values exactly (`functions/src/models/schema.model.ts` in the Localess repo) — `defineSchema` output is meant to be
+backend's enum values exactly (`packages/shared/src/models/schema.model.ts` in the Localess repo) — `defineSchema` output is meant to be
 near-identical to the backend's `SchemaExport`, modulo by-value refs. Don't rename or reshape these without checking the backend contract
 and `docs/decisions/008-schema-package.md`.
 

@@ -1,7 +1,7 @@
 # @localess/react — contributor notes
 
 React integration layer for Localess. Builds on `@localess/client` and adds a component registry, Visual Editor sync, rich text rendering,
-and asset resolution. Built with Vite in library mode, five entries, one output file per source module, ESM-only
+and asset resolution. Built with Vite in library mode, four entries and a types-only one, one output file per source module, ESM-only
 ([ADR 015](decisions/015-esm-only-packages.md)).
 
 **The user-facing reference is not here.** It ships inside the npm package and lives in [`packages/react/docs/`](../packages/react/docs),

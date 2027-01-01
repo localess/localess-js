@@ -236,6 +236,7 @@ The client's methods:
 | `resolveReference` | `false`                    | fills `content.references` with each referenced document, one level deep                                                   |
 | `resolveAsset`     | `false`                    | fills `content.assets` with each asset's metadata (`name`, `extension`, `type`, `alt`), not its URL                        |
 | `fetchInit`        | the client's `fetchInit`   | framework `fetch` options, such as Next.js `{ next: { revalidate } }`; see [nextjs.md](nextjs.md#caching-and-revalidating) |
+| `signal`           | none                       | an `AbortSignal` that cancels the request; a cancelled one is not retried                                                  |
 
 `LinksFetchParams`: `kind` (`'document'` or `'folder'`, default both), `parentSlug`, `excludeChildren`, `version`. Locales of the space are
 not listed by the client: keep them in your app's config.

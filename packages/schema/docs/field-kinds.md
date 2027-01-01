@@ -1,9 +1,9 @@
 # Field kinds
 
 Every field has `name` and `kind`, and optionally `displayName`, `description`, `required`, `deprecated` and `deprecatedDescription`. Every
-kind except `reference`, `references`, `schema` and `schemas` also takes `translatable`; on those four it is a compile error and a
-`validate()` error, because the editor never translates them. So is any property another kind has, such as `maxValues` on an `asset`: each
-kind takes only its extra properties in the table below.
+kind except `reference`, `references`, `schema` and `schemas` also takes `translatable`; on those four it is a compile error and, when
+`true`, a `validate()` error, because the editor never translates them. So is any property another kind has, such as `maxValues` on an
+`asset`: each kind takes only its extra properties in the table below.
 
 A translatable field fetched in a locale with no value of its own returns the default locale's value (an empty string is a value). A field
 that is not translatable has one value for every locale.

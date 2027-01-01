@@ -14,7 +14,7 @@ published binary is `localess` (`bin` in `package.json`).
 domain type straight from `@localess/model`. `client.ts` (`localessCliClient`) does not use `localessClient(...)`: the CLI talks only to the
 Management API (`/api/management/v1`, `Authorization: Bearer` with a Management token), which the CDN client doesn't cover, so it calls
 `fetch` itself with retry and error formatting, and exposes
-`getSpace`/`getSchemas`/`getPushLosses`/`pushSchemas`/`getTranslationKeys`/`getTranslationValues`/`createTranslationKeys`/`updateTranslationValues`/`deleteTranslationKeys`.
+`getSpace`/`getSchemas`/`getPushLosses`/`getLeftOut`/`getDeprecations`/`pushSchemas`/`getTranslationKeys`/`getTranslationValues`/`createTranslationKeys`/`updateTranslationValues`/`deleteTranslationKeys`.
 Every other file in this package imports what it needs from `./models` (or the correct relative path) instead. When a new file needs
 something from `@localess/client` that `models` doesn't re-export yet, add it there. (CLAUDE.md rule 7 also names a **utils** module as a
 sanctioned import site; in this package `src/utils.ts` holds only object and text helpers and imports nothing from `@localess/*` — there is
@@ -30,14 +30,12 @@ consumer count, checked at the point a new subcommand needs one:
    `commands/type/generate/generator.ts`.
 2. **Group-shared** — used by 2+ subcommands within the same command group: lives directly in the group folder, sibling to the subcommand
    folders, `commands/<group>/<name>.ts`. E.g. `commands/schema/diff-schemas.ts`, `loader.ts` (shared by `diff/`, `push/`, and/or
-   `validate/`); `commands/translation/diff-translations.ts` (`diffTranslations` for `diff/` and `push/`, plus
-   `reconcileTranslationDiff`/`printTranslationDiffMismatches` used by `push/` — promoted here once `push` started reusing it alongside
-   `diff/`).
-3. **Package-shared** — used across 2+ command groups, or cross-cutting infra: stays at `src/` root (`utils.ts`, `file.ts`, `http.ts`,
-   `verbose.ts`, `errors.ts`, `color.ts`, `session.ts`, `client.ts`, `version-check.ts`, `platform-version.ts`, `models/`, `schema-lib.ts`).
-   This tier is also where the `@localess/client`/`@localess/schema` import-boundary files live (see above) — no change to that rule. E.g.
-   `diff-report.ts` (`printDiffReport` — the grouped/colored diff printer shared by `translation diff`/`push` and `schema diff`/`push`; it
-   returns `{ created, updated, stale, drift }` so the caller decides the exit code).
+   `validate/`); `commands/translation/read-translations-file.ts` (shared by `diff/` and `push/`).
+3. **Package-shared** — used across 2+ command groups, or cross-cutting infra: stays at `src/` root (`utils.ts`, `ask.ts`, `file.ts`,
+   `http.ts`, `verbose.ts`, `errors.ts`, `color.ts`, `session.ts`, `client.ts`, `version-check.ts`, `platform-version.ts`, `models/`,
+   `schema-lib.ts`). This tier is also where the `@localess/client`/`@localess/schema` import-boundary files live (see above) — no change to
+   that rule. E.g. `diff-report.ts` (`printDiffReport` — the grouped/colored diff printer shared by `translation diff`/`push` and
+   `schema diff`/`push`; it returns `{ created, updated, stale, drift }` so the caller decides the exit code).
 
 Don't import a sibling subcommand's local utility across folders — promote it to the group folder first. If a group-shared utility later
 gains a consumer in another group, promote it again to `src/` root.
@@ -56,22 +54,25 @@ files, not imports.)
 `loader.ts` and `diff-schemas.ts` sit at the group level (not inside a subcommand folder) because 3 subcommands share them — see "Utility
 Placement" above.
 
-| File                | Responsibility                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loader.ts`         | `isSchemaConfig` (structural check), `loadSchemaConfig` (jiti-loads a TS/JS entry file, finds the `defineConfig()` export)                                                                                                                                                                                                                                                            |
-| `diff-schemas.ts`   | `stableStringify` (sorted-key JSON), `isSchemaChanged` (the server's change detection: stored properties only, labels in any order), `diffSchemas` (create/update/unchanged/stale classification), `reconcileSchemaDiff` (compares the pre-push diff with the server's `ids`; `stale` only under `sync`), `printSchemaDiffMismatches`                                                 |
-| `validate/index.ts` | `schema validate` — no call to Localess, `--format text\|json`                                                                                                                                                                                                                                                                                                                        |
-| `pull/emitter.ts`   | `emitSchemaFiles` — deterministic TS-file generation from `SchemaExport[]` (kebab-case file names, `defineField(...)`-wrapped fields, cross-schema imports), `PULL_MARKER`, `isPulledFile`, `toKebabCase`                                                                                                                                                                             |
-| `pull/index.ts`     | `schema pull` — fetch, emit, marker-owned overwrite/delete, skip-and-warn on unmarked same-named files                                                                                                                                                                                                                                                                                |
-| `diff/index.ts`     | `schema diff` — read-only, `printDiffReport`, exit 1 on drift                                                                                                                                                                                                                                                                                                                         |
-| `push/index.ts`     | `schema push` — validate → diff (`printDiffReport`) → warn on schemas only in Localess → `findPushProblems` (`push/check.ts`, the server's checks) → nothing to send stops here → `getPushLosses()` and its warning (`push/losses.ts`) → `--dry-run` stops here → asks when content would be lost → `pushSchemas()` → print the message → reconcile and warn on prediction mismatches |
-| `index.ts`          | `schemaCommand` — the parent `Command`, registers all four subcommands                                                                                                                                                                                                                                                                                                                |
+| File                   | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loader.ts`            | `isSchemaConfig` (structural check), `loadSchemaConfig` (jiti-loads a TS/JS entry file, finds the `defineConfig()` export)                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `diff-schemas.ts`      | `stableStringify` (sorted-key JSON), `isSchemaChanged` (the server's change detection: stored properties only, labels in any order), `schemaChanges` (what differs in one schema), `diffSchemas` (create/update/unchanged/stale classification), `reconcileSchemaDiff` (compares the pre-push diff with the server's `ids`; `stale` ones are skipped: a push never sends them), `printSchemaDiffMismatches`                                                                                                                     |
+| `validate/index.ts`    | `schema validate` — no call to Localess, `--format text\|json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `pull/emitter.ts`      | `emitSchemaFiles` — deterministic TS-file generation from `SchemaExport[]` (kebab-case file names, `defineField(...)`-wrapped fields, cross-schema imports), `PULL_MARKER`, `isPulledFile`, `toKebabCase`                                                                                                                                                                                                                                                                                                                       |
+| `pull/index.ts`        | `schema pull` — fetch, emit, marker-owned overwrite/delete, skip-and-warn on unmarked same-named files                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `diff/index.ts`        | `schema diff` — read-only, `printDiffReport`, what a push would lose (`push/losses.ts`), schemas not in the code (`push/left-out.ts`), what is deprecated, exit 1 on drift                                                                                                                                                                                                                                                                                                                                                      |
+| `push/check.ts`        | `findPushProblems` — the server's checks, run before anything is sent                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `push/losses.ts`       | what the push takes off the website: the warning, `notAccepted`, `warnUndeprecated`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `push/left-out.ts`     | the schemas that are not in the code: kept or deleted, and why                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `diff/deprecations.ts` | what still uses the deprecated schemas, fields and values                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `push/index.ts`        | `schema push` — validate → diff (`printDiffReport`) → `findPushProblems` (`push/check.ts`, the server's checks) → `getLeftOut()` and the schemas not in the code (`push/left-out.ts`) → nothing to send stops here → `getPushLosses()` and its warning (`push/losses.ts`) → `warnUndeprecated` → `--dry-run` stops here → asks when content would be lost → `chooseDeletions` (with `--delete-schemas-not-in-code`) → `pushSchemas()` → print the message and what is still there → reconcile and warn on prediction mismatches |
+| `index.ts`             | `schemaCommand` — the parent `Command`, registers all four subcommands                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-The translation group mirrors this: `translation/diff-translations.ts` (`diffTranslations`, `reconcileTranslationDiff`,
-`printTranslationDiffMismatches`), `translation/read-translations-file.ts` (`readTranslationsFile` and `flattenNested`, so `diff/` and
-`push/` read a file alike), `translation/{pull,push,diff}/index.ts`, and `translation/index.ts` (`translationCommand`, with the legacy
-`translations` alias). `type/index.ts` (`typeCommand`, alias `types`) has a single `generate/` subcommand whose codegen lives in
-`generate/generator.ts`.
+The translation group mirrors this: `translation/diff-translations.ts` (`diffTranslations`), `translation/push/plan.ts` (what a push sends),
+`translation/read-translations-file.ts` (`readTranslationsFile` and `flattenNested`, so `diff/` and `push/` read a file alike),
+`translation/{pull,push,diff}/index.ts`, and `translation/index.ts` (`translationCommand`, with the legacy `translations` alias).
+`type/index.ts` (`typeCommand`, alias `types`) has a single `generate/` subcommand whose codegen lives in `generate/generator.ts`.
 
 ### Adding a schema subcommand
 
@@ -127,11 +128,13 @@ those lines:
 Commands that need to talk to the Localess API must read the session first:
 
 ```typescript
+import { CLI_COMMAND } from '../../cli-command';
 import { getSession } from '../../session';
 
 const session = await getSession();
 if (!session.isLoggedIn) {
-  console.error('Not logged in. Run "localess login" first.');
+  console.error('Not logged in');
+  console.error(`Please log in first: ${CLI_COMMAND} login`);
   process.exit(1);
 }
 // session.origin, session.space, session.token are available
@@ -162,6 +165,7 @@ has already printed a boxed error.
 ```typescript
 import { Command } from 'commander';
 
+import { CLI_COMMAND } from '../../cli-command';
 import { getSession } from '../../session';
 import { VERBOSE_OPTION } from '../../verbose';
 
@@ -176,7 +180,8 @@ export const myCommand = new Command('my-command')
   .action(async (options: MyCommandOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
-      console.error('Not logged in. Run "localess login" first.');
+      console.error('Not logged in');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
     }
     // implementation
@@ -206,6 +211,7 @@ the subcommand's own folder alongside `index.ts`; see "Utility Placement" above 
 ```typescript
 import { Command } from 'commander';
 
+import { CLI_COMMAND } from '../../../cli-command';
 import { getSession } from '../../../session';
 import { VERBOSE_OPTION } from '../../../verbose';
 
@@ -220,7 +226,8 @@ export const translationMySubCommand = new Command('my-sub')
   .action(async (options: MySubOptions) => {
     const session = await getSession();
     if (!session.isLoggedIn) {
-      console.error('Not logged in. Run "localess login" first.');
+      console.error('Not logged in');
+      console.error(`Please log in first: ${CLI_COMMAND} login`);
       process.exit(1);
     }
     // implementation
@@ -261,6 +268,7 @@ vi.mock('../../session', () => ({
   getSession: vi.fn(),
 }));
 
+import { CLI_COMMAND } from '../../cli-command';
 import { getSession } from '../../session';
 import { myCommand } from './index';
 

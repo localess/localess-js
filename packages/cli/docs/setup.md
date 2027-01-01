@@ -156,8 +156,6 @@ it). `--verbose` says which.
   error and a Localess too old for the command.
 - Commands that need credentials exit `1` (`diff`: `2`) with `Not logged in` when there are none. An unknown `--format` or `--type` value is
   refused with the allowed choices.
-- After each command the CLI checks npm (3-second timeout, failures ignored) and prints an "Update available" box to stderr when a newer
-  `@localess/cli` exists.
 - Colors are off when the stream is not a TTY, or when `NO_COLOR` is set.
 
 ## API errors and retries

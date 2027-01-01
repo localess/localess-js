@@ -169,8 +169,8 @@ export async function POST(request: Request) {
 
 `{ expire: 0 }` makes the next request fetch fresh content. `'max'` instead serves the cached page once more while it refreshes in the
 background. The narrower tags (`localess:slug:<fullSlug>`, `localess:links`, `localess:translations:<locale>`) suit a route that knows
-exactly what changed and that no other page shows it. The body names it: `{ event, spaceId, timestamp, data: { id, fullSlug } }`, with
-`previousFullSlug` after a rename or a move. A folder sends one event for everything under it.
+exactly what changed and that no other page shows it. The body names it: `{ event, spaceId, timestamp, data: { id, fullSlug } }` (`data` is
+empty for `translation.*` events), with `previousFullSlug` after a rename or a move. A folder sends one event for everything under it.
 
 Localess sends each delivery once, without a retry, so keep a `revalidate` time as well. With a CDN in front of Localess, set the token's
 Cache TTL to `0` (Settings → Access Tokens): the CDN could otherwise answer with the version before for another minute, and Next.js would

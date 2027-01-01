@@ -326,7 +326,7 @@ npm install @localess/cli -D
 npx @localess/cli login
 npx @localess/cli translation pull en --path ./locales/en.json
 npx @localess/cli type generate
-npx @localess/cli schema validate ./localess.config.ts
+npx @localess/cli schema validate ./schemas/index.ts
 ```
 
 → See the full [`@localess/cli` documentation](packages/cli/README.md)
@@ -367,7 +367,7 @@ localess-js/
 
 ### Requirements
 
-- Node.js >= 24.0.0
+- Node.js >= 24.15.0 (`@localess/cli` and `@localess/angular` need it; the other packages run on 24.0.0)
 - npm >= 10 (for workspaces support)
 
 ### Install Dependencies
@@ -428,6 +428,9 @@ npm run test:e2e
 npm run test:docs      # type-checks every code example of the docs, READMEs and upgrade guide (about 5 seconds)
 npm run test:playgrounds   # type-checks, lints and builds every playground against the mock and checks what it outputs
 npm run test:browser       # opens the built playgrounds in Chromium (after test:playgrounds; npx playwright install chromium once)
+npm run test:platform      # changes schemas from code on a real Localess with content: nothing may be lost (needs Docker)
+npm run test:editor        # the Visual Editor of a real Localess (needs Docker, after test:playgrounds)
+npm run playgrounds:types  # writes every playground's localess.d.ts from the mock's schemas; run it after changing them
 npm run test:installed     # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run e2e:mock   # the mock alone, on http://127.0.0.1:4400, e.g. to point a playground at it
 ```
@@ -506,7 +509,7 @@ When you change a package's public API, options or behaviour, update the agent d
 - [`docs/index.md`](docs/index.md) — project reference: packages, hard rules, build & test, code style
 - [`docs/decisions/`](docs/decisions/) — architectural decision records (the WHY behind the hard constraints)
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes
-- [`UPGRADING.md`](UPGRADING.md) — from 4.x to 5.0, step by step
+- [`UPGRADING.md`](UPGRADING.md) — from 4.x to 5, step by step
 - [`CLAUDE.md`](CLAUDE.md) — contributor guide for humans and AI agents working in this repo
 
 Contributions are welcome! Please open an issue or pull request on [GitHub](https://github.com/localess/localess-js/issues).

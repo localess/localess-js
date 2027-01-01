@@ -54,7 +54,8 @@ picks "Visual Editor" instead of "Form Mode" above a document, and the editor op
 - **End a URL without a placeholder in `/`.** The locale and the slug are added as they are: `https://preview.example.com` opens
   `https://preview.example.comblog/hello`.
 - **No locale in the paths of your site?** With `https://preview.example.com/{slug}` every locale opens `/blog/hello`: the page loads in
-  your default locale, and then shows the text of the locale being edited (Localess 5.4.0 and later).
+  your default locale, and then shows the document's text in the locale being edited (Localess 5.4.0 and later). Its `locale`, and the
+  translations or other documents the page fetched, stay those of the default locale.
 - `{locale}` and `{slug}` are the only placeholders, and nothing else is added to the URL: no token, no version. **Before Localess 5.4.0**,
   write `{fullSlug}` instead of `{slug}`.
 - **The document `home` opens at `/home`**, so the site has to answer that path too, not only `/`.
@@ -269,7 +270,9 @@ late (after a fetch, a lazy route or a client-side navigation) does not show sta
 
 Editor events: `input` (a field's value changes), `change` (a block is added, removed, duplicated or moved, and the editor's state when it
 connects), `save`, `publish`, `unpublish`, `pong` (the editor answered the sync script, once per page load), `enterSchema`, `hoverSchema`,
-`leaveSchema`. `window.localess` exposes `.on()`, `.onChange()` and `.off()`; prefer the functions above.
+`leaveSchema`. `enterSchema` has the block's `id` and `schema`, `root: true` for the document itself, and `readOnly: true` when the user can
+only view the document (Localess 5.2.0 and later). `window.localess` exposes `.on()`, `.onChange()` and `.off()`; prefer the functions
+above.
 
 ## Re-rendering on the server instead (advanced)
 
