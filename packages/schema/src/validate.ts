@@ -1,4 +1,4 @@
-import type { SchemaDeprecatable, SchemaFieldKind, TranslatableSchemaFieldKind } from '@localess/model';
+import type { SchemaDeprecatable, SchemaField, SchemaFieldBase, SchemaFieldKind, TranslatableSchemaFieldKind } from '@localess/model';
 
 import type { ComponentDefinition, LocalessSchemaConfig, SchemaDefinition } from './define.js';
 
@@ -58,6 +58,49 @@ const PREVIEW_FIELD_KINDS: Record<SchemaFieldKind, boolean> = {
   schemas: false,
 };
 
+// `translatable` is every kind's here: on one that can't have it, `field/translatable-unsupported` says so.
+const COMMON_SETTINGS: Record<keyof SchemaFieldBase | 'translatable', true> = {
+  name: true,
+  kind: true,
+  displayName: true,
+  required: true,
+  description: true,
+  deprecated: true,
+  deprecatedDescription: true,
+  translatable: true,
+};
+// What each kind has besides. A Record, so a setting added to or taken from a kind in @localess/model fails to compile here.
+const KIND_SETTINGS: {
+  [K in SchemaFieldKind]: Record<Exclude<keyof Extract<SchemaField, { kind: K }>, keyof typeof COMMON_SETTINGS>, true>;
+} = {
+  text: { minLength: true, maxLength: true },
+  textarea: { minLength: true, maxLength: true },
+  richtext: { minLength: true, maxLength: true },
+  markdown: { minLength: true, maxLength: true },
+  number: { minValue: true, maxValue: true },
+  color: {},
+  date: { minDate: true, maxDate: true },
+  datetime: { minDate: true, maxDate: true },
+  boolean: {},
+  option: { source: true },
+  options: { source: true, minValues: true, maxValues: true },
+  link: {},
+  reference: { path: true },
+  references: { path: true, minValues: true, maxValues: true },
+  asset: { fileType: true },
+  assets: { fileType: true, minValues: true, maxValues: true },
+  schema: { schemas: true },
+  schemas: { schemas: true, minValues: true, maxValues: true },
+};
+
+/** The settings `field` has and its kind does not. */
+function unsupportedSettings(field: FieldDefinition): string[] {
+  const own = KIND_SETTINGS[field.kind];
+  return Object.entries(field)
+    .filter(([key, value]) => value !== undefined && !Object.hasOwn(own, key) && !Object.hasOwn(COMMON_SETTINGS, key))
+    .map(([key]) => key);
+}
+
 type FieldDefinition = NonNullable<ComponentDefinition['fields']>[number];
 
 /** What an `option`/`options` or `schema`/`schemas` field can be filled with; `undefined` for a schema the config lacks. */
@@ -81,22 +124,21 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
-/**
- * Validate a schema config against the Localess authoring rules (ID/name patterns, reserved
- * names, length limits, reference resolution). Non-throwing; `ok` is false only when at least
- * one error-severity issue is present — warnings alone don't fail validation.
- */
 const RANGES = [
   ['minLength', 'maxLength', true],
   ['minValue', 'maxValue', false],
   ['minValues', 'maxValues', true],
 ] as const;
 
-function rangeProblems(field: object): string[] {
+function rangeProblems(field: FieldDefinition): string[] {
   const problems: string[] = [];
+  const settings: Record<string, true> = KIND_SETTINGS[field.kind];
+  // A limit the kind does not have is `field/unsupported-property`, whatever it says.
   const valueOf = (key: string): number | undefined => {
-    const value = (field as Record<string, unknown>)[key];
-    return typeof value === 'number' ? value : undefined;
+    const value = settings[key] ? (field as Record<string, unknown>)[key] : undefined;
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (value !== undefined) problems.push(`Field ${key} (${String(value)}) is not a number`);
+    return undefined;
   };
   for (const [minKey, maxKey, count] of RANGES) {
     const min = valueOf(minKey);
@@ -115,9 +157,47 @@ function rangeProblems(field: object): string[] {
       problems.push(`Field ${minKey} (${min}) is greater than ${maxKey} (${max}): no value can satisfy both`);
     }
   }
+  return [...problems, ...dateLimitProblems(field as unknown as Record<string, unknown>)];
+}
+
+const DATE_FORMATS = {
+  date: { label: 'YYYY-MM-DD', pattern: /^\d{4}-\d{2}-\d{2}$/, toIso: (value: string) => `${value}T00:00Z` },
+  datetime: { label: 'YYYY-MM-DDTHH:mm', pattern: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, toIso: (value: string) => `${value}Z` },
+} as const;
+
+/** Whether `value` is in the kind's format and a day and time that exist (no 30 February). */
+function isDateLimit(kind: keyof typeof DATE_FORMATS, value: string): boolean {
+  const { pattern, toIso } = DATE_FORMATS[kind];
+  if (!pattern.test(value)) return false;
+  const date = new Date(toIso(value));
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function dateLimitProblems(field: Record<string, unknown>): string[] {
+  const { kind } = field;
+  if (kind !== 'date' && kind !== 'datetime') return [];
+  const problems: string[] = [];
+  const limitOf = (key: 'minDate' | 'maxDate'): string | undefined => {
+    const value = field[key];
+    if (value === undefined) return undefined;
+    if (typeof value === 'string' && isDateLimit(kind, value)) return value;
+    problems.push(`Field ${key} (${String(value)}) is not a ${kind} (${DATE_FORMATS[kind].label})`);
+    return undefined;
+  };
+  const min = limitOf('minDate');
+  const max = limitOf('maxDate');
+  // Both in one format without a time zone: they compare as text.
+  if (min !== undefined && max !== undefined && min > max) {
+    problems.push(`Field minDate (${min}) is after maxDate (${max}): no value can satisfy both`);
+  }
   return problems;
 }
 
+/**
+ * Validate a schema config against the Localess authoring rules (ID/name patterns, reserved
+ * names, length limits, reference resolution). Non-throwing; `ok` is false only when at least
+ * one error-severity issue is present — warnings alone don't fail validation.
+ */
 export function validate(config: LocalessSchemaConfig): ValidationResult {
   const issues: ValidationIssue[] = [];
   const error = (code: string, path: string, message: string) => issues.push({ severity: 'error', code, path, message });
@@ -242,6 +322,9 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
         error('field/description-too-long', fieldPath, 'Field description exceeds 250 characters');
       }
       deprecation(field, 'field', fieldPath);
+      if (field.deprecated && field.required) {
+        error('field/deprecated-required', fieldPath, `Field '${field.name}' is deprecated and can't be required: remove \`required\``);
+      }
       const choices = field.deprecated ? [] : choicesOf(field, byId);
       if (choices.length > 0 && choices.every(it => it?.deprecated)) {
         warning(
@@ -249,6 +332,18 @@ export function validate(config: LocalessSchemaConfig): ValidationResult {
           fieldPath,
           `every ${'source' in field ? `value of '${field.source}'` : 'schema the field allows'} is deprecated: editors can't fill the field, so it is not required`
         );
+      }
+      if (!Object.hasOwn(KIND_SETTINGS, field.kind)) {
+        error(
+          'field/invalid-kind',
+          fieldPath,
+          `Field kind '${String(field.kind)}' must be one of: ${Object.keys(KIND_SETTINGS).join(', ')}`
+        );
+        // What follows is by kind.
+        continue;
+      }
+      for (const key of unsupportedSettings(field)) {
+        error('field/unsupported-property', fieldPath, `${field.kind} fields have no '${key}': Localess drops it`);
       }
       for (const problem of rangeProblems(field)) error('field/invalid-range', fieldPath, problem);
       if ('translatable' in field && field.translatable && !(field.kind in TRANSLATABLE_FIELD_KINDS)) {

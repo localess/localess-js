@@ -66,39 +66,66 @@ export type SchemaFieldTranslatable = {
   translatable?: boolean;
 };
 
+/** Mixed into `text`, `textarea`, `richtext` and `markdown`: how long the text is, in characters. */
+export type SchemaFieldLengthLimits = {
+  /** The fewest characters. */
+  minLength?: number;
+  /** The most characters. */
+  maxLength?: number;
+};
+
+/** Mixed into `number`. */
+export type SchemaFieldNumberLimits = {
+  /** The smallest value allowed. */
+  minValue?: number;
+  /** The largest value allowed. */
+  maxValue?: number;
+};
+
+/** Mixed into `date` and `datetime`, in the field's own format: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` for a `datetime`. */
+export type SchemaFieldDateLimits = {
+  /** The earliest value allowed. */
+  minDate?: string;
+  /** The latest value allowed. */
+  maxDate?: string;
+};
+
+/** Mixed into the kinds that hold a list: `options`, `references`, `assets` and `schemas`. Leave one out for no limit. */
+export type SchemaFieldEntryLimits = {
+  /** The fewest entries, once there is one: `required` is the rule for an empty list. */
+  minValues?: number;
+  /** The most entries. */
+  maxValues?: number;
+};
+
 export type SchemaFieldText = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldLengthLimits & {
     kind: 'text';
-    minLength?: number;
-    maxLength?: number;
   };
 
 export type SchemaFieldTextarea = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldLengthLimits & {
     kind: 'textarea';
-    minLength?: number;
-    maxLength?: number;
   };
 
 export type SchemaFieldRichText = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldLengthLimits & {
     kind: 'richtext';
-    minLength?: number;
-    maxLength?: number;
   };
 
 export type SchemaFieldMarkdown = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldLengthLimits & {
     kind: 'markdown';
-    minLength?: number;
-    maxLength?: number;
   };
 
 export type SchemaFieldNumber = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldNumberLimits & {
     kind: 'number';
-    minValue?: number;
-    maxValue?: number;
   };
 
 export type SchemaFieldColor = SchemaFieldBase &
@@ -107,12 +134,14 @@ export type SchemaFieldColor = SchemaFieldBase &
   };
 
 export type SchemaFieldDate = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldDateLimits & {
     kind: 'date';
   };
 
 export type SchemaFieldDateTime = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldDateLimits & {
     kind: 'datetime';
   };
 
@@ -127,11 +156,12 @@ export type SchemaFieldSchema = SchemaFieldBase & {
   schemas?: string[];
 };
 
-export type SchemaFieldSchemas = SchemaFieldBase & {
-  kind: 'schemas';
-  /** Allowed `node` schema ids. The Localess editor offers only these; when absent or empty, no block can be added. */
-  schemas?: string[];
-};
+export type SchemaFieldSchemas = SchemaFieldBase &
+  SchemaFieldEntryLimits & {
+    kind: 'schemas';
+    /** Allowed `node` schema ids. The Localess editor offers only these; when absent or empty, no block can be added. */
+    schemas?: string[];
+  };
 
 export type SchemaFieldOption = SchemaFieldBase &
   SchemaFieldTranslatable & {
@@ -141,12 +171,11 @@ export type SchemaFieldOption = SchemaFieldBase &
   };
 
 export type SchemaFieldOptions = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldEntryLimits & {
     kind: 'options';
     /** Id of the `enum` schema providing the options. */
     source: string;
-    minValues?: number;
-    maxValues?: number;
   };
 
 export type SchemaFieldLink = SchemaFieldBase &
@@ -159,10 +188,11 @@ export type SchemaFieldReference = SchemaFieldBase & {
   path?: string;
 };
 
-export type SchemaFieldReferences = SchemaFieldBase & {
-  kind: 'references';
-  path?: string;
-};
+export type SchemaFieldReferences = SchemaFieldBase &
+  SchemaFieldEntryLimits & {
+    kind: 'references';
+    path?: string;
+  };
 
 export type SchemaFieldAsset = SchemaFieldBase &
   SchemaFieldTranslatable & {
@@ -172,7 +202,8 @@ export type SchemaFieldAsset = SchemaFieldBase &
   };
 
 export type SchemaFieldAssets = SchemaFieldBase &
-  SchemaFieldTranslatable & {
+  SchemaFieldTranslatable &
+  SchemaFieldEntryLimits & {
     kind: 'assets';
     /** The one file type the editor's picker offers; absent, any file. */
     fileType?: AssetFileType;

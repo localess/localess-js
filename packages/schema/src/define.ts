@@ -145,8 +145,8 @@ export function defineEnum<
   description?: string;
   labels?: readonly string[];
   deprecated?: TDeprecated;
-  deprecatedDescription?: string;
-  values?: TValues;
+  deprecatedDescription?: MessageOf<TDeprecated>;
+  values?: TValues & StrictValues<TValues>;
 }): DefinedEnum<TId, TValues, TDeprecated> {
   return { ...definition, type: 'enum' } as DefinedEnum<TId, TValues, TDeprecated>;
 }
@@ -161,16 +161,18 @@ export function defineEnum<
  * of a field's origin. See `docs/decisions/008-schema-package.md`.
  *
  * Every `kind` accepts `name` (required), plus `displayName?`, `required?`, `description?`,
- * `deprecated?` (the field is on its way out: never required, and marked in the editor), `deprecatedDescription?`
+ * `deprecated?` (the field is on its way out, and marked in the editor; not together with `required: true`), `deprecatedDescription?`
  * (what to use instead) and — except on `reference` / `references` / `schema` / `schemas`, which the
  * Localess editor never translates — `translatable?`. Kind-specific extras:
  * - `text` / `textarea` / `richtext` / `markdown` — `minLength?`, `maxLength?`
  * - `number` — `minValue?`, `maxValue?`
- * - `color` / `date` / `datetime` / `boolean` / `link` — no extras
+ * - `date` / `datetime` — `minDate?`, `maxDate?`, in the field's own format (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`)
+ * - `color` / `boolean` / `link` — no extras
  * - `option` — `source` (required: an `enum` definition from `defineEnum`, or its id)
  * - `options` — `source` (required, same as `option`), `minValues?`, `maxValues?`
  * - `reference` / `references` — `path?`
  * - `asset` / `assets` — `fileType?` (the one file type the editor's picker offers)
+ * - `references` / `assets` / `schemas` — also `minValues?`, `maxValues?`
  * - `schema` / `schemas` — `schemas` (required: the allowed `node` definitions from `defineSchema`,
  *   or their ids — the Localess editor offers exactly these, so an empty list leaves the field unusable)
  *
@@ -194,17 +196,53 @@ export function defineField<
     Extract<SchemaFieldInput, { kind: TKind }>,
     'name' | 'kind'
   >,
->(field: { kind: TKind; name: TName } & TField): Prettify<{ name: TName; kind: TKind } & TField> {
+>(
+  field: { kind: TKind; name: TName } & TField & OnlyKeysOf<TField, TKind> & DeprecationRules<TField>
+): Prettify<{ name: TName; kind: TKind } & TField> {
   return field as Prettify<{ name: TName; kind: TKind } & TField>;
 }
 
-// Excess-property checks don't reach literals inside a const-inferred array, so each field's keys that
-// its kind does not declare are typed `never`: `maxLength` on a `number` literal fails as in defineField.
+// The rules of `deprecated`, as the helpers check them. Not a union of the two states in @localess/model: a field literal
+// whose `kind` is one of two (`kind: isLong ? 'textarea' : 'text'`) would fit neither. Each is `unknown` unless it is
+// broken: an optional property here would refuse every literal that has none. A `deprecated` whose value nobody knows here
+// (a `boolean`) breaks both. A field that is one of two (`flag ? a : b`) is left to `validate()`.
+
+/** Named for the compiler's message, "'true' is not assignable to 'true & DeprecatedFieldCannotBeRequired'". */
+interface DeprecatedFieldCannotBeRequired {
+  readonly removeRequired: never;
+}
+/** As above: "'string' is not assignable to 'string & MessageNeedsDeprecatedTrue'". */
+interface MessageNeedsDeprecatedTrue {
+  readonly addDeprecated: never;
+}
+// Localess refuses both together.
+type NotRequiredWhenDeprecated<F> = F extends { readonly deprecated: infer D; readonly required: infer R }
+  ? [true, true] extends [D, R]
+    ? { readonly required: DeprecatedFieldCannotBeRequired }
+    : unknown
+  : unknown;
+// Nobody would see it.
+type MessageOnlyWhenDeprecated<T> = T extends { readonly deprecatedDescription: string }
+  ? T extends { readonly deprecated: true }
+    ? unknown
+    : { readonly deprecatedDescription: MessageNeedsDeprecatedTrue }
+  : unknown;
+// The message of a schema or an enum. Refused only where `deprecated` is known to be off: in a definition typed as a whole
+// (`ComponentDefinitionInput`, a spread of a defined one) it is a `boolean`, and has to fit.
+type MessageOf<TDeprecated> = [TDeprecated] extends [false | undefined] ? MessageNeedsDeprecatedTrue : string;
+type DeprecationRules<F> = NotRequiredWhenDeprecated<F> & MessageOnlyWhenDeprecated<F>;
+type StrictValues<TValues> = { [I in keyof TValues]: MessageOnlyWhenDeprecated<TValues[I]> };
+
+// Excess-property checks don't reach what is inferred: a literal inside a const-inferred array, or a `defineField`
+// argument once one property of its kind is there (`fileType` with `maxValues` on an `asset`). So the keys a field's
+// kind does not declare are typed `never`.
 type FieldKeysOf<K> = K extends SchemaFieldKind ? keyof Extract<SchemaFieldInput, { kind: K }> : never;
+// Conditional, so that it takes no part in inferring `F`: the mapped type alone would infer a `schemas` list as mutable.
+type OnlyKeysOf<F, K> = [Exclude<keyof F, FieldKeysOf<K>>] extends [never]
+  ? unknown
+  : { readonly [P in Exclude<keyof F, FieldKeysOf<K>>]: never };
 type StrictFields<TFields> = {
-  [I in keyof TFields]: TFields[I] extends { kind: infer K }
-    ? { readonly [P in Exclude<keyof TFields[I], FieldKeysOf<K>>]: never }
-    : unknown;
+  [I in keyof TFields]: TFields[I] extends { kind: infer K } ? OnlyKeysOf<TFields[I], K> & DeprecationRules<TFields[I]> : unknown;
 };
 
 /** Union of a schema's own field names; falls back to plain `string` when `fields` is omitted. */
@@ -253,7 +291,7 @@ export function defineSchema<
   labels?: readonly string[];
   previewField?: FieldNameOf<TFields>;
   deprecated?: TDeprecated;
-  deprecatedDescription?: string;
+  deprecatedDescription?: MessageOf<TDeprecated>;
   fields?: TFields & StrictFields<TFields>;
 }): DefinedComponent<TId, TType, TFields, TDeprecated> {
   const seen = new Set<string>();

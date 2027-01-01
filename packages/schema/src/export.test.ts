@@ -26,8 +26,9 @@ describe('toSchemaExport', () => {
   });
 
   it('leaves out a message of what is not deprecated, and `deprecated: false`, as Localess does', () => {
-    const idle = { deprecated: false, deprecatedDescription: 'Use lead' };
-    const gone = { deprecated: true, deprecatedDescription: 'Use blue' };
+    // A message without the mark is a type error: plain JavaScript can still have one.
+    const idle = { deprecated: false, deprecatedDescription: 'Use lead' } as object;
+    const gone = { deprecated: true, deprecatedDescription: 'Use blue' } as const;
     const Colors = defineEnum({
       id: 'Colors',
       ...idle,
@@ -46,6 +47,52 @@ describe('toSchemaExport', () => {
           { name: 'Red', value: 'red' },
           { name: 'Tan', value: 'tan', ...gone },
         ],
+      },
+    ]);
+  });
+
+  it('leaves out a switch that is off, as Localess does, and keeps one that is on', () => {
+    const Page = defineSchema({
+      id: 'Page',
+      type: 'root',
+      fields: [
+        { name: 'title', kind: 'text', required: false, translatable: false },
+        { name: 'lead', kind: 'text', required: true, translatable: true },
+        { name: 'body', kind: 'schemas', schemas: ['Card'], required: false },
+      ],
+    });
+    expect(toSchemaExport(defineConfig({ schemas: [Page] }))).toEqual([
+      {
+        id: 'Page',
+        type: 'root',
+        fields: [
+          { name: 'title', kind: 'text' },
+          { name: 'lead', kind: 'text', required: true, translatable: true },
+          { name: 'body', kind: 'schemas', schemas: ['Card'] },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out what says nothing, as Localess does: empty texts and labels, and files of any type', () => {
+    const file = { name: 'file', kind: 'asset' } as const;
+    const Page = defineSchema({
+      id: 'Page',
+      type: 'root',
+      displayName: '',
+      description: '',
+      labels: [],
+      fields: [
+        { ...file, fileType: 'any', displayName: '', description: '' },
+        { name: 'photo', kind: 'assets', fileType: 'image', maxValues: 0 },
+        { name: 'post', kind: 'reference', path: '' },
+      ],
+    });
+    expect(toSchemaExport(defineConfig({ schemas: [Page] }))).toEqual([
+      {
+        id: 'Page',
+        type: 'root',
+        fields: [file, { name: 'photo', kind: 'assets', fileType: 'image', maxValues: 0 }, { name: 'post', kind: 'reference' }],
       },
     ]);
   });

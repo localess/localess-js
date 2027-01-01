@@ -204,8 +204,9 @@ modelled in the UI — useful for adopting schemas-as-code on an existing projec
 `text`, `textarea`, `markdown`, `richtext`, `number`, `color`, `date`, `datetime`, `boolean`, `option`, `options`, `link`, `reference`,
 `references`, `asset`, `assets`, `schema`, `schemas`.
 
-Each kind accepts its own options — `minLength`/`maxLength` on text, `source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on
-assets — and `defineField` is typed per kind, so an option that doesn't belong is a compile error rather than a runtime surprise.
+Each kind accepts its own options — `minLength`/`maxLength` on text, `minValues`/`maxValues` on lists, `minDate`/`maxDate` on dates,
+`source` on `option`, `schemas` on `schema`/`schemas`, `fileType` on assets — and `defineField` is typed per kind, so an option that doesn't
+belong is a compile error rather than a runtime surprise.
 
 ---
 

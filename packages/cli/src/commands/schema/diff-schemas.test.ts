@@ -141,6 +141,17 @@ describe('diffSchemas', () => {
     expect(diffSchemas(code, stored).map(e => e.status)).toEqual(['unchanged']);
   });
 
+  it('takes an empty text or list as none, as Localess does', () => {
+    const card = { id: 'Card', type: 'node', fields: [] };
+    const empty = { ...card, displayName: '', description: '', previewField: '', labels: [] };
+    for (const [local, remote] of [
+      [card, empty],
+      [empty, card],
+    ] as unknown as SchemaExport[][]) {
+      expect(diffSchemas([local], [remote])).toEqual([{ id: 'Card', status: 'unchanged' }]);
+    }
+  });
+
   it('still sees a change in labels, fields, enum values, the preview and the texts', () => {
     const base = {
       id: 'Card',

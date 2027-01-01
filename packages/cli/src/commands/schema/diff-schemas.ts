@@ -43,27 +43,26 @@ function sortKeysDeep(value: unknown): unknown {
   return value;
 }
 
-function isLabelsEqual(a?: string[], b?: string[]): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
+function isLabelsEqual(first?: string[], second?: string[]): boolean {
+  const [a, b] = [first ?? [], second ?? []];
   if (a.length !== b.length) return false;
   return [...a].sort().join(',') === [...b].sort().join(',');
 }
 
 /**
  * Whether pushing `local` would change `remote`, decided as Localess's `isSchemaChanged` does: only the properties it
- * stores, labels in any order, absent and null alike, fields and enum values key-order-insensitive. So
+ * stores, labels in any order, absent, null and empty alike, fields and enum values key-order-insensitive. So
  * `unchanged` here is a no-op there, and the push's prediction matches its answer.
  */
 export function isSchemaChanged(remote: SchemaExport, local: SchemaExport): boolean {
   if (remote.type !== local.type) return true;
-  if ((remote.displayName ?? undefined) !== (local.displayName ?? undefined)) return true;
-  if ((remote.description ?? undefined) !== (local.description ?? undefined)) return true;
+  if ((remote.displayName || undefined) !== (local.displayName || undefined)) return true;
+  if ((remote.description || undefined) !== (local.description || undefined)) return true;
   if (!isLabelsEqual(remote.labels, local.labels)) return true;
   if (Boolean(remote.deprecated) !== Boolean(local.deprecated)) return true;
   if ((remote.deprecatedDescription || undefined) !== (local.deprecatedDescription || undefined)) return true;
   if (remote.type !== 'enum' && local.type !== 'enum') {
-    if ((remote.previewField ?? undefined) !== (local.previewField ?? undefined)) return true;
+    if ((remote.previewField || undefined) !== (local.previewField || undefined)) return true;
     return stableStringify(remote.fields ?? []) !== stableStringify(local.fields ?? []);
   }
   if (remote.type === 'enum' && local.type === 'enum') {

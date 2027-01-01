@@ -88,6 +88,8 @@ const FIELD_PROPERTY_ORDER = [
   'maxValue',
   'minLength',
   'maxLength',
+  'minDate',
+  'maxDate',
   'minValues',
   'maxValues',
   'source',

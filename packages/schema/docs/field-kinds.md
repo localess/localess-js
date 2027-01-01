@@ -2,13 +2,14 @@
 
 Every field has `name` and `kind`, and optionally `displayName`, `description`, `required`, `deprecated` and `deprecatedDescription`. Every
 kind except `reference`, `references`, `schema` and `schemas` also takes `translatable`; on those four it is a compile error and a
-`validate()` error, because the editor never translates them.
+`validate()` error, because the editor never translates them. So is any property another kind has, such as `maxValues` on an `asset`: each
+kind takes only its extra properties in the table below.
 
 A translatable field fetched in a locale with no value of its own returns the default locale's value (an empty string is a value). A field
 that is not translatable has one value for every locale.
 
 `deprecated: true` marks a field on its way out, on every kind: content still has it, the editor shows `deprecatedDescription` with it, and
-nobody has to fill it. See [Deprecating](defining.md#deprecating).
+nobody has to fill it, so it can't be `required`. See [Deprecating](defining.md#deprecating).
 
 A `required: true` field is a non-optional key of the inferred content type, unless it is `deprecated` or only deprecated schemas or values
 could fill it; every other field is optional. The editor checks `required` in the default locale only: in another locale a translatable
@@ -25,17 +26,18 @@ at `maxLength`: Save refuses the value.
 | `text`, `textarea`, `markdown` | `minLength?`, `maxLength?`                                                                                                                                                                                          | `string`                               |
 | `richtext`                     | `minLength?`, `maxLength?`                                                                                                                                                                                          | `ContentRichText`                      |
 | `number`                       | `minValue?`, `maxValue?`                                                                                                                                                                                            | `number`                               |
-| `color`, `date`, `datetime`    | none                                                                                                                                                                                                                | `string`                               |
+| `date`, `datetime`             | `minDate?`, `maxDate?`: the earliest and latest value, both allowed, in the field's own format without a time zone: `YYYY-MM-DD` for `date`, `YYYY-MM-DDTHH:mm` for `datetime`                                      | `string`                               |
+| `color`                        | none                                                                                                                                                                                                                | `string`                               |
 | `boolean`                      | none                                                                                                                                                                                                                | `boolean`                              |
 | `option`                       | `source` (required): an enum definition or its id                                                                                                                                                                   | the enum's values as a literal union   |
 | `options`                      | `source` (required), `minValues?`, `maxValues?`                                                                                                                                                                     | an array of that union                 |
 | `link`                         | none                                                                                                                                                                                                                | `ContentLink`                          |
 | `reference`                    | `path?`: limits what an editor can pick to the documents under that folder, at any depth, given as its full slug (`'venues'`, `'blog/authors'`); the picker opens there. A path that names no folder limits nothing | `ContentReference`                     |
-| `references`                   | `path?`, as above. Each document once, in the order the editor drags them into                                                                                                                                      | `ContentReference[]`                   |
+| `references`                   | `path?`, as above, `minValues?`, `maxValues?`. Each document once, in the order the editor drags them into                                                                                                          | `ContentReference[]`                   |
 | `asset`                        | `fileType?: AssetFileType`: the one file type the editor's picker offers; absent, any file                                                                                                                          | `ContentAsset`                         |
-| `assets`                       | `fileType?`, as above. Each file once, in the order the editor drags them into                                                                                                                                      | `ContentAsset[]`                       |
+| `assets`                       | `fileType?`, as above, `minValues?`, `maxValues?`. Each file once, in the order the editor drags them into                                                                                                          | `ContentAsset[]`                       |
 | `schema`                       | `schemas` (required): `node` definitions or their ids, at least one                                                                                                                                                 | the content type of the listed schemas |
-| `schemas`                      | `schemas` (required), as above                                                                                                                                                                                      | an array of it                         |
+| `schemas`                      | `schemas` (required), as above, `minValues?`, `maxValues?`                                                                                                                                                          | an array of it                         |
 
 `AssetFileType` is `'any' | 'image' | 'video' | 'text' | 'audio' | 'application'`. `fileType` limits the picker; a file picked before it was
 set or changed stays (the editor flags it), so check `type` on the resolved asset before rendering an `image` field as `<img>`. A file can
@@ -90,10 +92,15 @@ first, with DOMPurify for example. An image picked from the asset library is sto
 It is safe without sanitizing: raw HTML stays as literal text, and an unsafe link or image renders as its text or `alt`. It converts tables,
 images, line breaks and the `<u>` the editor writes for an underline, and the result can be stored in a `richtext` field too.
 
-An `options` list holds its values in the enum's order, whatever order an editor picked them in. `required` on `options` means at least one
-value; `minValues` and `maxValues` apply only once one is picked, so set `required` too if an empty selection is wrong. `schemas`, `assets`
-and `references` have no count limit: `required` means at least one; enforce any other count where you render it. The editor checks all of
-this when a document is saved; the API checks nothing, and a document saved before a rule changed keeps what it holds.
+An `options` list holds its values in the enum's order, whatever order an editor picked them in.
+
+`minValues` and `maxValues` limit how many entries a list has (`options`, `references`, `assets`, `schemas`). `required` means at least one;
+`minValues` applies only once there is one, so set `required` too if an empty list is wrong. Leave a limit out for none. The editor shows "3
+of 5" and adds no entry past the maximum. An entry whose document, file or schema was deleted does not count, and the minimum does not apply
+while the field, or all it could be filled with, is deprecated. `minDate` and `maxDate` are fixed dates: there is no "today".
+
+The editor checks all limits when a document is saved; the API checks nothing, and a document saved before a limit changed keeps what it
+holds until its next save.
 
 A reference cannot be limited to one schema, only to a folder with `path`: keep each schema's documents in their own folder, and check
 `_schema` where you read the reference.
