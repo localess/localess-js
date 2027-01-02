@@ -24,7 +24,8 @@ Each check fits one moment, depending on who owns the file:
 
 Do not run `schema diff` or `translation diff` on pull requests for files the code owns. They exit `1` on any difference, so every pull
 request that changes a schema or adds a key fails until it is merged and pushed, and so does a space with schemas or keys made only in the
-app. A `--dry-run` push fails only on what Localess would refuse.
+app. A `--dry-run` push fails only on what Localess would refuse, and when `schema push` would have to ask: content leaves the website, old
+translations come back, or values no longer fit their field.
 
 ## Check a pull request
 
@@ -100,6 +101,15 @@ jobs:
       - run: npx @localess/cli schema push ./schemas/index.ts
       - run: npx @localess/cli translation push en --path src/locales/en.json
 ```
+
+**`schema push` stops this job when content would leave the website:** a field deleted or renamed, a block taken off a field, an enum value
+gone, while documents still use it. The pull request's `--dry-run` lists the same documents and fails too, before the merge. Move their
+content first and [deprecate what goes](schemas.md#renaming-or-removing-a-field) meanwhile, or, when the loss is on purpose, run the push by
+hand with `--accept-data-loss` before you merge. Adding that here would turn the check off for every push.
+
+**A schema you took out of the code stays in Localess.** Add `--delete-schemas-not-in-code` to this job to delete it once it is `deprecated`
+in Localess and nothing uses it. Without a terminal nothing else is deleted, and what is kept does not fail the job
+([schemas.md](schemas.md#schemas-that-are-not-in-your-code)). Leave it out when several repositories push to one space.
 
 **The pushed translations are not on the site yet**: someone has to click Publish on the Translations page in Localess
 ([translations.md](translations.md)).

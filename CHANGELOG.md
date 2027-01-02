@@ -11,6 +11,104 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 > grouped by the version-bump commits already present in history; purely internal commits (CI tweaks, formatting, the Next.js example app
 > under `apps/`) are generally omitted unless they affect consumers.
 
+## [5.4.0] - 2027-01-02
+
+The version number follows [Localess 5.4.0](https://github.com/localess/localess/releases): there is no 5.2.0 or 5.3.0 of the SDK. The SDKs
+still work with Localess 5.0.0 and later.
+
+### Breaking
+
+- **`@localess/cli`: `schema pull`, `schema diff`, `schema push` and `type generate` need Localess 5.4.0**, and stop on an older one before
+  anything is sent. `login` and the `translation` commands still work with 5.0.0. An older Localess would drop `deprecated`, and can't say
+  what a push takes off the website.
+- **Localess 5.4.0 refuses these four commands of an older CLI**, and says how to update it: its push would take `deprecated` marks set in
+  the app off without a word. **Update `@localess/cli` and Localess together**, in every project and pipeline.
+- **`@localess/cli`: a `schema push` that takes content off the website stops in a pipeline** (below); `--accept-data-loss` pushes it.
+- **`@localess/cli`: `translation push --type update-existing` and `delete-missing-key` no longer take their answer from a pipe** (below):
+  use `--yes`.
+- **`@localess/schema`: `validate()` refuses spaces around a `displayName`** (below).
+- **`@localess/schema`: a field takes only the properties of its kind** (below): code with another one, such as `maxValues` on an `asset`,
+  no longer compiles, and `schema validate` and `schema push` stop on it, also without a type check. Remove it: Localess always ignored it.
+
+### Added
+
+- **`deprecated: true` and `deprecatedDescription`** on fields, `root` and `node` schemas, enums and enum values, in `@localess/schema` and
+  `@localess/model` (Localess 5.4.0 and later), for what is on its way out while its content is moved. It works as before where it is used,
+  and editors are not offered it for new use.
+  - `deprecatedDescription` without `deprecated: true` beside it is a type error of `defineField`, `defineSchema` and `defineEnum`.
+  - A deprecated field can't be `required`: both together are a type error, an error of `validate()` (`field/deprecated-required`), and
+    refused by Localess. Its inferred type is optional, and so is that of a field only deprecated schemas or values could fill.
+  - `type generate` adds `@deprecated` with the message; `schema pull`, `diff` and `push` carry both properties.
+  - `schema diff` lists what still uses each deprecated schema, field and value, and says when it can be deleted.
+  - `validate()` reports a message over 250 characters (`schema/`, `enum/` and `field/deprecated-description-too-long`), and warns about one
+    without `deprecated: true` (`…/not-deprecated`) and about a field only deprecated ones could fill (`field/only-deprecated`).
+- **`@localess/cli`: `schema push --delete-schemas-not-in-code`** deletes the schemas that are in the space, not in the code, and that
+  nothing uses. A `deprecated` one goes without a question; for any other it asks, and keeps it in a pipeline. A schema in use is never
+  deleted, whatever the options; what is kept is listed and does not fail the push. `--dry-run` shows what would go.
+- **Limits for lists and dates**, in `@localess/schema` and `@localess/model` (Localess 5.4.0 and later): `minValues` and `maxValues` on
+  `references`, `assets` and `schemas`, as `options` has them, and `minDate` and `maxDate` on `date` and `datetime`, in the field's own
+  format (`2026-01-31`, `2026-01-31T09:00`). The editor checks them when a document is saved; no stored document changes. `schema pull`,
+  `diff` and `push` carry them, and `validate()` refuses a limit that is no date, or an earliest date after the latest
+  (`field/invalid-range`).
+- **`@localess/model`: a type for each pair of limits**, part of the field kinds that have them: `SchemaFieldLengthLimits`,
+  `SchemaFieldNumberLimits`, `SchemaFieldDateLimits` and `SchemaFieldEntryLimits`.
+- **`@localess/live-preview`: the `enterSchema` event has `readOnly`**, `true` when the person in the Visual Editor can only view the
+  document (Localess 5.2.0 and later). The framework packages export the same type.
+
+### Changed
+
+- **`@localess/cli`: `schema push` asks before content leaves the website.** It lists what documents hold in fields the push deletes,
+  renames or changes to a kind that can't take the value, in blocks a field no longer allows, in options an enum no longer has, and in
+  translations of a field that is no longer translatable; and apart from them the values that stay but no longer fit their field's new kind,
+  and old translations that come back when a field is translatable again. `--accept-data-loss` pushes without asking. **A pipeline without
+  it now stops on such a push**, with exit code `1`, **and so does `--dry-run`**; a push that loses nothing runs as before.
+- **`@localess/cli`: `schema push` and `schema diff` say what still uses each schema that is not in the code**, and what to do about it.
+  Before, only their number was printed.
+- **`@localess/cli`: a field that changes its kind is listed with both kinds** ("changes from text to number"), with the advice to keep it
+  as `deprecated` and to add a new field.
+- **`@localess/cli`: `schema diff` lists what differs in each schema**: settings, fields and enum values that come, go, change or move. A
+  field in the space that the code does not have reads "in Localess, not in your code; a push deletes it", and changes that take content off
+  the website are marked. `schema push` prints the same list before it sends, and warns when it takes a `deprecated` off that was set in the
+  app. The diff also lists `validate()` errors, and says when it did not check for lost content.
+- **`false` is the same as left out** for a field's `required` and `translatable`, as for `deprecated`: neither is sent, and `schema diff`
+  no longer reports a change where one side says `false` and the other nothing.
+- **What says nothing is not sent:** an empty `displayName`, `description`, `deprecatedDescription`, `previewField` or `path`, empty
+  `labels`, and `fileType: 'any'`. Localess 5.4.0 stores none of it either, so a schema saved in its editor no longer shows in `schema diff`
+  with changes nobody made.
+- **`@localess/schema`: `validate()` refuses a field whose `kind` Localess does not have** (`field/invalid-kind`), for plain JavaScript.
+- **`@localess/schema`: `defineField` refuses every property its kind does not have**, as `defineSchema` does. Before, it took one beside a
+  property of the kind: `maxValues` on an `asset` with a `fileType`. `validate()` reports it too (`field/unsupported-property`), for plain
+  JavaScript: Localess drops such a property, so `schema diff` showed it after every push.
+- **`@localess/schema`: `validate()` refuses a limit that is not a number**, or for `minDate` and `maxDate` not a text
+  (`field/invalid-range`).
+- **`@localess/schema`: a field's name and its `displayName` can have 50 characters**, 30 before.
+- **`@localess/schema`: `validate()` refuses spaces around the `displayName` of a schema or a field** (`schema/display-name-spaces`,
+  `field/display-name-spaces`), and so does a push to Localess 5.4.0. The Localess editor always refused them, so such a schema could not be
+  saved there. Remove the spaces from the code: the upgrade to Localess 5.4.0 removes the stored ones.
+- **`@localess/schema`: `validate()` refuses a label with any kind of space**, such as a tab or a non-breaking one, as Localess always did.
+- **`@localess/cli`: a `403` is explained as what it is**: a proxy or a firewall in front of Localess refused the request. It blamed the
+  token, for which Localess answers `401`.
+- **`@localess/cli`: a Localess before 5.4.0 whose version a proxy takes off the answers** is named as too old by `schema push` and
+  `schema diff`. They said that there is no Management API.
+- **`@localess/cli`: says when a push was sent again**, because an earlier try got a server error or no answer: Localess may have written it
+  all the same, and the counts are then those of the last try.
+- **`@localess/cli`: text from Localess is printed without control characters**, such as a document's name in a refused push: an escape
+  sequence in it could hide or change what the terminal shows.
+- **`@localess/cli`: `translation push --type update-existing` and `delete-missing-key` take no answer from a pipe any more**, as
+  `yes | localess …` gave one: without a terminal they stop at once and exit `1`. Use `--yes`. With an open pipe for its input, as some
+  pipelines have, the question waited for ever.
+- **`@localess/cli`: `translation push` refuses a change of more than 99,998 keys before it sends anything**, and says to push the file in
+  parts. Localess 5.3.0 takes at most 100,000 values in one request and answered with an error that did not say what to do.
+
+### Documentation
+
+- **Visual Editor:** the environment URL takes `{locale}` and `{slug}`, which is the full slug since Localess 5.4.0. Before, the full slug
+  was `{fullSlug}`; Localess rewrites that one when it is upgraded.
+- **Caching:** since Localess 5.3.0 a page shows a change to a linked or referenced document or an asset about a minute later, no longer
+  after up to 7 days.
+- **Webhooks:** they are in Settings → Webhooks since Localess 5.2.0, and only a Space Admin or an Admin can create them. **Send Again**
+  (5.3.0) sends an event once more, with the same `webhook-id`.
+
 ## [5.1.0] - 2026-12-28
 
 No changes: the packages are the same as 5.0.1. The version number follows [Localess 5.1.0](https://github.com/localess/localess/releases).

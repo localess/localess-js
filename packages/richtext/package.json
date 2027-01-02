@@ -1,6 +1,6 @@
 {
   "name": "@localess/richtext",
-  "version": "5.1.0",
+  "version": "5.4.0",
   "description": "Framework-neutral rich text model, HTML renderer, and HTML and Markdown parsers for Localess's TipTap JSON content.",
   "keywords": [
     "localess",
@@ -87,7 +87,7 @@
     "@tiptap/extension-underline": "^3.35.3",
     "@tiptap/html": "^3.35.3",
     "@types/markdown-it": "^14.2.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "markdown-it": "^14.3.4"
   },
   "engines": {

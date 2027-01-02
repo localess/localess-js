@@ -1,6 +1,6 @@
 // The Localess Visual Editor sync script, copied from the Localess platform repository (MIT License,
 // Copyright (c) 2020 Lessify GmbH): packages/visual-editor-sync/src/sync-v1.ts, its types stripped, at commit
-// cd657e30b5d1e666ca4cbae70cf9a995ad13d83763f1571f95d3d190c1f165a2
+// 37112a3accd19e48d3fe2bb4abb1e9d2e03885ee6435ed91648e94b72699d51a
 // Do not edit it here: run `node scripts/update-sync-script.mjs [path to the platform checkout]`.
 (function () {
   const FG_BLUE = '\x1b[34m';
@@ -26,6 +26,7 @@
 
 
   // Event emitted from Visual Editor to Application
+
 
 
 
@@ -224,6 +225,8 @@
 
   /** The document from the editor's last `input` or `change`; the toolbar's actions are read from it. */
   let editedDocument         ;
+  /** Whether the user can only read the document, as the editor's last `enterSchema` said. */
+  let documentReadOnly = false;
   /** Actions the selected block allows; empty hides the toolbar. */
   let selectedActions                = [];
 
@@ -347,7 +350,7 @@
   }
 
   function updateToolbar(target                    ) {
-    selectedActions = selectedSchemaId ? blockActionsOf(selectedSchemaId) : [];
+    selectedActions = selectedSchemaId && !documentReadOnly ? blockActionsOf(selectedSchemaId) : [];
     toolbarTarget = selectedActions.length > 0 ? target : null;
     if (!toolbarTarget) {
       if (toolbarHost) toolbarHost.style.display = 'none';
@@ -663,6 +666,7 @@
               }
               case 'enterSchema': {
                 this.emit(data);
+                documentReadOnly = data.readOnly === true;
                 // Root is the whole page: outlining it is noise, so entering it clears the selection.
                 selectSchema(data.root ? undefined : data.id);
                 break;

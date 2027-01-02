@@ -14,6 +14,9 @@ const VERSION_HEADER = 'x-localess-version';
  * and fails when an entry is missing or stale, so adding a command forces a deliberate choice
  * instead of silently inheriting one.
  *
+ * What reads or writes schemas needs 5.4.0: an older Localess doesn't know `deprecated`, and can't say what a push takes off the
+ * website. Localess 5.4.0 in turn refuses an older CLI there.
+ *
  * The values are minimums, not ranges: a newer Localess, a newer major included, is accepted. What it answers under
  * `/api/management/v1` stays compatible, and an endpoint that can't serve this CLI says so itself, with a `426`
  * ({@link requiredCliVersion}).
@@ -23,13 +26,13 @@ export const COMMAND_REQUIREMENTS: Record<string, string | null> = {
   login: '5.0.0',
   logout: null,
   'schema validate': null,
-  'schema pull': '5.0.0',
-  'schema diff': '5.0.0',
-  'schema push': '5.0.0',
+  'schema pull': '5.4.0',
+  'schema diff': '5.4.0',
+  'schema push': '5.4.0',
   'translation pull': '5.0.0',
   'translation push': '5.0.0',
   'translation diff': '5.0.0',
-  'type generate': '5.0.0',
+  'type generate': '5.4.0',
 };
 
 /** What to do with a Localess 4, which has no Management API. */

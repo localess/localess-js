@@ -46,7 +46,8 @@ const BUTTON_KIND_LABELS: Record<ButtonKind, string> = { primary: 'Primary', sec
 ```
 
 Every inferred type has `_id: string` and `_schema`, the schema id as a literal, so a union can be narrowed on `_schema`. `required: true`
-fields are non-optional; the rest are optional.
+fields are non-optional, except `deprecated` ones, which an editor may have emptied, and those that only deprecated schemas or enum values
+could fill ([Deprecating](defining.md#deprecating)); the rest are optional. Deprecated schemas and values stay in the types.
 
 The inferred type is what the schema allows now; the client does not check content against it. Until every document has been updated (see
 [Changing a schema that has content](defining.md#changing-a-schema-that-has-content)), one saved before a field became `required` can lack

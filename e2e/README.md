@@ -1,8 +1,9 @@
 # End-to-end tests against a mock Localess API
 
 The packages' unit tests stub `fetch`. These tests run the built packages against a local HTTP server that answers like the Localess API, so
-CI checks the integration without a real space, a real token or network access. Two suites go further, each in a CI workflow of its own: the
-[installed packages](#installed-packages) and the [real Localess editor](#in-the-real-localess-editor).
+CI checks the integration without a real space, a real token or network access. Three suites go further, outside the build's CI workflow:
+the [installed packages](#installed-packages), the [real Localess editor](#in-the-real-localess-editor) and
+[schema migrations on a real Localess](#schema-migrations-on-a-real-localess).
 
 ```bash
 npm run build          # the tests import each package's dist
@@ -11,6 +12,7 @@ npm run test:playgrounds  # type-checks, lints and builds every playground again
 npm run test:browser   # opens the built playgrounds in Chromium (after test:playgrounds; see "In a browser")
 npm run test:installed   # installs the packed packages in small apps with pnpm, outside the repository, builds and starts them (needs the network)
 npm run test:editor    # opens the built SPA and SSR playgrounds in the editor of a real Localess (needs Docker and the network)
+npm run test:platform  # changes schemas from code on a real Localess with content (needs Docker and the network)
 npm run playgrounds:types  # writes the playgrounds' localess.d.ts from the mock's schemas
 npm run e2e:mock       # starts the mock alone on http://127.0.0.1:4400 (LOCALESS_MOCK_PORT, LOCALESS_MOCK_HOST)
 ```
@@ -47,19 +49,19 @@ those packages never run in the job that publishes to npm. pnpm runs none of the
 `mock-server/server.mts` exports `startMockServer({ port?, host?, space?, faults?, platformVersion?, minimumCliVersion? })`. It serves the
 routes the SDK calls:
 
-| Route                                                                     | Answer                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/cdn/v1/spaces/{spaceId}/links`                                  | Every folder and published document; with `version=draft`, unpublished documents too. `kind`, `parentSlug` and `excludeChildren` filter it                                                                                |
-| `GET /api/cdn/v1/spaces/{spaceId}/contents/slugs/{slug}`                  | The document at that full slug                                                                                                                                                                                            |
-| `GET /api/cdn/v1/spaces/{spaceId}/contents/{id}`                          | The document with that id                                                                                                                                                                                                 |
-| `GET /api/cdn/v1/spaces/{spaceId}/translations/{locale}`                  | The translations of that locale                                                                                                                                                                                           |
-| `GET /api/cdn/v1/spaces/{spaceId}/assets/{uri}`, `/original`, `/download` | The asset's bytes; `download` as an attachment. No token, as in Localess                                                                                                                                                  |
-| `GET /scripts/sync-v1.js`                                                 | The Visual Editor sync script: a copy of the platform's (below)                                                                                                                                                           |
-| `/api/management/v1/spaces/{spaceId}/…`                                   | The Management API routes `@localess/cli` calls ([below](#the-management-api)), with `X-Localess-Version`: this repository's version, or `platformVersion`. `minimumCliVersion` makes them refuse an older CLI with `426` |
-| `GET /__e2e/requests`, `DELETE /__e2e/requests`                           | The requests answered so far, tokens masked; `DELETE` clears them                                                                                                                                                         |
-| `GET`, `POST`, `DELETE /__e2e/faults`                                     | The faults set (below); `POST` adds a JSON array of them, `DELETE` removes them all                                                                                                                                       |
-| `POST /__e2e/reset`                                                       | Undoes every write made through the Management API                                                                                                                                                                        |
-| `GET /__e2e/editor?src={url}`                                             | A stand-in for the Visual Editor's page: the site at `src` in an iframe, the handshake answered, and `window.e2eEditor` (below)                                                                                           |
+| Route                                                                     | Answer                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/cdn/v1/spaces/{spaceId}/links`                                  | Every folder and published document; with `version=draft`, unpublished documents too. `kind`, `parentSlug` and `excludeChildren` filter it                                                                                                                                           |
+| `GET /api/cdn/v1/spaces/{spaceId}/contents/slugs/{slug}`                  | The document at that full slug                                                                                                                                                                                                                                                       |
+| `GET /api/cdn/v1/spaces/{spaceId}/contents/{id}`                          | The document with that id                                                                                                                                                                                                                                                            |
+| `GET /api/cdn/v1/spaces/{spaceId}/translations/{locale}`                  | The translations of that locale                                                                                                                                                                                                                                                      |
+| `GET /api/cdn/v1/spaces/{spaceId}/assets/{uri}`, `/original`, `/download` | The asset's bytes; `download` as an attachment. No token, as in Localess                                                                                                                                                                                                             |
+| `GET /scripts/sync-v1.js`                                                 | The Visual Editor sync script: a copy of the platform's (below)                                                                                                                                                                                                                      |
+| `/api/management/v1/spaces/{spaceId}/…`                                   | The Management API routes `@localess/cli` calls ([below](#the-management-api)), with `X-Localess-Version`: this repository's version, or `platformVersion`. A CLI before 5.4.0 is refused on the schema routes with `426`; `minimumCliVersion` makes every route refuse one below it |
+| `GET /__e2e/requests`, `DELETE /__e2e/requests`                           | The requests answered so far, tokens masked; `DELETE` clears them                                                                                                                                                                                                                    |
+| `GET`, `POST`, `DELETE /__e2e/faults`                                     | The faults set (below); `POST` adds a JSON array of them, `DELETE` removes them all                                                                                                                                                                                                  |
+| `POST /__e2e/reset`                                                       | Undoes every write made through the Management API                                                                                                                                                                                                                                   |
+| `GET /__e2e/editor?src={url}`                                             | A stand-in for the Visual Editor's page: the site at `src` in an iframe, the handshake answered, and `window.e2eEditor` (below)                                                                                                                                                      |
 
 The sync script is the platform's own, `packages/visual-editor-sync/src/sync-v1.ts` in the Localess repository, its types stripped, in
 [`mock-server/sync-v1.js`](mock-server/sync-v1.js). CI has no checkout of the platform, so the copy is committed; its header names the
@@ -80,8 +82,9 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 - **Query flags.** `resolveLink`, `resolveReference`, `resolveAsset` and `excludeChildren` are off when absent or `false`, on when bare or
   `true`; any other value is a `400` naming the flag. `kind` must be `document` or `folder`. `excludeChildren` without `parentSlug` lists
   the root level only.
-- **The `cv` redirect.** Content, links and translations answer a request without `cv` with a `302` to the same URL with `cv` (the time the
-  version was built) and the query in the platform's order; the SDK's `fetch` follows it, so a read makes two requests.
+- **The `cv` redirect.** Content, links and translations answer a request without `cv` with a `302` to the same URL with `cv` (the time of
+  the latest change: one for all documents of the space, one for the links list, one for the translations, each for published and draft) and
+  the query in the platform's order; the SDK's `fetch` follows it, so a read makes two requests.
 - **Locales.** `en` (the default), `de`, `ro`, `ru`, `fr` and `es`. An unknown locale, or one a document lacks, gets the default locale's
   data; the answer's `locale` and `Content-Language` header name the locale asked for.
 - **Resolving.** `resolveLink`, `resolveReference` and `resolveAsset` fill `links`, `references` and `assets` from the ids in the document's
@@ -102,14 +105,20 @@ It behaves the way Localess does where the SDK depends on it, as read from the p
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `GET` (the space itself)                                                                                | Its name, locales and default locale                                                  |
 | `GET /schemas`, `POST /schemas`                                                                         | The schemas; a push, which creates and updates, all or nothing                        |
+| `GET /schemas/deprecated`                                                                               | What still uses the deprecated schemas, fields and values                             |
+| `POST /schemas/left-out`                                                                                | The schemas a push does not have, and what uses each; writes nothing                  |
+| `POST /schemas/losses`                                                                                  | What a push would take out of the drafts, per schema; writes nothing                  |
 | `GET /translations/keys`, `GET /translations/{locale}`                                                  | Every key; the values stored for one locale, without the default locale's in the gaps |
 | `POST /translations/{locale}/create`, `POST /translations/{locale}/update`, `POST /translations/delete` | New keys, changed values, deleted keys; what was not written is in `skipped`          |
 
 **What a write may hold is decided by the platform's own code**, not by a copy written here:
 [`mock-server/platform-rules.mjs`](mock-server/platform-rules.mjs) is a bundle of its request schemas and its push plan (`zSchemaPush`,
-`planSchemaPush`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as the sync script;
-`node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails when a checkout
-next to this repository holds newer rules.
+`planSchemaPush`, `fieldLosses`, …), so the mock refuses what Localess refuses, in the same words. It is committed for the same reason as
+the sync script; `node scripts/update-platform-rules.mjs [path to the platform checkout]` writes it again, and `npm run test:scripts` fails
+when a checkout next to this repository holds newer rules.
+
+A body of more than 100,000 values (every text, number, list and object in it counts as one) is a `413` before the token is checked, as in
+Localess 5.3.0.
 
 Writes change the running mock, never the fixtures: a pull reads a push back, and new translations are in the CDN's drafts at once, but not
 in what is published, as in Localess. `reset()` and `POST /__e2e/reset` undo them. The API sends no CORS headers, so no web page can call
@@ -363,8 +372,8 @@ took (`messages`), whether the page is `connected` (from a `ping` to an `unload`
 page. The tests check that:
 
 - the document, a block and a field carry `data-ll-id`, `data-ll-schema` and `data-ll-field`;
-- the page pings once, with protocol `1`, its SDK and version as `sdk` (`@localess/react@5.0.0`), and the mock as `scriptOrigin`, and
-  reports its top-level blocks, the document among them;
+- the page pings once, with protocol `1`, its SDK and version as `sdk` (such as `@localess/react@5.4.0`), and the mock as `scriptOrigin`,
+  and reports its top-level blocks, the document among them;
 - once connected, every block and field has the script's dashed outline, and the script's styles are added once;
 - the mouse over a field sends `hoverSchema` for its block, then for the field, and outlines it in full; leaving sends `leaveSchema` for
   both;
@@ -414,12 +423,12 @@ npm run test:playgrounds   # builds the apps
 docker pull ghcr.io/localess/localess:dev   # gets the platform's newest build; without it, Docker uses the one it has
 npm run test:editor
 npm run test:editor -- --project vue-spa next-ssr   # some apps only
-EDITOR_IMAGE=ghcr.io/localess/localess:5.0.0 npm run test:editor   # another version of the platform
+LOCALESS_IMAGE=ghcr.io/localess/localess:5.0.0 npm run test:editor   # another version of the platform
 ```
 
 It needs Docker, and no account: the platform's image is public and holds its own database. The run starts it on `http://localhost:4700` as
-the container `localess-e2e-editor`, prints its version, and removes it with its data at the end. After a run that was killed,
-`docker rm -f localess-e2e-editor` removes it.
+the container `localess-e2e`, prints its version, and removes it with its data at the end. After a run that was killed,
+`docker rm -f localess-e2e` removes it.
 
 Each test has a space of its own, made from the platform's "Contents (all fields)" template, the one `fixtures/fields.mts` copies, with
 every document published. It also has its own copy of the app, on a port from 4710. A build holds its origin, space and token as they were
@@ -433,9 +442,9 @@ deployment editors open. The tests use the editor's own form and check that:
 - a saved draft stays on the page, and shows again when the editor opens again, although a browser-only app reads published content only;
 - the site logs no error, and no request of the browser carries the Preview token.
 
-CI runs it in `editor.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So a
-change in the platform can fail it with no change here: the first line of the run names the platform's version and build time. A failed test
-keeps a trace and a screenshot in `editor/.results/`.
+CI runs it in `platform.yml` on every push to `main` and `dev`, and every night on `dev`, always with the platform's newest `dev` image. So
+a change in the platform can fail it with no change here: the first line of the run names the platform's version and build time. A failed
+test keeps a trace and a screenshot in `editor/.results/`.
 
 The static playgrounds are not in it: their pages hold the mock's content, so each space would need a build of its own.
 
@@ -450,3 +459,37 @@ The static playgrounds are not in it: their pages hold the mock's content, so ea
 
 Tests use `node:test` and run as TypeScript directly (Node 24 strips the types), so code here uses only erasable syntax: no `enum`, no
 parameter properties.
+
+## Schema migrations on a real Localess
+
+The mock answers what one push loses. Whether a website keeps its content through a whole migration takes documents that are written,
+published and read again. `npm run test:platform` ([`platform/schema-migrations.mts`](platform/schema-migrations.mts)) does that with the
+built `localess` command and a real Localess, 5.4.0 or later:
+
+```bash
+npm run build
+npm run test:platform
+docker build -t localess:local ../localess && LOCALESS_IMAGE=localess:local npm run test:platform   # a checkout of the platform
+```
+
+Like the editor's suite, it needs Docker, and starts the image on `http://localhost:4700` as the container `localess-e2e`, so the two can't
+run at once. Each test has a space of its own, in English and German, and checks the exit code, what the CLI prints, what Localess stored
+and what the website gets:
+
+| Migration                              | Must hold                                                                                                                                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A field is renamed in code             | Refused while a document holds it, translations included. With both fields, the old one `deprecated`, the website keeps it until the content is moved; then its removal passes with no question |
+| An enum value and a block are replaced | The same, and the app deletes the block's schema once neither a document nor a field uses it                                                                                                    |
+| A page's schema is retired             | Its documents can still be edited and published; none can be created                                                                                                                            |
+| The schemas are made in the app        | `type generate` and `schema pull` name what is deprecated, and a push of the pulled files changes nothing                                                                                       |
+| A colleague adds a field in the app    | A push of older code does not take its content away                                                                                                                                             |
+| Staging, then production               | Each space is judged by its own content: the same code passes one and is refused by the other                                                                                                   |
+| `--accept-data-loss`                   | Accepts the loss, which the website sees at the document's next publish                                                                                                                         |
+| `translatable` goes off and on again   | Both are refused unasked: the first takes the translations off the website, the second brings old ones back                                                                                     |
+| `@localess/cli` 5.1.0                  | Is refused on every schema command and `type generate`, with the command to update; the schemas keep `deprecated`; translations work                                                            |
+
+It then starts Localess 5.3.0 (`localess-e2e-old`, port 4710): this CLI stops there on every schema command and `type generate`, and changes
+nothing; translations work.
+
+CI runs it in `platform.yml`, beside the editor's suite, on `main`, `dev` and every night. Not on pull requests: the platform's `dev` image
+may not have the feature yet that a pull request here goes with, so merge the platform's first.

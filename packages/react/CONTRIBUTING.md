@@ -22,10 +22,11 @@ Each has one job:
   type (the space, `components`, `fallbackComponent`, `enableSync`, `debug`; no token, which belongs to the client) and
   `AnyLocalessComponent`; `core/models/localess-schema-props.ts` defines `LocalessSchemaProps`, the props contract for registered schema
   components.
-- `core/utils/` — every `@localess/client` plain **function** the package needs (`buildAssetQueryString`, `localessCacheTags`). Not
-  `localessClient` — see below. It is also the only boundary to the **functions** of `@localess/live-preview` (ADR 013): `isBrowser`,
-  `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`, `createSyncController`, `applyLiveEdit`, and to
-  the helpers of `@localess/model`: `findLink`, `findReference`, `findAsset`, `schemaTypeName`.
+- `core/utils/` — every `@localess/client` plain **function** the package needs (`buildAssetQueryString`, `localessCacheTags`,
+  `localessTokenProblem`, `localessTokenType`). Not `localessClient` — see below. It is also the only boundary to the **functions** of
+  `@localess/live-preview` (ADR 013): `isBrowser`, `isIframe`, `isServer`, `loadLocalessSync`, `localessEditable`, `localessEditableField`,
+  `createSyncController`, `applyLiveEdit`, and to the helpers of `@localess/model`: `findLink`, `findReference`, `findAsset`,
+  `schemaTypeName`.
 - `core/utils/config-message.ts` — `logLocalessConfig`, apart from `core/utils/index.ts`, whose exports are public.
 - `core/client.ts` — the module-level state `defineLocaless()` sets (component registry, Visual Editor sync, asset address), and
   `localessClient` for every entry point: the client's own, which also prints how it is configured. The package itself never creates a
@@ -44,7 +45,7 @@ The same discipline applies to `@localess/richtext` (ADR 007): **`src/core/richt
 
 ## Entry Points and Directory Layout
 
-`vite.config.mts` builds five entries, listed in `package.json`'s `exports` map:
+`vite.config.mts` builds four entries. With the types-only `virtual-modules.d.ts`, `package.json`'s `exports` map lists five:
 
 | Entry                                  | Source                          | Contents                                                                                                                                            |
 | -------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,8 +73,9 @@ default export.
 ```typescript
 import { forwardRef } from 'react';
 
-import { Assets, ContentData, Links, References } from '../models';
-import { localessEditable } from '../utils';
+import type { Assets, ContentData, Links, References } from '@localess/model';
+
+import { localessEditable } from '../utils/index.js';
 
 export type MyComponentProps<T extends ContentData = ContentData> = {
   data: T;
@@ -107,7 +109,7 @@ Rules:
 **2. Export from `src/core/components/index.ts`:**
 
 ```typescript
-export * from './my-component';
+export * from './my-component.js';
 ```
 
 **3. Update the agent docs**: the new component, its props and a usage example in the topic file of `packages/react/docs/` it belongs to,
@@ -165,7 +167,7 @@ export function myUtil(input: string): string {
 **2. Export from `src/core/utils/index.ts`:**
 
 ```typescript
-export * from './my-name.util';
+export * from './my-name.util.js';
 ```
 
 ## Hard Constraints

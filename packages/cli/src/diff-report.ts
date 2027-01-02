@@ -1,7 +1,7 @@
 import process from 'node:process';
 
 import { chalk } from './color';
-import { pluralize } from './utils';
+import { pluralize, printable } from './utils';
 
 export type DiffStatus = 'create' | 'update' | 'unchanged' | 'stale';
 
@@ -19,6 +19,15 @@ export function exitDiffUsageErrors(error: { exitCode: number }): never {
 export interface DiffEntry {
   label: string;
   status: DiffStatus;
+  /** What differs in it, a line each. */
+  details?: DiffDetail[];
+}
+
+export interface DiffDetail {
+  symbol: '+' | '~' | '-';
+  text: string;
+  /** What to mind about it, at the end of the line. */
+  warning?: string;
 }
 
 export interface DiffCounts {
@@ -42,6 +51,8 @@ const STATUS_STYLE: Record<DiffStatus, { symbol: string; label: string; color: t
   unchanged: { symbol: '=', label: 'Unchanged', color: chalk.dim },
 };
 
+const DETAIL_COLOR = { '+': chalk.green, '~': chalk.yellow, '-': chalk.red };
+
 /**
  * Prints a grouped, color-coded diff report (create/update/stale sections, `+`/`~`/`-` symbols)
  * followed by a summary line. `unchanged` entries are collapsed to a count unless `all` is set.
@@ -64,7 +75,10 @@ export function printDiffReport(entries: DiffEntry[], options: { all?: boolean; 
     const label = status === 'unchanged' ? style.label : (options.labels?.[status] ?? style.label);
     console.log(style.color.bold(`\n${label} (${group.length})`));
     for (const item of group) {
-      console.log(style.color(`  ${style.symbol} ${item.label}`));
+      console.log(style.color(`  ${style.symbol} ${printable(item.label)}`));
+      for (const { symbol, text, warning } of item.details ?? []) {
+        console.log(`${DETAIL_COLOR[symbol](`      ${symbol} ${printable(text)}`)}${warning ? chalk.yellow.bold(` ⚠ ${warning}`) : ''}`);
+      }
     }
   }
 

@@ -35,11 +35,12 @@ export type { ValidationResult }; // { ok: boolean; issues: ValidationIssue[] }
 export type { SchemaExport }; // SchemaComponentExport | SchemaEnumExport
 export type { SchemaComponentExport }; // a root or node schema as Localess stores it
 export type { SchemaEnumExport }; // an enum schema as Localess stores it
-export type { SchemaEnumValue }; // { name, value }
+export type { SchemaEnumValue }; // { name, value, deprecated?, deprecatedDescription? }
 export type { SchemaType }; // 'root' | 'node' | 'enum'
+export type { SchemaDeprecatable }; // { deprecated?, deprecatedDescription? }: schemas, fields and enum values have it
 export type { SchemaField }; // the union of every field kind below
 export type { SchemaFieldKind }; // 'text' | 'textarea' | ... | 'schemas'
-export type { SchemaFieldBase }; // name, kind, displayName, required, description
+export type { SchemaFieldBase }; // name, kind, displayName, required, description, deprecated, deprecatedDescription
 export type { AssetFileType }; // 'any' | 'image' | 'video' | 'text' | 'audio' | 'application'
 export type { SchemaFieldText, SchemaFieldTextarea, SchemaFieldMarkdown, SchemaFieldRichText };
 export type { SchemaFieldNumber, SchemaFieldColor, SchemaFieldDate, SchemaFieldDateTime, SchemaFieldBoolean };
@@ -58,10 +59,10 @@ exports.
 
 Definitions are plain objects, so code can read them at run time.
 
-- `defineEnum` returns `{ id, type: 'enum', displayName?, description?, labels?, values }`, with `values` kept as written, literal types
-  included.
-- `defineSchema` returns `{ id, type, displayName?, description?, labels?, previewField?, fields? }`. Its `fields` hold references as ids
-  (`source: 'ButtonType'`, `schemas: ['Button']`), the form Localess stores.
+- `defineEnum` returns `{ id, type: 'enum', displayName?, description?, labels?, deprecated?, deprecatedDescription?, values }`, with
+  `values` kept as written, literal types included.
+- `defineSchema` returns `{ id, type, displayName?, description?, labels?, deprecated?, deprecatedDescription?, previewField?, fields? }`.
+  Its `fields` hold references as ids (`source: 'ButtonType'`, `schemas: ['Button']`), the form Localess stores.
 
 ```typescript
 import { defineEnum, type InferEnum } from '@localess/schema';

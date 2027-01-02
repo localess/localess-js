@@ -3,10 +3,24 @@ import type { SchemaExport, Space, Translations } from '@localess/model';
 import { version } from '../package.json';
 import { chalkStderr } from './color';
 import { networkReason, request } from './http';
-import type { SchemaPushRequest, SchemaPushResponse, TranslationActionResponse } from './models';
+import type {
+  SchemaDeprecation,
+  SchemaLeftOut,
+  SchemaPushLosses,
+  SchemaPushRequest,
+  SchemaPushResponse,
+  TranslationActionResponse,
+} from './models';
 import { LocalessApiError } from './models';
-import { LOCALESS_4_HINT, platformProblem, platformVersion, requiredCliVersion, updateCliHint } from './platform-version';
-import { MANAGEMENT_TOKEN_PREFIX, pluralize } from './utils';
+import {
+  COMMAND_REQUIREMENTS,
+  LOCALESS_4_HINT,
+  platformProblem,
+  platformVersion,
+  requiredCliVersion,
+  updateCliHint,
+} from './platform-version';
+import { MANAGEMENT_TOKEN_PREFIX, pluralize, printable } from './utils';
 import { verbose } from './verbose';
 
 export type LocalessCliClientOptions = {
@@ -35,6 +49,10 @@ export type LocalessCliClientOptions = {
 /** Path of the Management API on a Localess instance (platform 5.0.0 and later). */
 export const MANAGEMENT_API_PATH = '/api/management/v1';
 
+/** Of a write that was sent again. */
+const WRITTEN_BEFORE =
+  'Sent again: an earlier try failed. If Localess had written it all the same, what it changed is missing in the counts below.';
+
 /**
  * Whether a failed response is worth retrying: any 5xx, except a 503 that says when to come back (`Retry-After`), such as a
  * space being imported, which lasts minutes rather than the retry delay.
@@ -44,19 +62,19 @@ function isRetryable(response: Response): boolean {
   return !isImporting(response);
 }
 
-/** The answer to a request, retried when it fails. A server error that stays is returned, as any other answer is. */
+/** The answer to a request, `retried` when it failed first. A server error that stays is returned, as any other answer is. */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
   sends: string | undefined,
   retryCount: number = 3,
   retryDelay: number = 500
-): Promise<Response> {
+): Promise<{ response: Response; retried: boolean }> {
   for (let attempt = 0; ; attempt++) {
     const last = attempt >= retryCount;
     try {
       const response = await request(url, options, sends);
-      if (last || !isRetryable(response)) return response;
+      if (last || !isRetryable(response)) return { response, retried: attempt > 0 };
     } catch (error) {
       if (last) {
         throw new Error(
@@ -139,17 +157,31 @@ function isImporting(response: Response): boolean {
   return response.status === 503 && Boolean(response.headers?.get('retry-after'));
 }
 
-function hintForResponse(response: Response, body: unknown, tokensUrl: string): string {
+/** A push refused for what it takes off the website: more than was accepted, so it changed since the check. */
+function isUnacceptedLoss(body: unknown): boolean {
+  const details = (body as { details?: { losses?: unknown } } | undefined)?.details;
+  return Array.isArray(details?.losses);
+}
+
+/** The endpoints of the schema commands that Localess has since 5.4.0. An older one answers `404`, as an origin without Localess does. */
+const SCHEMA_CHECKS = /\/schemas\/(?:losses|left-out|deprecated)$/;
+
+function hintForResponse(response: Response, url: string, body: unknown, tokensUrl: string): string {
   const message = extractErrorMessage(body);
   const requiredCli = requiredCliVersion(response.status, body);
   if (requiredCli) return updateCliHint(requiredCli, version);
+  if (isUnacceptedLoss(body)) return 'Documents changed since they were checked. Run the command again to see what a push takes now.';
   if (isImporting(response)) return `${message ?? 'The space is being imported, or its import failed'}. Try again later.`;
   switch (response.status) {
     case 401:
       return `Missing or invalid API token. The CLI needs a Management token (${MANAGEMENT_TOKEN_PREFIX}…), created in Settings → Access Tokens and shown only once; Public and Preview tokens are for websites. Check that the credentials configured for the CLI (env vars or .localess/credentials.json) match an active Management token: ${tokensUrl}`;
     case 403:
-      return `The token doesn't have access to this resource. Check the token in your Localess Space settings: ${tokensUrl}`;
+      // Localess itself never answers a management request with it.
+      return 'Something in front of Localess, such as a proxy or a firewall, refused the request. Let the machine that runs the CLI through.';
     case 404:
+      // Behind a proxy that takes the version header off: with it, the command would have stopped before.
+      if (!platformVersion(response) && SCHEMA_CHECKS.test(url))
+        return `This needs Localess ${COMMAND_REQUIREMENTS['schema push']} or later, and the one at this origin seems to be older. Update Localess, or use an older @localess/cli.`;
       if (!platformVersion(response))
         return `There is no Management API (${MANAGEMENT_API_PATH}) at this origin: it needs Localess 5.0.0 or later. Check the origin. ${LOCALESS_4_HINT}`;
       return message && message !== 'Not Found' ? `API responded with: "${message}".` : 'Not found. Check the space ID.';
@@ -228,7 +260,7 @@ function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
   for (const [label, value] of rows) {
     const prefix = `${label.padEnd(labelWidth)} : `;
     const indent = ' '.repeat(prefix.length);
-    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(item, prefix.length));
+    const wrapped = (Array.isArray(value) ? value : [value]).flatMap(item => wrapText(printable(item), prefix.length));
     contentLines.push(`${prefix}${wrapped[0]}`);
     for (const line of wrapped.slice(1)) {
       contentLines.push(indent + line);
@@ -254,7 +286,7 @@ function renderErrorBox(title: string, rows: ErrorBoxRow[]): string {
 async function parseJsonOrThrow<T>(response: Response, url: string, methodLabel: string, tokensUrl: string, silent = false): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);
-    const hint = hintForResponse(response, body, tokensUrl);
+    const hint = hintForResponse(response, url, body, tokensUrl);
     const bodyCode = extractErrorCode(body);
     const details = requiredCliVersion(response.status, body) ? [] : detailLines(body);
     if (!silent) {
@@ -304,15 +336,21 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     checkedVersion = found;
   }
 
-  async function call<T>(
-    methodLabel: string,
-    path: string,
-    init: { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean } = {}
-  ): Promise<T> {
+  type CallInit = { method?: 'GET' | 'POST'; body?: unknown; sends?: string; silent?: boolean; writes?: boolean };
+
+  async function call<T>(methodLabel: string, path: string, init: CallInit = {}): Promise<T> {
+    const { response, url, retried } = await send(path, init);
+    const answer = await parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+    // A proxy can fail after Localess has written: the second time there is less to do, or nothing.
+    if (retried && init.writes) console.warn(WRITTEN_BEFORE);
+    return answer;
+  }
+
+  async function send(path: string, init: CallInit): Promise<{ response: Response; url: string; retried: boolean }> {
     const problem = originProblem(options.origin);
     if (problem) throw new Error(problem);
     const url = `${baseUrl}${path}`;
-    const response = await fetchWithRetry(
+    const { response, retried } = await fetchWithRetry(
       url,
       {
         method: init.method ?? 'GET',
@@ -325,7 +363,7 @@ export function localessCliClient(options: LocalessCliClientOptions) {
       options.retryDelay
     );
     checkPlatform(response);
-    return parseJsonOrThrow<T>(response, url, methodLabel, tokensUrl, init.silent);
+    return { response, url, retried };
   }
 
   /**
@@ -380,12 +418,52 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     body: { values: Translations } | { keys: string[] }
   ): Promise<TranslationActionResponse> {
     const count = 'keys' in body ? body.keys.length : Object.keys(body.values).length;
-    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key') });
+    return call<TranslationActionResponse>(label, path, { method: 'POST', body, sends: pluralize(count, 'key'), writes: true });
   }
 
-  function pushSchemas(schemas: SchemaExport[]): Promise<SchemaPushResponse> {
+  /**
+   * Creates and updates `schemas`; all or nothing.
+   * @param acceptedLosses what the push may take off the website (`getPushLosses`): Localess refuses it for anything else.
+   * @param deleteUnused names of schemas not in `schemas` to delete (`getLeftOut`), unless something uses them by then.
+   * Both are left out when there is nothing.
+   */
+  function pushSchemas(
+    schemas: SchemaExport[],
+    acceptedLosses: SchemaPushLosses[] = [],
+    deleteUnused: string[] = []
+  ): Promise<SchemaPushResponse> {
+    const body: SchemaPushRequest = {
+      schemas,
+      ...(acceptedLosses.length > 0 ? { acceptedLosses } : {}),
+      ...(deleteUnused.length > 0 ? { deleteUnused } : {}),
+    };
+    return call<SchemaPushResponse>('pushSchemas', '/schemas', {
+      method: 'POST',
+      body,
+      sends: pluralize(schemas.length, 'schema'),
+      writes: true,
+    });
+  }
+
+  /** What pushing `schemas` takes out of the content Localess serves, per schema; writes nothing. */
+  function getPushLosses(schemas: SchemaExport[]): Promise<SchemaPushLosses[]> {
     const body: SchemaPushRequest = { schemas };
-    return call<SchemaPushResponse>('pushSchemas', '/schemas', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+    return call<SchemaPushLosses[]>('getPushLosses', '/schemas/losses', {
+      method: 'POST',
+      body,
+      sends: pluralize(schemas.length, 'schema'),
+    });
+  }
+
+  /** The space's schemas that are not in `schemas`, and what uses each once those are pushed; writes nothing. */
+  function getLeftOut(schemas: SchemaExport[]): Promise<SchemaLeftOut[]> {
+    const body: SchemaPushRequest = { schemas };
+    return call<SchemaLeftOut[]>('getLeftOut', '/schemas/left-out', { method: 'POST', body, sends: pluralize(schemas.length, 'schema') });
+  }
+
+  /** What still uses the deprecated schemas, fields and enum values of the space. */
+  function getDeprecations(): Promise<SchemaDeprecation[]> {
+    return call<SchemaDeprecation[]>('getDeprecations', '/schemas/deprecated');
   }
 
   return {
@@ -396,6 +474,9 @@ export function localessCliClient(options: LocalessCliClientOptions) {
     createTranslationKeys,
     updateTranslationValues,
     deleteTranslationKeys,
+    getPushLosses,
+    getLeftOut,
+    getDeprecations,
     pushSchemas,
   };
 }

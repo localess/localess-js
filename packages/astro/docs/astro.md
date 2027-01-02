@@ -156,8 +156,8 @@ const content: Content<Page> = await client.getContentBySlug<Page>(slug, { local
 
 - An address that was not built gets your `src/pages/404.astro`, which Astro writes as `404.html`: most static hosts look for that name.
 - A fetch that fails stops the build, which is what you want: a page is never built half empty.
-- New or changed content shows after the next build. **Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a
-  webhook with your host's build hook as its URL and the events `content.published`, `content.unpublished` and `translation.published`.
+- New or changed content shows after the next build. **Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook
+  with your host's build hook as its URL and the events `content.published`, `content.unpublished` and `translation.published`.
   `content.changed` also tells you of a deleted or moved page, but comes with every saved draft too.
 - `getLinks()` lists the published documents; with `version: 'draft'` (a Preview token), every document, published or not.
   `parentSlug: 'blog'` keeps what lies under one slug, and `excludeChildren: true` only its direct children, not deeper levels.

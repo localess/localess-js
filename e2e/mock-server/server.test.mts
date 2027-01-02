@@ -286,6 +286,21 @@ describe('mock server', () => {
     }
   });
 
+  it('refuses a CLI below 5.4.0 on the schema routes alone, as the platform', async () => {
+    const ask = async (path: string) => {
+      const response = await fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {
+        headers: {
+          authorization: `Bearer ${server.space.managementToken}`,
+          'x-localess-agent': 'Localess-CLI-Client',
+          'x-localess-agent-version': '5.1.0',
+        },
+      });
+      return response.status;
+    };
+    assert.deepEqual([await ask('/schemas'), await ask('/schemas/deprecated')], [426, 426]);
+    assert.deepEqual([await ask(''), await ask('/translations/keys')], [200, 200]);
+  });
+
   describe('Management API', () => {
     const management = (path = '', init: RequestInit = {}) =>
       fetch(`${server.origin}/api/management/v1/spaces/${server.space.id}${path}`, {
@@ -332,6 +347,22 @@ describe('mock server', () => {
       assert.equal(message, 'Bad request body');
       assert.deepEqual(details.issues[0].path, ['schemas', 0, 'fields', 0, 'kind']);
       assert.match(details.issues[0].message, /^Field kind must be one of: /);
+    });
+
+    it('refuses a body of more than 100,000 values before it checks the token', async () => {
+      const push = (keys: number) => {
+        const values = Object.fromEntries(Array.from({ length: keys }, (_, i) => [`k${i}`, 'x']));
+        return management('/translations/en/create', { method: 'POST', body: JSON.stringify({ values }), headers: { authorization: '' } });
+      };
+      // The body and its `values` count too.
+      assert.equal((await push(99_998)).status, 401);
+      const refused = await push(99_999);
+      assert.equal(refused.status, 413);
+      assert.deepEqual(await refused.json(), {
+        message: 'The request holds more than 100,000 values',
+        error: 'Payload Too Large',
+        statusCode: 413,
+      });
     });
 
     it('keeps its writes until a reset, and never changes the fixtures', async () => {

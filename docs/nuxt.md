@@ -58,4 +58,4 @@ Adding a module option step by step: [`packages/nuxt/CONTRIBUTING.md`](../packag
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.
 - **Not yet on nuxt.com/modules.** The `nuxt-module` keyword helps npm search only; the module list is changed by a pull request to
-  `nuxt/modules`, planned after 5.0.0 is published ([roadmap/nuxt-modules-listing.md](roadmap/nuxt-modules-listing.md)).
+  `nuxt/modules`, which is not opened yet ([roadmap/nuxt-modules-listing.md](roadmap/nuxt-modules-listing.md)).

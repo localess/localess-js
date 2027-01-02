@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dotToNestedObject, isPlainObject, pluralize, sortObjectKeys, toNestedTranslations } from './utils';
+import { dotToNestedObject, isPlainObject, pluralize, printable, sortObjectKeys, toNestedTranslations } from './utils';
 
 describe('sortObjectKeys', () => {
   it('should sort top-level keys alphabetically', () => {
@@ -145,6 +145,13 @@ describe('toNestedTranslations', () => {
 describe('pluralize', () => {
   it('counts with the noun in the right number', () => {
     expect([0, 1, 2].map(count => pluralize(count, 'schema'))).toEqual(['0 schemas', '1 schema', '2 schemas']);
+  });
+});
+
+describe('printable', () => {
+  it('puts text on one line, without escape sequences or a turned reading direction', () => {
+    expect(printable('Home\u001b[2K\u001b[1A\u0007\r\nline\u009b31m \u202eevil')).toBe('Home [2K [1A line 31m  evil');
+    expect(printable('Über uns — 価格 🎉')).toBe('Über uns — 価格 🎉');
   });
 });
 

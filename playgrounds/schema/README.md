@@ -9,10 +9,10 @@ A backend-free look at `@localess/schema`, plus the CLI round-trip once you're r
   only way to get a compile error on a stray property from the wrong field kind. `Button.type` and `Page.buttons` use by-value refs
   (`source: ButtonType`, `schemas: [Button]`), which `defineSchema` normalizes to id strings while inference keeps the literal ids.
 - **Every field kind**: `src/schemas/article.ts`, `card.ts` and `size.ts` are written by hand. `Article`, a second `root`, has a field of
-  each of the 18 kinds, each with the constraints its kind takes (lengths, a number range, `minValues`/`maxValues`, a reference `path`, an
-  asset `fileType`); `size`/`sizes` take the `Size` enum's values, `hero` takes a `Card`, and `sections` takes a `Section` or a `Card`.
-  `Card` lists itself in `cards`, so cards nest to any depth; a self-reference is written as the id string `'Card'`, since a definition
-  can't refer to itself by value. `npm run schema:validate` reports no issues for the seven schemas.
+  each of the 18 kinds, each with the constraints its kind takes (lengths, a number range, `minDate`, `minValues`/`maxValues`, a reference
+  `path`, an asset `fileType`); `size`/`sizes` take the `Size` enum's values, `hero` takes a `Card`, and `sections` takes a `Section` or a
+  `Card`. `Card` lists itself in `cards`, so cards nest to any depth; a self-reference is written as the id string `'Card'`, since a
+  definition can't refer to itself by value. `npm run schema:validate` reports no issues for the seven schemas.
 - **Schemas stay out of the app**: `@localess/schema` is a dev dependency, and `src/extract-example.ts`, standing in for app code, imports
   the schemas with `import type`, so none of them reach a bundle. `tsconfig.json` turns on `verbatimModuleSyntax`, as many app templates do:
   it keeps any import not written `import type`, so a plain `import { Page }` would bundle the schema files and need `@localess/schema` at

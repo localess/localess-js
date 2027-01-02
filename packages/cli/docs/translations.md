@@ -15,21 +15,25 @@ changed since the read (a key created meanwhile, a value already equal). Output:
 use `translation diff` for that.
 
 `update-existing` and `delete-missing-key` list the keys and prompt for confirmation (skip with `-y, --yes`); declining prints `Aborted.`
-and exits `1`. `add-missing` never prompts. `--dry-run` prints what would change and sends nothing — there is no server-side dry run.
+and exits `1`. Without a terminal to answer in, as in CI or with the input in a pipe, they stop at once and exit `1`. `add-missing` never
+prompts. `--dry-run` prints what would change and sends nothing — there is no server-side dry run.
 
 Before any request the CLI refuses, naming what it found: a file that is not a JSON object; an empty or non-string value (Localess stores
 neither, and no strategy clears a value; in a `nested` file too, where a number or `null` is not turned into text); a value over 10,000
-characters; for `add-missing`, new keys outside the key rule (a letter first, then letters, digits, `-`, `_` or `.`, ending in a letter or
-digit, at most 150 characters); a change over 5 MB, Localess's limit for one request (push the file in parts). `delete-missing-key` also
-refuses a file with no keys, which would delete every key, `--yes` or not, and stops when Localess doesn't send the space's default locale.
+characters; and for `delete-missing-key` a file with no keys, which would delete every key, `--yes` or not.
 
 Then it reads the space: a `<locale>` the space doesn't have is refused with exit `1`, naming the space's locales, whatever the `--type`,
-with `--dry-run` too and even when there is nothing to change.
+with `--dry-run` too and even when there is nothing to change. `delete-missing-key` also stops when Localess doesn't send the space's
+default locale.
+
+Once it knows the change, and before it sends any of it, it refuses: for `add-missing`, new keys outside the key rule (a letter first, then
+letters, digits, `-`, `_` or `.`, ending in a letter or digit, at most 150 characters); a change over 5 MB or of more than 99,998 keys,
+Localess's limits for one request (push the file in parts).
 
 `delete-missing-key` deletes keys **from every locale**, so it runs only with the space's default locale; any other `<locale>` is refused
-before anything is read, naming the default locale. It deletes only keys that have a value in the default locale: `pull` leaves a key with
-no value there out of the file (one created by `push de`, say), so its absence says nothing. With `-f nested` it also keeps a key that is
-the parent of a key in the file (`button` beside `button.save`), which a nested file can't hold. Kept keys are listed as not deleted; remove
+before any key is read, naming the default locale. It deletes only keys that have a value in the default locale: `pull` leaves a key with no
+value there out of the file (one created by `push de`, say), so its absence says nothing. With `-f nested` it also keeps a key that is the
+parent of a key in the file (`button` beside `button.save`), which a nested file can't hold. Kept keys are listed as not deleted; remove
 them in Localess if they are unused.
 
 ```bash

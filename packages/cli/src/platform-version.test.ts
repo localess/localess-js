@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { isAtLeast, platformProblem, platformVersion, requiredCliVersion, setRunningCommand, updateCliHint } from './platform-version';
+import {
+  COMMAND_REQUIREMENTS,
+  isAtLeast,
+  platformProblem,
+  platformVersion,
+  requiredCliVersion,
+  setRunningCommand,
+  updateCliHint,
+} from './platform-version';
 
 const answer = (version?: string) => new Response('{}', { headers: version === undefined ? {} : { 'X-Localess-Version': version } });
 
@@ -41,8 +49,8 @@ describe('platformProblem', () => {
   afterEach(() => setRunningCommand(''));
 
   it('names the command, both versions and what to do about an older Localess', () => {
-    expect(platformProblem('4.9.0', 'schema push')).toBe(
-      '"npx @localess/cli schema push" needs Localess 5.0.0 or later, and this one is 4.9.0. Update Localess, or use an older @localess/cli.'
+    expect(platformProblem('5.3.0', 'schema push')).toBe(
+      '"npx @localess/cli schema push" needs Localess 5.4.0 or later, and this one is 5.3.0. Update Localess, or use an older @localess/cli.'
     );
   });
 
@@ -53,9 +61,14 @@ describe('platformProblem', () => {
   });
 
   it('accepts the minimum, a newer version and a newer major', () => {
-    for (const version of ['5.0.0', '5.0.0-dev.1', '5.3.1', '6.0.0', '10.0.0']) {
+    for (const version of ['5.4.0', '5.4.0-dev.1', '5.10.1', '6.0.0', '10.0.0']) {
       expect(platformProblem(version, 'schema push'), version).toBeUndefined();
     }
+  });
+
+  it('asks for 5.4.0 where schemas are read or written, and only there', () => {
+    const needs = Object.keys(COMMAND_REQUIREMENTS).filter(it => platformProblem('5.3.0', it));
+    expect(needs).toEqual(['schema pull', 'schema diff', 'schema push', 'type generate']);
   });
 
   it('accepts an unknown version, and any version for a command that needs none', () => {

@@ -92,6 +92,11 @@ union passes, since `keyof` a union keeps only common keys.
 
 ## Backend contract
 
+_Superseded: since 5.0.0 the CLI calls the Management API (`/api/management/v1`, `Authorization: Bearer` with a Management token), a push
+creates and updates, and `sync` is gone. Since 5.4.0 it also says what it takes off the website (`/schemas/losses`, `--accept-data-loss`)
+and deletes schemas only when nothing uses them (`/schemas/left-out`, `--delete-schemas-not-in-code`); see [docs/cli.md](../cli.md). Below
+is the contract as first decided._
+
 Implemented in the Localess backend repo per `docs/superpowers/plans/2026-09-01-schema-push-pull-api.md` (a working document not checked
 into the repo):
 

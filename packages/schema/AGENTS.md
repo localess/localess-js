@@ -28,9 +28,9 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `hero-banner` and `HeroBanner` both take `HeroBanner`, so only one can exist (`herobanner` neither: case is ignored). An id whose type
   name starts with `Localess` (`localess-hero`) is reserved: `docs/validation.md`.
 - **Field names:** a lowercase letter first, then letters, digits or `_`, a letter or digit
-  last, 2-30 characters, no `_i18n_` (`heroImage`); case-sensitive.
+  last, 2-50 characters, no `_i18n_` (`heroImage`); case-sensitive.
 - **Run `tsc --noEmit` on the schema files**, which must be in the `include` of `tsconfig.json`. A property of the wrong kind (`maxLength` on a `number`)
-  is a compile error, but the CLI loads the files without checking types, and `validate()` misses it.
+  is a compile error. The CLI loads the files without checking types: there `validate()` reports it.
 - **Reference schemas by value**, `source: ButtonType` and `schemas: [Button]`, so a typo or a renamed
   schema is a compile error. In a cycle (a block listing itself), use the id string: `schemas: ['MenuItem']`.
 - **`schema`/`schemas` fields list `node` schemas only**, at least one; **`option`/`options` take an
@@ -43,10 +43,11 @@ repository, follow its `CONTRIBUTING.md` and the repository's `CLAUDE.md` instea
   `typeof` works on it), and install `@localess/schema` as a dev dependency. A plain import that
   `verbatimModuleSyntax` keeps can put the schema files in the bundle. Make it a dependency only when app
   code reads a definition at run time (`Size.values`).
-- **A push sends each schema whole and never deletes a schema**: a field removed in code leaves the
-  schema, a renamed one is a new, empty field, and no content is migrated. `schema diff` and `--dry-run` name
-  schemas, not fields, and `schema push` never asks: read `git diff` of the schema files first;
-  with pulled files, `schema pull` first.
+- **A push sends each schema whole and never deletes one in use**: a field removed in code leaves the
+  schema, a renamed one is a new, empty field, and no content is migrated. Mark a field,
+  enum value or schema `deprecated: true` (Localess 5.4.0+) until its content is moved, then remove it:
+  `docs/defining.md`. With pulled files,
+  `schema pull` before a push.
 
 ## Docs
 

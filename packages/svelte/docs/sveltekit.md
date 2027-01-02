@@ -195,7 +195,7 @@ It works: the browser applies the edits, with no server. Build the site twice:
 A static site is fixed at build time: outside the editor, the preview shows the drafts of its last build, and a document created since then
 has no page. Rebuild it when content changes, or run the preview deployment on a server instead.
 
-**Rebuild on publish:** in Localess, in your space's Developers → Webhooks, add a webhook with your host's build hook as its URL and the
+**Rebuild on publish:** in Localess, in your space's Settings → Webhooks, add a webhook with your host's build hook as its URL and the
 events `content.published`, `content.unpublished` and `translation.published`. `content.changed` also tells you of a deleted or moved page,
 but comes with every saved draft too.
 

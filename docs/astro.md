@@ -74,8 +74,8 @@ Import boundaries and the step-by-step for adding a component, an integration op
 - **Rich text renders as Astro components, not `set:html`** (since 5.0.0), so `components` takes `.astro` files with their own styles,
   scripts and islands. `buildRichTextTree` from `@localess/richtext` decides what to render; `RichTextNodes.astro` walks it. 1,000
   paragraphs with a link and bold text take about 20 ms, against 2 ms as one string.
-- **`LocalessComponent` and `LocalessDocument` have no unit tests**: they import `virtual:*` modules that resolve only inside a real Astro
-  build, and `AstroContainer` cannot add Vite plugins. Verify changes against `playgrounds/astro-ssr` and `playgrounds/astro-ssg`.
+- **`LocalessDocument` has no unit test**, and `LocalessComponent`'s mocks the `virtual:*` modules, which resolve only inside a real Astro
+  build: `AstroContainer` cannot add Vite plugins. Verify changes to both against `playgrounds/astro-ssr` and `playgrounds/astro-ssg`.
 - **Agent docs** ship as `AGENTS.md` plus `docs/` ([ADR 014](decisions/014-agent-docs-in-packages.md)), which replaced the `SKILL.md` of
   4.x.
 

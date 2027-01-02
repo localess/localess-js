@@ -1,8 +1,8 @@
 # Refuse a Preview token in the browser
 
-**Status:** Done 2026-12-23, unreleased · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21, while
-planning [playground-drafts.md](playground-drafts.md). Built on 2026-12-21, taken out on 2026-12-23 and added back the same day, after the
-setup and the client were split.
+**Status:** Done 2026-12-23, released in 5.0.0 · **Spans:** SDK (this repo) only, so it has no platform F-number **Recorded:** 2026-12-21,
+while planning [playground-drafts.md](playground-drafts.md). Built on 2026-12-21, taken out on 2026-12-23 and added back the same day, after
+the setup and the client were split.
 
 ## Problem
 

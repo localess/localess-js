@@ -4,22 +4,30 @@
  * release as deprecated: they stay installable, with a warning. Releases are never touched.
  * Also removes the `next` dist-tag where it points to a version older than `latest`.
  *
- * Usage, after a release, on a computer logged in to npm (`npm login`):
+ * `publish.yml` runs it after a release, with the token in the secret `NPM_DEPRECATE_TOKEN`. By hand,
+ * after a release, on a computer logged in to npm (`npm login`):
  *   node scripts/deprecate-prereleases.mjs         # only say what would change
  *   node scripts/deprecate-prereleases.mjs --run   # change it; npm asks for the second factor
+ *
+ * `--release 5.1.0` waits until npm shows that release, or a later one, as `latest`: npm takes some
+ * minutes after a publish, and until then the release's own test versions would be left out.
  *
  * Undo, for one package: npm deprecate "@localess/react@<range printed>" ""
  */
 
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { packagesInPublishOrder } from './publish-packages.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const REGISTRY = 'https://registry.npmjs.org';
+
+const USAGE = 'Usage: node scripts/deprecate-prereleases.mjs [--run] [--release <major.minor.patch>]';
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/;
 
@@ -63,20 +71,74 @@ export function deprecationPlan(packument) {
   };
 }
 
+/**
+ * Reads a package from npm, again and again until its `latest` is the given release or a later one.
+ *
+ * @template {{ 'dist-tags': Record<string, string> }} T
+ * @param {() => Promise<T>} read Asks npm for the package.
+ * @param {string | undefined} expected The release to wait for; without it the first answer counts.
+ * @param {object} [options]
+ * @param {number} [options.attempts]
+ * @param {() => Promise<unknown>} [options.pause] Waits between two attempts.
+ * @returns {Promise<T>}
+ * @throws When `latest` is still older after the last attempt.
+ */
+export async function readReleased(read, expected, { attempts = 20, pause = () => setTimeout(30_000) } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    const packument = await read();
+    const { latest } = packument['dist-tags'];
+    if (!expected || compare(release(latest).numbers, release(expected).numbers) >= 0) return packument;
+    if (attempt === attempts) throw new Error(`npm still shows ${latest} as latest, not ${expected}. Run it again later.`);
+    await pause();
+  }
+}
+
+/**
+ * The `spawnSync` arguments that start npm. On Windows npm is `npm.cmd`, which only a shell can start:
+ * there every argument is quoted, because a range holds `<`, `>` and `|`.
+ *
+ * @param {string[]} args
+ * @param {string} [platform]
+ * @returns {[string, string[], import('node:child_process').SpawnSyncOptions]}
+ */
+export function npmCommand(args, platform = process.platform) {
+  if (platform !== 'win32') return ['npm', args, { stdio: 'inherit' }];
+  const unsafe = args.find(arg => /["%\r\n]/.test(arg));
+  if (unsafe !== undefined) throw new Error(`Cannot pass this to npm on Windows: ${unsafe}`);
+  return [['npm', ...args.map(arg => `"${arg}"`)].join(' '), [], { stdio: 'inherit', shell: true }];
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
+function options() {
+  try {
+    const { values } = parseArgs({ options: { run: { type: 'boolean', default: false }, release: { type: 'string' } } });
+    if (values.release !== undefined && release(values.release).prerelease) throw new Error(`Not a release: "${values.release}"`);
+    return values;
+  } catch (error) {
+    console.error(`\n${error.message}\n${USAGE}\n`);
+    process.exit(1);
+  }
+}
+
+async function readPackument(name) {
+  const response = await fetch(`${REGISTRY}/${name.replace('/', '%2f')}`, { signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new Error(`npm answered ${response.status} when asked for ${name}`);
+  return response.json();
+}
+
 function npm(...args) {
-  if (spawnSync('npm', args, { stdio: 'inherit' }).status !== 0) throw new Error(`npm ${args[0]} failed for ${args.at(-2)}`);
+  const { status, error } = spawnSync(...npmCommand(args));
+  if (error) throw new Error(`npm could not be started: ${error.message}`);
+  if (status !== 0) throw new Error(`npm ${args[0]} failed for ${args.at(-2)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const run = process.argv.includes('--run');
+  const { run, release: expected } = options();
 
   try {
     for (const { name } of packagesInPublishOrder(ROOT)) {
-      const response = await fetch(`${REGISTRY}/${name.replace('/', '%2f')}`, { signal: AbortSignal.timeout(60_000) });
-      if (!response.ok) throw new Error(`npm answered ${response.status} when asked for ${name}`);
-      const packument = await response.json();
+      const packument = await readReleased(() => readPackument(name), expected);
       const { latest, next } = packument['dist-tags'];
       const { versions, range, removeNext } = deprecationPlan(packument);
 
@@ -93,6 +155,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(run ? '\nDone.\n' : '\nNothing was changed. Run it again with --run to do this.\n');
   } catch (error) {
     console.error(`\n${error.message}\n`);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }

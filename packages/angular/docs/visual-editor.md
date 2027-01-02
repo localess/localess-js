@@ -96,16 +96,19 @@ reaches them: put the preview and Localess under one domain (`preview.example.co
 In Localess, **Settings → Visual Editor** lists the space's environments, each a name and the URL of a deployment of your site. An author
 picks "Visual Editor" instead of "Form Mode" above a document, and the editor opens that document's page:
 
-| Environment URL                                   | `blog/hello` in the default locale, `en` | `blog/hello` in `de` |
-| ------------------------------------------------- | ---------------------------------------- | -------------------- |
-| `https://preview.example.com/`                    | `/blog/hello`                            | `/de/blog/hello`     |
-| `https://preview.example.com/{locale}/{fullSlug}` | `/en/blog/hello`                         | `/de/blog/hello`     |
+| Environment URL                               | `blog/hello` in the default locale, `en` | `blog/hello` in `de` |
+| --------------------------------------------- | ---------------------------------------- | -------------------- |
+| `https://preview.example.com/`                | `/blog/hello`                            | `/de/blog/hello`     |
+| `https://preview.example.com/{locale}/{slug}` | `/en/blog/hello`                         | `/de/blog/hello`     |
 
 - **Every page of your site starts with its locale, as in `/en/about`? Use the second form.** The first leaves the default locale out.
 - **End a URL without a placeholder in `/`.** The locale and the slug are added as they are: `https://preview.example.com` opens
   `https://preview.example.comblog/hello`.
-- The other placeholders are `{slug}`, `{parentSlug}`, `{documentId}` and `{locale/}` (`de/`, or nothing for the default locale). Nothing
-  else is added to the URL: no token, no version.
+- **No locale in the paths of your site?** With `https://preview.example.com/{slug}` every locale opens `/blog/hello`: the page loads in
+  your default locale, and then shows the document's text in the locale being edited (Localess 5.4.0 and later). Its `locale`, and the
+  translations or other documents the page fetched, stay those of the default locale.
+- `{locale}` and `{slug}` are the only placeholders, and nothing else is added to the URL: no token, no version. **Before Localess 5.4.0**,
+  write `{fullSlug}` instead of `{slug}`.
 - **The document `home` opens at `/home`**, so the site has to answer that path too, not only `/`.
 - **A document without a page of its own**, such as a shared header, also opens at its slug. Its edits show only where a page renders it.
 - **Use the address the site ends up on.** After a redirect to another origin (to `www`, from `http` to `https`) the page shows, but gets no
@@ -207,15 +210,15 @@ with it.
 readonly published = localessSyncEvent(['save', 'publish']);
 ```
 
-| Event                          | Carries                                                  | When                                                                                       |
-| ------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset        |
-| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects   |
-| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                              |
-| `enterSchema`                  | `id`, `schema`, `root?`                                  | the editor opens a block in its form; `root: true` when it goes back to the whole document |
-| `hoverSchema`                  | `id`, `schema`, `field?`                                 | the cursor is over a block, or one of its fields, in the editor's form                     |
-| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                  |
-| `pong`                         |                                                          | the editor answered the sync script, once per page load                                    |
+| Event                          | Carries                                                  | When                                                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                        | `documentId`, `data`, `links?`, `references?`, `assets?` | a field's value changes: the author types, or picks a link, a reference or an asset                                                                                              |
+| `change`                       | `documentId`, `data`, `links?`, `references?`, `assets?` | a block is added, removed, duplicated or moved; also the editor's state when it connects                                                                                         |
+| `save`, `publish`, `unpublish` | `documentId`                                             | the document is saved, published, unpublished                                                                                                                                    |
+| `enterSchema`                  | `id`, `schema`, `root?`, `readOnly?`                     | the editor opens a block in its form; `root: true` when it goes back to the whole document; `readOnly: true` when the user can only view the document (Localess 5.2.0 and later) |
+| `hoverSchema`                  | `id`, `schema`, `field?`                                 | the cursor is over a block, or one of its fields, in the editor's form                                                                                                           |
+| `leaveSchema`                  |                                                          | the cursor leaves a block                                                                                                                                                        |
+| `pong`                         |                                                          | the editor answered the sync script, once per page load                                                                                                                          |
 
 The event types are `EventToAppType` (the names) and `EventToAppOf<T>` (the event for given names). `LOCALESS_SYNC_READY` is the injection
 token behind `ready()`.

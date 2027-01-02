@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 import { defineConfig } from '@playwright/test';
 
+import { ORIGIN, RUN_COMMAND } from '../localess.mts';
 import { PLAYGROUNDS, ROOT } from '../playgrounds.mts';
-import { ORIGIN, RUN_COMMAND } from './localess.mts';
 
 export default defineConfig({
   testDir: '.',

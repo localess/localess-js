@@ -1,6 +1,6 @@
 {
   "name": "@localess/cli",
-  "version": "5.1.0",
+  "version": "5.4.0",
   "description": "Command-line interface for the Localess headless CMS: manage translations, generate TypeScript types, pull, push, diff and validate schemas, and write agent docs into your project.",
   "publishConfig": {
     "access": "public"

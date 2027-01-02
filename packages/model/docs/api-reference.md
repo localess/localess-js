@@ -34,6 +34,7 @@ export type { AssetTransformParams }; // w?, h?, q?, f?, fit?, thumbnail?
 // The schema wire model (docs/schema-wire-model.md)
 export type { SchemaExport, SchemaComponentExport, SchemaEnumExport, SchemaEnumValue, SchemaType };
 export type { SchemaField, SchemaFieldBase, SchemaFieldKind, SchemaFieldTranslatable, TranslatableSchemaFieldKind };
+export type { SchemaFieldLengthLimits, SchemaFieldNumberLimits, SchemaFieldDateLimits, SchemaFieldEntryLimits };
 export type { AssetFileType };
 export type {
   SchemaFieldText,

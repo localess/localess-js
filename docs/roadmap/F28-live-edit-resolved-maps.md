@@ -1,6 +1,6 @@
 # F28 — Live edits carry resolved links, references and assets
 
-**Status:** Done, unreleased · **Spans:** SDK (this repo) + platform (`localess`, same F-number) · **Recorded:** 2026-10-04, from the
+**Status:** Done, released in 5.0.0 · **Spans:** SDK (this repo) + platform (`localess`, same F-number) · **Recorded:** 2026-10-04, from the
 platform ↔ SDK sync audit; replanned 2026-12-22.
 
 ## Problem

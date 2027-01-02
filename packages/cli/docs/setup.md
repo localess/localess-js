@@ -7,7 +7,8 @@ npm install --save-dev @localess/cli   # then: npx @localess/cli <command>
 npx @localess/cli <command>            # or without installing
 ```
 
-Needs Node.js 24.15.0 or later and Localess 5.0.0 or later. For Localess 4.x use `@localess/cli@4`. The binary is `localess`.
+Needs Node.js 24.15.0 or later and Localess 5.0.0 or later; `schema pull`, `diff`, `push` and `type generate` need Localess 5.4.0. For
+Localess 4.x use `@localess/cli@4`. The binary is `localess`.
 
 Command groups are singular: `localess translation …`, `localess type …`, `localess schema …`. The old plural names (`translations`,
 `types`) still work as aliases.
@@ -128,12 +129,12 @@ origin.
 Localess names its version on every Management API answer (`X-Localess-Version`). The CLI compares it in the first answer a command gets,
 with no request of its own:
 
-| Localess                                                          | What happens                                                                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Older than the command needs (`5.0.0` for every command today)    | The command stops with `needs Localess … or later`, before it writes anything. Update Localess, or use an older CLI |
-| The same or newer, a newer major included; or it names no version | The command runs                                                                                                    |
-| It can no longer serve this CLI                                   | It answers `426`, and the hint says which `@localess/cli` to install                                                |
-| Localess 4.x                                                      | It has no Management API, so the first request fails, with the advice to install `@localess/cli@4`                  |
+| Localess                                                                                                          | What happens                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Older than the command needs: `5.4.0` for `schema pull`, `diff`, `push` and `type generate`, `5.0.0` for the rest | The command stops with `needs Localess … or later`, before it writes anything. Update Localess, or use an older CLI |
+| The same or newer, a newer major included; or it names no version                                                 | The command runs                                                                                                    |
+| It can no longer serve this CLI: Localess 5.4.0 and later refuse one before 5.4.0 on the same four commands       | It answers `426`, and the hint says which `@localess/cli` to install                                                |
+| Localess 4.x                                                                                                      | It has no Management API, so the first request fails, with the advice to install `@localess/cli@4`                  |
 
 There is no switch to turn the check off. `logout`, `schema validate` and `agents-md` never call Localess.
 
@@ -155,8 +156,6 @@ it). `--verbose` says which.
   error and a Localess too old for the command.
 - Commands that need credentials exit `1` (`diff`: `2`) with `Not logged in` when there are none. An unknown `--format` or `--type` value is
   refused with the allowed choices.
-- After each command the CLI checks npm (3-second timeout, failures ignored) and prints an "Update available" box to stderr when a newer
-  `@localess/cli` exists.
 - Colors are off when the stream is not a TTY, or when `NO_COLOR` is set.
 
 ## API errors and retries
@@ -165,9 +164,9 @@ it). `--verbose` says which.
   except a `503` with `Retry-After` (the space is being imported, or its import failed), which is reported at once.
 - Any non-OK response is rendered as a boxed error (`Localess API Error — <method>`) with `Status`, optional `Code`, the request `URL`
   (never carries the token), and a `Hint`, then the command exits `1`. `401` hints explain that a Management token (`mgt_…`) is needed,
-  point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; `403` hints link there
-  too. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the `@localess/cli`
-  version to install.
+  point at the credentials (env vars or `.localess/credentials.json`) and link to the space's token settings page; a `403` hint names a
+  proxy or a firewall in front of Localess. A `404` from an origin without the Management API says so, and names the CLI for Localess 4; one
+  from a schema command that got an answer before says that Localess 5.4.0 is needed. A `426` names the `@localess/cli` version to install.
 - No connection after the retries: one line, `Can't reach <origin>: <reason>. Tried 4 times; check the origin and your network.`
 - Colors follow the stream they are printed to (stdout or stderr): off when it isn't a TTY, or when `NO_COLOR` is set.
 

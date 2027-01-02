@@ -6,6 +6,10 @@ import { TranslationUpdateType } from '../../../models';
 export const TRANSLATION_VALUE_MAX_LENGTH = 10_000;
 /** Mirrors the body limit of the Localess server (`bodyLimit` in `apps/server/src/app.factory.ts`). */
 export const MAX_REQUEST_BYTES = 5 * 1024 * 1024;
+/** Mirrors `REQUEST_MAX_VALUES` of Localess (`@localess/shared`), a limit since 5.3.0: every text, list and object of a body counts as one. */
+export const MAX_REQUEST_VALUES = 100_000;
+/** The most keys one push can send: its body is an object holding one object or list of them, which count too. */
+export const MAX_REQUEST_KEYS = MAX_REQUEST_VALUES - 2;
 
 /** Mirrors `isTranslationKey` of Localess (`@localess/shared`): the rule a created key must follow. */
 const TRANSLATION_KEY_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]*[a-zA-Z0-9]$/;

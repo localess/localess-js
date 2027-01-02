@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
+import { ORIGIN, type Space } from '../localess.mts';
 import { space as mockSpace } from '../mock-server/fixtures/space.mts';
 import { type Playground, playgroundEnv, resolveProgram, ROOT } from '../playgrounds.mts';
 import { startStaticServer } from '../static-server.mts';
-import { ORIGIN, type Space } from './localess.mts';
 
 const MOCK_ORIGIN = 'http://127.0.0.1:4400';
 

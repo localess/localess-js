@@ -1,6 +1,6 @@
 {
   "name": "@localess/react",
-  "version": "5.1.0",
+  "version": "5.4.0",
   "description": "React integration for the Localess headless CMS, including Next.js, React Router and TanStack Start: component mapping, rich text, and Visual Editor sync.",
   "keywords": [
     "localess",
@@ -88,7 +88,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@vitejs/plugin-react": "^6.4.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

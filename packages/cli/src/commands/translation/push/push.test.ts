@@ -79,6 +79,7 @@ describe('translationPushCommand', () => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
     confirmMock.mockResolvedValue(true);
+    process.stdin.isTTY = true;
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -279,6 +280,21 @@ describe('translationPushCommand', () => {
       expectNoWrite(client);
     });
 
+    it('stops at once without a terminal, as in a pipeline', async () => {
+      loggedIn();
+      file({ 'a.two': 'Zwei' });
+      const client = mockClient();
+      process.stdin.isTTY = false;
+      exits();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      await expect(push(['de', '-p', 'de.json', '-t', 'update-existing'])).rejects.toThrow('exit');
+
+      expect(error).toHaveBeenCalledWith('Nothing was sent: run it in a terminal to confirm, or with --yes.');
+      expect(confirmMock).not.toHaveBeenCalled();
+      expectNoWrite(client);
+    });
+
     it('does not ask with --yes', async () => {
       loggedIn();
       file({ 'a.two': 'Zwei' });
@@ -431,6 +447,28 @@ describe('translationPushCommand', () => {
 
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('5 MB'));
     expectNoWrite(client);
+  });
+
+  it.each([
+    [99_998, false],
+    [99_999, true],
+  ])('with %i new keys, refuses more than one request can hold: %s', async (count, refused) => {
+    loggedIn();
+    file(Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, 'x'])));
+    const client = mockClient();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    exits();
+
+    if (refused) {
+      await expect(push(['en', '-p', 'en.json'])).rejects.toThrow('exit');
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('The change has 99999 keys; Localess takes at most 99998'));
+      expectNoWrite(client);
+    } else {
+      await push(['en', '-p', 'en.json']);
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(client.createTranslationKeys).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('names a "__proto__" key of a nested file as an invalid new key', async () => {

@@ -13,13 +13,20 @@ type InputOf<K extends SchemaFieldKind> = Extract<SchemaFieldInput, { kind: K }>
 type SettableKeys<K extends SchemaFieldKind> = {
   [P in keyof InputOf<K>]-?: [Exclude<InputOf<K>[P], undefined>] extends [never] ? never : P;
 }[keyof InputOf<K>];
-type RangeKeys = { length: 'minLength' | 'maxLength'; value: 'minValue' | 'maxValue'; values: 'minValues' | 'maxValues' };
+type RangeKeys = {
+  length: 'minLength' | 'maxLength';
+  value: 'minValue' | 'maxValue';
+  values: 'minValues' | 'maxValues';
+  date: 'minDate' | 'maxDate';
+};
 type ExpectedKeys<K extends SchemaFieldKind> =
   | 'name'
   | 'kind'
   | 'displayName'
   | 'description'
   | 'required'
+  | 'deprecated'
+  | 'deprecatedDescription'
   | (Table[K]['translatable'] extends true ? 'translatable' : never)
   | (Table[K]['range'] extends keyof RangeKeys ? RangeKeys[Table[K]['range']] : never)
   | Table[K]['own'][number];

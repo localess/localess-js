@@ -102,6 +102,18 @@ describe('emitSchemaFiles', () => {
     expect(button).toContain(`defineField({ name: 'kind', kind: 'option', source: ButtonType }),`);
   });
 
+  it('carries what is deprecated: a schema, an enum and one of its values', () => {
+    const gone = { deprecated: true, deprecatedDescription: 'Use blue' };
+    const files = emitSchemaFiles([
+      { id: 'Banner', type: 'node', ...gone },
+      { id: 'Colors', type: 'enum', ...gone, values: [{ name: 'Red', value: 'red', ...gone }] },
+    ]);
+    const own = "  deprecated: true,\n  deprecatedDescription: 'Use blue',\n";
+    expect(files.get('banner.ts')).toContain(`  type: 'node',\n${own}`);
+    expect(files.get('colors.ts')).toContain(own);
+    expect(files.get('colors.ts')).toContain("{ name: 'Red', value: 'red', deprecated: true, deprecatedDescription: 'Use blue' }");
+  });
+
   it('wraps a defineField call onto multiple lines when it would exceed the print width', () => {
     const files = emitSchemaFiles([
       {
@@ -110,6 +122,8 @@ describe('emitSchemaFiles', () => {
         fields: [
           // Deliberately scrambled key order — output must follow the UI order regardless.
           {
+            deprecatedDescription: 'Use title',
+            deprecated: true,
             maxLength: 30,
             description: 'Text that will appear inside the button',
             minLength: 3,
@@ -132,6 +146,8 @@ describe('emitSchemaFiles', () => {
         '      required: true,',
         '      translatable: true,',
         "      description: 'Text that will appear inside the button',",
+        '      deprecated: true,',
+        "      deprecatedDescription: 'Use title',",
         '      minLength: 3,',
         '      maxLength: 30,',
         '    }),',
@@ -148,6 +164,8 @@ describe('emitSchemaFiles', () => {
       source: 'SomeEnum',
       maxValues: 5,
       minValues: 1,
+      maxDate: '2026-12-31',
+      minDate: '2026-01-01',
       maxLength: 10,
       minLength: 2,
       maxValue: 100,
@@ -171,6 +189,8 @@ describe('emitSchemaFiles', () => {
       'maxValue',
       'minLength',
       'maxLength',
+      'minDate',
+      'maxDate',
       'minValues',
       'maxValues',
       'source',

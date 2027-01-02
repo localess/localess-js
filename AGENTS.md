@@ -20,6 +20,7 @@ This file is a redirect stub. The authoritative project reference has moved to `
 | [docs/astro.md](docs/astro.md)               | `@localess/astro` — contributor notes; the user-facing reference is `packages/astro/docs/`               |
 | [docs/cli.md](docs/cli.md)                   | `@localess/cli` — contributor notes; the user-facing reference is `packages/cli/docs/`                   |
 | [docs/decisions/](docs/decisions/)           | ADRs — the WHY behind hard constraints                                                                   |
+| [docs/roadmap/](docs/roadmap/)               | What is planned, and the record of what was done                                                         |
 
 Each package also ships agent docs for downstream AI agents, `packages/<name>/AGENTS.md` with `packages/<name>/docs/` (ADR 014), and has a
 `CONTRIBUTING.md` with extension patterns. Contributor rules live in `CLAUDE.md`.

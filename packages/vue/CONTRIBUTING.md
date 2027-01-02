@@ -59,7 +59,7 @@ Rules:
 - Subscribe via `localessSyncOn(event, callback)` / `localessSyncOnChange(callback)` from `../client`, not `window.localess?.on()` directly
   — it wraps the `isSyncEnabled()` check and the sync-script ready wait (via `@localess/live-preview`'s `createSyncController`, avoiding a
   race where `window.localess` isn't set yet), and narrows the callback's event type.
-- `window.localess` has no `.off()` method — do not attempt cleanup.
+- `localessSyncOn` and `localessSyncOnChange` return an unsubscribe function: call it in `onScopeDispose`, as `useLocalessSync` does.
 - Never fetch data eagerly at module scope — only inside the composable body, so it re-runs per component instance.
 
 **2. Export from `src/index.ts`.**

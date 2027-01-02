@@ -14,7 +14,7 @@ picks `@localess/astro` up from its `withastro` keyword.
 
 ## Proposal
 
-After `@localess/nuxt` 5.0.0 is published to npm:
+`@localess/nuxt` 5 is on npm since 2026-12-27, so this can start:
 
 1. Read the contribution guide of `nuxt/modules` and check the module against it: the fields its module file asks for (name, description,
    repository, npm package, website, category, compatibility, maintainers, icon) and any best practices it lists. Its requirements have not

@@ -143,7 +143,7 @@ export function isSyncEnabled(): boolean {
  * Module-scope state set by `defineLocaless()` in a Server Component is not visible to code
  * bundled into a separate Client Component module graph (Next.js App Router bundles Server
  * and Client Components separately). Use this to read the configured flag server-side and
- * pass it down as a prop — e.g. to {@link LocalessSync} — instead of calling `isSyncEnabled()`
+ * pass it down as a prop to your Client Component, instead of calling `isSyncEnabled()`
  * (or this function) from within a Client Component, where the module-scope value was never set.
  *
  * @returns The `enableSync` value passed to `defineLocaless`, defaulting to `false`.

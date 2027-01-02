@@ -74,16 +74,19 @@ browser: the editor sends its edits to the page. A document that was never publi
 In Localess, **Settings → Visual Editor** lists the space's environments, each a name and the URL of a deployment of your site. An author
 picks "Visual Editor" instead of "Form Mode" above a document, and the editor opens that document's page:
 
-| Environment URL                                   | `blog/hello` in the default locale, `en` | `blog/hello` in `de` |
-| ------------------------------------------------- | ---------------------------------------- | -------------------- |
-| `https://preview.example.com/`                    | `/blog/hello`                            | `/de/blog/hello`     |
-| `https://preview.example.com/{locale}/{fullSlug}` | `/en/blog/hello`                         | `/de/blog/hello`     |
+| Environment URL                               | `blog/hello` in the default locale, `en` | `blog/hello` in `de` |
+| --------------------------------------------- | ---------------------------------------- | -------------------- |
+| `https://preview.example.com/`                | `/blog/hello`                            | `/de/blog/hello`     |
+| `https://preview.example.com/{locale}/{slug}` | `/en/blog/hello`                         | `/de/blog/hello`     |
 
 - **Every page of your site starts with its locale, as in `/en/about`? Use the second form.** The first leaves the default locale out.
 - **End a URL without a placeholder in `/`.** The locale and the slug are added as they are: `https://preview.example.com` opens
   `https://preview.example.comblog/hello`.
-- The other placeholders are `{slug}`, `{parentSlug}`, `{documentId}` and `{locale/}` (`de/`, or nothing for the default locale). Nothing
-  else is added to the URL: no token, no version.
+- **No locale in the paths of your site?** With `https://preview.example.com/{slug}` every locale opens `/blog/hello`: the page loads in
+  your default locale, and then shows the document's text in the locale being edited (Localess 5.4.0 and later). Its `locale`, and the
+  translations or other documents the page fetched, stay those of the default locale.
+- `{locale}` and `{slug}` are the only placeholders, and nothing else is added to the URL: no token, no version. **Before Localess 5.4.0**,
+  write `{fullSlug}` instead of `{slug}`.
 - **The document `home` opens at `/home`**, so the site has to answer that path too, not only `/`.
 - **A document without a page of its own**, such as a shared header, also opens at its slug. Its edits show only where a page renders it.
 - **Use the address the site ends up on.** After a redirect to another origin (to `www`, from `http` to `https`) the page shows, but gets no
@@ -158,7 +161,8 @@ and the content keeps those it has. Setting only the new `data` leaves the maps 
 
 `useLocalessSync(events)` (auto-imported) is a `Ref` holding the latest event of the given types, from any document: `input`, `change` (with
 `documentId`, `data` and what it points to), `save`, `publish`, `unpublish` (with `documentId`), `enterSchema`, `hoverSchema`,
-`leaveSchema`, `pong`.
+`leaveSchema`, `pong`. `enterSchema` has the block's `id` and `schema`, `root: true` for the document itself, and `readOnly: true` when the
+user can only view the document (Localess 5.2.0 and later).
 
 ```typescript
 const saved = useLocalessSync(['save', 'publish']);

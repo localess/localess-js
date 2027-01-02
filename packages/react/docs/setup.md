@@ -236,6 +236,7 @@ The client's methods:
 | `resolveReference` | `false`                    | fills `content.references` with each referenced document, one level deep                                                   |
 | `resolveAsset`     | `false`                    | fills `content.assets` with each asset's metadata (`name`, `extension`, `type`, `alt`), not its URL                        |
 | `fetchInit`        | the client's `fetchInit`   | framework `fetch` options, such as Next.js `{ next: { revalidate } }`; see [nextjs.md](nextjs.md#caching-and-revalidating) |
+| `signal`           | none                       | an `AbortSignal` that cancels the request; a cancelled one is not retried                                                  |
 
 `LinksFetchParams`: `kind` (`'document'` or `'folder'`, default both), `parentSlug`, `excludeChildren`, `version`. Locales of the space are
 not listed by the client: keep them in your app's config.
@@ -247,8 +248,8 @@ same object, so the next visitor would see the change. Copy it first, with `stru
 
 **Browsers and CDNs cache too.** In an SPA, or with a CDN in front of Localess, a publish takes up to a minute more to show: Localess lets
 them keep which version is current for 60 seconds, or for the token's Cache TTL (Settings → Access Tokens; `0` turns it off). A linked or
-referenced document or an asset that changed can stay old there for up to 7 days, until the page's own document is published again. A server
-that fetches from Localess directly sees none of this.
+referenced document or an asset that changed shows as soon as that too; before Localess 5.3.0 it could stay old there for up to 7 days,
+until the page's own document was published again. A server that fetches from Localess directly sees none of this.
 
 Fetch on the server where there is one: in Server Components, route handlers, loaders and server functions. A browser-only app fetches in
 the browser, with a Public token: the SPA part of each framework's page.

@@ -1,6 +1,6 @@
 {
   "name": "@localess/client",
-  "version": "5.1.0",
+  "version": "5.4.0",
   "description": "JavaScript/TypeScript SDK for the Localess headless CMS: fetch content, translations and links, build asset URLs, and cache responses.",
   "keywords": [
     "localess",

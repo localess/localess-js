@@ -111,9 +111,9 @@ it('renders expected output', async () => {
 **Exception:** `LocalessComponent.astro` imports `virtual:import-localess-components` / `virtual:localess-options` (and
 `LocalessDocument.astro` imports `LocalessComponent.astro`), which only resolve inside a real Astro build with the `localess()`
 integration's Vite plugins registered — `AstroContainer.create()` has no supported way to inject custom plugins (confirmed against
-`astro/dist/container/index.d.ts`'s `AstroContainerOptions`: only `renderers`, `astroConfig`, `resolve`, `manifest`). There are no unit
-tests for these two components; verify changes to them manually against `playgrounds/astro-ssr` or `playgrounds/astro-ssg` instead. This
-matches `@storyblok/astro`'s own `StoryblokComponent.astro`, which has the same gap for the same reason.
+`astro/dist/container/index.d.ts`'s `AstroContainerOptions`: only `renderers`, `astroConfig`, `resolve`, `manifest`). So
+`LocalessComponent.test.ts` mocks those modules, and `LocalessDocument.astro` has no unit test: verify changes to either in
+`playgrounds/astro-ssr` or `playgrounds/astro-ssg` too.
 
 **4. Update the agent docs** (`AGENTS.md`, `docs/*.md`) if the change affects the public API (per the repo's `CLAUDE.md` rule 6; see "Agent
 docs" below).

@@ -15,6 +15,7 @@ code-defined schemas with your space.
 ## Requirements
 
 - Node.js >= 24.15.0
+- Localess 5.0.0 or later; 5.4.0 or later for `schema pull`, `schema diff`, `schema push` and `type generate`
 
 Upgrading from 4.x? Follow the [upgrade guide](https://github.com/localess/localess-js/blob/main/UPGRADING.md).
 
@@ -132,16 +133,20 @@ read (a key someone else created meanwhile, a value already equal). Output: the 
 diff; use `translation diff` for that.
 
 `update-existing` and `delete-missing-key` list the keys and prompt for confirmation (skip it with `-y, --yes`); declining prints `Aborted.`
-and exits `1`. `add-missing` never prompts since it only adds. `--dry-run` prints what would change and sends nothing.
+and exits `1`. Without a terminal to answer in, as in CI or with the input in a pipe, they stop at once and exit `1`: use `--yes`.
+`add-missing` never prompts since it only adds. `--dry-run` prints what would change and sends nothing.
 
 Before any request the CLI refuses, naming what it found: a file that is not a JSON object; an empty or non-string value (Localess stores
 neither, and no strategy clears a value; in a `nested` file too, where a number or `null` is not turned into text); a value over 10,000
-characters; for `add-missing`, new keys outside the key rule (a letter first, then letters, digits, `-`, `_` or `.`, ending in a letter or
-digit, at most 150 characters); a change over 5 MB, Localess's limit for one request (push the file in parts). `delete-missing-key` also
-refuses a file with no keys, which would delete every key, `--yes` or not, and stops when Localess doesn't send the space's default locale.
+characters; and for `delete-missing-key` a file with no keys, which would delete every key, `--yes` or not.
 
 Then it reads the space: a `<locale>` the space doesn't have is refused with exit `1`, naming the space's locales, whatever the `--type`,
-with `--dry-run` too and even when there is nothing to change.
+with `--dry-run` too and even when there is nothing to change. `delete-missing-key` also stops when Localess doesn't send the space's
+default locale.
+
+Once it knows the change, and before it sends any of it, it refuses: for `add-missing`, new keys outside the key rule (a letter first, then
+letters, digits, `-`, `_` or `.`, ending in a letter or digit, at most 150 characters); a change over 5 MB or of more than 99,998 keys,
+Localess's limits for one request (push the file in parts).
 
 ```bash
 npx @localess/cli translation push <locale> --path <file> [options]
@@ -325,7 +330,7 @@ Fetch your space's schema definitions from Localess and generate TypeScript type
 working with Localess content in your TypeScript projects: one object `type` per `root`/`node` schema (with `_id` and a literal `_schema`
 discriminator), a string-literal union per `enum` schema, the
 `LocalessContentAsset`/`LocalessContentLink`/`LocalessContentReference`/`LocalessContentRichText` helper types, and a `LocalessContentData`
-union of all `root` schemas.
+union of all `root` schemas. What is `deprecated` in Localess has a `@deprecated` tag with its message, which code editors show.
 
 ```bash
 npx @localess/cli type generate [--path <output_path>]
@@ -411,35 +416,44 @@ npx @localess/cli schema pull --ts-extensions     # import './button.ts' instead
 ### `localess schema diff <entry>`
 
 Read-only comparison between the entry's code-defined schemas and the space — same grouped/colored report layout as `translation diff`, with
-the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). It also runs
+the same section names: `Only in code`, `Different`, `Only in Localess` (unchanged schemas collapsed into a count by default). Under a
+schema that differs it lists the settings, fields and enum values that do, and marks those that take content off the website. It also runs
 the checks `schema push` runs before sending (type change, field rules) and prints any under `Localess would refuse a push:`, exiting `1`.
-Exits `1` if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2`
-when the comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the
-app. On pull requests, use `schema validate` and `schema push --dry-run`.
+It names what still uses each schema that is not in the code, and ends with what still uses whatever is `deprecated` in the space. Exits `1`
+if anything differs (`Only in Localess` schemas included) or a push would be refused, `0` when everything is unchanged, and `2` when the
+comparison failed (not logged in, a file that cannot be read, an API or network error): a scheduled check for changes made in the app. On
+pull requests, use `schema validate` and `schema push --dry-run`.
 
 ```bash
 npx @localess/cli schema diff ./schemas/index.ts
 npx @localess/cli schema diff ./schemas/index.ts --all   # also list unchanged schemas
 ```
 
-### `localess schema push <entry> [--dry-run] [-a|--all]`
+### `localess schema push <entry> [--dry-run] [--accept-data-loss] [--delete-schemas-not-in-code] [-a|--all]`
 
-Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates only**. The pre-push diff uses the
-same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
+Validates, diffs, checks, then pushes the entry's schemas to the space. The push **creates and updates**, and deletes only what you ask it
+to. The pre-push diff uses the same grouped/colored report as `schema diff` (`-a, --all` to also list unchanged schemas).
 
 ```bash
-npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent: it names schemas, not the fields that change
+npx @localess/cli schema push ./schemas/index.ts --dry-run   # preview only, nothing sent
 npx @localess/cli schema push ./schemas/index.ts             # create and update; schemas only in Localess are kept
 ```
 
 - Aborts (exit `1`) without pushing if `validate()` reports any error (warnings are printed but don't block).
-- Schemas in Localess but absent from code are kept: the report lists them under `Only in Localess`, and a warning says how many. Delete
-  schemas in the app.
+- Schemas in Localess but absent from code are kept, and a warning says what uses each. `--delete-schemas-not-in-code` deletes those that
+  nothing uses: a `deprecated` one at once, any other after asking, or not at all in CI. **A schema in use is never deleted**, whatever the
+  options ([schemas that are not in your code](docs/schemas.md#schemas-that-are-not-in-your-code)).
 - Before sending, checks what Localess would refuse, against the code's schemas and the space's: a schema whose type would change
   (`Schema 'card': its type is node and can't change to root. …`); in a created or updated schema, a field name used twice, a `previewField`
   that isn't one of its fields or can't be a preview (e.g. a `schemas` field), a block field naming a schema that isn't a `node`, or an
   option field whose source isn't an `enum`. Any of these exits `1` without sending, `--dry-run` included. Localess checks again on the push
   and writes all or nothing.
+- **Asks before content leaves the website:** when documents hold content the push takes away (a field deleted, renamed or changed to a kind
+  that can't take the value, a block or an enum value no longer allowed, translations turned off), it lists them and asks `Push anyway?`.
+  `--accept-data-loss` pushes without asking. It also asks before old translations come back, or values stay that no longer fit their field.
+  In CI, where nobody can answer, it stops and exits `1`, and so does `--dry-run`. Localess refuses a push that takes more than was listed.
+  To move the content first, mark the field, enum value or schema `deprecated: true`
+  ([renaming or removing a field](docs/schemas.md#renaming-or-removing-a-field)).
 - Nothing to create or update: prints `No schemas to create or update (N unchanged).` and sends nothing.
 - `--dry-run` prints `Dry run: would create N, update N schemas (N unchanged). Nothing was sent.`
 - Otherwise prints the server's message (`Created N, updated N schemas (N unchanged)`), then reconciles the pre-push diff against the
@@ -533,11 +547,12 @@ Saved 4 translations for "en" to en.json
 ## Platform Compatibility Check
 
 Localess names its version on every Management API answer (`X-Localess-Version`), and the CLI compares it in the first answer a command
-gets: no extra request. A Localess older than the command needs (currently `5.0.0` for every command that calls it) stops the command with
-exit `1`, `diff` with `2`. Commands read before they write, so nothing was changed by then. A newer Localess is fine, a newer major
-included, and so is one that names no version.
+gets: no extra request. A Localess older than the command needs (`5.4.0` for `schema pull`, `diff`, `push` and `type generate`, `5.0.0` for
+the others) stops the command with exit `1`, `diff` with `2`. Commands read before they write, so nothing was changed by then. A newer
+Localess is fine, a newer major included, and so is one that names no version.
 
-The other way round, a Localess that can no longer serve your CLI answers `426`, and the error box says which `@localess/cli` to install.
+The other way round, a Localess that can no longer serve your CLI answers `426`, and the error box says which `@localess/cli` to install:
+Localess 5.4.0 and later do for the same four commands of a CLI before 5.4.0, whose push would take `deprecated` off.
 
 CLI 5 talks to the Management API, which Localess 4 doesn't have: use `@localess/cli@4` there.
 
@@ -555,10 +570,11 @@ lockfile, and a network without npm access would wait for the timeout on every c
 
 The CLI calls the Management API (`<origin>/api/management/v1/spaces/{spaceId}/…`) with the token in `Authorization: Bearer`; the token
 never appears in a URL, the verbose output or an error. Any non-OK response is rendered as a boxed error (`Status`, optional `Code`, `URL`,
-and a `Hint`) and the command exits `1`. `401` and `403` hints link directly to your space's token settings page; a `401` explains that a
-Management token is needed. A `404` from an origin without the Management API says so, and names the CLI for Localess 4. A `426` names the
-CLI version to install. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx`
-responses are retried 3 times with a 500 ms delay before failing.
+and a `Hint`) and the command exits `1`. A `401` hint explains that a Management token is needed and links to your space's token settings
+page; a `403` hint names a proxy or a firewall in front of Localess. A `404` from an origin without the Management API says so, and names
+the CLI for Localess 4; one from a schema command that got an answer before says that Localess 5.4.0 is needed. A `426` names the CLI
+version to install. A `503` with `Retry-After` (the space is being imported) is reported at once. Network errors and other `5xx` responses
+are retried 3 times with a 500 ms delay before failing.
 
 ---
 
